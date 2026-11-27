@@ -61,8 +61,15 @@
 
 /* policy list: "UPL-01  rule" */
 .vp-doc ul.policy, .vp-doc .policy ul { list-style: none; padding-left: 0; }
-.vp-doc .policy li { display: grid; grid-template-columns: 72px 1fr; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--vp-c-divider); margin: 0; }
+.vp-doc .policy li { position: relative; padding: 10px 0 10px 84px; border-bottom: 1px solid var(--vp-c-divider); margin: 0; }
+.vp-doc .policy li > strong:first-child, .vp-doc .policy li > p:first-child > strong:first-child { position: absolute; left: 0; top: 12px; }
 .vp-doc .policy li:last-child { border-bottom: 0; }
+/* 정책 안의 하위 목록·표·코드 */
+.vp-doc .policy li > ul, .vp-doc .policy li > ol, .vp-doc .policy li > table, .vp-doc .policy li > div[class*='language-'] { margin: 6px 0 0; }
+.vp-doc .policy li li { padding: 2px 0; border-bottom: 0; }
+.vp-doc .policy li > ul { list-style: disc; padding-left: 20px; }
+.vp-doc .policy li > ol { list-style: decimal; padding-left: 20px; }
+.vp-doc .policy li > table { display: table; width: 100%; }
 .vp-doc .policy li > strong:first-child, .vp-doc .policy li > p > strong:first-child { font-family: var(--vp-font-family-mono); font-size: 13px; font-weight: 600; color: var(--vp-c-text-2); }
 
 /* document info line */
