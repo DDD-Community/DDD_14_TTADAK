@@ -1,4 +1,6 @@
-# 홈 화면
+---
+title: "홈 화면"
+---
 
 <div class="doc-info">
 <span>화면 ID: SCR-HOM</span>

@@ -1,9 +1,8 @@
 ---
+title: "갱신 기록"
 # 기록은 changes/ 폴더의 파일에서 오므로 이 파일의 마지막 수정 시각은 뜻이 없어 숨긴다.
 lastUpdated: false
 ---
-
-# 갱신 기록
 
 <script setup>
 import { data as rows } from './changelog.data'

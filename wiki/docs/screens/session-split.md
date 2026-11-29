@@ -1,4 +1,6 @@
-# 회차 구분 화면
+---
+title: "회차 구분 화면"
+---
 
 <div class="doc-info">
 <span>화면 ID: SCR-SEC</span>
