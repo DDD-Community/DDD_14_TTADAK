@@ -46,7 +46,7 @@
 <ol class="mk-list">
 <li><b>텍스트 입력</b><span class="kind">Text Area</span>: 진입 시 커서가 들어간 상태입니다. placeholder "외울 내용을 붙여넣으세요"<ul><li>상태: default, focus, filled, error</li></ul></li>
 <li><b>글자 수</b><span class="kind">Counter</span>: 입력할 때마다 갱신합니다. 최대 글자 수를 넘으면 "최대 N자까지 넣을 수 있어요"로 바뀝니다(UPL-15, AI 모델 결정 후).</li>
-<li><b>자료 이름</b><span class="kind">Text Field</span>: 첫 줄 앞 30자로 자동 입력되며 수정할 수 있습니다. 최대 30자.<ul><li>상태: default, focus, filled</li></ul></li>
+<li><b>자료 이름</b><span class="kind">Text Field</span>: 첫 줄 앞 30자로 자동 입력되며 수정할 수 있습니다. 최대 50자.<ul><li>상태: default, focus, filled</li></ul></li>
 <li><b>회차 나누기</b><span class="kind">Button</span>: 입력이 없으면 disabled입니다.<ul><li>상태: disabled, default, hover, pressed, loading</li><li>→ 클릭할 경우 줄바꿈·공백을 정리하고 3.1 회차 나누는 중으로 이동합니다.</li></ul></li>
 </ol>
 
@@ -59,7 +59,7 @@
 
 <ol class="mk-list">
 <li><b>파일 줄</b><span class="kind">List Item</span>: 고른 파일의 이름·용량·쪽 수를 보여 줍니다. 올리는 동안에는 오른쪽에 진행 막대를 노출합니다.<ul><li>상태: 올리는 중, 선택됨</li><li>→ [바꾸기]를 클릭할 경우 2.1.1 업로드 영역으로 돌아갑니다.</li></ul></li>
-<li><b>자료 이름</b><span class="kind">Text Field</span>: 파일 이름(확장자 제외)으로 자동 입력됩니다. 1–30자.<ul><li>상태: default, focus, filled, error</li></ul></li>
+<li><b>자료 이름</b><span class="kind">Text Field</span>: 파일 이름(확장자 제외)으로 자동 입력됩니다. 1–50자.<ul><li>상태: default, focus, filled, error</li></ul></li>
 <li><b>회차 나누기</b><span class="kind">Button</span>: 화면의 주 버튼입니다.<ul><li>상태: default, hover, pressed, loading</li><li>→ 클릭할 경우 글자를 읽고 3.1 회차 나누는 중으로 이동합니다.</li></ul></li>
 </ol>
 
