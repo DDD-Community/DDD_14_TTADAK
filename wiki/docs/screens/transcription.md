@@ -32,7 +32,7 @@
 
 <ol class="mk-list">
 <li><b>자료 이름·진행</b><span class="kind">Title</span>: 회차 수, 글자 수, 완료한 회차 수와 진행 막대입니다. ⋯에는 이름 바꾸기·삭제가 있습니다(HOM-04·05).</li>
-<li><b>회차 줄</b><span class="kind">List Item</span>: 번호·제목·예상 시간·최근 학습 시각입니다.</li>
+<li><b>회차 줄</b><span class="kind">List Item</span>: 번호·제목·예상 시간·최근 학습 시각입니다. 하던 회차는 예상 시간 대신 "약 n분 남음"을 보여 줍니다(<a href="../product/logic#_11-예상-시간">LOG-1103</a>).</li>
 <li><b>단계 칩</b><span class="kind">Chip</span>: 따라 쓰기·빈칸·백지 3개. 칩을 클릭하면 그 단계로 바로 갑니다(잠금 없음, TRN-11).<ul><li>상태: 시작 전, 진행 중(문장 위치), 완료</li></ul></li>
 <li><b>회차 버튼</b><span class="kind">Button</span>: 진행 상태에 따라 시작 / 이어서 하기 / 다시 하기로 바뀝니다. 이어서 하기가 있으면 그 줄만 주 버튼입니다.<ul><li>→ 클릭할 경우 그 단계 필사 화면으로 이동합니다. 이어서 하기는 마지막 문장부터(TRN-12).</li></ul></li>
 </ol>
