@@ -72,7 +72,7 @@ description: "어떤 파일을, 얼마나, 어떤 순서로 받는지 정해요.
 
 ::: figure `2주차`가 `10주차`보다 앞이에요. 걸린 파일만 빨갛게 빼고 나머지 3개로 진행해요.
 
-<div class="fl"><div class="fl-row ok"><span class="fl-mark">✓</span><div class="fl-main"><b>1주차 개론.pdf</b></div><span class="fl-meta">2.1MB · 14쪽</span></div><div class="fl-row ok"><span class="fl-mark">✓</span><div class="fl-main"><b>2주차 세포.pdf</b></div><span class="fl-meta">1.8MB · 11쪽</span></div><div class="fl-row ok"><span class="fl-mark">✓</span><div class="fl-main"><b>10주차 유전.docx</b></div><span class="fl-meta">0.4MB</span></div><div class="fl-row bad"><span class="fl-mark">✕</span><div class="fl-main"><b>정리 발표.pptx</b><span class="fl-err">PPT는 바로 올릴 수 없어요 · PDF로 저장한 뒤 올려 주세요.</span></div><span class="fl-meta">6.2MB</span></div></div>
+<div class="fl"><div class="fl-row ok"><span class="fl-mark">✓</span><div class="fl-main"><b>1주차 개론.pdf</b></div><span class="fl-meta">2.1MB</span></div><div class="fl-row ok"><span class="fl-mark">✓</span><div class="fl-main"><b>2주차 세포.pdf</b></div><span class="fl-meta">1.8MB</span></div><div class="fl-row ok"><span class="fl-mark">✓</span><div class="fl-main"><b>10주차 유전.docx</b></div><span class="fl-meta">0.4MB</span></div><div class="fl-row bad"><span class="fl-mark">✕</span><div class="fl-main"><b>정리 발표.pptx</b><span class="fl-err">PPT는 바로 올릴 수 없어요 · PDF로 저장한 뒤 올려 주세요.</span></div><span class="fl-meta">6.2MB</span></div></div>
 
 :::
 
@@ -121,4 +121,5 @@ description: "어떤 파일을, 얼마나, 어떤 순서로 받는지 정해요.
 | | |
 | --- | --- |
 | 상태 | 검토 요청 (PM 결정안) |
+| 2026-11-29 | PDF 쪽 수를 보여 주지 않기로 함(PM 결정) |
 | 2026-11-27 | PM 결정안으로 작성(LOG-101–107, LOG-411) |

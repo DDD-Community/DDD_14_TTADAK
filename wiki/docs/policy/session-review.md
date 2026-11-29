@@ -21,11 +21,11 @@ description: "나눈 회차를 확인하고, 필요하면 순서·제목·범위
 
 ::: figure 화면 배치는 참고용이에요. 회차 카드를 누르면 본문을 펼쳐 봐요.
 
-<div class="rv"><div class="rv-head"><div><b>회차 6개로 나눴어요</b><span>강의 정리.pdf · 6,020자 · 12쪽 · 약 4시간 20분</span></div><span class="rv-btn ghost">다시 나누기</span><span class="rv-btn">이 회차로 필사 시작</span></div><div class="rv-list"><div class="rv-card"><span class="rv-no">1</span><div class="rv-main"><b>3주차 광합성</b><span class="rv-first">광합성은 빛 에너지를 이용해 이산화 탄소와 물로 포도당을 만드는 과정이다.</span></div><span class="rv-meta">1,243자 · 약 53분</span><span class="rv-more" aria-hidden="true">⋯</span></div><div class="rv-card"><span class="rv-no">2</span><div class="rv-main"><b>2. 암반응 (1)</b><span class="rv-first">암반응은 스트로마에서 일어나며 빛이 직접 필요하지 않다.</span></div><span class="rv-meta">1,156자 · 약 49분</span><span class="rv-more" aria-hidden="true">⋯</span></div><div class="rv-card"><span class="rv-no">3</span><div class="rv-main"><b>2. 암반응 (2)</b><span class="rv-first">캘빈 회로에서 만든 G3P 일부는 포도당 합성에 쓰인다.</span></div><span class="rv-meta">1,150자 · 약 49분</span><span class="rv-more" aria-hidden="true">⋯</span></div><div class="rv-card"><span class="rv-no">4</span><div class="rv-main"><b>4주차 세포 호흡</b><span class="rv-first">세포 호흡은 포도당을 분해해 ATP를 만드는 과정이다.</span></div><span class="rv-meta">1,109자 · 약 47분</span><span class="rv-more" aria-hidden="true">⋯</span></div><div class="rv-card"><span class="rv-no">5</span><div class="rv-main"><b>5주차 효소</b><span class="rv-first">효소는 활성화 에너지를 낮춰 반응 속도를 높인다.</span></div><span class="rv-meta">356자 · 약 15분</span><span class="rv-more" aria-hidden="true">⋯</span></div><div class="rv-card"><span class="rv-no">6</span><div class="rv-main"><b>6주차 유전</b><span class="rv-first">멘델은 완두 교배 실험으로 유전 법칙을 밝혔다.</span></div><span class="rv-meta">1,006자 · 약 43분</span><span class="rv-more" aria-hidden="true">⋯</span></div></div></div>
+<div class="rv"><div class="rv-head"><div><b>회차 6개로 나눴어요</b><span>강의 정리.pdf · 6,020자 · 약 4시간 20분</span></div><span class="rv-btn ghost">다시 나누기</span><span class="rv-btn">이 회차로 필사 시작</span></div><div class="rv-list"><div class="rv-card"><span class="rv-no">1</span><div class="rv-main"><b>3주차 광합성</b><span class="rv-first">광합성은 빛 에너지를 이용해 이산화 탄소와 물로 포도당을 만드는 과정이다.</span></div><span class="rv-meta">1,243자 · 약 53분</span><span class="rv-more" aria-hidden="true">⋯</span></div><div class="rv-card"><span class="rv-no">2</span><div class="rv-main"><b>2. 암반응 (1)</b><span class="rv-first">암반응은 스트로마에서 일어나며 빛이 직접 필요하지 않다.</span></div><span class="rv-meta">1,156자 · 약 49분</span><span class="rv-more" aria-hidden="true">⋯</span></div><div class="rv-card"><span class="rv-no">3</span><div class="rv-main"><b>2. 암반응 (2)</b><span class="rv-first">캘빈 회로에서 만든 G3P 일부는 포도당 합성에 쓰인다.</span></div><span class="rv-meta">1,150자 · 약 49분</span><span class="rv-more" aria-hidden="true">⋯</span></div><div class="rv-card"><span class="rv-no">4</span><div class="rv-main"><b>4주차 세포 호흡</b><span class="rv-first">세포 호흡은 포도당을 분해해 ATP를 만드는 과정이다.</span></div><span class="rv-meta">1,109자 · 약 47분</span><span class="rv-more" aria-hidden="true">⋯</span></div><div class="rv-card"><span class="rv-no">5</span><div class="rv-main"><b>5주차 효소</b><span class="rv-first">효소는 활성화 에너지를 낮춰 반응 속도를 높인다.</span></div><span class="rv-meta">356자 · 약 15분</span><span class="rv-more" aria-hidden="true">⋯</span></div><div class="rv-card"><span class="rv-no">6</span><div class="rv-main"><b>6주차 유전</b><span class="rv-first">멘델은 완두 교배 실험으로 유전 법칙을 밝혔다.</span></div><span class="rv-meta">1,006자 · 약 43분</span><span class="rv-more" aria-hidden="true">⋯</span></div></div></div>
 
 :::
 
-- 맨 위에 나눈 회차 수, 자료 이름, 전체 글자 수, 쪽 수(PDF만), 전체 예상 시간을 보여 줘요.
+- 맨 위에 나눈 회차 수, 자료 이름, 전체 글자 수, 전체 예상 시간을 보여 줘요.
 - 회차 카드마다 번호·제목·글자 수·예상 시간(LOG-1102)·첫 문장을 보여 줘요.
 - 회차가 1개면 "자료가 짧아 1회차로 만들었어요. 필요하면 직접 나눌 수 있어요."
 
@@ -111,5 +111,6 @@ description: "나눈 회차를 확인하고, 필요하면 순서·제목·범위
 | | |
 | --- | --- |
 | 상태 | 검토 중 (SEC-04 조정 화면은 투표 전) |
+| 2026-11-29 | PDF 쪽 수를 보여 주지 않기로 함(PM 결정) |
 | 2026-11-27 | 조정 규칙(LOG-509)과 확정 뒤 수정(LOG-601)을 정함 |
 | 2026-11-25 | 글자 고치기(SEC-18)와 회차 미리 보기(SEC-19) 추가 |
