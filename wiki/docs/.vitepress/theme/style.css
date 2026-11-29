@@ -364,10 +364,7 @@ main { min-width: 0; padding: 36px 40px 96px; }
 .parts ol > li > ul > li { font-size: 14.5px; color: var(--fg-2); }
 .doc .custom-block ul { margin: 4px 0 0; padding-left: 18px; gap: 2px; color: var(--fg-2); }
 
-/* 결정 기록의 상태 표시(<Status type="확정" />), 갱신 기록 표 */
-.status { display: inline-block; font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 999px; vertical-align: middle; line-height: 1.6; }
-.status-확정 { color: var(--fg); background: var(--chip); }
-.status-미결정 { color: var(--fg-2); border: 1px dashed var(--line-strong); }
+/* 갱신 기록 표 */
 .doc table.changelog .changelog-date { white-space: nowrap; }
 
 /* ---------- 좁은 화면 ---------- */

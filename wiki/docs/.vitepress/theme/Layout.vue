@@ -21,7 +21,7 @@ const crumb = computed(() => {
   return g.replace(/^\d+\s+/, '')
 })
 const title = computed(() => frontmatter.value.title || page.value.title)
-const isDoc = computed(() => ['service', 'policy', 'screens'].includes(tab.value?.key ?? ''))
+const isDoc = computed(() => ['service', 'policy', 'screens', 'decisions'].includes(tab.value?.key ?? ''))
 
 // 한 줄 설명의 `코드`와 **굵게**만 바꾼다
 const escapeHtml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -111,7 +111,9 @@ function revealHash(scroll = false) {
   // 옛 제목 주소(#_4-2-따라-쓰기-·-scr-trn-02, #사용자-흐름)를 새 주소(#s4-2, #flow)로 바꿔 준다
   if (!el) {
     const num = /^_((?:\d+-)+(?:[a-z]-)?)/.exec(id)
-    const alt = num ? 's' + num[1].replace(/-$/, '') : id === '사용자-흐름' ? 'flow' : null
+    // 페이지 머리말의 aliases(옛 주소 → 새 주소)를 먼저 본다
+    const alias = (frontmatter.value.aliases ?? {})[id]
+    const alt = alias ?? (num ? 's' + num[1].replace(/-$/, '') : id === '사용자-흐름' ? 'flow' : null)
     const scr = /scr-[a-z]{3}-\d{2}/.exec(id)
     const byScr = scr ? (theme.value.rules ?? {})[scr[0]] : null
     el = (alt && document.getElementById(alt)) || (byScr && document.getElementById(byScr.split('#')[1])) || null
