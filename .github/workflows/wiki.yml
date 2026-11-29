@@ -58,7 +58,8 @@ jobs:
 
   # 배포가 끝나면 이번에 새로 생긴 갱신 기록 파일(wiki/docs/guide/changes/YYYY-MM-DD-*.md)을 디스코드 채널에 알린다.
   # 파일 하나가 알림 한 줄이다. _로 시작하는 파일(_archive.md)은 알리지 않는다.
-  # 웹후크 주소는 저장소 비밀값 DISCORD_WEBHOOK_URL. 없거나 새 파일이 없으면 건너뛴다.
+  # 웹후크 주소는 저장소 비밀값 DISCORD_WIKI_WEBHOOK_URL(디스코드 기획-위키 채널). 없거나 새 파일이 없으면 건너뛴다.
+  # DISCORD_WEBHOOK_URL(github-알림 채널)은 PR 알림(pr-notify.yaml) 전용이라 여기서 쓰지 않는다.
   notify:
     if: github.event_name != 'pull_request'
     needs: deploy
@@ -69,10 +70,10 @@ jobs:
           fetch-depth: 0
       - name: 디스코드에 갱신 알림
         env:
-          WEBHOOK: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          WEBHOOK: ${{ secrets.DISCORD_WIKI_WEBHOOK_URL }}
           BEFORE: ${{ github.event.before }}
         run: |
-          if [ -z "$WEBHOOK" ]; then echo "DISCORD_WEBHOOK_URL 없음, 건너뜀"; exit 0; fi
+          if [ -z "$WEBHOOK" ]; then echo "DISCORD_WIKI_WEBHOOK_URL 없음, 건너뜀"; exit 0; fi
           BASE="$BEFORE"
           if [ -z "$BASE" ] || ! git cat-file -e "$BASE" 2>/dev/null; then BASE=HEAD~1; fi
           DAYS=(일 월 화 수 목 금 토)
