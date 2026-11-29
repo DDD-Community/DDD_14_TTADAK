@@ -56,8 +56,9 @@ jobs:
       - id: deployment
         uses: actions/deploy-pages@v4
 
-  # 배포가 끝나면 갱신 기록(changelog)에 새로 생긴 줄을 디스코드 채널에 알린다.
-  # 웹후크 주소는 저장소 비밀값 DISCORD_WEBHOOK_URL. 없거나 갱신 기록이 그대로면 건너뛴다.
+  # 배포가 끝나면 이번에 새로 생긴 갱신 기록 파일(wiki/docs/guide/changes/YYYY-MM-DD-*.md)을 디스코드 채널에 알린다.
+  # 파일 하나가 알림 한 줄이다. _로 시작하는 파일(_archive.md)은 알리지 않는다.
+  # 웹후크 주소는 저장소 비밀값 DISCORD_WEBHOOK_URL. 없거나 새 파일이 없으면 건너뛴다.
   notify:
     if: github.event_name != 'pull_request'
     needs: deploy
@@ -74,9 +75,17 @@ jobs:
           if [ -z "$WEBHOOK" ]; then echo "DISCORD_WEBHOOK_URL 없음, 건너뜀"; exit 0; fi
           BASE="$BEFORE"
           if [ -z "$BASE" ] || ! git cat-file -e "$BASE" 2>/dev/null; then BASE=HEAD~1; fi
-          ROWS=$(git diff "$BASE" HEAD -- wiki/docs/guide/changelog.md | grep '^+| 20' | sed 's/^+//' || true)
-          if [ -z "$ROWS" ]; then echo "갱신 기록에 새 줄 없음, 건너뜀"; exit 0; fi
-          LIST=$(printf '%s\n' "$ROWS" | awk -F'|' '{d=$2; t=$3; gsub(/^ +| +$/,"",d); gsub(/^ +| +$/,"",t); print "• " d " — " t}')
-          MSG=$(printf '📚 **따닥 위키 갱신**\n%s\n🔗 https://ddd-community.github.io/DDD_14_TTADAK/guide/changelog' "$LIST")
+          DAYS=(일 월 화 수 목 금 토)
+          LIST=""
+          while IFS= read -r f; do
+            name=$(basename "$f")
+            case "$name" in _*) continue ;; esac
+            d=${name:0:10}
+            w=${DAYS[$(date -u -d "$d" +%w)]}
+            t=$(tr '\n' ' ' < "$f" | sed -E 's/[[:space:]]+/ /g; s/^ //; s/ $//')
+            LIST+="• $d($w) — $t"$'\n'
+          done < <(git diff --name-only --diff-filter=A "$BASE" HEAD -- 'wiki/docs/guide/changes/*.md')
+          if [ -z "$LIST" ]; then echo "새 갱신 기록 파일 없음, 건너뜀"; exit 0; fi
+          MSG=$(printf '📚 **따닥 위키 갱신**\n%s🔗 https://ddd-community.github.io/DDD_14_TTADAK/guide/changelog' "$LIST")
           jq -n --arg c "$MSG" '{username: "따닥 위키", content: ($c | .[0:1900])}' > payload.json
           curl -sS -f -H "Content-Type: application/json" -d @payload.json "$WEBHOOK"

@@ -21,6 +21,8 @@ export default defineConfig({
   description: '따닥 기획·정책 라이브 위키 (WEB 1팀)',
   base: '/DDD_14_TTADAK/',
   cleanUrls: true,
+  // 갱신 기록 조각 파일은 페이지로 만들지 않는다. guide/changelog.data.ts가 모아서 갱신 기록 페이지에 그린다.
+  srcExclude: ['guide/changes/**'],
   markdown: {
     anchor: { slugify },
     // 정책 번호(예: **SEC-06**)로 시작하는 목록 줄에 고유 주소(#sec-06)를 붙인다.

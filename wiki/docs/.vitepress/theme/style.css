@@ -212,3 +212,6 @@
   background: rgba(250, 204, 21, 0.22);
   box-shadow: inset 3px 0 0 #ca8a04;
 }
+
+/* 갱신 기록 표 (guide/changelog.md) */
+.vp-doc table.changelog .changelog-date { white-space: nowrap; }
