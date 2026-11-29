@@ -151,7 +151,7 @@
 
 <ol class="mk-list">
 <li><b>완료 제목</b><span class="kind">Title</span>: 점수·정답률은 보여 주지 않습니다(TRN-14). 밑줄의 뜻만 한 줄로 알립니다.</li>
-<li><b>나란히 비교</b><span class="kind">Compare View</span>: 왼쪽 입력, 오른쪽 원문. 문장끼리 줄을 맞추고 다른 어절에 밑줄을 긋습니다. 한쪽을 스크롤하면 같이 움직입니다.</li>
+<li><b>나란히 비교</b><span class="kind">Compare View</span>: 왼쪽 입력, 오른쪽 원문. 문장끼리 줄을 맞추고 다른 어절에 밑줄을 긋습니다. 한쪽을 스크롤하면 같이 움직입니다. 어절 맞추기와 밑줄·점선·세는 법은 <a href="../product/logic#_10-백지-비교">비즈니스 로직 10장</a>을 따릅니다.</li>
 <li><b>다시 쓰기·회차 목록</b><span class="kind">Button</span>: 상태: default, hover, pressed<ul><li>→ 백지 다시 쓰기는 4.4, 회차 목록은 4.1로 이동합니다.</li></ul></li>
 <li><b>퀴즈 풀기</b><span class="kind">Button</span>: 화면의 주 버튼입니다.<ul><li>→ 클릭할 경우 5.1 퀴즈 풀기로 이동합니다(4차 회의 후 설계).</li></ul></li>
 </ol>
