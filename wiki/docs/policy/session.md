@@ -108,7 +108,7 @@ description: "올린 자료를 한 번에 공부할 단위(회차)로 나눠요.
 ::: refs
 
 - 정책: [SEC 회차 구분 정책](/policy/session-split#policy-list) SEC-01–19
-- 화면: [3.1–3.3 회차 화면](/screens/session-split#사용자-흐름) 나누는 중, 확인, 실패
+- 화면: [3.1–3.3 회차 화면](/screens/session-split#flow) 나누는 중, 확인, 실패
 - 다음: [필사 이해하기](/policy/transcription) 확정한 회차로 필사
 
 :::

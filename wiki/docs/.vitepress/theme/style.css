@@ -351,6 +351,25 @@ main { min-width: 0; padding: 36px 40px 96px; }
 .flows .flow { justify-content: space-between; flex-wrap: nowrap; }
 .flows .flow-step { flex: 1 1 auto; font-size: 15.5px; padding: 14px 12px; }
 
+/* 화면 설계서: 화면 그림, 번호 붙은 화면 요소 */
+.figure .shot { margin: 0; }
+.figure .shot a { display: block; }
+.figure .shot img, .figure > p > img { display: block; width: 100%; height: auto; border: 1px solid var(--screen-line); border-radius: 12px; background: #fff; box-shadow: 0 8px 24px rgba(0,0,0,.06); }
+.figure > p { margin: 0; }
+.parts ol { list-style: none; padding-left: 0; counter-reset: part; gap: 12px; margin: 16px 0; }
+.parts ol > li { counter-increment: part; position: relative; padding-left: 38px; }
+.parts ol > li::before { content: counter(part); position: absolute; left: 0; top: 2px; width: 24px; height: 24px; border-radius: 50%; background: var(--ink); color: var(--ink-fg); font-size: 12.5px; font-weight: 700; display: grid; place-items: center; line-height: 1; }
+.parts ol > li > code { margin: 0 4px 0 2px; background: none; padding: 0; font-size: 11.5px; color: var(--fg-3); }
+.parts ol > li > ul { list-style: none; padding-left: 0; gap: 2px; margin-top: 4px; }
+.parts ol > li > ul > li { font-size: 14.5px; color: var(--fg-2); }
+.doc .custom-block ul { margin: 4px 0 0; padding-left: 18px; gap: 2px; color: var(--fg-2); }
+
+/* 결정 기록의 상태 표시(<Status type="확정" />), 갱신 기록 표 */
+.status { display: inline-block; font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 999px; vertical-align: middle; line-height: 1.6; }
+.status-확정 { color: var(--fg); background: var(--chip); }
+.status-미결정 { color: var(--fg-2); border: 1px dashed var(--line-strong); }
+.doc table.changelog .changelog-date { white-space: nowrap; }
+
 /* ---------- 좁은 화면 ---------- */
 @media (max-width: 1200px) {
   .wrap { grid-template-columns: 248px minmax(0, 1fr); }

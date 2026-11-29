@@ -6,16 +6,19 @@
 //                `| 3가지`처럼 끝에 짧은 메모. 같은 종류가 이어지면 한 상자로 묶인다.
 // - 그림 판:     `::: figure 캡션` 안에 HTML 그림이나 코드 블록.
 // - 관련 문서:   `::: refs` 안에 `- 분류: [제목](/policy/typing#s1) 설명` 목록 → 카드.
+// - 화면 요소:   `::: parts` 안에 `1. **요소** `Button` 설명` 번호 목록 → 번호 동그라미(화면 설계서).
+// - 화면 ID:     본문의 SCR-TRN-02는 그 화면 묶음으로 가는 링크가 된다.
 // - 안내 상자:   VitePress 기본 `::: tip 제목`(회색), `::: warning 제목`(빨강).
 import fs from 'node:fs'
 import path from 'node:path'
 import type MarkdownIt from 'markdown-it'
 
 const CODE = /^[A-Z]{3}-\d{2,4}$/
-const CODE_IN_TEXT = /(?<![\w-])([A-Z]{3}-\d{2,4})(?![\w-])/g
+const CODE_IN_TEXT = /(?<![\w-])((?:SCR-)?[A-Z]{3}-\d{2,4})(?![\w-])/g
 const CODE_LINE = /^\s*(?:[-*]\s+|\d+\.\s+)?\*\*([A-Z]{3}-\d{2,4})\*\*/gm
 
 // 정책서·서비스 페이지에서 규칙 줄(**LOG-605** …)을 찾아 번호 → 페이지 주소 표를 만든다.
+// 화면 설계서에서는 화면 ID가 든 제목(## 4.2 따라 쓰기 · SCR-TRN-02 {#s4-2})을 찾아 scr-trn-02 → /screens/transcription#s4-2.
 export function scanRules(docs: string): Record<string, string> {
   const map: Record<string, string> = {}
   for (const dir of ['policy', 'service']) {
@@ -31,6 +34,16 @@ export function scanRules(docs: string): Record<string, string> {
       }
     }
   }
+  const scr = path.join(docs, 'screens')
+  if (fs.existsSync(scr)) {
+    for (const f of fs.readdirSync(scr).filter((f) => f.endsWith('.md')).sort()) {
+      const src = fs.readFileSync(path.join(scr, f), 'utf8')
+      for (const m of src.matchAll(/^#{2,3} .*?\b(SCR-[A-Z]{3}-\d{2})\b.*\{#([\w-]+)\}\s*$/gm)) {
+        const id = m[1].toLowerCase()
+        if (!map[id]) map[id] = `/screens/${f.replace(/\.md$/, '')}#${m[2]}`
+      }
+    }
+  }
   return map
 }
 
@@ -43,7 +56,7 @@ function currentPage(env: any): string {
 
 export function wikiMarkdown(md: MarkdownIt, opts: { rules: Record<string, string>; base: string }) {
   // ---------- ::: do / dont / figure / refs ----------
-  const BOX = /^:::\s*(do|dont|figure|refs)(?:\s+(.*))?$/
+  const BOX = /^:::\s*(do|dont|figure|refs|parts)(?:\s+(.*))?$/
   md.block.ruler.before(
     'fence',
     'wiki_box',
@@ -88,6 +101,7 @@ export function wikiMarkdown(md: MarkdownIt, opts: { rules: Record<string, strin
     const params: string = t.meta.params
     if (t.info === 'figure') return '<div class="figure">\n'
     if (t.info === 'refs') return '<div class="refs">\n'
+    if (t.info === 'parts') return '<div class="parts">\n'
     const m = /^(open\s+)?(.*?)(?:\s+\|\s+(.*))?$/.exec(params)!
     const title = md.renderInline(m[2], env)
     const note = m[3] ? `<small>${md.renderInline(m[3], env)}</small>` : ''
@@ -101,7 +115,7 @@ export function wikiMarkdown(md: MarkdownIt, opts: { rules: Record<string, strin
       const cap = t.meta.params ? `<p class="cap">${md.renderInline(t.meta.params, env)}</p>` : ''
       return `${cap}</div>\n`
     }
-    if (t.info === 'refs') return '</div>\n'
+    if (t.info === 'refs' || t.info === 'parts') return '</div>\n'
     const next = tokens[idx + 1]
     const end = next?.type === 'wiki_box_open' && next.info === t.info ? '' : '</div>'
     return `</div></details>${end}\n`
@@ -195,8 +209,10 @@ export function wikiMarkdown(md: MarkdownIt, opts: { rules: Record<string, strin
             s.content = x.content.slice(last, m.index)
             out.push(s)
           }
+          // 규칙 번호는 페이지 + #번호, 화면 ID는 페이지#묶음
+          const [p2, h2] = page.includes('#') ? page.split('#') : [page, id]
           const open = new Token('link_open', 'a', 1)
-          open.attrs = [['href', page === here ? `#${id}` : `${page}#${id}`], ['class', 'rlink']]
+          open.attrs = [['href', p2 === here ? `#${h2}` : `${p2}#${h2}`], ['class', 'rlink']]
           const txt = new Token('text', '', 0)
           txt.content = m[1]
           out.push(open, txt, new Token('link_close', 'a', -1))

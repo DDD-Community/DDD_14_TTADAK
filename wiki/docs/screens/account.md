@@ -1,65 +1,135 @@
 ---
 title: "계정·설정 화면"
+description: "Google 로그인, 처음 한 번의 회원가입, 설정 화면이에요. 모두 다른 서비스와 같은 보편 패턴을 따라요."
 ---
 
-<div class="doc-info">
-<span>화면 ID: SCR-ACC</span>
-<span>정책: <a href="../policy/account">ACC 계정·설정 정책</a></span>
-<span>와이어프레임: 1920×1080 설계서 보드 (2026-11-23)</span>
-</div>
+## 한눈에 보기 {#summary}
 
-<div class="todo-box">
-<p class="todo-title">이 페이지에서 할 일</p>
-<ol><li>(PD) 로그인·회원가입·설정 참고 서비스를 정리해 주세요(ACC-02).</li><li>(전원) 회원가입 입력 항목(ACC-04)에 의견을 남겨 주세요.</li></ol>
-</div>
+| 화면 | 이름 | 하는 일 | 화면 ID |
+| --- | --- | --- | --- |
+| 0.3 | 로그인 | Google 계정으로 로그인. 로그인과 가입을 한 화면에서 | SCR-ACC-01 |
+| 0.4 | 회원가입 | 처음 한 번 닉네임과 약관 동의 | SCR-ACC-01 |
+| 0.5 | 설정 | 닉네임, 로그아웃, 탈퇴, 서비스 정보 | SCR-ACC-02 |
 
-> **레이아웃은 확정이 아닙니다.** 화면 설계서의 배치는 흔한 레퍼런스 사례를 참고한 것이고, 따닥에 가장 맞아서 고른 것이 아닙니다. 기능과 동작(정책)은 따르되, 레이아웃과 비주얼은 디자인에서 새로 정해 주세요. 시안에 없는 레이아웃을 제안해도 됩니다. (4차 회의)
+## 사용자 흐름 {#flow}
 
-## 사용자 흐름
+Google로 로그인하고, 처음이면 회원가입을 한 번 거친 뒤, 프로필에서 설정으로 가요.
 
-1. 0.3 로그인에서 Google 계정으로 로그인한다. 처음이면 0.4 회원가입(닉네임·약관 동의)을 거친다.
-2. 로그인 후 상단 바 프로필에서 0.5 설정으로 간다.
+1. 0.3 로그인에서 Google 계정으로 로그인해요. 처음이면 0.4 회원가입(닉네임·약관 동의)을 거쳐요.
+2. 로그인 후 상단 바 프로필에서 0.5 설정으로 가요.
 
-- 로그인·회원가입·설정은 [세부 경험 결정 원칙](../service/principles)에 따라 보편 패턴을 따릅니다. 참고 서비스는 PD가 정리해 붙입니다(ACC-02).
+::: warning 레이아웃은 확정이 아니에요
 
-## 0.3 로그인 · SCR-ACC-01
+화면 배치는 흔한 레퍼런스 사례를 참고한 안이에요. 기능과 동작은 정책서를 따르되, 레이아웃과 비주얼은 디자인에서 새로 정해 주세요. 시안에 없는 레이아웃을 제안해도 돼요(4차 회의).
 
-<a href="/DDD_14_TTADAK/screens/scr-hf-0-3.png" target="_blank"><img class="scr" src="/screens/scr-hf-0-3.png" alt="화면 0-3"></a>
-<p class="wf-cap">1920×1080 화면. 번호별 설명은 아래에 있어요. 이미지를 누르면 크게 열려요.</p>
+:::
 
-<ol class="mk-list">
-<li><b>가입 안내</b><span class="kind">Caption</span>: 로그인과 가입을 한 화면에서 처리한다는 것을 알립니다. 진입한 곳에 따라 "기록을 저장하려면 로그인하세요"로 바뀝니다.</li>
-<li><b>Google 로그인</b><span class="kind">Button</span>: Google 계정으로만 로그인합니다. 다른 소셜 로그인·이메일 가입은 두지 않습니다(ACC-03).<ul><li>상태: default, hover, pressed, loading</li><li>→ 첫 로그인이면 0.4 회원가입, 아니면 진입 전 화면 또는 1.1로 이동합니다.</li></ul></li>
-<li><b>약관 안내</b><span class="kind">Caption</span>: 이용약관·개인정보 처리방침 링크는 새 창으로 엽니다.</li>
-</ol>
+::: tip 그림 읽는 법
 
-<p class="mk-note">관련 정책: ACC-02·03</p>
+- 그림은 2026-11-23 설계서 보드예요. 그림과 정책서가 다르면 정책서가 기준이에요.
+- 와이어프레임은 배치와 상태만 정해요. 색·글꼴·간격은 디자이너의 파운데이션을 따라요.
+- 로그인·회원가입·설정은 [세부 경험 결정 원칙](/service/principles)에 따라 보편 패턴을 따라요. 참고 서비스는 PD가 정리해 붙여요(ACC-02).
 
-## 0.4 회원가입 · SCR-ACC-01
+:::
 
-<a href="/DDD_14_TTADAK/screens/scr-hf-0-4.png" target="_blank"><img class="scr" src="/screens/scr-hf-0-4.png" alt="화면 0-4"></a>
-<p class="wf-cap">1920×1080 화면. 번호별 설명은 아래에 있어요. 이미지를 누르면 크게 열려요.</p>
+## 0.3 로그인 · SCR-ACC-01 {#s0-3}
 
-<ol class="mk-list">
-<li><b>닉네임</b><span class="kind">Text Field</span>: Google 계정 이름으로 자동 입력됩니다. 2–12자 [기준: ?]<ul><li>상태: default, focus, filled, error</li></ul></li>
-<li><b>약관 동의</b><span class="kind">Checkbox</span>: 전체 동의를 누르면 모두 선택됩니다. 하나라도 끄면 전체 동의가 해제됩니다. [보기]는 전문을 모달로 엽니다.</li>
-<li><b>시작하기</b><span class="kind">Button</span>: [필수] 2개에 동의하기 전에는 disabled입니다.<ul><li>상태: disabled, default, hover, pressed, loading</li><li>→ 클릭할 경우 가입을 마치고 1.1.2 내 자료(빈 화면)로 이동합니다.</li></ul></li>
-</ol>
+Google 계정 하나로 로그인하고, 처음이면 그대로 가입으로 이어져요.
 
-<p class="mk-note">정할 것: 닉네임 외 입력 항목, [선택] 항목 여부(ACC-04). 관련 정책: ACC-04</p>
+::: figure 1920×1080 화면. 번호는 아래 화면 요소와 같아요. 그림을 누르면 크게 열려요.
 
-## 0.5 설정 · SCR-ACC-02
+<div class="shot"><a href="/screens/scr-hf-0-3.png" target="_blank" rel="noopener"><img src="/screens/scr-hf-0-3.png" alt="0.3 로그인 · SCR-ACC-01"></a></div>
 
-<a href="/DDD_14_TTADAK/screens/scr-hf-0-5.png" target="_blank"><img class="scr" src="/screens/scr-hf-0-5.png" alt="화면 0-5"></a>
-<p class="wf-cap">1920×1080 화면. 번호별 설명은 아래에 있어요. 이미지를 누르면 크게 열려요.</p>
+:::
 
-<ol class="mk-list">
-<li><b>설정 메뉴</b><span class="kind">Tab</span>: 계정 / 서비스 정보. 진입 시 계정이 선택된 상태입니다.<ul><li>상태: default, selected</li></ul></li>
-<li><b>로그인 방식</b><span class="kind">Text</span>: Google입니다. 바꿀 수 없습니다.</li>
-<li><b>닉네임 저장</b><span class="kind">Button</span>: 바꾼 내용이 없으면 disabled입니다.<ul><li>→ 저장되면 "닉네임을 바꿨어요" 토스트를 노출합니다.</li></ul></li>
-<li><b>로그아웃</b><span class="kind">Button</span>: 상태: default, hover, pressed<ul><li>→ 클릭할 경우 0.1 시작 화면으로 이동합니다.</li></ul></li>
-<li><b>회원 탈퇴</b><span class="kind">Text Button</span>: 눈에 덜 띄게 둡니다.<ul><li>→ "자료와 필사 기록이 모두 지워져요" 모달을 거쳐 탈퇴 후 0.1로 이동합니다.</li></ul></li>
-<li><b>서비스 정보</b><span class="kind">List</span>: 약관은 새 창, 문의하기는 [문의 채널: ?]로 연결합니다.</li>
-</ol>
+::: parts
 
-<p class="mk-note">정할 것: 메뉴 구성(ACC-05), 문의 채널. 1사이클에는 알림 설정을 두지 않습니다.</p>
+1. **가입 안내** `Caption` 로그인과 가입을 한 화면에서 처리한다는 것을 알려요. 진입한 곳에 따라 "기록을 저장하려면 로그인하세요"로 바뀌어요.
+2. **Google 로그인** `Button` Google 계정으로만 로그인해요. 다른 소셜 로그인·이메일 가입은 두지 않아요(ACC-03).
+   - 상태: default, hover, pressed, loading
+   - → 첫 로그인이면 0.4 회원가입, 아니면 진입 전 화면 또는 1.1로 이동해요.
+3. **약관 안내** `Caption` 이용약관·개인정보 처리방침 링크는 새 창으로 열어요.
+
+:::
+
+관련 정책: ACC-02·03
+
+## 0.4 회원가입 · SCR-ACC-01 {#s0-4}
+
+처음 로그인한 사람만 닉네임과 약관 동의를 한 번 해요.
+
+::: figure 1920×1080 화면. 번호는 아래 화면 요소와 같아요. 그림을 누르면 크게 열려요.
+
+<div class="shot"><a href="/screens/scr-hf-0-4.png" target="_blank" rel="noopener"><img src="/screens/scr-hf-0-4.png" alt="0.4 회원가입 · SCR-ACC-01"></a></div>
+
+:::
+
+::: parts
+
+1. **닉네임** `Text Field` Google 계정 이름으로 자동 입력돼요. 2–12자 [기준: ?]
+   - 상태: default, focus, filled, error
+2. **약관 동의** `Checkbox` 전체 동의를 누르면 모두 선택돼요. 하나라도 끄면 전체 동의가 해제돼요. [보기]는 전문을 모달로 열어요.
+3. **시작하기** `Button` [필수] 2개에 동의하기 전에는 disabled이에요.
+   - 상태: disabled, default, hover, pressed, loading
+   - → 클릭할 경우 가입을 마치고 1.1.2 내 자료(빈 화면)로 이동해요.
+
+:::
+
+정할 것: 닉네임 외 입력 항목, [선택] 항목 여부(ACC-04). 관련 정책: ACC-04
+
+## 0.5 설정 · SCR-ACC-02 {#s0-5}
+
+계정(닉네임·로그아웃·탈퇴)과 서비스 정보만 둬요.
+
+::: figure 1920×1080 화면. 번호는 아래 화면 요소와 같아요. 그림을 누르면 크게 열려요.
+
+<div class="shot"><a href="/screens/scr-hf-0-5.png" target="_blank" rel="noopener"><img src="/screens/scr-hf-0-5.png" alt="0.5 설정 · SCR-ACC-02"></a></div>
+
+:::
+
+::: parts
+
+1. **설정 메뉴** `Tab` 계정 / 서비스 정보. 진입 시 계정이 선택된 상태예요.
+   - 상태: default, selected
+2. **로그인 방식** `Text` Google이에요. 바꿀 수 없어요.
+3. **닉네임 저장** `Button` 바꾼 내용이 없으면 disabled이에요.
+   - → 저장되면 "닉네임을 바꿨어요" 토스트를 보여 줘요.
+4. **로그아웃** `Button` 상태: default, hover, pressed
+   - → 클릭할 경우 0.1 시작 화면으로 이동해요.
+5. **회원 탈퇴** `Text Button` 눈에 덜 띄게 둬요.
+   - → "자료와 필사 기록이 모두 지워져요" 모달을 거쳐 탈퇴 후 0.1로 이동해요.
+6. **서비스 정보** `List` 약관은 새 창, 문의하기는 [문의 채널: ?]로 연결해요.
+
+:::
+
+정할 것: 메뉴 구성(ACC-05), 문의 채널. 1사이클에는 알림 설정을 두지 않아요.
+
+## 확인해 주세요 {#todo}
+
+팀원마다 확인할 것이에요. 확인하면 회의나 PR에서 알려 주세요.
+
+1. (PD) 로그인·회원가입·설정 참고 서비스를 정리해 주세요(ACC-02).
+2. (전원) 회원가입 입력 항목(ACC-04)에 의견을 남겨 주세요.
+
+## 참고 {#ref}
+
+관련 문서와 기록이에요.
+
+### 관련 문서 {#related}
+
+::: refs
+
+- 정책: [로그인과 가입](/policy/account#s2) Google만, 닉네임·약관
+- 정책: [설정에서 하는 것](/policy/account#s3) 계정과 서비스 정보
+- 서비스: [세부 경험 결정 원칙](/service/principles) 보편 패턴은 따름
+
+:::
+
+### 상태와 기록 {#status}
+
+|  |  |
+| --- | --- |
+| 화면 ID | SCR-ACC-01–02 |
+| 상태 | 가입 항목(ACC-04)·설정 메뉴(ACC-05) 미결정 |
+| 2026-11-29 | 새 틀로 옮김(한눈에 보기, 화면별 한 줄 답, 화면 요소 목록) |
+| 2026-11-23 | 와이어프레임 작성(1920×1080 설계서 보드) |

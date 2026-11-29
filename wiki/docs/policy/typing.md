@@ -203,7 +203,7 @@ description: "원문을 보며 문장을 그대로 쳐요. 맞게 다 치면 Ent
 ::: refs
 
 - 정책: [TRN-09 입력 비교](/policy/transcription#trn-09) 오타 표시, 비교, 넘어가기, 기호
-- 화면: [4.2 따라 쓰기](/screens/transcription#_4-2-따라-쓰기-·-scr-trn-02) 원문 위 입력, 정확도
+- 화면: [4.2 따라 쓰기](/screens/transcription#s4-2) 원문 위 입력, 정확도
 - 앞 단계: [문장 나누기](/policy/sentence-split) 칠 글의 바탕이 되는 문장
 
 :::

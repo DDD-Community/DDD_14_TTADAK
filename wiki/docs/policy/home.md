@@ -104,7 +104,7 @@ description: "로그인한 사용자가 처음 보는 화면이자, 다시 왔�
 ::: refs
 
 - 정책: [HOM 내 자료(홈) 정책](#policy-list) HOM-01–10
-- 화면: [1.1 내 자료](/screens/home#사용자-흐름) 자료 있음·빈 화면
+- 화면: [1.1 내 자료](/screens/home#flow) 자료 있음·빈 화면
 - 버튼 규칙: [진행·이어서 하기](/policy/progress#log-907) 시작·이어서 하기·다시 하기
 
 :::

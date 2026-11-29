@@ -21,7 +21,7 @@ const crumb = computed(() => {
   return g.replace(/^\d+\s+/, '')
 })
 const title = computed(() => frontmatter.value.title || page.value.title)
-const isDoc = computed(() => tab.value?.key === 'service' || tab.value?.key === 'policy')
+const isDoc = computed(() => ['service', 'policy', 'screens'].includes(tab.value?.key ?? ''))
 
 // 한 줄 설명의 `코드`와 **굵게**만 바꾼다
 const escapeHtml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -107,8 +107,18 @@ function revealHash(scroll = false) {
   document.querySelectorAll('.is-target').forEach((x) => x.classList.remove('is-target'))
   const id = decodeURIComponent(location.hash.slice(1))
   if (!id) return
-  const el = document.getElementById(id)
-  if (!el) return
+  let el = document.getElementById(id)
+  // 옛 제목 주소(#_4-2-따라-쓰기-·-scr-trn-02, #사용자-흐름)를 새 주소(#s4-2, #flow)로 바꿔 준다
+  if (!el) {
+    const num = /^_((?:\d+-)+(?:[a-z]-)?)/.exec(id)
+    const alt = num ? 's' + num[1].replace(/-$/, '') : id === '사용자-흐름' ? 'flow' : null
+    const scr = /scr-[a-z]{3}-\d{2}/.exec(id)
+    const byScr = scr ? (theme.value.rules ?? {})[scr[0]] : null
+    el = (alt && document.getElementById(alt)) || (byScr && document.getElementById(byScr.split('#')[1])) || null
+    if (!el) return
+    history.replaceState(history.state, '', '#' + el.id)
+    scroll = true
+  }
   if (el.matches('li, p')) el.classList.add('is-target')
   const d = el.closest('details')
   if (d && !d.open) d.open = true
@@ -151,6 +161,13 @@ onMounted(() => {
   buildToc()
   // 처음 열 때: 목차가 그려진 뒤 다시 그 줄로 간다
   revealHash(true)
+  // 그림이 늦게 들어와 자리가 밀리면, 다 불러온 뒤 한 번 더 그 줄로 간다(그사이 사용자가 스크롤하지 않았을 때만)
+  if (location.hash && document.readyState !== 'complete') {
+    let moved = false
+    const stop = () => (moved = true)
+    for (const ev of ['wheel', 'touchmove', 'keydown']) addEventListener(ev, stop, { once: true, passive: true })
+    addEventListener('load', () => !moved && revealHash(true), { once: true })
+  }
   addEventListener('scroll', onScroll, { passive: true })
   addEventListener('hashchange', onHash)
 })
