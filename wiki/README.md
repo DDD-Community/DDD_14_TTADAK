@@ -51,6 +51,7 @@ description: "회차 원문을 필사 화면에 한 번에 하나씩 보여 줄 
 - 규칙 번호(`LOG-605`, `TRN-14` …)는 한 번 붙이면 바꾸지 않습니다. 없어진 정책은 지우지 않고 "폐기"로 표시합니다. 같은 번호를 두 페이지에 규칙 줄로 쓰면 빌드가 실패합니다.
 - 기능 정책 번호(`TRN`, `SEC`, `UPL`, `QIZ`, `HOM`, `ACC`)는 그 기능 페이지의 "정책 번호 목록"에 확정·검토 중·미결정으로 모읍니다. 노션·회의록의 `.../policy/transcription#trn-14` 링크가 이 줄로 옵니다.
 - 옛 주소(`/product/...`, `/product/logic#log-605`, `/guide/how-to-read`)는 새 주소로 넘겨 줍니다(`docs/product/`, `docs/guide/how-to-read.md`의 `redirect`).
+- 제목 주소를 바꿀 때는 페이지 머리말 `aliases`에 `"옛-주소": "새주소"`를 적어 두면 옛 링크로 들어와도 새 제목으로 갑니다(예: `docs/decisions/index.md`).
 
 ## 화면 설계서 쓰는 법
 
