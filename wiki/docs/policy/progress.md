@@ -160,8 +160,8 @@ description: "무엇을 마쳤는지 기록하고, 나갔다 들어오면 어디
 
 - 정책: [TRN-12 이어서 하기](/policy/transcription#trn-12) 완료, 단계, 이어서 하기, 진행률, 이동
 - 정책: [HOM-03 자료 카드](/policy/home#hom-03) 최근 학습 순, 완료한 회차
-- 화면: [4.1 회차 목록](/screens/transcription#_4-1-회차-목록-·-진행-·-scr-trn-01) 단계 칩, 버튼
-- 화면: [4.6 단계 완료](/screens/transcription#_4-6-단계-완료-·-scr-trn-06) 쓴 글자 수
+- 화면: [4.1 회차 목록](/screens/transcription#s4-1) 단계 칩, 버튼
+- 화면: [4.6 단계 완료](/screens/transcription#s4-6) 쓴 글자 수
 
 :::
 

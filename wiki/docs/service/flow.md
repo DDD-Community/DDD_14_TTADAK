@@ -33,25 +33,25 @@ description: "사용자가 어떤 화면을 어떤 순서로 지나는지와, 1�
 
 | 번호 | 화면 | 화면 ID | 정책서 |
 | --- | --- | --- | --- |
-| 0.1 | 시작 화면 | `SCR-ENT-01` | [보기](/policy/account#s1) |
-| 0.2 | 샘플 체험 | `SCR-ENT-02` | [보기](/policy/account#acc-06) |
-| 0.3 | 로그인 | `SCR-ACC-01` | [보기](/policy/account#s2) |
-| 0.4 | 회원가입 | `SCR-ACC-01` | [보기](/policy/account#s2-2) |
-| 0.5 | 설정 | `SCR-ACC-02` | [보기](/policy/account#s3) |
-| 1.1 | 내 자료(홈) | `SCR-HOM-01` | [보기](/policy/home) |
-| 2.1 | 자료 넣기(파일·텍스트) | `SCR-UPL-01·02` | [보기](/policy/upload#s2) |
-| 2.2 | 파일 선택됨·오류 | `SCR-UPL-03` | [보기](/policy/files#s4) |
-| 3.1 | 회차 나누는 중 | `SCR-SEC-01` | [보기](/policy/session#s1) |
-| 3.2 | 회차 확인·조정(A·B·C·D 투표) | `SCR-SEC-02·03` | [보기](/policy/session-review) |
-| 3.3 | 나누기 실패 | `SCR-SEC-04` | [보기](/policy/session-split#log-508) |
-| 4.1 | 회차 목록·진행 | `SCR-TRN-01` | [보기](/policy/progress#s3) |
-| 4.2 | 따라 쓰기 | `SCR-TRN-02` | [보기](/policy/typing) |
-| 4.3 | 빈칸(A·B·C 투표) | `SCR-TRN-03` | [보기](/policy/blanks#s3) |
-| 4.4 | 백지(A·B 투표) | `SCR-TRN-04` | [보기](/policy/recall#s1) |
-| 4.5 | 백지 비교 | `SCR-TRN-05` | [보기](/policy/recall#s2) |
-| 4.6 | 단계 완료 | `SCR-TRN-06` | [보기](/policy/progress#log-904) |
-| 5.1 | 퀴즈 풀기 | `SCR-QIZ-01` | [보기](/policy/quiz) |
-| 5.2 | 퀴즈 결과 | `SCR-QIZ-02` | [보기](/policy/quiz) |
+| 0.1 | 시작 화면 | SCR-ENT-01 | [보기](/policy/account#s1) |
+| 0.2 | 샘플 체험 | SCR-ENT-02 | [보기](/policy/account#acc-06) |
+| 0.3 | 로그인 | SCR-ACC-01 | [보기](/policy/account#s2) |
+| 0.4 | 회원가입 | SCR-ACC-01 | [보기](/policy/account#s2-2) |
+| 0.5 | 설정 | SCR-ACC-02 | [보기](/policy/account#s3) |
+| 1.1 | 내 자료(홈) | SCR-HOM-01 | [보기](/policy/home) |
+| 2.1 | 자료 넣기(파일·텍스트) | SCR-UPL-01·02 | [보기](/policy/upload#s2) |
+| 2.2 | 파일 선택됨·오류 | SCR-UPL-03 | [보기](/policy/files#s4) |
+| 3.1 | 회차 나누는 중 | SCR-SEC-01 | [보기](/policy/session#s1) |
+| 3.2 | 회차 확인·조정(A·B·C·D 투표) | SCR-SEC-02·03 | [보기](/policy/session-review) |
+| 3.3 | 나누기 실패 | SCR-SEC-04 | [보기](/policy/session-split#log-508) |
+| 4.1 | 회차 목록·진행 | SCR-TRN-01 | [보기](/policy/progress#s3) |
+| 4.2 | 따라 쓰기 | SCR-TRN-02 | [보기](/policy/typing) |
+| 4.3 | 빈칸(A·B·C 투표) | SCR-TRN-03 | [보기](/policy/blanks#s3) |
+| 4.4 | 백지(A·B 투표) | SCR-TRN-04 | [보기](/policy/recall#s1) |
+| 4.5 | 백지 비교 | SCR-TRN-05 | [보기](/policy/recall#s2) |
+| 4.6 | 단계 완료 | SCR-TRN-06 | [보기](/policy/progress#log-904) |
+| 5.1 | 퀴즈 풀기 | SCR-QIZ-01 | [보기](/policy/quiz) |
+| 5.2 | 퀴즈 결과 | SCR-QIZ-02 | [보기](/policy/quiz) |
 
 ## 3. 흐름에서 정할 것 {#s3}
 

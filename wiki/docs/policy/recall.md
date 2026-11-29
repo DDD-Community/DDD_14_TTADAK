@@ -150,8 +150,8 @@ description: "원문 없이 떠올려 쓰고, 다 쓴 뒤 원문과 나란히 �
 ::: refs
 
 - 정책: [TRN-14 백지 비교 화면](/policy/transcription#trn-14) 자가 확인, 비교 화면, 원문 잠깐 보기
-- 화면: [4.4 백지 입력 시안](/screens/transcription#_4-4-백지-입력-시안-·-scr-trn-04) A·B 투표
-- 화면: [4.5 백지 비교](/screens/transcription#_4-5-백지-비교-·-scr-trn-05) 나란히 비교
+- 화면: [4.4 백지 입력 시안](/screens/transcription#s4-4) A·B 투표
+- 화면: [4.5 백지 비교](/screens/transcription#s4-5) 나란히 비교
 - 다음: [퀴즈 정책](/policy/quiz) 비교 뒤 퀴즈로 갈지 물어봄
 
 :::

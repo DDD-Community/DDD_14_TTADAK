@@ -197,7 +197,7 @@ description: "문단 목록을 원문 제목과 분량으로 묶어 회차를 �
 
 - 정책: [SEC-16 회차 기준](#sec-16) 목표 1,200자, 제목 우선
 - 정책: [SEC-07 AI 제목 실패](#sec-07) 20초 대기, 번호 제목
-- 화면: [3.1 회차 나누는 중](/screens/session-split#_3-1-회차-나누는-중-·-scr-sec-01) 진행 단계
+- 화면: [3.1 회차 나누는 중](/screens/session-split#s3-1) 진행 단계
 - 다음: [회차 확인·조정](/policy/session-review) 나눈 회차를 고치고 확정
 
 :::

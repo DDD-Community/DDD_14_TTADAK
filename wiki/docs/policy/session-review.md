@@ -101,7 +101,7 @@ description: "나눈 회차를 확인하고, 필요하면 순서·제목·범위
 
 - 정책: [SEC-14 조정할 수 있는 것](/policy/session-split#sec-14) 순서·제목·합치기·나누기·빼기
 - 정책: [SEC-18 글자 고치기](/policy/session-split#sec-18) 고친 글자가 원문
-- 화면: [3.2 회차 확인](/screens/session-split#_3-2-회차-확인-·-scr-sec-02) 회차 카드, 필사 시작
+- 화면: [3.2 회차 확인](/screens/session-split#s3-2) 회차 카드, 필사 시작
 - 예상 시간: [회차 예상 시간](/policy/time) 카드의 "약 n분"
 
 :::

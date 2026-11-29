@@ -177,7 +177,7 @@ AI 모델을 아직 고르지 않았고, 확정할 때 모든 문장을 보내�
 ::: refs
 
 - 정책: [TRN-18 비울 어절](/policy/transcription#trn-18) 어절 단위, 입력 방식, 고르는 법, 힌트
-- 화면: [4.3 빈칸 시안 A·B·C](/screens/transcription#_4-3-빈칸-입력-시안-·-scr-trn-03) 투표용
+- 화면: [4.3 빈칸 시안 A·B·C](/screens/transcription#s4-3) 투표용
 - 같은 비교: [따라 쓰기 · 어떻게 맞춰 보나요](/policy/typing#s2) 치는 부분의 비교 규칙
 
 :::

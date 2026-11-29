@@ -111,7 +111,7 @@ description: "어떤 파일을, 얼마나, 어떤 순서로 받는지 정해요.
 
 - 정책: [UPL-10 여러 파일](/policy/upload#upl-10) 최대 10개, 합계 20MB
 - 정책: [UPL-15 분량](/policy/upload#upl-15) 30–100,000자
-- 화면: [2.2 파일 선택됨·오류](/screens/upload#_2-2-1-파일-선택됨-·-scr-upl-03) 파일 줄, 오류 안내
+- 화면: [2.2 파일 선택됨·오류](/screens/upload#s2-2-1) 파일 줄, 오류 안내
 - 다음: [글 뽑기·정리](/policy/extract) 받은 파일에서 글을 꺼냄
 
 :::

@@ -116,8 +116,8 @@ Google 계정 하나로 로그인과 가입을 한 화면에서 처리하고, �
 ::: refs
 
 - 정책: [ACC 계정·설정 정책](#policy-list) ACC-01–06
-- 화면: [0.3–0.5 로그인·가입·설정](/screens/account#사용자-흐름) 보편 패턴
-- 화면: [0.1–0.2 시작·샘플 체험](/screens/entry#사용자-흐름) 로그인 전 화면
+- 화면: [0.3–0.5 로그인·가입·설정](/screens/account#flow) 보편 패턴
+- 화면: [0.1–0.2 시작·샘플 체험](/screens/entry#flow) 로그인 전 화면
 - 원칙: [세부 경험 결정 원칙](/service/principles) 보편 패턴은 따르고 없으면 투표
 
 :::

@@ -102,7 +102,7 @@ description: "회차를 마치는 데 걸리는 시간을 \"약 n분\"으로 보
 ::: refs
 
 - 정책: [SEC-13 회차 예상 시간](/policy/session-split#sec-13) 회차마다 글자 수와 예상 시간
-- 화면: [3.2 회차 확인](/screens/session-split#_3-2-회차-확인-·-scr-sec-02) 회차 카드의 예상 시간
+- 화면: [3.2 회차 확인](/screens/session-split#s3-2) 회차 카드의 예상 시간
 - 기록: [진행·이어서 하기 · 참고](/policy/progress#s6) 쓴 시간을 재는 법
 
 :::
