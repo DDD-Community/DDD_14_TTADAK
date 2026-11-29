@@ -8,6 +8,12 @@
   --accent-text: #18181b;
   --accent-soft: #f4f4f5;
 
+  /* 서비스 메인 컬러. 아직 정하지 않아 토스 파랑(#3182F6)을 임시로 씀. 정해지면 이 세 값을 바꾼다.
+     지금은 정책 번호 링크(#sec-06)로 열었을 때의 강조에만 쓴다. */
+  --main: #3182f6;
+  --main-text: #1b64da;
+  --main-soft: rgba(49, 130, 246, 0.12);
+
   --vp-c-brand-1: var(--accent-text);
   --vp-c-brand-2: #3f3f46;
   --vp-c-brand-3: var(--accent);
@@ -21,6 +27,9 @@
   --accent: #fafafa;
   --accent-text: #fafafa;
   --accent-soft: #27272a;
+  --main: #5a9cf8;
+  --main-text: #8fbcff;
+  --main-soft: rgba(90, 156, 248, 0.18);
   --vp-c-brand-2: #d4d4d8;
   --vp-button-brand-text: #18181b;
   --vp-button-brand-hover-bg: #e4e4e7;
@@ -205,14 +214,16 @@
 /* 정책 번호 링크(#sec-06)로 들어오면 그 줄을 강조한다 */
 /* 위쪽 메뉴와 "이 페이지 목차" 막대에 가리지 않도록 여유를 둔다 */
 .vp-doc li[id] { scroll-margin-top: calc(var(--vp-nav-height) + 72px); }
+/* 번호 칸(왼쪽 84px)은 그대로 두고 양옆으로 10px 넓혀 메인 컬러로 덮는다. 왼쪽 선은 두지 않는다. */
 .vp-doc .policy li[id]:target {
   margin: 0 -10px;
-  padding: 10px;
-  border-radius: 6px;
+  padding: 10px 10px 10px 94px;
+  border-radius: 8px;
   border-bottom-color: transparent;
-  background: rgba(250, 204, 21, 0.22);
-  box-shadow: inset 3px 0 0 #ca8a04;
+  background: var(--main-soft);
 }
+.vp-doc .policy li[id]:target > strong:first-child,
+.vp-doc .policy li[id]:target > p:first-child > strong:first-child { left: 10px; color: var(--main-text); }
 
 /* 갱신 기록 표 (guide/changelog.md) */
 .vp-doc table.changelog .changelog-date { white-space: nowrap; }
