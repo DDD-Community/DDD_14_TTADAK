@@ -364,8 +364,9 @@ main { min-width: 0; padding: 36px 40px 96px; }
 .parts ol > li > ul > li { font-size: 14.5px; color: var(--fg-2); }
 .doc .custom-block ul { margin: 4px 0 0; padding-left: 18px; gap: 2px; color: var(--fg-2); }
 
-/* 갱신 기록 표 */
-.doc table.changelog .changelog-date { white-space: nowrap; }
+/* 갱신 기록: 날짜 제목은 정책서 큰 제목보다 작게, 기록 줄 사이는 넉넉히 */
+.doc h2.day { margin-top: 40px; padding-top: 28px; font-size: 21px; }
+.doc ul.changelog-day { gap: 10px; }
 
 /* ---------- 좁은 화면 ---------- */
 @media (max-width: 1200px) {
