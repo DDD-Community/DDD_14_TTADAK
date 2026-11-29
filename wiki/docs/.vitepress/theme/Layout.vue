@@ -1,7 +1,6 @@
 <script setup lang="ts">
-// 위키 화면 틀: 머리줄(이름·검색) + 위쪽 탭, 탭마다 바뀌는 왼쪽 메뉴, 본문, 오른쪽 "이 페이지에서" 목차.
+// 위키 화면 틀: 머리줄(이름·화면 모드·GitHub) + 위쪽 탭, 탭마다 바뀌는 왼쪽 메뉴, 본문, 오른쪽 "이 페이지에서" 목차.
 import { Content, useData, useRoute, withBase } from 'vitepress'
-import { VPNavBarSearch } from 'vitepress/theme'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { tabs } from '../wiki/nav'
 import { toMarkdown } from './md-copy'
@@ -196,7 +195,6 @@ watch(
       <div class="top-in">
         <a class="brand" :href="withBase('/policy/how-to-read')"><span class="brand-mark">따</span>따닥 위키</a>
         <div class="top-tools">
-          <VPNavBarSearch class="search" />
           <button class="icon-btn" type="button" :aria-label="isDark ? '밝은 화면으로' : '어두운 화면으로'" @click="toggleDark">
             <svg v-if="isDark" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3" /><path d="M8 1.5v1.5M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1 1M11.6 11.6l1 1M3.4 12.6l1-1M11.6 4.4l1-1" /></svg>
             <svg v-else viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 9.5A5.5 5.5 0 0 1 6.5 2.5a5.5 5.5 0 1 0 7 7z" /></svg>
@@ -247,7 +245,7 @@ watch(
         <article class="page">
           <template v-if="page.isNotFound">
             <h1>페이지를 찾지 못했어요</h1>
-            <p class="lede">주소가 바뀌었을 수 있어요. 위쪽 탭이나 검색으로 찾아 주세요.</p>
+            <p class="lede">주소가 바뀌었을 수 있어요. 위쪽 탭이나 왼쪽 메뉴에서 찾아 주세요.</p>
             <p><a class="glink" :href="withBase('/policy/how-to-read')">위키 읽는 법으로 가기</a></p>
           </template>
           <template v-else-if="frontmatter.redirect">
