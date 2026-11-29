@@ -50,21 +50,6 @@ export default defineConfig({
   themeConfig: {
     // 옛 비즈니스 로직 페이지(/product/logic#log-605)로 들어오면 새 페이지로 보낸다
     rules,
-    search: {
-      provider: 'local',
-      options: {
-        translations: {
-          button: { buttonText: '검색', buttonAriaLabel: '검색' },
-          modal: {
-            displayDetails: '자세히 보기',
-            resetButtonTitle: '지우기',
-            backButtonTitle: '닫기',
-            noResultsText: '찾는 내용이 없어요',
-            footer: { selectText: '열기', navigateText: '이동', closeText: '닫기' },
-          },
-        },
-      },
-    },
     editLink: {
       pattern: 'https://github.com/DDD-Community/DDD_14_TTADAK/edit/main/wiki/docs/:path',
       text: '이 페이지 고치기',

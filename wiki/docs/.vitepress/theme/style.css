@@ -11,14 +11,13 @@
   --sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", system-ui, sans-serif;
   --mono: "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
   --top-h: 113px;
-  /* 기본 테마(검색 창·와이어프레임)가 쓰는 값을 위키 색에 맞춘다 */
+  /* 기본 테마(코드 블록·와이어프레임)가 쓰는 값을 위키 색에 맞춘다 */
   --vp-font-family-base: var(--sans); --vp-font-family-mono: var(--mono);
   --vp-c-bg: var(--bg); --vp-c-bg-alt: var(--bg-soft); --vp-c-bg-soft: var(--bg-soft); --vp-c-bg-elv: var(--bg);
   --vp-c-text-1: var(--fg); --vp-c-text-2: var(--fg-2); --vp-c-text-3: var(--fg-3);
   --vp-c-divider: var(--line); --vp-c-border: var(--line-strong); --vp-c-gutter: var(--line);
   --vp-c-default-soft: var(--chip);
   --vp-c-brand-1: var(--fg); --vp-c-brand-2: var(--fg-2); --vp-c-brand-3: var(--fg); --vp-c-brand-soft: var(--chip);
-  --vp-local-search-highlight-bg: var(--main-soft); --vp-local-search-highlight-text: var(--fg);
 }
 .dark {
   --bg: #151516; --bg-soft: #1c1c1e; --panel: #222225; --line: #2d2d31; --line-strong: #4a4a50;
@@ -40,8 +39,6 @@ body { background: var(--bg); color: var(--fg); font-family: var(--sans); font-s
 .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; text-decoration: none; white-space: nowrap; }
 .brand-mark { width: 28px; height: 28px; border-radius: 8px; background: var(--ink); color: var(--ink-fg); display: grid; place-items: center; font-size: 14px; font-weight: 700; }
 .top-tools { margin-left: auto; display: flex; align-items: center; gap: 6px; }
-.top .search { padding: 0; }
-.top .search .DocSearch-Button { margin: 0; }
 .icon-btn { width: 36px; height: 36px; display: grid; place-items: center; border: 0; border-radius: 10px; background: none; color: var(--fg-2); cursor: pointer; }
 .icon-btn:hover { background: var(--bg-soft); color: var(--fg); }
 .icon-btn svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
