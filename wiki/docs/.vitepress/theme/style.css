@@ -202,12 +202,6 @@
 .vp-doc .todo-box li { font-size: 14.5px; margin: 4px 0; line-height: 1.7; }
 .vp-doc .todo-box .todo-foot { font-size: 13px; color: var(--vp-c-text-2); margin: 10px 0 0; }
 
-/* 페이지 맨 아래 댓글(Giscus) */
-.wiki-comments { margin-top: 56px; padding-top: 24px; border-top: 1px solid var(--vp-c-divider); }
-.wiki-comments-title { font-size: 18px; font-weight: 700; margin: 0 0 4px; border: 0; padding: 0; }
-.wiki-comments-sub { font-size: 13px; color: var(--vp-c-text-2); margin: 0 0 16px; }
-.wiki-comments-box { min-height: 120px; }
-
 /* 정책 번호 링크(#sec-06)로 들어오면 그 줄을 강조한다 */
 /* 위쪽 메뉴와 "이 페이지 목차" 막대에 가리지 않도록 여유를 둔다 */
 .vp-doc li[id] { scroll-margin-top: calc(var(--vp-nav-height) + 72px); }
@@ -219,3 +213,6 @@
   background: rgba(250, 204, 21, 0.22);
   box-shadow: inset 3px 0 0 #ca8a04;
 }
+
+/* 갱신 기록 표 (guide/changelog.md) */
+.vp-doc table.changelog .changelog-date { white-space: nowrap; }

@@ -9,7 +9,6 @@
 <div class="todo-box">
 <p class="todo-title">이 페이지에서 할 일</p>
 <ol><li>(전원) QIZ-03 퀴즈 1사이클 범위를 12/1(화) 회의에서 정해 주세요.</li><li>(전원) QIZ-05 퀴즈로 넘어갈 때 묻는 방식에 의견을 남겨 주세요.</li><li>(전원) QIZ-04 문제 형식 시안에 의견을 남겨 주세요.</li></ol>
-<p class="todo-foot">확인한 뒤 페이지 맨 아래 <a href="#comments">댓글</a>로 남겨 주세요(GitHub 로그인).</p>
 </div>
 
 ## 목적
