@@ -9,7 +9,6 @@
 <div class="todo-box">
 <p class="todo-title">이 페이지에서 할 일</p>
 <ol><li>(전원) UPL-06 수정(PPT·hwp 안내는 올렸을 때만)을 확인해 주세요.</li><li>(전원) 검토 중 UPL-05–14에 동의하는지 확인해 주세요.</li><li>(FE·BE) UPL-15 최대 글자 수를 AI 모델과 함께 정해 주세요.</li></ol>
-<p class="todo-foot">확인한 뒤 페이지 맨 아래 <a href="#comments">댓글</a>로 남겨 주세요(GitHub 로그인).</p>
 </div>
 
 ## 목적

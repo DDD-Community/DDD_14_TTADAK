@@ -18,6 +18,9 @@ features:
   - title: 화면 설계서
     details: 화면별 와이어프레임과 번호별 요소·액션·상태를 적고, 정책 번호와 이어 둡니다.
     link: /screens/upload
+  - title: 비즈니스 로직
+    details: 정책을 어떤 규칙과 숫자로 처리하는지 적습니다(LOG-101 등). 규칙마다 이유와 예시를 붙입니다.
+    link: /product/logic
   - title: 결정 기록
     details: 회의에서 정한 내용과 이유를 날짜별로 남깁니다.
     link: /decisions/
