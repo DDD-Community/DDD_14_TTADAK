@@ -9,7 +9,6 @@
 <div class="todo-box">
 <p class="todo-title">이 페이지에서 할 일</p>
 <ol><li>(전원) 검토 중 HOM-01–06에 동의하는지 확인해 주세요.</li><li>(전원) 미결정 HOM-07–10에 의견을 남겨 주세요.</li><li>(전원) HOM-02·03 보완(11/29, 최근 학습 시각과 완료한 회차의 뜻)을 확인해 주세요.</li></ol>
-<p class="todo-foot">확인한 뒤 페이지 맨 아래 <a href="#comments">댓글</a>로 남겨 주세요(GitHub 로그인).</p>
 </div>
 
 ## 목적
