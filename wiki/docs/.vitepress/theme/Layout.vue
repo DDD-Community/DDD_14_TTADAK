@@ -280,7 +280,7 @@ watch(
                 <a v-for="h in heads" :key="h.id" :href="`#${h.id}`" :class="'l' + h.level">{{ h.text }}</a>
               </div>
             </details>
-            <Content class="doc-body doc" :class="{ v2: isDoc }" />
+            <Content class="doc-body doc" :class="{ v2: isDoc || tab?.key === 'changelog' }" />
             <nav v-if="prev || next" class="pager" aria-label="이전·다음 페이지">
               <a v-if="prev" :href="withBase(prev.link)"><small>이전</small>‹ {{ prev.text }}</a>
               <span v-else class="empty"></span>
