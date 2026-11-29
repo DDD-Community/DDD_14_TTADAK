@@ -366,7 +366,11 @@ main { min-width: 0; padding: 36px 40px 96px; }
 
 /* 갱신 기록: 날짜 제목은 정책서 큰 제목보다 작게, 기록 줄 사이는 넉넉히 */
 .doc h2.day { margin-top: 40px; padding-top: 28px; font-size: 21px; }
-.doc ul.changelog-day { gap: 10px; }
+.doc h3.area { display: table; margin: 28px 0 10px; padding: 2px 10px; border-radius: 6px; background: var(--chip); font-size: 14px; color: var(--fg-2); font-weight: 600; }
+.doc h2.day + h3.area { margin-top: 12px; }
+.doc ul.changelog-day { list-style: none; padding-left: 0; gap: 14px; }
+.doc ul.changelog-day > li > b { font-weight: 600; }
+.doc ul.changelog-day > li > ul { margin-top: 4px; padding-left: 18px; gap: 2px; color: var(--fg-2); font-size: 15px; }
 
 /* ---------- 좁은 화면 ---------- */
 @media (max-width: 1200px) {
