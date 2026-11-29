@@ -18,10 +18,10 @@
 
 | 항목 | 결정 | 상세 |
 | --- | --- | --- |
-| 자료 업로드 | 텍스트 + 텍스트 PDF, 1회 20MB | [UPL 정책](../policy/upload) · [화면](../screens/upload) |
-| 회차 구분 | AI 구분 기본 + 사용자가 순서·내용 조정 | [SEC 정책](../policy/session-split) · [화면](../screens/session-split) |
+| 자료 업로드 | 붙여넣은 글, txt·md·docx, 글자로 된 PDF. 20MB, 파일 10개까지 | [UPL 정책](../policy/upload) · [화면](../screens/upload) |
+| 회차 구분 | 제목·분량 규칙으로 나누고 AI는 제목이 없는 회차의 제목만 붙임. 사용자가 순서·범위 조정 | [SEC 정책](../policy/session-split) · [화면](../screens/session-split) |
 | 필사 | 따라 쓰기 → 빈칸 → 백지 | [TRN 정책](../policy/transcription) · [화면](../screens/transcription) |
-| 퀴즈 | 1사이클 도입 | [QIZ 정책](../policy/quiz) · [화면](../screens/quiz) |
+| 퀴즈 | 1사이클 도입(범위는 12/1 회의) | [QIZ 정책](../policy/quiz) · [화면](../screens/quiz) |
 | 게이미피케이션 | 2단계 웹 고도화에서 도입 | — |
 
 ## 1사이클에서 하지 않는 것
@@ -30,10 +30,28 @@
 - 경험치·레벨·퀘스트 → 2단계
 - 패드 앱 → 3단계
 
+## 만드는 방식 <Status type="확정" />
+
+4차 회의(11/24(화))와 BE·FE 직군 회의에서 정했습니다([결정 기록](../decisions/#_4차-회의-2026-11-24-화)).
+
+| 항목 | 결정 |
+| --- | --- |
+| FE | React + Vite + TypeScript, 초기 배포는 Vercel |
+| DB | PostgreSQL |
+| AI 모델 | 후보(Hugging Face 무료 모델·Gemini·Claude·OpenAI)를 써 보고 품질·비용 비교 뒤 결정 |
+| 저장소 | 한 레포에 server/·client/·wiki/. main 하나, PR로만 병합 |
+| 서버 | AWS 프리티어로 운영 환경 1개, 1사이클이 끝나면 배포 |
+
 ## 아직 정하지 않은 것 <Status type="미결정" />
 
-4차 회의(11/24(화))에서 정합니다.
+- 퀴즈 1사이클 범위 → 12/1(화) 회의
+- FE 배포 위치: 초기 Vercel과 AWS 운영 환경 1개가 달라 확인 중
+- 이슈 제보 방식, 로컬 DB를 Docker로 띄울지 → 12/1(화) 회의
+- 이벤트 로그 수집 시점 → 결과 확인 후
 
-- 기술 스택: FE 프레임워크, 데이터베이스, FE 배포, AI 모델·API
-- 이벤트 로그 도입 시점
-- 퀴즈 1사이클 범위
+## 변경 이력
+
+| 날짜 | 내용 |
+| --- | --- |
+| 2026-11-21 | 작성(3차 회의) |
+| 2026-11-29 | 4차 회의 결정(만드는 방식) 반영. 회차 구분을 규칙 + AI 제목으로, 자료 업로드를 지금 정책(형식·10개)으로 고침 |
