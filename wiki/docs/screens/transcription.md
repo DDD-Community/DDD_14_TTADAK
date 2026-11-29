@@ -32,7 +32,7 @@
 
 <ol class="mk-list">
 <li><b>자료 이름·진행</b><span class="kind">Title</span>: 회차 수, 글자 수, 완료한 회차 수와 진행 막대입니다. ⋯에는 이름 바꾸기·삭제가 있습니다(HOM-04·05).</li>
-<li><b>회차 줄</b><span class="kind">List Item</span>: 번호·제목·예상 시간·최근 학습 시각입니다.</li>
+<li><b>회차 줄</b><span class="kind">List Item</span>: 번호·제목·예상 시간·최근 학습 시각입니다. 하던 회차는 예상 시간 대신 "약 n분 남음"을 보여 줍니다(<a href="../product/logic#_11-예상-시간">LOG-1103</a>).</li>
 <li><b>단계 칩</b><span class="kind">Chip</span>: 따라 쓰기·빈칸·백지 3개. 칩을 클릭하면 그 단계로 바로 갑니다(잠금 없음, TRN-11).<ul><li>상태: 시작 전, 진행 중(문장 위치), 완료</li></ul></li>
 <li><b>회차 버튼</b><span class="kind">Button</span>: 진행 상태에 따라 시작 / 이어서 하기 / 다시 하기로 바뀝니다. 이어서 하기가 있으면 그 줄만 주 버튼입니다.<ul><li>→ 클릭할 경우 그 단계 필사 화면으로 이동합니다. 이어서 하기는 마지막 문장부터(TRN-12).</li></ul></li>
 </ol>
@@ -50,14 +50,14 @@
 <li><b>문장 위치</b><span class="kind">Text + Progress</span>: 지금 문장 / 전체 문장. 상단 바 아래 선이 진행만큼 채워집니다.</li>
 <li><b>앞·뒤 문장</b><span class="kind">Text</span>: 지금 문장 위에 앞 문장, 아래에 다음 문장을 흐리게 보여 줍니다.</li>
 <li><b>원문 위 입력</b><span class="kind">Typing Text</span>: 입력 칸 없이 원문 위에 바로 칩니다. 진입하면 바로 입력할 수 있습니다(TRN-06). 친 글자는 진해지고, 틀린 글자는 그 자리에 표시합니다(실제 화면은 빨간색). 한글 조합 중인 글자는 밑줄로 두고 오타로 보지 않습니다(TRN-09).<ul><li>상태: 입력 전, 입력 중, 오타, 일치</li><li>→ 맞게 다 치면 Enter 없이 다음 문장으로 넘어갑니다(TRN-10). 끝까지 쳤는데 오타가 있으면 문장이 좌우로 흔들립니다(TRN-07).</li></ul></li>
-<li><b>정확도</b><span class="kind">Stat</span>: 이번 단계의 정확도입니다. 속도(글자/분)는 보여 주지 않습니다(TRN-15, 11/25 수정).</li>
+<li><b>정확도</b><span class="kind">Stat</span>: 이번 단계의 정확도입니다. 칸마다 처음 친 글자로 셉니다(<a href="../product/logic#_7-입력-비교">LOG-710</a>). 속도(글자/분)는 보여 주지 않습니다(TRN-15, 11/25 수정).</li>
 </ol>
 
 <p class="mk-note">레퍼런스: 몽키타입 원문 위 입력, 타닥 화면 견본(11/17)의 필사 화면. 관련 정책: TRN-06·07·08·09·10</p>
 
 ## 4.3 빈칸 입력 시안 · SCR-TRN-03
 
-보편 패턴이 없어 시안 3개를 두고 투표로 정합니다(TRN-16). 빈칸은 어절 단위입니다(TRN-03).
+보편 패턴이 없어 시안 3개를 두고 투표로 정합니다(TRN-16). 빈칸은 어절 단위입니다(TRN-03). 가릴 어절과 힌트는 <a href="../product/logic#_8-빈칸-고르기">비즈니스 로직 8장</a>을 따릅니다.
 
 ### 4.3.A 빈칸 시안 A · 빈칸 자리에 바로 입력 · SCR-TRN-03
 
@@ -151,7 +151,7 @@
 
 <ol class="mk-list">
 <li><b>완료 제목</b><span class="kind">Title</span>: 점수·정답률은 보여 주지 않습니다(TRN-14). 밑줄의 뜻만 한 줄로 알립니다.</li>
-<li><b>나란히 비교</b><span class="kind">Compare View</span>: 왼쪽 입력, 오른쪽 원문. 문장끼리 줄을 맞추고 다른 어절에 밑줄을 긋습니다. 한쪽을 스크롤하면 같이 움직입니다.</li>
+<li><b>나란히 비교</b><span class="kind">Compare View</span>: 왼쪽 입력, 오른쪽 원문. 문장끼리 줄을 맞추고 다른 어절에 밑줄을 긋습니다. 한쪽을 스크롤하면 같이 움직입니다. 어절 맞추기와 밑줄·점선·세는 법은 <a href="../product/logic#_10-백지-비교">비즈니스 로직 10장</a>을 따릅니다.</li>
 <li><b>다시 쓰기·회차 목록</b><span class="kind">Button</span>: 상태: default, hover, pressed<ul><li>→ 백지 다시 쓰기는 4.4, 회차 목록은 4.1로 이동합니다.</li></ul></li>
 <li><b>퀴즈 풀기</b><span class="kind">Button</span>: 화면의 주 버튼입니다.<ul><li>→ 클릭할 경우 5.1 퀴즈 풀기로 이동합니다(4차 회의 후 설계).</li></ul></li>
 </ol>
