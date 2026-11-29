@@ -1,5 +1,20 @@
 import { defineConfig } from 'vitepress'
 
+// 제목 주소(#...)를 만든다. VitePress 기본 규칙과 같고, 마지막에 NFC로 되돌리는 것만 다르다.
+// 기본 규칙은 NFKD로 풀어 한글이 자모로 쪼개진 주소(id)가 되어, 다른 페이지에서
+// logic#_6-문장-나누기처럼 완성형으로 건 링크가 그 제목으로 가지 못한다.
+const slugify = (str: string) =>
+  str
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036F]/g, '')
+    .replace(/[\u0000-\u001f]/g, '')
+    .replace(/[\s~`!@#$%^&*()\-_+=[\]{}|\\;:"'“”‘’<>,.?/]+/g, '-')
+    .replace(/-{2,}/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .replace(/^(\d)/, '_$1')
+    .toLowerCase()
+    .normalize('NFC')
+
 export default defineConfig({
   lang: 'ko-KR',
   title: '따닥 위키',
@@ -7,6 +22,7 @@ export default defineConfig({
   base: '/DDD_14_TTADAK/',
   cleanUrls: true,
   markdown: {
+    anchor: { slugify },
     // 정책 번호(예: **SEC-06**)로 시작하는 목록 줄에 고유 주소(#sec-06)를 붙인다.
     // 노션·회의록에서 .../policy/session-split#sec-06 으로 링크하면 그 줄로 이동하고 강조된다.
     config(md) {
@@ -20,7 +36,7 @@ export default defineConfig({
           const c = inline?.children?.filter((t, k) => !(k === 0 && t.type === 'text' && t.content === ''))
           if (!c || c[0]?.type !== 'strong_open' || c[1]?.type !== 'text') continue
           const code = c[1].content.trim()
-          if (!/^[A-Z]{3}-\d{2,3}$/.test(code)) continue
+          if (!/^[A-Z]{3}-\d{2,4}$/.test(code)) continue
           const id = code.toLowerCase()
           if (seen.has(id) || tokens[i].attrGet('id')) continue
           seen.add(id)
