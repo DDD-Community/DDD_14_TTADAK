@@ -1,4 +1,6 @@
-# 퀴즈 화면
+---
+title: "퀴즈 화면"
+---
 
 <div class="doc-info">
 <span>화면 ID: SCR-QIZ</span>
