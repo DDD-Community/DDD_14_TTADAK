@@ -21,7 +21,7 @@
 - 파일 이름: `YYYY-MM-DD-짧은-이름.md`. 짧은 이름은 영문 소문자·숫자·`-`만 씁니다. 예: `2026-12-01-quiz-scope.md`
 - 내용: 갱신 기록 표의 "바뀐 내용" 한 줄. 날짜와 요일은 파일 이름에서 만듭니다. 마크다운(`코드`, 링크)을 쓸 수 있습니다.
 - 같은 날짜의 기록은 파일 이름 순서로 보입니다.
-- 이 한 줄이 팀 공지입니다. `main`에 머지되면 디스코드 채널에 그대로 알립니다(`.github/workflows/wiki.yml`).
+- 이 한 줄이 팀 공지입니다. `main`에 머지되면 디스코드 기획-위키 채널에 그대로 알립니다(`.github/workflows/wiki.yml`, 저장소 비밀값 `DISCORD_WIKI_WEBHOOK_URL`). PR 알림은 github-알림 채널(`DISCORD_WEBHOOK_URL`)로 따로 갑니다.
 - 이름이 규칙과 다르거나 파일이 비어 있으면 빌드가 실패합니다.
 - `docs/guide/changes/_archive.md`는 2026-11-29까지의 기록이라 고치지 않습니다. 갱신 기록 페이지는 `docs/guide/changelog.data.ts`가 이 파일들을 모아 그립니다.
 
