@@ -3,6 +3,9 @@ name: PR Notify
 on:
   pull_request:
     types: [opened, ready_for_review]
+    # wiki/* 만 바뀐 PR은 wiki 워크플로우가 따로 알리므로 건너뜀 (다른 경로도 섞이면 실행)
+    paths-ignore:
+      - "wiki/**"
 
 permissions:
   pull-requests: read
