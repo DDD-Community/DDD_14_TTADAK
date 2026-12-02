@@ -25,6 +25,11 @@ export function toMarkdown(root: Element): string {
     for (const el of [...node.children]) {
       const t = el.tagName
       if (el.matches('.header-anchor, script, style')) continue
+      // 움직여 보기 같은 부품은 data-md에 적은 한 줄로 바꾼다
+      if (el.matches('[data-md]')) {
+        out.push(el.getAttribute('data-md') ?? '')
+        continue
+      }
       if (t === 'H1') out.push('# ' + inline(el))
       else if (t === 'H2') out.push('## ' + inline(el))
       else if (t === 'H3') out.push('### ' + inline(el))

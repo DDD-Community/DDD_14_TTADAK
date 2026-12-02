@@ -49,6 +49,11 @@ function toPlain(body: string, site: string) {
       continue
     }
     if (inFigure && line.trim().startsWith('<')) continue
+    // 움직여 보기 부품은 글로 바꾼다(규칙은 페이지 글이 기준)
+    if (/^<Try[A-Z]\w*\s*\/>$/.test(line.trim())) {
+      out.push('(움직여 보기: 위키 페이지에서 예시 문장을 직접 쳐 볼 수 있어요)')
+      continue
+    }
     out.push(
       line
         .replace(/\s*\{#[\w-]+\}\s*$/, '')
