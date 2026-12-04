@@ -1,6 +1,6 @@
 services:
   postgres:
-    image: postgres:17
+    image: postgres:18
     container_name: ttadak-postgres
     environment:
       POSTGRES_DB: ttadak
@@ -9,7 +9,7 @@ services:
     ports:
       - "5432:5432"
     volumes:
-      - ttadak-postgres-data:/var/lib/postgresql/data
+      - ttadak-postgres-18-data:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ttadak -d ttadak"]
       interval: 5s
@@ -17,4 +17,4 @@ services:
       retries: 10
 
 volumes:
-  ttadak-postgres-data:
+  ttadak-postgres-18-data:
