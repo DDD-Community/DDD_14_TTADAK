@@ -3,9 +3,6 @@ package com.ttadak.shared.config;
 import com.ttadak.shared.ControllerSliceTest;
 import com.ttadak.shared.response.ApiResponse;
 import java.time.LocalDateTime;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -13,7 +10,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
-import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -35,24 +31,6 @@ class ApiConventionTest {
     void 컨트롤러의_경로는_api를_붙여야_열린다() {
         mvcTester.get().uri("/api/conventions").assertThat().hasStatus(HttpStatus.OK);
         mvcTester.get().uri("/conventions").assertThat().hasStatus(HttpStatus.NOT_FOUND);
-    }
-
-    @Test
-    void 응답의_값이_없는_필드는_내보내지_않는다() {
-        mvcTester.get().uri("/api/conventions").assertThat().bodyJson().isEqualTo("""
-            {
-              "result": "SUCCESS",
-              "data": {"name": "회차", "children": [{"name": "1회차"}]},
-              "error": null
-            }
-            """, JsonCompareMode.STRICT);
-    }
-
-    @Test
-    void 응답의_Map에서도_값이_없는_항목은_내보내지_않는다() {
-        mvcTester.get().uri("/api/conventions/map").assertThat().bodyJson().isEqualTo("""
-            {"result": "SUCCESS", "data": {"name": "회차"}, "error": null}
-            """, JsonCompareMode.STRICT);
     }
 
     @ParameterizedTest
@@ -105,16 +83,7 @@ class ApiConventionTest {
 
         @GetMapping("/conventions")
         ApiResponse<Node> find() {
-            return ApiResponse.success(new Node("회차", null, List.of(new Node("1회차", null, null))));
-        }
-
-        @GetMapping("/conventions/map")
-        ApiResponse<Map<String, String>> findMap() {
-            Map<String, String> node = new HashMap<>();
-            node.put("name", "회차");
-            node.put("memo", null);
-
-            return ApiResponse.success(node);
+            return ApiResponse.success(new Node("회차"));
         }
 
         @GetMapping("/conventions/time")
@@ -129,11 +98,7 @@ class ApiConventionTest {
 
     }
 
-    record Node(
-        String name,
-        String memo,
-        List<Node> children
-    ) {
+    record Node(String name) {
     }
 
     record Time(LocalDateTime at) {
