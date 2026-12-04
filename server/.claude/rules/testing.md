@@ -202,7 +202,7 @@ given은 준비, when은 실행, then은 검증이다. when은 보통 한 줄이
 | 항목 | 값 |
 |---|---|
 | 비활성화 표시 | `@Disabled`, 실행 조건 애너테이션(`@DisabledIf…`, `@EnabledIf…` 등), `Assumptions`, Gradle 설정의 테스트 제외 |
-| 테스트 DB (로컬, CI) | Testcontainers의 PostgreSQL 17. Docker가 켜져 있어야 한다 |
+| 테스트 DB (로컬, CI) | Testcontainers의 PostgreSQL 18. Docker가 켜져 있어야 한다 |
 | 동시성 테스트의 도구와 확인 환경 | `ExecutorService`와 `CountDownLatch`로 요청을 동시에 시작한다. Testcontainers의 PostgreSQL에서 확인한다 |
 | 기준이 되는 테스트 코드 | 같은 종류의 테스트가 `src/test`에 있으면 그것이다. 없으면 `.claude/rules/conventions.md`의 참고 저장소의 테스트다 |
 

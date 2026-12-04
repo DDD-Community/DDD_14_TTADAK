@@ -8,7 +8,9 @@
   - 검토 중 정책은 승인 ①에서 번호마다 확인한다. 미결정 정책은 PM에게 묻는다.
   - 이슈는 에픽과 티켓으로 나누고, 에픽 제목은 구체적으로 쓴다.
   - 프론트와 병렬로 개발한다.
-  - 따닥의 값을 쓰는 것: API 경로 `/api`, 정수 id, 테스트 DB는 Testcontainers의 PostgreSQL, PostgreSQL 17, JDK 25.0.5.1 이상.
+  - 따닥의 값을 쓰는 것: API 경로 `/api`, 정수 id, 테스트 DB는 Testcontainers의 PostgreSQL, JDK 25.0.5.1 이상.
+  - PostgreSQL은 18이다. 로컬, 테스트, 운영 모두 같다.
+  - 외부 연동의 대상과 방식은 정하지 않는다.
   - 약먹었개의 값을 쓰는 것: 조회 메서드 접두어(`find`, `exists`, `count`), 현재 시각의 규칙, 테스트 규칙의 강도, 일시 버전의 마이그레이션 이름.
   - 인증은 서버가 발급하는 JWT와 DB에 저장하는 리프레시 토큰이다. 도메인 목록은 지금 정하지 않는다.
 - AI가 정한 것:
@@ -26,7 +28,7 @@
 - 남은 일:
   - 이 브랜치의 push와 PR (사람의 확인 뒤)
   - 루트 PR: `lefthook.yml`의 비밀 값 훅 연결, `.github/workflows/server.yml`, `pr-review.yaml`의 spec 경로
-  - PR #4 병합 뒤 `server/.gitignore` 충돌 해결, Flyway의 out-of-order 설정
+  - PR #4 병합 뒤 `server/.gitignore` 충돌 해결, Flyway의 out-of-order 설정, `compose.yaml`과 테스트 설정의 `postgres:17`을 18로
   - 새 세션에서 `server/`의 스킬과 규칙이 읽히는지, `/next`가 워크트리의 `server/`로 들어가는지 확인
   - 메인 폴더의 커밋하지 않은 `server/.claude`, `docs`, `scripts`를 pull 전에 백업하고 정리
   - `/prepare`, `/tickets`, PR #35의 API 계약 점검
