@@ -9,23 +9,23 @@ description: "필사로 외운 내용을 퀴즈로 확인해, 외웠다는 것�
 | --- | --- | --- |
 | 퀴즈 제공 | 1사이클은 샘플 체험(고정 데이터)만 · 사용자 자료 기반은 2사이클 | 확정(12/01 변경) |
 | 단위 | 회차 단위로 냄 | 검토 중 |
-| 시작 | 필사를 마치면 퀴즈로 갈지 묻고, 동의하면 시작 | 검토 중 |
+| 시작 | 백지 결과 화면의 [이어서 퀴즈 풀기]로 바로 시작(묻는 단계 없음) | 확정(12/04 디자인) |
 | 풀이 반응 | 정답·오답 모션 표시, 틀린 문제는 뒤에 다시 출제(맞힐 때까지 문제 수 증가) | 확정(12/01 PD) |
-| 문제 형식 | 선택지 / 빈칸 타자 입력 / 빈칸 선택 | 디자인·UT 확인 |
+| 문제 형식 | 빈칸 퀴즈. A(빈칸 자리에 바로) / C(문장 전체 다시) 중 PD가 하나로 정함 | 12/04 디자인 확인 |
 
 ## 1. 퀴즈는 언제 하나요 {#s1}
 
-필사로 외운 회차를 바로 확인하도록, 필사를 마친 자리에서 퀴즈로 갈지 물어봐요.
+필사로 외운 회차를 바로 확인하도록, 백지 결과 화면에서 바로 퀴즈로 이어 줘요.
 
 ### 필사를 마친 뒤 {#s1-1}
 
-::: figure 백지 비교 화면의 주 버튼이 "퀴즈 풀기"예요.
+::: figure 백지 결과 화면의 주 버튼이 "이어서 퀴즈 풀기"예요.
 
-<div class="flow"><span class="flow-step">따라 쓰기</span><span class="flow-arrow" aria-hidden="true">→</span><span class="flow-step">빈칸</span><span class="flow-arrow" aria-hidden="true">→</span><span class="flow-step">백지</span><span class="flow-arrow" aria-hidden="true">→</span><span class="flow-step">비교</span><span class="flow-arrow" aria-hidden="true">→</span><span class="flow-step on">퀴즈로 갈까요?</span><span class="flow-arrow" aria-hidden="true">→</span><span class="flow-step on">퀴즈</span><span class="flow-arrow" aria-hidden="true">→</span><span class="flow-step">결과</span></div>
+<div class="flow"><span class="flow-step">따라 쓰기</span><span class="flow-arrow" aria-hidden="true">→</span><span class="flow-step">빈칸</span><span class="flow-arrow" aria-hidden="true">→</span><span class="flow-step">백지</span><span class="flow-arrow" aria-hidden="true">→</span><span class="flow-step">비교</span><span class="flow-arrow" aria-hidden="true">→</span><span class="flow-step on">퀴즈</span><span class="flow-arrow" aria-hidden="true">→</span><span class="flow-step">결과</span></div>
 
 :::
 
-- **QIZ-05** 필사를 마치면 퀴즈로 넘어갈지 묻고, 동의하면 퀴즈를 시작해요. 묻는 방식은 시안을 만든 뒤 확인해요.
+- **QIZ-05** 백지 결과 화면의 주 버튼 [이어서 퀴즈 풀기]를 누르면 바로 퀴즈를 시작해요. 따로 묻는 창은 두지 않아요. 1사이클 사용자 자료에는 퀴즈가 없으므로 이 버튼 없이 [회차 목록으로]만 둬요(12/04 디자인 확인).
 - **QIZ-02** 퀴즈는 회차 단위로 내요. 필사와 같은 범위를 확인하게요.
 
 ### 샘플 체험에서는 {#s1-2}
@@ -52,7 +52,11 @@ description: "필사로 외운 내용을 퀴즈로 확인해, 외웠다는 것�
 
 ### 문제 형식 {#s2-2}
 
-**QIZ-04** 보편 패턴이 없어 시안을 만들어 투표로 정해요.
+**QIZ-04** 빈칸 퀴즈로 하고, 입력 방식은 A(빈칸 자리에 바로 쓰기)와 C(빈칸까지 채워 문장 전체 쓰기) 중 PD 2명이 하나로 정해요. PM 의견은 C예요. B(아래 칸에 빈칸 어절만)는 제외했어요(12/04 디자인 확인).
+
+- 빈칸 칸은 정답 글자 수에 맞춰 고정해요. 그 글자 수만 들어가고, 더 치면 다음 빈칸으로 넘어가요. 칸 좌우 여백을 줄여 몇 글자인지 짐작할 수 있게 해요(C도 같음).
+- 틀리면 틀린 부분만 흔들어요. "정답은 '빗살무늬'예요 / 내가 쓴 답은 '빛살무늬'였어요. 틀린 문제는 끝나고 다시 풀어볼게요."가 떠도 원문 줄은 움직이지 않아요.
+- 정답 효과는 없어도 돼요(PD 의견).
 
 | 형식 | 사용자가 하는 것 |
 | --- | --- |
@@ -72,7 +76,6 @@ description: "필사로 외운 내용을 퀴즈로 확인해, 외웠다는 것�
 | --- | --- | --- |
 | 1사이클 범위 | 12/1(화) 회의 | AI 생성이면 모델·비용 |
 | 문제 형식 | 시안·투표 | 문제 풀이·결과 화면(SCR-QIZ-01·02) |
-| 퀴즈로 갈지 묻는 방식 | 시안 제작 후 | 백지 비교 화면의 버튼 |
 
 ## 4. 정책 번호 목록 {#policy-list}
 
@@ -102,6 +105,7 @@ description: "필사로 외운 내용을 퀴즈로 확인해, 외웠다는 것�
 | | |
 | --- | --- |
 | 상태 | QIZ-01·03 확정, 02·05 검토 중, 04 미결정 |
+| 2026-12-04 | QIZ-05 백지 결과에서 바로 시작, QIZ-04 A/C 중 PD 결정·B 제외, 빈칸 칸 글자 수 고정(12/04 디자인 확인) |
 | 2026-12-02 | 5차 회의(12/01) 반영: QIZ-01·03 샘플 체험 한정, 정답·오답 모션 및 오답 재출제 규칙 추가 |
 | 2026-11-25 | QIZ-04 후보 추가, QIZ-05 추가 |
 | 2026-11-21 | 작성(3차 회의) |
