@@ -1,0 +1,125 @@
+package com.ttadak.architecture;
+
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
+import static com.tngtech.archunit.library.Architectures.layeredArchitecture;
+import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
+
+import com.tngtech.archunit.base.DescribedPredicate;
+import com.tngtech.archunit.core.domain.JavaClass;
+import com.tngtech.archunit.core.importer.ImportOption;
+import com.tngtech.archunit.junit.AnalyzeClasses;
+import com.tngtech.archunit.junit.ArchTest;
+import com.tngtech.archunit.lang.ArchCondition;
+import com.tngtech.archunit.lang.ArchRule;
+import com.tngtech.archunit.lang.ConditionEvents;
+import com.tngtech.archunit.lang.SimpleConditionEvent;
+
+/** {@code docs/architecture.md}의 의존 방향. 아직 클래스가 없는 계층이 있어서 검사할 클래스가 없는 규칙도 통과시킨다. */
+@AnalyzeClasses(packages = ArchitectureTest.ROOT, importOptions = ImportOption.DoNotIncludeTests.class)
+class ArchitectureTest {
+
+    static final String ROOT = "com.ttadak";
+
+    @ArchTest
+    static final ArchRule 계층의_의존은_한_방향으로만_흐른다 = layeredArchitecture().consideringOnlyDependenciesInLayers()
+        .withOptionalLayers(true)
+        .layer("presentation")
+        .definedBy(ROOT + "..presentation..")
+        .layer("application")
+        .definedBy(ROOT + "..application..")
+        .layer("implement")
+        .definedBy(ROOT + "..implement..")
+        .layer("infrastructure")
+        .definedBy(ROOT + "..infrastructure..")
+        .layer("external")
+        .definedBy(ROOT + "..external..")
+        .whereLayer("presentation")
+        .mayNotBeAccessedByAnyLayer()
+        .whereLayer("application")
+        .mayOnlyBeAccessedByLayers("presentation")
+        // 외부 연동 계층은 구현 계층의 인터페이스를 구현한다. 인터페이스와 record만인지는 아래의 규칙이 본다.
+        .whereLayer("implement")
+        .mayOnlyBeAccessedByLayers("presentation", "application", "external")
+        // 응용 계층은 건너뛰기의 예외로 인프라 계층을 참조하지 않는다.
+        .whereLayer("infrastructure")
+        .mayOnlyBeAccessedByLayers("presentation", "implement")
+        // 외부 연동 계층은 Spring이 연결한다.
+        .whereLayer("external")
+        .mayNotBeAccessedByAnyLayer();
+
+    @ArchTest
+    static final ArchRule 외부_연동_계층은_구현_계층의_인터페이스와_record만_참조한다 = noClasses().that()
+        .resideInAPackage(ROOT + "..external..")
+        .should()
+        .dependOnClassesThat(
+            JavaClass.Predicates.resideInAPackage(ROOT + "..implement..")
+                .and(DescribedPredicate.not(JavaClass.Predicates.INTERFACES))
+                .and(DescribedPredicate.not(DescribedPredicate.describe("records", JavaClass::isRecord)))
+        )
+        .allowEmptyShould(true);
+
+    @ArchTest
+    static final ArchRule 도메인_계층은_다른_계층을_참조하지_않는다 = noClasses().that()
+        .resideInAPackage(ROOT + "..domain..")
+        .should()
+        .dependOnClassesThat()
+        .resideInAnyPackage(
+            ROOT + "..presentation..",
+            ROOT + "..application..",
+            ROOT + "..implement..",
+            ROOT + "..infrastructure..",
+            ROOT + "..external.."
+        )
+        .allowEmptyShould(true);
+
+    @ArchTest
+    static final ArchRule 응용_계층의_클래스는_다른_응용_계층의_클래스를_부르지_않는다 = noClasses().that()
+        .resideInAPackage(ROOT + "..application..")
+        .should(callAnotherApplicationClass())
+        .allowEmptyShould(true);
+
+    @ArchTest
+    static final ArchRule 도메인_사이에_순환이_없다 = slices().matching(ROOT + ".(*)..")
+        .should()
+        .beFreeOfCycles()
+        .allowEmptyShould(true);
+
+    @ArchTest
+    static final ArchRule 도메인_안의_패키지_사이에_순환이_없다 = slices().matching(ROOT + ".(*).(*)..")
+        .should()
+        .beFreeOfCycles()
+        .allowEmptyShould(true);
+
+    /** 입력 DTO는 값이라 호출의 대상에서 뺀다. 중첩 클래스는 바깥 클래스와 한 클래스로 본다. */
+    private static ArchCondition<JavaClass> callAnotherApplicationClass() {
+        DescribedPredicate<JavaClass> application = JavaClass.Predicates.resideInAPackage(ROOT + "..application..");
+        DescribedPredicate<JavaClass> dto = JavaClass.Predicates.resideInAPackage(ROOT + "..application..dto..");
+
+        return new ArchCondition<>("call another application class") {
+
+            @Override
+            public void check(JavaClass origin, ConditionEvents events) {
+                origin.getDirectDependenciesFromSelf()
+                    .stream()
+                    .filter(dependency -> {
+                        JavaClass target = dependency.getTargetClass().getBaseComponentType();
+
+                        return application.test(target) && !dto.test(target)
+                            && !outermost(target).equals(outermost(origin));
+                    })
+                    .forEach(
+                        dependency -> events
+                            .add(SimpleConditionEvent.satisfied(dependency, dependency.getDescription()))
+                    );
+            }
+
+        };
+    }
+
+    private static JavaClass outermost(JavaClass javaClass) {
+        return javaClass.getEnclosingClass()
+            .map(ArchitectureTest::outermost)
+            .orElse(javaClass);
+    }
+
+}
