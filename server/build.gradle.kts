@@ -54,6 +54,13 @@ dependencies {
 
 tasks.withType<Test> {
     useJUnitPlatform()
+    // 개발 PC의 시간대가 한국이어도, 앱의 시간대 설정이 빠지면 테스트가 실패하게 한다.
+    systemProperty("user.timezone", "UTC")
+}
+
+// 실행하는 jar는 bootJar 하나다.
+tasks.named<Jar>("jar") {
+    enabled = false
 }
 
 // 코드 형식. 기준은 .editorconfig와 config/spotless/eclipse-formatter.xml이다.
