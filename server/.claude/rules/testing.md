@@ -234,7 +234,7 @@ var request = new SampleCreateRequest("예시", 10, 1000);
 
 assertThat(
     mvcTester.post()
-        .uri("/samples")
+        .uri("/api/samples")
         .contentType(MediaType.APPLICATION_JSON)
         .content(objectMapper.writeValueAsString(request))
 )
