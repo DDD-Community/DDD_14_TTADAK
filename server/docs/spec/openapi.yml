@@ -70,7 +70,7 @@ components:
           example: title
         reason:
           type: string
-          example: 자료 이름은 1자 이상 50자 이하여야 합니다.
+          example: 자료 이름은 1자 이상 30자 이하여야 합니다.
 
     # Enums
     ActivityType:
@@ -90,12 +90,23 @@ components:
     SplitMethod:
       type: string
       enum: [AUTO, NONE, PER_FILE]
-      description: "AUTO: AI 나누기 | NONE: 나누지 않음 | PER_FILE: 파일별 1회차"
+      description: "AUTO: 규칙으로 나눔. AI는 제목·키워드만 | NONE: 나누지 않음 | PER_FILE: 파일별 1회차"
+
+    SessionAction:
+      type: string
+      enum: [MERGE_NEXT, SPLIT, EXCLUDE, RE_SPLIT, RE_SPLIT_ALL, UNDO]
+      description: |
+        MERGE_NEXT: 다음 회차와 합치기 (앞 회차 제목 유지)
+        SPLIT: 이 회차 나누기 (문단 경계에서 글자 수 비슷한 둘로)
+        EXCLUDE: 이 회차 빼기 (뒤 회차 번호 앞당김)
+        RE_SPLIT: 이 회차 범위만 처음 규칙으로 다시 나누기
+        RE_SPLIT_ALL: 전체 다시 나누기 (처음 나눈 결과로 되돌림)
+        UNDO: 직전 합치기·나누기 되돌리기 (한 번만)
 
     ConsentType:
       type: string
-      enum: [TERMS, PRIVACY, MARKETING]
-      description: "TERMS: 이용약관(필수) | PRIVACY: 개인정보(필수) | MARKETING: 마케팅(선택)"
+      enum: [AGE_VERIFICATION, TERMS, PRIVACY]
+      description: "AGE_VERIFICATION: 만 14세 이상 확인(필수) | TERMS: 이용약관(필수) | PRIVACY: 개인정보(필수)"
 
     # Auth
     GoogleLoginRequest:
@@ -250,6 +261,10 @@ components:
         charCount:
           type: integer
           nullable: true
+        totalPages:
+          type: integer
+          nullable: true
+          description: PDF 전체 쪽 수 (PDF만, 나머지는 null)
         sourceFiles:
           type: array
           items:
@@ -342,6 +357,23 @@ components:
           type: integer
         title:
           type: string
+          nullable: true
+          description: "회차 제목. SPLITTING 중 AI 미완료 시 null, AI 실패 시 'n회차'"
+        keywords:
+          type: array
+          nullable: true
+          items:
+            type: string
+          maxItems: 3
+          description: "키워드 최대 3개. SPLITTING 중 AI 미완료 시 null, AI 실패 시 빈 배열"
+        startPage:
+          type: integer
+          nullable: true
+          description: 시작 쪽 번호 (PDF만, 나머지는 null)
+        endPage:
+          type: integer
+          nullable: true
+          description: 끝 쪽 번호 (PDF만, 나머지는 null)
         charCount:
           type: integer
         contentPreview:
@@ -368,6 +400,8 @@ components:
                 type: integer
               title:
                 type: string
+                minLength: 1
+                maxLength: 30
               content:
                 type: array
                 items:
@@ -575,7 +609,9 @@ components:
         nickname:
           type: string
           minLength: 2
-          maxLength: 12
+          maxLength: 10
+          pattern: '^[가-힣a-zA-Z0-9]+$'
+          description: 2–10자, 한글·영문·숫자만 허용
 
   responses:
     BadRequest:
@@ -698,9 +734,8 @@ paths:
       tags: [Auth]
       summary: 약관 동의
       description: |
-        약관 종류별로 동의/철회를 처리한다.
-        필수 약관(TERMS, PRIVACY)은 가입 시 모두 동의해야 한다.
-        선택 약관(MARKETING)은 나중에 철회 가능.
+        약관 종류별로 동의를 처리한다.
+        필수 약관 3개(AGE_VERIFICATION, TERMS, PRIVACY)를 가입 시 모두 동의해야 한다.
       operationId: submitConsents
       security:
         - BearerAuth: []
@@ -834,7 +869,7 @@ paths:
                 title:
                   type: string
                   minLength: 1
-                  maxLength: 50
+                  maxLength: 30
                   description: 자료 이름
                 inputType:
                   $ref: '#/components/schemas/InputType'
@@ -969,7 +1004,7 @@ paths:
                 title:
                   type: string
                   minLength: 1
-                  maxLength: 50
+                  maxLength: 30
       responses:
         '200':
           description: 변경 성공
@@ -1029,7 +1064,11 @@ paths:
     get:
       tags: [Session]
       summary: 회차 목록 조회
-      description: DRAFT 이상일 때 반환. SPLITTING 중이면 빈 배열.
+      description: |
+        SPLITTING 중에는 경계가 정해진 회차부터 돌려준다.
+        - title·keywords는 AI 처리 전이면 null.
+        - AI 제목·키워드 실패 시 FAILED가 아님: 제목은 'n회차', 키워드는 빈 배열로 DRAFT가 된다.
+        - FAILED는 결과 검사에 걸렸을 때만 사용한다.
       operationId: getSessions
       security:
         - BearerAuth: []
@@ -1168,7 +1207,9 @@ paths:
     post:
       tags: [Session]
       summary: 회차 나누기 재시도
-      description: FAILED 상태에서 다시 나누기 또는 1회차로 시작.
+      description: |
+        FAILED 또는 DRAFT 상태에서 다시 나누기 또는 1회차로 시작.
+        DRAFT에서 호출 시 전체 다시 나누기와 동일 (처음 나눈 결과로 되돌림).
       operationId: retrySplit
       security:
         - BearerAuth: []
@@ -1210,7 +1251,90 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
         '409':
-          description: FAILED 상태가 아님
+          description: DRAFT 또는 FAILED 상태가 아님
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+
+  /materials/{materialId}/sessions/{sessionId}/actions:
+    post:
+      tags: [Session]
+      summary: 회차 조정 동작
+      description: |
+        DRAFT 상태에서 개별 회차에 대한 조정 동작을 수행한다.
+        - MERGE_NEXT: 다음 회차와 합치기. 앞 회차 제목 유지. 합쳐서 1,800자 초과 시 SESSION_MERGE_EXCEEDS_LIMIT.
+        - SPLIT: 문단 경계에서 글자 수 비슷한 둘로 나누기. 두 회차의 제목·키워드를 새로 받음.
+        - EXCLUDE: 학습 목록에서 빼기. 뒤 회차 번호 앞당김. 모든 회차를 빼면 SESSION_CANNOT_EXCLUDE_ALL.
+        - RE_SPLIT: 이 회차 범위만 처음 규칙으로 다시 나누기.
+        - RE_SPLIT_ALL: 전체 다시 나누기. 처음 나눈 결과로 되돌림. (sessionId는 무시됨)
+        - UNDO: 직전 합치기·나누기를 되돌리기 (한 번만). (sessionId는 무시됨)
+
+        나누기·다시 나누기는 문단 경계와 글자 수 계산을 서버에서 처리한다.
+      operationId: performSessionAction
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: materialId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 대상 회차 ID. RE_SPLIT_ALL·UNDO는 아무 값이나 가능 (무시됨).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action]
+              properties:
+                action:
+                  $ref: '#/components/schemas/SessionAction'
+      responses:
+        '200':
+          description: 조정 성공. 변경된 회차 목록 반환.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          materialId:
+                            type: integer
+                            format: int64
+                          sessions:
+                            type: array
+                            items:
+                              $ref: '#/components/schemas/SessionSummary'
+                          undoAvailable:
+                            type: boolean
+                            description: 되돌리기 가능 여부
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          description: |
+            MATERIAL_NOT_DRAFT: DRAFT 상태가 아님
+            SESSION_NO_UNDO: 되돌릴 동작 없음
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+        '422':
+          description: |
+            SESSION_MERGE_EXCEEDS_LIMIT: 합쳐서 1,800자 초과
+            SESSION_CANNOT_EXCLUDE_ALL: 모든 회차를 뺄 수 없음
           content:
             application/json:
               schema:
@@ -1492,7 +1616,7 @@ paths:
     patch:
       tags: [Member]
       summary: 닉네임 변경
-      description: 1~50자.
+      description: 2–10자, 한글·영문·숫자만.
       operationId: updateNickname
       security:
         - BearerAuth: []
