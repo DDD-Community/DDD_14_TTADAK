@@ -13,6 +13,9 @@ import com.tngtech.archunit.lang.ArchCondition;
 import com.tngtech.archunit.lang.ArchRule;
 import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
+import com.tngtech.archunit.library.dependencies.SliceAssignment;
+import com.tngtech.archunit.library.dependencies.SliceIdentifier;
+import java.util.Set;
 
 /** {@code docs/architecture.md}의 의존 방향. 아직 클래스가 없는 계층이 있어서 검사할 클래스가 없는 규칙도 통과시킨다. */
 @AnalyzeClasses(packages = ArchitectureTest.ROOT, importOptions = ImportOption.DoNotIncludeTests.class)
@@ -79,7 +82,7 @@ class ArchitectureTest {
         .allowEmptyShould(true);
 
     @ArchTest
-    static final ArchRule 도메인_사이에_순환이_없다 = slices().matching(ROOT + ".(*)..")
+    static final ArchRule 도메인_사이에_순환이_없다 = slices().assignedFrom(domains())
         .should()
         .beFreeOfCycles()
         .allowEmptyShould(true);
@@ -89,6 +92,32 @@ class ArchitectureTest {
         .should()
         .beFreeOfCycles()
         .allowEmptyShould(true);
+
+    // NOTE: 회원은 가입에서 인증을 부르고, 인증은 회원의 로그인 종류를 쓴다.
+    // 회원과 인증을 한 도메인으로 묶어, 둘 사이의 순환만 허용하고 다른 도메인이 끼는 순환은 잡는다.
+    private static SliceAssignment domains() {
+        Set<String> memberAndAuth = Set.of("member", "auth");
+
+        return new SliceAssignment() {
+
+            @Override
+            public SliceIdentifier getIdentifierOf(JavaClass javaClass) {
+                String packageName = javaClass.getPackageName();
+                if (!packageName.startsWith(ROOT + ".")) {
+                    return SliceIdentifier.ignore();
+                }
+                String domain = packageName.substring(ROOT.length() + 1).split("\\.")[0];
+
+                return SliceIdentifier.of(memberAndAuth.contains(domain) ? "member+auth" : domain);
+            }
+
+            @Override
+            public String getDescription() {
+                return "도메인 (회원과 인증은 한 묶음)";
+            }
+
+        };
+    }
 
     /** 입력 DTO는 값이라 호출의 대상에서 뺀다. 중첩 클래스는 바깥 클래스와 한 클래스로 본다. */
     private static ArchCondition<JavaClass> callAnotherApplicationClass() {

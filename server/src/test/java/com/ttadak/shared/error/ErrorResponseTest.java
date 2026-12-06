@@ -23,7 +23,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-@ControllerSliceTest
+@ControllerSliceTest(ErrorResponseTest.ErrorProbeController.class)
 @Import(ErrorResponseTest.ErrorProbeController.class)
 class ErrorResponseTest {
 

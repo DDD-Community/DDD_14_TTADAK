@@ -23,6 +23,12 @@ public enum ErrorCode {
     DEFAULT_CONFLICT              (HttpStatus.CONFLICT, "요청이 현재 상태와 충돌합니다.", LogLevel.INFO),
     DEFAULT_UNSUPPORTED_MEDIA_TYPE(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "지원하지 않는 요청 본문 형식입니다.", LogLevel.INFO),
     DEFAULT_INTERNAL_ERROR        (HttpStatus.INTERNAL_SERVER_ERROR, "서버 내부 오류가 발생했습니다.", LogLevel.ERROR),
+
+    // AUTH
+    AUTH_INVALID_SOCIAL_TOKEN     (HttpStatus.UNAUTHORIZED, "로그인 정보를 확인하지 못했습니다. 다시 로그인해 주세요.", LogLevel.WARN),
+
+    // MEMBER
+    MEMBER_ALREADY_REGISTERED     (HttpStatus.CONFLICT, "이미 가입한 Google 계정입니다.", LogLevel.INFO),
     // @formatter:on
 
     ;
