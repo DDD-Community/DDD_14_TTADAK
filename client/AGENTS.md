@@ -11,7 +11,7 @@
 | `pnpm verify:fast`              | 작업 중 빠른 확인 (typecheck + lint)                                  |
 | `pnpm test [파일]`              | 테스트 실행 (전체 또는 특정 파일)                                     |
 | `pnpm lint:fix` / `pnpm format` | 자동 수정                                                             |
-| `pnpm docs:check`               | 문서 링크·ADR 번호·환경 변수 표 정합성 검사                           |
+| `pnpm docs:check`               | 문서 링크·ADR 번호·환경 변수·디자인 토큰 정합성 검사                  |
 | `pnpm dev`                      | 개발 서버 (http://localhost:5173)                                     |
 
 ## 완료의 정의
@@ -54,6 +54,7 @@
 2. `docs/specs/`: 현재 코드와 일치하는 source of truth
    - [client-architecture](docs/specs/client-architecture.md): 폴더 구조, 의존 방향
    - [client-tooling](docs/specs/client-tooling.md): 도구, 라이브러리 사용 규칙, 환경 변수, 스크립트
+   - [client-design-system](docs/specs/client-design-system.md): 색·글꼴·글자 크기·라운드 토큰. 화면 작업 전에 읽는다
 3. `docs/adr/`: 결정의 배경
 4. `docs/plans/`: 진행 중인 계획 (확정된 규칙이 아님)
 

@@ -1,1 +1,76 @@
 @import 'tailwindcss';
+@import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
+
+/*
+ * 디자인 토큰. 값은 Figma 파운데이션을 따른다.
+ * 표와 쓰임은 docs/specs/client-design-system.md에 있고, 값을 바꾸면 그 문서도 같이 고친다.
+ */
+@theme {
+  /* Tailwind 기본 색(red-500 등)은 쓰지 않는다. 아래 토큰만 쓴다. */
+  --color-*: initial;
+
+  /* 어디에나 쓰는 색: bg-, text-, border- */
+  --color-brand: #ff8d23;
+  --color-brand-hover: #eb7100;
+  --color-brand-dark: #d9680a;
+  --color-brand-light: #fff1e3;
+  --color-accent: #9361e5;
+  --color-accent-light: #f1ebfc;
+  --color-error: #e5484d;
+  --color-error-light: #ffebeb;
+  --color-black: #101010;
+  --color-white: #ffffff;
+
+  /* 글자색: text-primary 등 */
+  --text-color-primary: #1a1a1a;
+  --text-color-secondary: #6b6b6b;
+  --text-color-tertiary: #9a9a9a;
+  --text-color-disabled: #c8c8c8;
+
+  /* 테두리색: border-default 등 */
+  --border-color-default: #e6e6e6;
+  --border-color-strong: #d9d9d9;
+
+  /* 배경색: bg-default 등 */
+  --background-color-default: #ffffff;
+  --background-color-subtle: #f6f6f6;
+  --background-color-disabled: #d6d6d6;
+
+  /* 글꼴 */
+  --font-sans:
+    'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui,
+    'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+
+  /* 글자 크기: Figma 글자 스타일 이름 + 크기. 줄 높이는 모두 1.6 */
+  --text-heading-48: 3rem;
+  --text-heading-48--line-height: 1.6;
+  --text-heading-40: 2.5rem;
+  --text-heading-40--line-height: 1.6;
+  --text-heading-36: 2.25rem;
+  --text-heading-36--line-height: 1.6;
+  --text-heading-32: 2rem;
+  --text-heading-32--line-height: 1.6;
+  --text-transcription-28: 1.75rem;
+  --text-transcription-28--line-height: 1.6;
+  --text-body-24: 1.5rem;
+  --text-body-24--line-height: 1.6;
+  --text-title-20: 1.25rem;
+  --text-title-20--line-height: 1.6;
+  --text-caption-16: 1rem;
+  --text-caption-16--line-height: 1.6;
+  --text-caption-14: 0.875rem;
+  --text-caption-14--line-height: 1.6;
+  --text-caption-12: 0.75rem;
+  --text-caption-12--line-height: 1.6;
+
+  /* 라운드 */
+  --radius-button: 15px;
+  --radius-list: 20px;
+  --radius-box: 40px;
+}
+
+@layer base {
+  body {
+    @apply bg-default text-primary;
+  }
+}

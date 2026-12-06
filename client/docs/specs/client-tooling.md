@@ -1,6 +1,6 @@
 # Client 개발 환경
 
-결정 배경은 [ADR 0001](../adr/0001-client-tooling.md), [ADR 0003](../adr/0003-client-test-stack.md), [ADR 0004](../adr/0004-agent-harness.md) 참고. 폴더 구조와 의존 방향은 [client-architecture](client-architecture.md)에 있다.
+결정 배경은 [ADR 0001](../adr/0001-client-tooling.md), [ADR 0003](../adr/0003-client-test-stack.md), [ADR 0004](../adr/0004-agent-harness.md), [ADR 0006](../adr/0006-design-tokens-and-font.md) 참고. 폴더 구조와 의존 방향은 [client-architecture](client-architecture.md)에 있다.
 
 ## 구성
 
@@ -19,14 +19,15 @@
 
 ## 주요 라이브러리
 
-| 용도            | 라이브러리                | 비고                                           |
-| --------------- | ------------------------- | ---------------------------------------------- |
-| 스타일          | Tailwind CSS v4           | `src/index.css`의 `@import 'tailwindcss'`      |
-| className 결합  | `clsx` + `tailwind-merge` | `@/shared/lib/cn`의 `cn()`으로만 사용          |
-| HTTP            | axios                     | `@/shared/lib/api`의 `api` 인스턴스로만 요청   |
-| 서버 상태       | TanStack Query v5         | `@/shared/lib/query-client`, devtools는 개발용 |
-| 클라이언트 상태 | zustand                   | UI·세션 상태만. 서버 데이터는 복사 금지        |
-| 날짜            | date-fns                  | 한국어는 `date-fns/locale`의 `ko`              |
+| 용도            | 라이브러리                | 비고                                                                                |
+| --------------- | ------------------------- | ----------------------------------------------------------------------------------- |
+| 스타일          | Tailwind CSS v4           | 토큰은 `src/index.css`의 `@theme` ([client-design-system](client-design-system.md)) |
+| className 결합  | `clsx` + `tailwind-merge` | `@/shared/lib/cn`의 `cn()`으로만 사용                                               |
+| HTTP            | axios                     | `@/shared/lib/api`의 `api` 인스턴스로만 요청                                        |
+| 서버 상태       | TanStack Query v5         | `@/shared/lib/query-client`, devtools는 개발용                                      |
+| 클라이언트 상태 | zustand                   | UI·세션 상태만. 서버 데이터는 복사 금지                                             |
+| 날짜            | date-fns                  | 한국어는 `date-fns/locale`의 `ko`                                                   |
+| 글꼴            | pretendard                | Variable dynamic-subset. `src/index.css`에서 import                                 |
 
 `cn()`, `api` 규칙은 lint(`no-restricted-imports`)가 강제한다. 타입만 가져오는 import(`import type { AxiosError } from 'axios'`)는 허용한다.
 
@@ -77,21 +78,22 @@
 
 ## 스크립트
 
-| 명령                                | 동작                                                          |
-| ----------------------------------- | ------------------------------------------------------------- |
-| `pnpm dev`                          | 개발 서버 (local)                                             |
-| `pnpm build`                        | prod 빌드                                                     |
-| `pnpm preview`                      | 빌드 결과 미리보기                                            |
-| `pnpm typecheck`                    | 타입 체크 (`tsc -b`)                                          |
-| `pnpm lint` / `pnpm lint:fix`       | oxlint 검사(경고도 실패) / 자동 수정                          |
-| `pnpm format` / `pnpm format:check` | Prettier 적용 / 검사                                          |
-| `pnpm test` / `pnpm test:watch`     | 테스트 1회 실행 / watch 모드                                  |
-| `pnpm verify:fast`                  | typecheck + lint                                              |
-| `pnpm verify`                       | typecheck → lint → format:check → test → build (완료 전 필수) |
-| `pnpm docs:check`                   | 문서 링크·ADR 번호·plan 파일명·환경 변수 정합성 검사          |
+| 명령                                | 동작                                                             |
+| ----------------------------------- | ---------------------------------------------------------------- |
+| `pnpm dev`                          | 개발 서버 (local)                                                |
+| `pnpm build`                        | prod 빌드                                                        |
+| `pnpm preview`                      | 빌드 결과 미리보기                                               |
+| `pnpm typecheck`                    | 타입 체크 (`tsc -b`)                                             |
+| `pnpm lint` / `pnpm lint:fix`       | oxlint 검사(경고도 실패) / 자동 수정                             |
+| `pnpm format` / `pnpm format:check` | Prettier 적용 / 검사                                             |
+| `pnpm test` / `pnpm test:watch`     | 테스트 1회 실행 / watch 모드                                     |
+| `pnpm verify:fast`                  | typecheck + lint                                                 |
+| `pnpm verify`                       | typecheck → lint → format:check → test → build (완료 전 필수)    |
+| `pnpm docs:check`                   | 문서 링크·ADR 번호·plan 파일명·환경 변수·디자인 토큰 정합성 검사 |
 
 ## 변경 이력
 
+- 2026-12-05: 디자인 토큰·Pretendard 추가, `cn()`에 토큰 이름 등록, `docs:check`에 토큰 대조 추가 ([ADR 0006](../adr/0006-design-tokens-and-font.md)).
 - 2026-11-26: 에이전트 스킬·훅을 `client/`로 옮기고, git hook을 `prepare` 스크립트로 등록하도록 변경 ([ADR 0005](../adr/0005-harness-per-area.md)).
 - 2026-11-24: pnpm을 `10.28.0`으로 고정하고 Node 런타임 요구 사항(`>=22.12.0`)을 명시.
 - 2026-11-22: 경로를 `@/lib/*` → `@/shared/lib/*`로 변경 ([ADR 0002](../adr/0002-client-folder-structure.md)). 테스트 도구·test 환경 추가 ([ADR 0003](../adr/0003-client-test-stack.md)). 타입 인식 lint·커스텀 규칙·lefthook·스크립트 추가 ([ADR 0004](../adr/0004-agent-harness.md)).
