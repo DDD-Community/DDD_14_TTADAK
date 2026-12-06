@@ -12,7 +12,7 @@ servers:
 
 tags:
   - name: Auth
-    description: 로그인·약관·토큰
+    description: 로그인·토큰
   - name: Material
     description: 자료 업로드·조회·삭제
   - name: Session
@@ -20,7 +20,7 @@ tags:
   - name: Transcription
     description: 필사 차례·문장 기록·다시 하기
   - name: Member
-    description: 프로필·닉네임·탈퇴
+    description: 가입·프로필·닉네임·탈퇴
 
 components:
   securitySchemes:
@@ -105,73 +105,49 @@ components:
 
     ConsentType:
       type: string
-      enum: [AGE_VERIFICATION, TERMS, PRIVACY]
-      description: "AGE_VERIFICATION: 만 14세 이상 확인(필수) | TERMS: 이용약관(필수) | PRIVACY: 개인정보(필수)"
+      enum: [AGE_14_OR_OVER, TERMS_OF_SERVICE, PRIVACY_COLLECTION]
+      description: "AGE_14_OR_OVER: 만 14세 이상 확인 | TERMS_OF_SERVICE: 이용약관 | PRIVACY_COLLECTION: 개인정보 수집·이용. 지금은 셋 다 필수"
+
+    SocialProvider:
+      type: string
+      enum: [GOOGLE]
+      description: 로그인 종류. 지금은 GOOGLE만 받는다
 
     # Auth
-    GoogleLoginRequest:
+    LoginRequest:
       type: object
-      required: [authorizationCode]
+      required: [provider, idToken]
       properties:
-        authorizationCode:
+        provider:
+          $ref: '#/components/schemas/SocialProvider'
+        idToken:
           type: string
-          description: Google OAuth 인가 코드
-          example: "4/0AX4XfWh..."
+          description: 로그인 종류의 라이브러리(Google Identity Services)가 준 ID 토큰
+          example: "eyJhbGciOiJSUzI1NiIs..."
 
-    GoogleLoginResponse:
+    SignUpRequest:
       type: object
+      required: [provider, idToken, nickname, consents]
       properties:
-        accessToken:
+        provider:
+          $ref: '#/components/schemas/SocialProvider'
+        idToken:
           type: string
-          description: JWT 액세스 토큰
-        refreshToken:
-          type: string
-          description: JWT 리프레시 토큰
-        memberId:
-          type: integer
-          format: int64
+          description: 로그인 종류의 라이브러리(Google Identity Services)가 준 ID 토큰
+          example: "eyJhbGciOiJSUzI1NiIs..."
         nickname:
           type: string
-          description: 표시 이름 (처음엔 Google 이름)
-          example: 홍길동
-        email:
-          type: string
-          format: email
-          example: hong@gmail.com
-        isNewMember:
-          type: boolean
-          description: true이면 첫 가입 (약관 동의 필요)
-        pendingConsents:
-          type: array
-          description: 미동의 필수 약관 목록 (isNewMember=true일 때)
-          items:
-            type: object
-            properties:
-              consentType:
-                $ref: '#/components/schemas/ConsentType'
-              version:
-                type: string
-                example: "2026-12-01"
-
-    ConsentRequest:
-      type: object
-      required: [consents]
-      properties:
+          minLength: 2
+          maxLength: 10
+          pattern: '^[가-힣a-zA-Z0-9]+$'
+          description: 2–10자, 한글 완성형·영문·숫자만. 다른 회원과 같아도 된다
+          example: 따닥이
         consents:
           type: array
+          description: 동의한 약관 종류. 필수 약관 세 종류가 모두 있어야 한다. 약관 버전은 서버가 가입 때의 현재 버전으로 기록한다
           items:
-            type: object
-            required: [consentType, version, agreed]
-            properties:
-              consentType:
-                $ref: '#/components/schemas/ConsentType'
-              version:
-                type: string
-                description: 약관 버전
-                example: "2026-12-01"
-              agreed:
-                type: boolean
-                description: 동의 여부
+            $ref: '#/components/schemas/ConsentType'
+          example: [AGE_14_OR_OVER, TERMS_OF_SERVICE, PRIVACY_COLLECTION]
 
     ConsentItem:
       type: object
@@ -180,8 +156,9 @@ components:
           $ref: '#/components/schemas/ConsentType'
         version:
           type: string
-        agreed:
-          type: boolean
+          nullable: true
+          description: 약관 시행일. AGE_14_OR_OVER에는 없다
+          example: "2026-12-19"
         agreedAt:
           type: string
           format: date-time
@@ -192,14 +169,20 @@ components:
       properties:
         refreshToken:
           type: string
+          description: 로그인이나 재발급으로 받은 리프레시 토큰
+          example: "q3J0bF9yZWZyZXNo..."
 
-    TokenPair:
+    TokenResponse:
       type: object
       properties:
         accessToken:
           type: string
+          description: 액세스 토큰. 발급 30분 뒤 만료된다
+          example: "eyJhbGciOiJIUzI1NiJ9..."
         refreshToken:
           type: string
+          description: 리프레시 토큰. 발급 14일 뒤 만료된다
+          example: "q3J0bF9yZWZyZXNo..."
 
     # Material
     SourceFile:
@@ -640,7 +623,7 @@ components:
             error:
               status: 401
               code: DEFAULT_UNAUTHENTICATED
-              message: 인증이 필요합니다.
+              message: 로그인이 필요합니다.
               data: null
     Forbidden:
       description: 권한 없음
@@ -654,7 +637,7 @@ components:
             error:
               status: 403
               code: DEFAULT_FORBIDDEN
-              message: 접근 권한이 없습니다.
+              message: 권한이 없습니다.
               data: null
     NotFound:
       description: 리소스를 찾을 수 없음
@@ -667,8 +650,8 @@ components:
             data: null
             error:
               status: 404
-              code: NOT_FOUND
-              message: 리소스를 찾을 수 없습니다.
+              code: DEFAULT_NOT_FOUND
+              message: 요청한 리소스를 찾을 수 없습니다.
               data: null
     Conflict:
       description: 충돌 (중복·상태 불일치)
@@ -676,26 +659,38 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/ApiResponse'
+          example:
+            result: ERROR
+            data: null
+            error:
+              status: 409
+              code: DEFAULT_CONFLICT
+              message: 요청이 현재 상태와 충돌합니다.
+              data: null
 
 paths:
   # Auth
-  /auth/google:
+  /auth/login:
     post:
       tags: [Auth]
-      summary: Google OAuth 로그인
+      summary: 로그인
       description: |
-        Google OAuth 인가 코드를 받아 로그인하거나 자동 가입한다.
-        - isNewMember=true이면 첫 가입이며 pendingConsents에 미동의 약관 목록이 포함됨
-      operationId: loginWithGoogle
+        가입한 회원이 Google 계정으로 로그인하고 액세스 토큰과 리프레시 토큰을 받는다. 인증 없이 부른다.
+        로그인하면 그 회원의 이전 리프레시 토큰은 쓸 수 없다.
+        - 가입하지 않은 Google 계정이면 404 `MEMBER_NOT_REGISTERED`다. 클라이언트가 `code`로 가입 화면으로 보낸다.
+        - ID 토큰을 확인하지 못하면 401 `AUTH_INVALID_SOCIAL_TOKEN`이다.
+        - 같은 회원의 로그인이 거의 같은 때 저장되면 409 `DEFAULT_CONFLICT`다.
+        - 같은 회원이 거의 동시에 여러 번 로그인하면 모두 성공하지만 마지막에 저장한 요청의 리프레시 토큰만 유효하다.
+      operationId: login
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/GoogleLoginRequest'
+              $ref: '#/components/schemas/LoginRequest'
       responses:
         '200':
-          description: 로그인 성공
+          description: 성공
           content:
             application/json:
               schema:
@@ -704,91 +699,48 @@ paths:
                   - type: object
                     properties:
                       data:
-                        $ref: '#/components/schemas/GoogleLoginResponse'
-        '201':
-          description: 자동 가입 + 로그인 (isNewMember=true)
-          content:
-            application/json:
-              schema:
-                allOf:
-                  - $ref: '#/components/schemas/ApiResponse'
-                  - type: object
-                    properties:
-                      data:
-                        $ref: '#/components/schemas/GoogleLoginResponse'
+                        $ref: '#/components/schemas/TokenResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
-          description: 인가 코드가 유효하지 않음 (AUTH_INVALID_CODE)
+          description: ID 토큰을 확인하지 못함 (AUTH_INVALID_SOCIAL_TOKEN)
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiResponse'
-        '502':
-          description: Google API 호출 실패 (AUTH_PROVIDER_ERROR)
+              example:
+                result: ERROR
+                data: null
+                error:
+                  status: 401
+                  code: AUTH_INVALID_SOCIAL_TOKEN
+                  message: 로그인 정보를 확인하지 못했습니다. 다시 로그인해 주세요.
+                  data: null
+        '404':
+          description: 가입하지 않은 계정 (MEMBER_NOT_REGISTERED)
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiResponse'
-
-  /auth/consents:
-    post:
-      tags: [Auth]
-      summary: 약관 동의
-      description: |
-        약관 종류별로 동의를 처리한다.
-        필수 약관 3개(AGE_VERIFICATION, TERMS, PRIVACY)를 가입 시 모두 동의해야 한다.
-      operationId: submitConsents
-      security:
-        - BearerAuth: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ConsentRequest'
-      responses:
-        '200':
-          description: 처리 완료
-          content:
-            application/json:
-              schema:
-                allOf:
-                  - $ref: '#/components/schemas/ApiResponse'
-                  - type: object
-                    properties:
-                      data:
-                        type: array
-                        items:
-                          $ref: '#/components/schemas/ConsentItem'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-
-    get:
-      tags: [Auth]
-      summary: 내 약관 동의 현황 조회
-      operationId: getMyConsents
-      security:
-        - BearerAuth: []
-      responses:
-        '200':
-          description: 약관 동의 목록
-          content:
-            application/json:
-              schema:
-                allOf:
-                  - $ref: '#/components/schemas/ApiResponse'
-                  - type: object
-                    properties:
-                      data:
-                        type: array
-                        items:
-                          $ref: '#/components/schemas/ConsentItem'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
+              example:
+                result: ERROR
+                data: null
+                error:
+                  status: 404
+                  code: MEMBER_NOT_REGISTERED
+                  message: 가입하지 않은 Google 계정입니다. 가입이 필요합니다.
+                  data: null
+        '409':
+          $ref: '#/components/responses/Conflict'
 
   /auth/refresh:
     post:
       tags: [Auth]
-      summary: 토큰 갱신
+      summary: 토큰 재발급
+      description: |
+        쓸 수 있는 리프레시 토큰을 내고 새 액세스 토큰과 새 리프레시 토큰을 받는다. 인증 없이 부른다.
+        낸 리프레시 토큰은 새 리프레시 토큰으로 바뀌어 다시 쓸 수 없다.
+        - 저장돼 있지 않거나, 새 토큰으로 바뀌었거나, 로그아웃했거나, 만료된 리프레시 토큰이면 401 `AUTH_INVALID_REFRESH_TOKEN`이다. 클라이언트가 로그인 화면으로 보낸다.
       operationId: refreshToken
       requestBody:
         required: true
@@ -798,7 +750,7 @@ paths:
               $ref: '#/components/schemas/RefreshRequest'
       responses:
         '200':
-          description: 갱신 성공
+          description: 성공
           content:
             application/json:
               schema:
@@ -807,28 +759,35 @@ paths:
                   - type: object
                     properties:
                       data:
-                        $ref: '#/components/schemas/TokenPair'
+                        $ref: '#/components/schemas/TokenResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
-          description: 토큰 만료(AUTH_TOKEN_EXPIRED) 또는 무효(AUTH_INVALID_TOKEN)
+          description: 리프레시 토큰을 쓸 수 없음 (AUTH_INVALID_REFRESH_TOKEN)
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiResponse'
+              example:
+                result: ERROR
+                data: null
+                error:
+                  status: 401
+                  code: AUTH_INVALID_REFRESH_TOKEN
+                  message: 로그인이 만료되었습니다. 다시 로그인해 주세요.
+                  data: null
 
   /auth/logout:
     post:
       tags: [Auth]
       summary: 로그아웃
-      description: refresh token을 무효화한다. 클라이언트는 토큰을 삭제하고 시작 화면으로 이동.
+      description: |
+        액세스 토큰으로 알아본 회원의 리프레시 토큰을 만료시킨다. 요청 본문은 없다.
+        로그아웃한 뒤에도 이미 받은 액세스 토큰은 만료까지 쓸 수 있다. 클라이언트는 토큰을 지우고 시작 화면으로 이동한다.
+        액세스 토큰이 만료됐으면 401 `DEFAULT_UNAUTHENTICATED`이므로 재발급을 먼저 받은 뒤 부른다.
       operationId: logout
       security:
         - BearerAuth: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/RefreshRequest'
       responses:
         '200':
           description: 로그아웃 성공
@@ -1590,6 +1549,67 @@ paths:
           $ref: '#/components/responses/Unauthorized'
 
   # Member
+  /members:
+    post:
+      tags: [Member]
+      summary: 가입
+      description: |
+        Google 계정으로 처음 들어온 사람이 닉네임과 필수 약관 동의로 가입하고 액세스 토큰과 리프레시 토큰을 받는다. 인증 없이 부른다.
+        약관 버전(시행일)은 서버가 가입 때의 현재 버전으로 기록한다.
+        - ID 토큰을 확인하지 못하면 401 `AUTH_INVALID_SOCIAL_TOKEN`이다.
+        - 이미 회원인 Google 계정이면 409 `MEMBER_ALREADY_REGISTERED`다.
+        - 같은 Google 계정의 가입이 거의 같은 때 저장되면 409 `DEFAULT_CONFLICT`다.
+        - 닉네임 규칙 위반, 필수 약관 누락, 필수 값 누락, 로그인 종류나 약관 종류가 아닌 값은 400 `DEFAULT_VALIDATION_FAILED`다.
+      operationId: signUp
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SignUpRequest'
+      responses:
+        '200':
+          description: 성공
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/TokenResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          description: ID 토큰을 확인하지 못함 (AUTH_INVALID_SOCIAL_TOKEN)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+              example:
+                result: ERROR
+                data: null
+                error:
+                  status: 401
+                  code: AUTH_INVALID_SOCIAL_TOKEN
+                  message: 로그인 정보를 확인하지 못했습니다. 다시 로그인해 주세요.
+                  data: null
+        '409':
+          description: 이미 가입한 계정 (MEMBER_ALREADY_REGISTERED) 또는 동시 가입 (DEFAULT_CONFLICT)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+              example:
+                result: ERROR
+                data: null
+                error:
+                  status: 409
+                  code: MEMBER_ALREADY_REGISTERED
+                  message: 이미 가입한 Google 계정입니다.
+                  data: null
+
   /members/me:
     get:
       tags: [Member]
