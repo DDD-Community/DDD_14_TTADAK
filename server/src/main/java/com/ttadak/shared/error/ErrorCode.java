@@ -29,6 +29,7 @@ public enum ErrorCode {
 
     // MEMBER
     MEMBER_ALREADY_REGISTERED     (HttpStatus.CONFLICT, "이미 가입한 Google 계정입니다.", LogLevel.INFO),
+    MEMBER_NOT_REGISTERED         (HttpStatus.NOT_FOUND, "가입하지 않은 Google 계정입니다. 가입이 필요합니다.", LogLevel.INFO),
     // @formatter:on
 
     ;

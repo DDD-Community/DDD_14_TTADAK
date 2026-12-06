@@ -1,7 +1,5 @@
 package com.ttadak.auth.implement;
 
-import com.ttadak.auth.domain.RefreshToken;
-import com.ttadak.auth.infrastructure.RefreshTokenRepository;
 import com.ttadak.shared.security.JwtProperties;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -9,7 +7,6 @@ import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.time.Instant;
 import java.time.LocalDateTime;
-import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.Base64;
 import java.util.HexFormat;
@@ -20,34 +17,20 @@ import org.springframework.security.oauth2.jwt.JwtClaimsSet;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Transactional;
 
+/** 토큰의 값을 만든다. 저장은 하지 않는다. */
 @RequiredArgsConstructor
 @Component
-public class TokenManager {
+public class TokenProvider {
 
     private static final int REFRESH_TOKEN_BYTES = 32;
 
     private final JwtEncoder accessTokenEncoder;
     private final JwtProperties jwtProperties;
-    private final RefreshTokenRepository refreshTokenRepository;
     private final SecureRandom secureRandom = new SecureRandom();
 
-    @Transactional
-    public IssuedTokens issue(Long memberId) {
-        // JWT의 시각은 초 단위라, 저장하는 만료 시각과 맞추려고 초 아래를 버린다.
-        LocalDateTime now = LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS);
-        String refreshToken = newRefreshToken();
-
-        refreshTokenRepository.save(
-            RefreshToken.issue(memberId, hash(refreshToken), now.plus(jwtProperties.refreshTokenValidity()))
-        );
-
-        return new IssuedTokens(accessToken(memberId, now), refreshToken);
-    }
-
-    private String accessToken(Long memberId, LocalDateTime now) {
-        Instant issuedAt = now.atZone(ZoneId.systemDefault()).toInstant();
+    public String createAccessToken(Long memberId) {
+        Instant issuedAt = Instant.now().truncatedTo(ChronoUnit.SECONDS);
         JwtClaimsSet claims = JwtClaimsSet.builder()
             .subject(String.valueOf(memberId))
             .issuedAt(issuedAt)
@@ -58,20 +41,24 @@ public class TokenManager {
         return accessTokenEncoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();
     }
 
-    private String newRefreshToken() {
+    public String createRefreshToken() {
         byte[] bytes = new byte[REFRESH_TOKEN_BYTES];
         secureRandom.nextBytes(bytes);
 
         return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
     }
 
-    private String hash(String refreshToken) {
+    public String hashRefreshToken(String refreshToken) {
         try {
             byte[] digest = MessageDigest.getInstance("SHA-256").digest(refreshToken.getBytes(StandardCharsets.UTF_8));
             return HexFormat.of().formatHex(digest);
         } catch (NoSuchAlgorithmException ex) {
             throw new IllegalStateException(ex);
         }
+    }
+
+    public LocalDateTime refreshTokenExpiresAt() {
+        return LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS).plus(jwtProperties.refreshTokenValidity());
     }
 
 }
