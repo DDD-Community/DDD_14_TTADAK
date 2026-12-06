@@ -47,6 +47,15 @@ class SecurityConfigTest {
             .hasStatus(HttpStatus.OK);
     }
 
+    @Covers("41:AC-10")
+    @Test
+    void 가입_API_경로라도_가입이_아닌_요청은_인증_없이_부를_수_없다() {
+        mvcTester.get()
+            .uri("/api/members")
+            .assertThat()
+            .hasStatus(HttpStatus.UNAUTHORIZED);
+    }
+
     @RestController
     static class SecurityProbeController {
 
