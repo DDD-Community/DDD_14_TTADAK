@@ -1,0 +1,28 @@
+# 로컬 개발: docker compose의 PostgreSQL(compose.yaml)과 ddl-auto=update
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/ttadak
+    username: ttadak
+    password: ttadak
+  jpa:
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        format_sql: true
+  flyway:
+    enabled: false
+
+logging:
+  level:
+    com.ttadak: debug
+    org.hibernate.SQL: debug
+    org.hibernate.orm.jdbc.bind: trace
+
+# 로컬 전용 값이다. 실제 Google로 확인하려면 GOOGLE_CLIENT_ID에 웹용 OAuth 클라이언트 ID를 넣는다.
+ttadak:
+  auth:
+    google:
+      client-id: ${GOOGLE_CLIENT_ID:local-google-client-id}
+    jwt:
+      secret: ${JWT_SECRET:local-only-jwt-secret-at-least-32-bytes}

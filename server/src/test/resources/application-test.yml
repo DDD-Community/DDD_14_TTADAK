@@ -1,0 +1,15 @@
+spring:
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+  flyway:
+    enabled: false
+
+ttadak:
+  auth:
+    google:
+      # Google의 구현 빈을 끄고 fake를 쓴다(FakeSocialAuthConfig).
+      enabled: false
+      client-id: test-google-client-id
+    jwt:
+      secret: test-only-jwt-secret-at-least-32-bytes
