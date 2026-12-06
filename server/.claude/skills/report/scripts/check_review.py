@@ -11,10 +11,14 @@ spec의 수용 기준이 모두 있는지, 판정과 테스트가 리뷰어 응�
 마지막 리뷰의 커밋(.review/reviewed-head)에 있던 그 파일에서 다시 본다. 리뷰 뒤에 파일의 줄이 준 경우다.
 리뷰할 때의 spec(.review/spec-reviewed.md)과 비교해, 그 뒤에 추가했거나 바꾼 수용 기준은 '확인 못 함'만 허용한다.
 테스트가 수용 기준을 제대로 검증하는지, 통과하는지는 확인하지 않는다.
+커밋 계획(commits[].files)은 server/ 기준의 경로 목록이다. 갈라진 지점(origin/main)부터 HEAD까지 바뀐 파일이
+커밋 하나에만 속하는지 보고(폴더 경로는 그 아래의 파일을 모두 포함), 파일 수와 줄 수를 git에서 세어 review-stats.js에 쓴다.
+커밋하지 않은 변경은 세지 않는다. 커밋의 순서와 테스트·구현의 구분은 확인하지 않는다.
 종료 코드: 0 통과, 1 문제 있음.
 """
 import json
 import os
+import posixpath
 import re
 import shutil
 import subprocess
@@ -25,6 +29,7 @@ REQUIRED = ["title", "verdict", "summary", "decisions", "reviewerCounts", "findi
             "notSeen", "acceptance", "decidedByAI", "checks", "commits", "onApprove"]
 HANDLINGS = ["정해 주세요", "반영함", "반영 안 함"]
 SCREEN = Path(__file__).resolve().parent.parent / "assets" / "code-review.html"
+BASE = "origin/main"
 
 
 def check(data, root=Path(".")):
@@ -46,7 +51,64 @@ def check(data, root=Path(".")):
         if finding.get("handling") == "정해 주세요" and name not in asked:
             problems.append(f"{name}: '정해 주세요'인데 decisions에 없음")
         problems += check_excerpt(name, finding.get("code"), root)
-    return problems + check_acceptance(data, root)
+    return problems + check_acceptance(data, root) + commit_stats(data, root)[1]
+
+
+def git(root, *args):
+    return subprocess.run(["git", "-C", str(root), *args], capture_output=True)
+
+
+def changed_files(root):
+    """갈라진 지점부터 HEAD까지 바뀐 파일의 ({server/ 기준 경로: (추가, 삭제)}, 문제). 바이너리 파일의 줄 수는 (0, 0)이다."""
+    try:
+        prefix, diff = git(root, "rev-parse", "--show-prefix"), git(root, "diff", "--numstat", "-z", "-M", f"{BASE}...HEAD")
+    except OSError as error:
+        return None, f"git을 실행하지 못함: {error}"
+    if prefix.returncode or diff.returncode:
+        return None, f"{BASE}부터 HEAD까지의 변경을 읽지 못함: {diff.stderr.decode(errors='replace').strip()}"
+    folder = prefix.stdout.decode().strip().rstrip("/") or "."
+    tokens, files, i = diff.stdout.decode("utf-8", errors="replace").split("\0"), {}, 0
+    while i < len(tokens):
+        head, i = tokens[i], i + 1
+        if not head:
+            continue
+        added, deleted, path = head.split("\t", 2)
+        if not path:
+            path, i = tokens[i + 1], i + 2
+        counted = (0, 0) if added == "-" else (int(added), int(deleted))
+        files[posixpath.relpath(path, folder)] = counted
+    return files, None
+
+
+def belongs(path, entry):
+    entry = posixpath.normpath(entry)
+    return path == entry or path.startswith(entry + "/")
+
+
+def commit_stats(data, root):
+    """(화면에 넘길 파일 수와 줄 수, 문제). 문제가 있으면 수는 None이다."""
+    commits = data.get("commits")
+    if commits is None:
+        return None, []
+    malformed = [i for i, c in enumerate(commits, 1)
+                 if not isinstance(c, dict) or not isinstance(c.get("files"), list) or not all(isinstance(f, str) for f in c["files"])]
+    if malformed:
+        return None, [f"커밋 {i}: files는 server/ 기준의 경로 목록 (server/ 밖은 ../로 시작, 승인 뒤 쓰는 커밋은 [])" for i in malformed]
+    changed, problem = changed_files(root)
+    if problem:
+        return None, [problem]
+    owners = {path: [i for i, c in enumerate(commits) if any(belongs(path, e) for e in c["files"])] for path in changed}
+    problems = [f"어느 커밋에도 속하지 않는 파일: {path}" for path, own in owners.items() if not own]
+    problems += [f"커밋 둘 이상에 속하는 파일: {path} (커밋 {', '.join(str(i + 1) for i in own)})" for path, own in owners.items() if len(own) > 1]
+    if problems:
+        return None, problems
+    per_commit = []
+    for i, c in enumerate(commits):
+        paths = [path for path, own in owners.items() if own == [i]]
+        per_commit.append(None if not c["files"] else {
+            "files": len(paths), "added": sum(changed[p][0] for p in paths), "deleted": sum(changed[p][1] for p in paths)})
+    total = {"files": len(changed), "added": sum(a for a, _ in changed.values()), "deleted": sum(d for _, d in changed.values())}
+    return {"total": total, "commits": per_commit}, []
 
 
 SKIP_DIRS = {".git", ".claude", ".review", ".explain", "docs", "node_modules", "build", "dist", "target", "out"}
@@ -264,6 +326,8 @@ def main(argv):
         return 1
     screen = path.parent / "code-review.html"
     shutil.copyfile(SCREEN, screen)
+    stats = commit_stats(data, Path("."))[0]
+    (path.parent / "review-stats.js").write_text("window.REVIEW_STATS = " + json.dumps(stats, ensure_ascii=False) + ";\n", encoding="utf-8")
     print(f"통과. 화면: {screen.resolve()}")
     return 0
 
