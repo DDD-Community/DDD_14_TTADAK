@@ -17,7 +17,25 @@ const FONT_SIZE_TOKENS = [
   'caption-14',
   'caption-12',
 ] as const;
-const RADIUS_TOKENS = ['button', 'list', 'box'] as const;
+const RADIUS_TOKENS = [
+  '2',
+  '3',
+  '4',
+  '5',
+  '6',
+  '8',
+  '10',
+  '12',
+  '14',
+  '15',
+  '16',
+  '20',
+  '24',
+  '28',
+  '32',
+  '40',
+  'full',
+] as const;
 
 const twMerge = extendTailwindMerge({
   extend: { theme: { text: [...FONT_SIZE_TOKENS], radius: [...RADIUS_TOKENS] } },

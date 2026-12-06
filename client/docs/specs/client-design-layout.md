@@ -23,14 +23,27 @@
 
 ## 라운드
 
-| 토큰              | 클래스           | 값   | 쓰임    |
-| ----------------- | ---------------- | ---- | ------- |
-| `--radius-button` | `rounded-button` | 15px | 버튼    |
-| `--radius-list`   | `rounded-list`   | 20px | 목록    |
-| `--radius-box`    | `rounded-box`    | 40px | 큰 박스 |
+Figma `Radius/*` 변수를 그대로 옮겼다. 화면마다 Figma에 적힌 값을 쓴다(`Radius/16` → `rounded-16`). Tailwind 기본 라운드(`rounded-lg` 등)는 꺼져 있다. `rounded-none`은 쓸 수 있다.
 
-- 값은 Figma 파운데이션의 "버튼 15 · 목록 20 · 큰 박스 40"을 따른다.
-- Figma에는 `Radius/*` 변수(2~40, Full)도 있고, 컴포넌트 페이지의 공통 버튼은 16(outline은 Full)을 쓴다. 파운데이션과 달라 어느 쪽으로 맞출지 정해지기 전까지 위 세 토큰을 쓴다.
+| 토큰            | 클래스         | 값    | Figma         | 쓰임                        |
+| --------------- | -------------- | ----- | ------------- | --------------------------- |
+| `--radius-2`    | `rounded-2`    | 2px   | `Radius/2`    |                             |
+| `--radius-3`    | `rounded-3`    | 3px   | `Radius/3`    |                             |
+| `--radius-4`    | `rounded-4`    | 4px   | `Radius/4`    |                             |
+| `--radius-5`    | `rounded-5`    | 5px   | `Radius/5`    |                             |
+| `--radius-6`    | `rounded-6`    | 6px   | `Radius/6`    |                             |
+| `--radius-8`    | `rounded-8`    | 8px   | `Radius/8`    |                             |
+| `--radius-10`   | `rounded-10`   | 10px  | `Radius/10`   |                             |
+| `--radius-12`   | `rounded-12`   | 12px  | `Radius/12`   |                             |
+| `--radius-14`   | `rounded-14`   | 14px  | `Radius/14`   |                             |
+| `--radius-15`   | `rounded-15`   | 15px  | `Radius/15`   | 파운데이션의 버튼 예시      |
+| `--radius-16`   | `rounded-16`   | 16px  | `Radius/16`   | 공통 버튼 (컴포넌트 페이지) |
+| `--radius-20`   | `rounded-20`   | 20px  | `Radius/20`   | 목록                        |
+| `--radius-24`   | `rounded-24`   | 24px  | `Radius/24`   |                             |
+| `--radius-28`   | `rounded-28`   | 28px  | `Radius/28`   |                             |
+| `--radius-32`   | `rounded-32`   | 32px  | `Radius/32`   |                             |
+| `--radius-40`   | `rounded-40`   | 40px  | `Radius/40`   | 큰 박스                     |
+| `--radius-full` | `rounded-full` | 999px | `Radius/Full` | outline 버튼                |
 
 ## 버튼 크기
 
@@ -42,4 +55,4 @@ Figma 컴포넌트 페이지의 공통 버튼이다. 너비는 글자 길이에 
 | 중   | 44   | 24        | 기본              |
 | 대   | 50   | 24        | 결과·안내·빈 화면 |
 
-text 종류는 좌우 여백이 12다.
+text 종류는 좌우 여백이 12다. 라운드는 `rounded-16`, outline 종류만 `rounded-full`이다.

@@ -14,7 +14,7 @@
 - Figma와 위키(`wiki/docs/`)의 값이 다르면 Figma를 따른다. 화면 흐름·문구·동작은 위키를 따른다.
 - Figma 안에서 값이 서로 다르면 코드에서 고르지 않고 사람에게 묻는다.
 - 코드에는 토큰만 쓴다. Tailwind 기본 색(`bg-blue-500` 등)은 꺼져 있고, 색 값을 직접 쓰면(`bg-[#ff8d23]`, `style={{ color: '#fff' }}`) lint(`ttadak/no-arbitrary-color`)가 막는다.
-- Figma가 만든 코드(`bg-[#ff8d23] rounded-[15px] text-[16px]`)는 붙여 넣지 말고 토큰으로 바꾼다.
+- Figma가 만든 코드(`bg-[#ff8d23] rounded-[16px] text-[16px]`)는 붙여 넣지 말고 토큰으로 바꾼다.
 
 ## 토큰을 바꾸는 법
 
@@ -25,4 +25,4 @@
 ## 변경 이력
 
 - 2026-12-05: Figma 파운데이션에서 색·글꼴·글자 크기·라운드 토큰을 처음 옮김 ([ADR 0006](../adr/0006-design-tokens-and-font.md)).
-- 2026-12-06: 색·타이포·레이아웃 문서로 나눔. Figma 색 변수 41개를 모두 옮기고 `Caption/18`을 더함. `brand-hover`는 `orange-700`, `bg-disabled`는 `bg-gray-250`으로 바꿈.
+- 2026-12-06: 색·타이포·레이아웃 문서로 나눔. Figma 색 변수 41개를 모두 옮기고 `Caption/18`을 더함. `brand-hover`는 `orange-700`, `bg-disabled`는 `bg-gray-250`으로 바꿈. 라운드는 `button`·`list`·`box` 대신 Figma `Radius/*` 변수(`rounded-16` 등)로 바꿈.

@@ -20,6 +20,6 @@ describe('cn', () => {
   it('같은 종류의 토큰끼리는 뒤쪽 값을 남긴다', () => {
     expect(cn('text-heading-48', 'text-body-24')).toBe('text-body-24');
     expect(cn('text-primary', 'text-secondary')).toBe('text-secondary');
-    expect(cn('rounded-button', 'rounded-box')).toBe('rounded-box');
+    expect(cn('rounded-16', 'rounded-full')).toBe('rounded-full');
   });
 });
