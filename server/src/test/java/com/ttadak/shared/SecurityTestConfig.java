@@ -7,7 +7,7 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.web.SecurityFilterChain;
 
-/** 인증 방식이 정해지지 않아 표현 계층 테스트는 모든 요청을 허용한다. */
+/** 표현 계층 테스트는 컨트롤러의 약속만 보도록 모든 요청을 허용한다. 실제 보안 설정은 {@code SecurityConfigTest}가 확인한다. */
 @TestConfiguration
 @EnableWebSecurity
 public class SecurityTestConfig {
