@@ -25,4 +25,4 @@
 ## 변경 이력
 
 - 2026-12-05: Figma 파운데이션에서 색·글꼴·글자 크기·라운드 토큰을 처음 옮김 ([ADR 0006](../adr/0006-design-tokens-and-font.md)).
-- 2026-12-06: 색·타이포·레이아웃 문서로 나눔. Figma 색 변수 41개를 모두 옮기고 `Caption/18`을 더함. `brand-hover`는 `orange-700`, `bg-disabled`는 `bg-gray-250`으로 바꿈. 라운드는 `button`·`list`·`box` 대신 Figma `Radius/*` 변수(`rounded-16` 등)로 바꿈.
+- 2026-12-06: 색·타이포·레이아웃 문서로 나눔. Figma 색 변수 41개를 모두 옮기고 `Caption/18`을 더함. `brand-hover`는 `orange-700`, `bg-disabled`는 `bg-gray-250`으로 바꿈. outline 버튼 색(`brand-outline`, `brand-outline-light`)을 Figma 값대로 더함. 라운드는 `button`·`list`·`box` 대신 Figma `Radius/*` 변수(`rounded-16` 등)로 바꿈.

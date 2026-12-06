@@ -2,29 +2,34 @@
 
 색 토큰과 쓰는 법이다. 기준과 토큰을 바꾸는 법은 [client-design-system](client-design-system.md).
 
-Figma 색 변수 41개를 모두 토큰으로 옮겼다. 토큰 이름은 짧게 줄였고, 아래 표의 "Figma" 열이 원래 변수 이름이다.
+Figma 색 변수 41개를 모두 토큰으로 옮겼고, Figma 부품에 변수 없이 들어간 색 3개를 더했다. 토큰 이름은 짧게 줄였고, 아래 표의 "Figma" 열이 원래 변수 이름이다.
 
 ## 어디에나 쓰는 색
 
 `bg-`, `text-`, `border-` 어디에나 쓴다.
 
-| 토큰                   | 클래스 예          | 값        | Figma                   | 쓰임                                  |
-| ---------------------- | ------------------ | --------- | ----------------------- | ------------------------------------- |
-| `--color-brand`        | `bg-brand`         | `#FF8D23` | `Brand/Primary`         | 메인, 주요 버튼, 진행 막대            |
-| `--color-brand-light`  | `bg-brand-light`   | `#FFF1E3` | `Brand/Primary Light`   | 맞게 친 입력 칸, hover 배경           |
-| `--color-brand-soft`   | `bg-brand-soft`    | `#FFB067` | `Brand/Primary Soft`    | 옅은 주황                             |
-| `--color-brand-dark`   | `bg-brand-dark`    | `#D9680A` | `Brand/Primary Dark`    | 주요 버튼 pressed, 퀴즈 진한 글씨     |
-| `--color-accent`       | `border-accent`    | `#9361E5` | `Brand/Secondary`       | 서브 강조. 상태 같은 부가 요소 테두리 |
-| `--color-accent-light` | `bg-accent-light`  | `#F1EBFC` | `Brand/Secondary Light` | 서브 배경                             |
-| `--color-accent-dark`  | `text-accent-dark` | `#6E3CC9` | `Brand/Secondary Dark`  | 진한 보라                             |
-| `--color-error`        | `text-error`       | `#E5484D` | `Status/Error`          | 틀린 글자, 오류 문구                  |
-| `--color-error-light`  | `bg-error-light`   | `#FFEBEB` | `Status/Error Light`    | 오타 입력 칸 배경                     |
-| `--color-black`        | `text-black`       | `#101010` | `Base/Black`            | 아이콘 선, 토스트 배경                |
-| `--color-pure-black`   | `bg-pure-black`    | `#000000` | `Base/Pure Black`       | 순수 검정                             |
-| `--color-backdrop`     | `bg-backdrop`      | `#797979` | `Overlay/Backdrop`      | 모달 뒤 배경                          |
-| `--color-white`        | `text-white`       | `#FFFFFF` | (변수 아님)             | 주황 버튼 위 글자                     |
+| 토큰                          | 클래스 예                | 값        | Figma                   | 쓰임                                  |
+| ----------------------------- | ------------------------ | --------- | ----------------------- | ------------------------------------- |
+| `--color-brand`               | `bg-brand`               | `#FF8D23` | `Brand/Primary`         | 메인, 주요 버튼, 진행 막대            |
+| `--color-brand-light`         | `bg-brand-light`         | `#FFF1E3` | `Brand/Primary Light`   | 맞게 친 입력 칸, hover 배경           |
+| `--color-brand-soft`          | `bg-brand-soft`          | `#FFB067` | `Brand/Primary Soft`    | 옅은 주황                             |
+| `--color-brand-dark`          | `bg-brand-dark`          | `#D9680A` | `Brand/Primary Dark`    | 주요 버튼 pressed, 퀴즈 진한 글씨     |
+| `--color-accent`              | `border-accent`          | `#9361E5` | `Brand/Secondary`       | 서브 강조. 상태 같은 부가 요소 테두리 |
+| `--color-accent-light`        | `bg-accent-light`        | `#F1EBFC` | `Brand/Secondary Light` | 서브 배경                             |
+| `--color-accent-dark`         | `text-accent-dark`       | `#6E3CC9` | `Brand/Secondary Dark`  | 진한 보라                             |
+| `--color-error`               | `text-error`             | `#E5484D` | `Status/Error`          | 틀린 글자, 오류 문구                  |
+| `--color-error-light`         | `bg-error-light`         | `#FFEBEB` | `Status/Error Light`    | 오타 입력 칸 배경                     |
+| `--color-black`               | `text-black`             | `#101010` | `Base/Black`            | 아이콘 선, 토스트 배경                |
+| `--color-pure-black`          | `bg-pure-black`          | `#000000` | `Base/Pure Black`       | 순수 검정                             |
+| `--color-backdrop`            | `bg-backdrop`            | `#797979` | `Overlay/Backdrop`      | 모달 뒤 배경                          |
+| `--color-white`               | `text-white`             | `#FFFFFF` | (변수 아님)             | 주황 버튼 위 글자                     |
+| `--color-brand-outline`       | `border-brand-outline`   | `#FF8C24` | (변수 아님)             | outline 버튼 테두리                   |
+| `--color-brand-outline-light` | `bg-brand-outline-light` | `#FFF2E3` | (변수 아님)             | outline 버튼 hover 배경               |
 
-`--color-white`만 Figma 변수가 아니다. Figma는 주황 버튼 글자에 `Background/Default`(`#FFFFFF`)를 쓰는데, 그 토큰은 배경색 자리라 `text-`로 쓸 수 없어서 따로 두었다.
+"(변수 아님)" 세 색은 Figma 변수가 아니다.
+
+- `white`: Figma는 주황 버튼 글자에 `Background/Default`(`#FFFFFF`)를 쓰는데, 그 토큰은 배경색 자리라 `text-`로 쓸 수 없어서 따로 두었다.
+- `brand-outline`, `brand-outline-light`: Figma outline 버튼에 변수 없이 들어간 값을 그대로 옮겼다. `brand`·`brand-light`와 비슷하지만 다른 값이다.
 
 ## 글자색
 
@@ -87,14 +92,12 @@ Figma `Palette/*` 변수다. 이름은 Tailwind 기본 색과 같아도 값은 F
 
 Figma 컴포넌트 페이지의 공통 버튼이 쓰는 변수다.
 
-| 종류      | 기본                                    | hover            | pressed         | disabled                       |
-| --------- | --------------------------------------- | ---------------- | --------------- | ------------------------------ |
-| primary   | `bg-brand text-white`                   | `bg-orange-700`  | `bg-brand-dark` | `bg-gray-250`                  |
-| secondary | `bg-default border-strong text-primary` | `bg-subtle`      | -               | `border-default text-disabled` |
-| outline   | `bg-default border-brand text-primary`  | `bg-brand-light` | -               | `border-default text-disabled` |
-| text      | `text-secondary`                        | `text-primary`   | -               | -                              |
-
-outline 버튼의 테두리(`#FF8C24`)와 hover 배경(`#FFF2E3`)은 Figma에서 변수에 묶여 있지 않고, `brand`·`brand-light`와 1 차이라 그 토큰을 쓴다.
+| 종류      | 기본                                           | hover                    | pressed         | disabled                       |
+| --------- | ---------------------------------------------- | ------------------------ | --------------- | ------------------------------ |
+| primary   | `bg-brand text-white`                          | `bg-orange-700`          | `bg-brand-dark` | `bg-gray-250`                  |
+| secondary | `bg-default border-strong text-primary`        | `bg-subtle`              | -               | `border-default text-disabled` |
+| outline   | `bg-default border-brand-outline text-primary` | `bg-brand-outline-light` | -               | `border-default text-disabled` |
+| text      | `text-secondary`                               | `text-primary`           | -               | -                              |
 
 ## 그 밖의 규칙
 
