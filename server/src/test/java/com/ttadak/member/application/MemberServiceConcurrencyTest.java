@@ -54,24 +54,6 @@ class MemberServiceConcurrencyTest {
             .isSubsetOf(ErrorCode.MEMBER_ALREADY_REGISTERED, ErrorCode.DEFAULT_CONFLICT);
     }
 
-    @Covers({"41:AC-9", "R-MEMBER-2"})
-    @Test
-    void 같은_닉네임으로_동시에_가입하면_한_요청만_가입되고_나머지는_거절된다() throws InterruptedException {
-        var profile = NewMemberProfile.from("따닥이");
-
-        List<ErrorCode> failures = signUpAtOnce(
-            i -> () -> memberService.signUp(
-                NewSocialAccount.of(SocialProvider.GOOGLE, FakeSocialAuthClient.idToken("google-subject-" + i)),
-                profile,
-                ALL_TERMS
-            )
-        );
-
-        assertThat(memberRepository.count()).isEqualTo(1);
-        assertThat(failures).hasSize(REQUEST_COUNT - 1)
-            .isSubsetOf(ErrorCode.MEMBER_NICKNAME_DUPLICATED, ErrorCode.DEFAULT_CONFLICT);
-    }
-
     /** 요청을 동시에 시작하고, 거절된 요청의 오류 코드를 모은다. 오류 코드가 없는 실패는 그대로 실패로 남긴다. */
     private List<ErrorCode> signUpAtOnce(IntFunction<Runnable> requestOf) throws InterruptedException {
         var start = new CountDownLatch(1);

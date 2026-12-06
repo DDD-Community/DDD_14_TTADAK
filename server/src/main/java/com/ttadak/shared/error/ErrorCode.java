@@ -29,7 +29,6 @@ public enum ErrorCode {
 
     // MEMBER
     MEMBER_ALREADY_REGISTERED     (HttpStatus.CONFLICT, "이미 가입한 Google 계정입니다.", LogLevel.INFO),
-    MEMBER_NICKNAME_DUPLICATED    (HttpStatus.CONFLICT, "이미 사용 중인 닉네임입니다.", LogLevel.INFO),
     // @formatter:on
 
     ;

@@ -46,7 +46,7 @@ class SignUpScenarioTest {
         this.jdbcTemplate = jdbcTemplate;
     }
 
-    @Covers("41:AC-1")
+    @Covers({"41:AC-1", "41:AC-12"})
     @Test
     void 처음_온_사람이_가입하면_회원과_로그인_계정과_약관_동의가_저장되고_토큰을_받는다() {
         JsonNode response = signUp(FakeSocialAuthClient.idToken("google-subject-1"), "따닥이");
@@ -59,6 +59,11 @@ class SignUpScenarioTest {
         assertThat(member.getSocialAccount()).isEqualTo(new SocialAccount(SocialProvider.GOOGLE, "google-subject-1"));
         assertThat(consentRepository.findAll()).extracting(Consent::getTermsType)
             .containsExactlyInAnyOrderElementsOf(EnumSet.allOf(TermsType.class));
+        assertThat(consentRepository.findAll())
+            .allSatisfy(
+                consent -> assertThat(consent.getTermsVersion())
+                    .isEqualTo(consent.getTermsType().currentVersion())
+            );
     }
 
     @Covers("41:AC-3")

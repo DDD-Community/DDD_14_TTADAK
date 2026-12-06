@@ -36,6 +36,21 @@ class ConsentTest {
         });
     }
 
+    @Covers({"41:AC-12", "R-MEMBER-5"})
+    @Test
+    void 이용약관과_개인정보_동의에는_약관_버전이_남고_만_14세_이상_동의에는_남지_않는다() {
+        List<Consent> consents = Consent.agree(1L, EnumSet.allOf(TermsType.class), AGREED_AT);
+
+        assertThat(consents)
+            .filteredOn(consent -> consent.getTermsType() == TermsType.AGE_14_OR_OVER)
+            .singleElement()
+            .satisfies(consent -> assertThat(consent.getTermsVersion()).isNull());
+        assertThat(consents)
+            .filteredOn(consent -> consent.getTermsType() != TermsType.AGE_14_OR_OVER)
+            .hasSize(2)
+            .allSatisfy(consent -> assertThat(consent.getTermsVersion()).isNotNull());
+    }
+
     @Covers({"41:AC-8", "R-MEMBER-4"})
     @ParameterizedTest
     @EnumSource(TermsType.class)

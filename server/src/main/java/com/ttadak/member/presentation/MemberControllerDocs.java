@@ -14,8 +14,7 @@ public abstract class MemberControllerDocs {
 
         - ID 토큰을 확인하지 못하면 AUTH_INVALID_SOCIAL_TOKEN(401)이다.
         - 이미 회원인 Google 계정이면 MEMBER_ALREADY_REGISTERED(409)다.
-        - 다른 회원이 쓰는 닉네임이면 MEMBER_NICKNAME_DUPLICATED(409)다. 대소문자가 다르면 다른 닉네임이다.
-        - 같은 Google 계정이나 같은 닉네임의 가입이 거의 같은 때 저장되면 DEFAULT_CONFLICT(409)다.
+        - 같은 Google 계정의 가입이 거의 같은 때 저장되면 DEFAULT_CONFLICT(409)다.
         - 닉네임 규칙 위반, 필수 약관 누락, 필수 필드 누락, 로그인 종류나 약관 종류가 아닌 값은 DEFAULT_VALIDATION_FAILED(400)다.
         """)
     public abstract ApiResponse<TokenResponse> signUp(MemberSignUpRequest request);

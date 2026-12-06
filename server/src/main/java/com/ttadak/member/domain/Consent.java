@@ -8,6 +8,7 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Set;
@@ -26,6 +27,8 @@ public class Consent extends BaseEntity {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private TermsType termsType;
+
+    private LocalDate termsVersion;
 
     @Column(nullable = false)
     private LocalDateTime agreedAt;
@@ -49,6 +52,7 @@ public class Consent extends BaseEntity {
 
         consent.memberId = requireNonNull(memberId, "memberId");
         consent.termsType = requireNonNull(termsType, "termsType");
+        consent.termsVersion = termsType.currentVersion();
         consent.agreedAt = requireNonNull(now, "now");
 
         return consent;

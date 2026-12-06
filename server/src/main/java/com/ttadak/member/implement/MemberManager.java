@@ -35,9 +35,6 @@ public class MemberManager {
         if (memberRepository.existsBySocialAccount(socialAccount)) {
             throw new CustomException(ErrorCode.MEMBER_ALREADY_REGISTERED);
         }
-        if (memberRepository.existsByNickname(memberNickname)) {
-            throw new CustomException(ErrorCode.MEMBER_NICKNAME_DUPLICATED);
-        }
 
         Member member = save(Member.signUp(memberNickname, socialAccount, identity.email()));
         consentRepository.saveAll(Consent.agree(member.getId(), terms, LocalDateTime.now()));
@@ -47,7 +44,7 @@ public class MemberManager {
         return member;
     }
 
-    /** 확인한 뒤에 동시에 들어온 가입은 DB의 유일 제약이 막는다. 제약 위반의 메시지에 닉네임과 로그인 계정이 있어 원인을 붙이지 않는다. */
+    /** 확인한 뒤에 동시에 들어온 가입은 DB의 유일 제약이 막는다. 제약 위반의 메시지에 로그인 계정이 있어 원인을 붙이지 않는다. */
     private Member save(Member member) {
         try {
             return memberRepository.saveAndFlush(member);

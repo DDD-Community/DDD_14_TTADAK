@@ -77,37 +77,31 @@ class MemberManagerTest {
 
     @Covers({"41:AC-6", "R-MEMBER-2"})
     @Test
-    void 다른_회원이_쓰는_닉네임으로_가입하면_거절되고_아무것도_저장되지_않는다() {
+    void 다른_회원이_쓰는_닉네임으로_가입하면_가입되고_두_회원의_닉네임이_같다() {
         memberRepository.save(
             MemberFixture.member()
                 .subject("google-subject-1")
                 .nickname("따닥이")
                 .create()
         );
-        var identity = identity("google-subject-2");
 
-        assertThatThrownBy(() -> memberManager.signUp(identity, "따닥이", ALL_TERMS))
-            .isInstanceOf(CustomException.class)
-            .extracting("errorCode")
-            .isEqualTo(ErrorCode.MEMBER_NICKNAME_DUPLICATED);
+        memberManager.signUp(identity("google-subject-2"), "따닥이", ALL_TERMS);
 
-        assertThat(memberRepository.count()).isEqualTo(1);
-        assertThat(consentRepository.count()).isZero();
+        assertThat(memberRepository.findAll())
+            .extracting(member -> member.getNickname().value())
+            .containsExactlyInAnyOrder("따닥이", "따닥이");
     }
 
-    @Covers({"41:AC-6", "R-MEMBER-2"})
+    @Covers({"41:AC-12", "R-MEMBER-5"})
     @Test
-    void 다른_회원의_닉네임과_대소문자만_다르면_가입된다() {
-        memberRepository.save(
-            MemberFixture.member()
-                .subject("google-subject-1")
-                .nickname("Ttadak")
-                .create()
-        );
+    void 가입하면_약관_동의의_약관_버전이_함께_저장된다() {
+        memberManager.signUp(identity("google-subject-1"), "따닥이", ALL_TERMS);
 
-        memberManager.signUp(identity("google-subject-2"), "ttadak", ALL_TERMS);
-
-        assertThat(memberRepository.count()).isEqualTo(2);
+        assertThat(consentRepository.findAll())
+            .allSatisfy(
+                consent -> assertThat(consent.getTermsVersion())
+                    .isEqualTo(consent.getTermsType().currentVersion())
+            );
     }
 
     @Covers({"41:AC-8", "R-MEMBER-4"})

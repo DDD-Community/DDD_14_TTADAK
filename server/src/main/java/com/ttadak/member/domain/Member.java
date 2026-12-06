@@ -14,7 +14,6 @@ import lombok.NoArgsConstructor;
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Table(name = "member", uniqueConstraints = {
-    @UniqueConstraint(name = "uk_member_nickname", columnNames = "nickname"),
     @UniqueConstraint(name = "uk_member_social_account", columnNames = {"social_provider", "social_id"})
 })
 @Entity
