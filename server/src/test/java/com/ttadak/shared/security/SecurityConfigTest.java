@@ -136,6 +136,101 @@ class SecurityConfigTest {
             .hasStatus(HttpStatus.OK);
     }
 
+    @Covers("43:AC-7")
+    @Test
+    void 재발급_API는_인증_없이_부를_수_있다() {
+        mvcTester.post()
+            .uri("/api/auth/refresh")
+            .assertThat()
+            .hasStatus(HttpStatus.OK);
+    }
+
+    @Covers("43:AC-7")
+    @Test
+    void 재발급_API는_만료된_액세스_토큰이_붙어도_통과한다() {
+        String expired = accessToken(secret, "7", Instant.now().minus(Duration.ofHours(2)), Duration.ofMinutes(30));
+
+        mvcTester.post()
+            .uri("/api/auth/refresh")
+            .header(HttpHeaders.AUTHORIZATION, "Bearer " + expired)
+            .assertThat()
+            .hasStatus(HttpStatus.OK);
+    }
+
+    @Covers("43:AC-7")
+    @Test
+    void 재발급_API는_다른_키로_서명한_액세스_토큰이_붙어도_통과한다() {
+        String foreign = accessToken(OTHER_SECRET, "7", Instant.now(), Duration.ofMinutes(30));
+
+        mvcTester.post()
+            .uri("/api/auth/refresh")
+            .header(HttpHeaders.AUTHORIZATION, "Bearer " + foreign)
+            .assertThat()
+            .hasStatus(HttpStatus.OK);
+    }
+
+    @Covers("43:AC-11")
+    @Test
+    void 로그아웃_API는_액세스_토큰_없이_부르면_로그인이_필요하다는_오류_응답을_받는다() {
+        mvcTester.post()
+            .uri("/api/auth/logout")
+            .assertThat()
+            .hasStatus(HttpStatus.UNAUTHORIZED)
+            .bodyJson()
+            .hasPathSatisfying("$.error.code", v -> v.assertThat().isEqualTo("DEFAULT_UNAUTHENTICATED"));
+    }
+
+    @Covers("43:AC-11")
+    @Test
+    void 로그아웃_API는_만료된_액세스_토큰이면_로그인이_필요하다는_오류_응답을_받는다() {
+        String expired = accessToken(secret, "7", Instant.now().minus(Duration.ofHours(2)), Duration.ofMinutes(30));
+
+        mvcTester.post()
+            .uri("/api/auth/logout")
+            .header(HttpHeaders.AUTHORIZATION, "Bearer " + expired)
+            .assertThat()
+            .hasStatus(HttpStatus.UNAUTHORIZED)
+            .bodyJson()
+            .hasPathSatisfying("$.error.code", v -> v.assertThat().isEqualTo("DEFAULT_UNAUTHENTICATED"));
+    }
+
+    @Covers("43:AC-11")
+    @Test
+    void 로그아웃_API는_다른_키로_서명한_액세스_토큰이면_로그인이_필요하다는_오류_응답을_받는다() {
+        String foreign = accessToken(OTHER_SECRET, "7", Instant.now(), Duration.ofMinutes(30));
+
+        mvcTester.post()
+            .uri("/api/auth/logout")
+            .header(HttpHeaders.AUTHORIZATION, "Bearer " + foreign)
+            .assertThat()
+            .hasStatus(HttpStatus.UNAUTHORIZED)
+            .bodyJson()
+            .hasPathSatisfying("$.error.code", v -> v.assertThat().isEqualTo("DEFAULT_UNAUTHENTICATED"));
+    }
+
+    @Covers("43:AC-11")
+    @Test
+    void 로그아웃_API는_토큰이_아닌_값이_붙으면_로그인이_필요하다는_오류_응답을_받는다() {
+        mvcTester.post()
+            .uri("/api/auth/logout")
+            .header(HttpHeaders.AUTHORIZATION, "Bearer not-a-token")
+            .assertThat()
+            .hasStatus(HttpStatus.UNAUTHORIZED)
+            .bodyJson()
+            .hasPathSatisfying("$.error.code", v -> v.assertThat().isEqualTo("DEFAULT_UNAUTHENTICATED"));
+    }
+
+    @Test
+    void 로그아웃_API는_서버의_키로_서명한_액세스_토큰이면_통과한다() {
+        String accessToken = accessToken(secret, "7", Instant.now(), Duration.ofMinutes(30));
+
+        mvcTester.post()
+            .uri("/api/auth/logout")
+            .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
+            .assertThat()
+            .hasStatus(HttpStatus.OK);
+    }
+
     private String accessToken(String signingSecret, String subject, Instant issuedAt, Duration validity) {
         JwtEncoder encoder = NimbusJwtEncoder
             .withSecretKey(new SecretKeySpec(signingSecret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"))
@@ -165,6 +260,16 @@ class SecurityConfigTest {
 
         @PostMapping("/auth/login")
         ApiResponse<Void> login() {
+            return ApiResponse.success();
+        }
+
+        @PostMapping("/auth/refresh")
+        ApiResponse<Void> reissueTokens() {
+            return ApiResponse.success();
+        }
+
+        @PostMapping("/auth/logout")
+        ApiResponse<Void> logout() {
             return ApiResponse.success();
         }
 
