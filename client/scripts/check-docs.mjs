@@ -3,7 +3,7 @@
 //   2. ADR 파일명·번호 형식과 중복 (두 사람이 같은 번호를 쓰는 경우)
 //   3. plan 파일명의 날짜 접두어
 //   4. 환경 변수: .env* 파일 · src/vite-env.d.ts · specs/client-tooling.md 표가 일치하는지
-//   5. 디자인 토큰: src/index.css · src/shared/lib/cn.ts · specs/client-design-system.md 표가 일치하는지
+//   5. 디자인 토큰: src/index.css · src/shared/lib/cn.ts · specs/client-design-*.md 표가 일치하는지
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -126,8 +126,10 @@ for (const key of new Set([...envVars, ...typeVars, ...specVars])) {
 
 // 5. 디자인 토큰 (docs/specs/client-design-system.md "토큰을 바꾸는 법")
 const cssPath = path.join(clientDir, 'src/index.css');
-const designDoc = path.join(docsDir, 'specs/client-design-system.md');
-if (existsSync(cssPath) && existsSync(designDoc)) {
+const designDocs = readdirSync(path.join(docsDir, 'specs'))
+  .filter((n) => /^client-design-.+\.md$/.test(n))
+  .map((n) => path.join(docsDir, 'specs', n));
+if (existsSync(cssPath) && designDocs.length) {
   // @theme 블록이 여러 개이거나 @theme inline처럼 수식어가 붙어도 모두 읽는다
   const theme = [...readFileSync(cssPath, 'utf8').matchAll(/@theme[^{]*\{([\s\S]*?)\n\}/g)]
     .map((m) => m[1])
@@ -140,11 +142,13 @@ if (existsSync(cssPath) && existsSync(designDoc)) {
   );
   cssTokens.delete('--font-sans');
   const docTokens = new Set(
-    [...readFileSync(designDoc, 'utf8').matchAll(/^\| `(--[a-z][\w-]*)`/gm)].map((m) => m[1]),
+    designDocs.flatMap((file) =>
+      [...readFileSync(file, 'utf8').matchAll(/^\| `(--[a-z][\w-]*)`/gm)].map((m) => m[1]),
+    ),
   );
   for (const t of cssTokens) {
     if (!docTokens.has(t))
-      problems.push(`디자인 토큰 ${t}: docs/specs/client-design-system.md 표에 없습니다`);
+      problems.push(`디자인 토큰 ${t}: docs/specs/client-design-*.md 표에 없습니다`);
   }
   for (const t of docTokens) {
     if (!cssTokens.has(t)) problems.push(`디자인 토큰 ${t}: src/index.css의 @theme에 없습니다`);

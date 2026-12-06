@@ -14,6 +14,7 @@ describe('cn', () => {
   it('글자 크기 토큰과 글자색 토큰은 함께 남긴다', () => {
     expect(cn('text-heading-48', 'text-primary')).toBe('text-heading-48 text-primary');
     expect(cn('text-brand', 'text-caption-16')).toBe('text-brand text-caption-16');
+    expect(cn('text-caption-18', 'text-gray-600')).toBe('text-caption-18 text-gray-600');
   });
 
   it('같은 종류의 토큰끼리는 뒤쪽 값을 남긴다', () => {

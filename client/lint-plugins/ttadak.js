@@ -54,7 +54,7 @@ export default {
         const COLOR_VALUE = /#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?|hwb|oklch|oklab|lab|lch|color)\(/i;
         // bg-[#fff], !bg-[#fff], hover:bg-[#fff], [color:#fff], [--x:#fff]. content-['#1']은 글자 내용이라 뺀다
         const ARBITRARY = /(?:^|[\s:!])(?:([\w-]+)-)?\[([^\]]+)\]/g;
-        const DESIGN_DOC = '(docs/specs/client-design-system.md)';
+        const DESIGN_DOC = '(docs/specs/client-design-color.md)';
         const checkClass = (node, text) => {
           for (const [, utility, value] of text.matchAll(ARBITRARY)) {
             if (utility === 'content') continue;

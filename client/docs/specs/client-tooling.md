@@ -19,15 +19,15 @@
 
 ## 주요 라이브러리
 
-| 용도            | 라이브러리                | 비고                                                                                |
-| --------------- | ------------------------- | ----------------------------------------------------------------------------------- |
-| 스타일          | Tailwind CSS v4           | 토큰은 `src/index.css`의 `@theme` ([client-design-system](client-design-system.md)) |
-| className 결합  | `clsx` + `tailwind-merge` | `@/shared/lib/cn`의 `cn()`으로만 사용                                               |
-| HTTP            | axios                     | `@/shared/lib/api`의 `api` 인스턴스로만 요청                                        |
-| 서버 상태       | TanStack Query v5         | `@/shared/lib/query-client`, devtools는 개발용                                      |
-| 클라이언트 상태 | zustand                   | UI·세션 상태만. 서버 데이터는 복사 금지                                             |
-| 날짜            | date-fns                  | 한국어는 `date-fns/locale`의 `ko`                                                   |
-| 글꼴            | pretendard                | Variable dynamic-subset. `src/index.css`에서 import                                 |
+| 용도            | 라이브러리                | 비고                                                                         |
+| --------------- | ------------------------- | ---------------------------------------------------------------------------- |
+| 스타일          | Tailwind CSS v4           | 토큰은 `src/index.css`의 `@theme` ([스타일 가이드](client-design-system.md)) |
+| className 결합  | `clsx` + `tailwind-merge` | `@/shared/lib/cn`의 `cn()`으로만 사용                                        |
+| HTTP            | axios                     | `@/shared/lib/api`의 `api` 인스턴스로만 요청                                 |
+| 서버 상태       | TanStack Query v5         | `@/shared/lib/query-client`, devtools는 개발용                               |
+| 클라이언트 상태 | zustand                   | UI·세션 상태만. 서버 데이터는 복사 금지                                      |
+| 날짜            | date-fns                  | 한국어는 `date-fns/locale`의 `ko`                                            |
+| 글꼴            | pretendard                | Variable dynamic-subset. `src/index.css`에서 import                          |
 
 `cn()`, `api` 규칙은 lint(`no-restricted-imports`)가 강제한다. 타입만 가져오는 import(`import type { AxiosError } from 'axios'`)는 허용한다.
 

@@ -12,6 +12,7 @@ const FONT_SIZE_TOKENS = [
   'transcription-28',
   'body-24',
   'title-20',
+  'caption-18',
   'caption-16',
   'caption-14',
   'caption-12',
