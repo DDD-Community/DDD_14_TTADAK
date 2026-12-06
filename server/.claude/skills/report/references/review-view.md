@@ -6,6 +6,10 @@
    python3 .claude/skills/report/scripts/check_review.py
    ```
    - 검사는 커밋 계획(`commits`)의 경로도 본다. 변경 파일이 어느 커밋에도 속하지 않거나 둘 이상에 속하면 그 파일을 알리고 실패한다. 데이터의 경로를 고친다. 통과하면 스크립트가 git에서 센 파일 수와 줄 수를 `.review/review-stats.js`에 쓴다. 커밋하지 않은 변경은 세지 않는다.
+   - 앞 PR이 병합되기 전에 그 브랜치 위에 쌓은 PR(스택 PR)이면 `--base <앞 PR의 브랜치>`로 기준을 바꾼다. 기준이 `origin/main`이면 앞 PR의 파일이 이 티켓의 변경으로 잡혀 실패한다. 이 경우 `commits`에는 갈라진 지점부터 `HEAD`까지 바뀐 파일만 적는다.
+     ```bash
+     python3 .claude/skills/report/scripts/check_review.py --base feat/42-google-login
+     ```
    - 화면 템플릿을 직접 복사하거나 고치지 않는다. 모양이 매번 같아야 읽는 곳을 찾기 쉽다. `.claude/`에서 복사하는 명령은 권한 검사에 막힐 수 있다.
    - 코드가 파일과 다르다고 하면 파일을 다시 읽어 데이터를 고친다.
    - 판정이나 테스트가 리뷰어 응답과 다르다고 하면 데이터를 고친다. 리뷰어의 응답 파일은 고치지 않는다.
