@@ -1,0 +1,34 @@
+package com.ttadak.auth.application;
+
+import com.ttadak.auth.application.dto.LoginSocialAccount;
+import com.ttadak.auth.implement.AuthManager;
+import com.ttadak.auth.implement.IssuedTokens;
+import com.ttadak.auth.implement.SocialIdentity;
+import com.ttadak.auth.implement.SocialIdentityReader;
+import com.ttadak.member.domain.Member;
+import com.ttadak.member.implement.MemberReader;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+
+@Slf4j
+@RequiredArgsConstructor
+@Service
+public class AuthService {
+
+    private final SocialIdentityReader socialIdentityReader;
+    private final MemberReader memberReader;
+    private final AuthManager authManager;
+
+    /** Google 확인이 외부 호출이라 트랜잭션을 열지 않는다. */
+    public IssuedTokens login(LoginSocialAccount socialAccount) {
+        SocialIdentity identity = socialIdentityReader.find(socialAccount.provider(), socialAccount.idToken());
+        Member member = memberReader.findForLogin(identity);
+        IssuedTokens tokens = authManager.issueTokens(member.getId());
+
+        log.info("[AuthService] 로그인 - memberId={}", member.getId());
+
+        return tokens;
+    }
+
+}

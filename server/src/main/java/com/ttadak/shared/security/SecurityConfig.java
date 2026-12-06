@@ -11,8 +11,14 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.server.resource.web.BearerTokenResolver;
+import org.springframework.security.oauth2.server.resource.web.DefaultBearerTokenResolver;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.security.web.util.matcher.OrRequestMatcher;
+import org.springframework.security.web.util.matcher.RequestMatcher;
 import tools.jackson.databind.json.JsonMapper;
 
 @Slf4j
@@ -20,8 +26,18 @@ import tools.jackson.databind.json.JsonMapper;
 @EnableWebSecurity
 class SecurityConfig {
 
+    /** 인증 없이 부르는 경로. 허용 설정과 액세스 토큰 헤더 읽기가 이 목록 하나를 쓴다. */
+    private static final RequestMatcher PUBLIC_PATHS = new OrRequestMatcher(
+        PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/api/members"),
+        PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/api/auth/login"),
+        PathPatternRequestMatcher.withDefaults().matcher("/v3/api-docs"),
+        PathPatternRequestMatcher.withDefaults().matcher("/v3/api-docs/**")
+    );
+
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http, JsonMapper jsonMapper) {
+    SecurityFilterChain securityFilterChain(HttpSecurity http, JsonMapper jsonMapper, JwtDecoder accessTokenDecoder) {
+        AuthenticationEntryPoint unauthenticated = unauthenticated(jsonMapper);
+
         http.csrf(AbstractHttpConfigurer::disable)
             .formLogin(AbstractHttpConfigurer::disable)
             .httpBasic(AbstractHttpConfigurer::disable)
@@ -29,16 +45,26 @@ class SecurityConfig {
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(
                 requests -> requests
-                    .requestMatchers(HttpMethod.POST, "/api/members")
-                    .permitAll()
-                    .requestMatchers("/v3/api-docs", "/v3/api-docs/**")
+                    .requestMatchers(PUBLIC_PATHS)
                     .permitAll()
                     .anyRequest()
                     .authenticated()
             )
-            .exceptionHandling(exceptions -> exceptions.authenticationEntryPoint(unauthenticated(jsonMapper)));
+            .oauth2ResourceServer(
+                resourceServer -> resourceServer.jwt(jwt -> jwt.decoder(accessTokenDecoder))
+                    .bearerTokenResolver(skipPublicPaths())
+                    .authenticationEntryPoint(unauthenticated)
+            )
+            .exceptionHandling(exceptions -> exceptions.authenticationEntryPoint(unauthenticated));
 
         return http.build();
+    }
+
+    /** 공개 경로는 헤더에 맞지 않는 토큰이 있어도 읽지 않아, 토큰의 확인에 걸리지 않는다. */
+    private BearerTokenResolver skipPublicPaths() {
+        DefaultBearerTokenResolver resolver = new DefaultBearerTokenResolver();
+
+        return request -> PUBLIC_PATHS.matches(request) ? null : resolver.resolve(request);
     }
 
     /** 필터 단계의 거절은 전역 예외 처리기에 닿지 않아, 같은 모양의 오류 응답과 로그를 여기서 만든다. */

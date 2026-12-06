@@ -1,9 +1,9 @@
 package com.ttadak.member.application;
 
+import com.ttadak.auth.implement.AuthManager;
 import com.ttadak.auth.implement.IssuedTokens;
 import com.ttadak.auth.implement.SocialIdentity;
 import com.ttadak.auth.implement.SocialIdentityReader;
-import com.ttadak.auth.implement.TokenManager;
 import com.ttadak.member.application.dto.NewConsent;
 import com.ttadak.member.application.dto.NewMemberProfile;
 import com.ttadak.member.application.dto.NewSocialAccount;
@@ -18,14 +18,14 @@ public class MemberService {
 
     private final SocialIdentityReader socialIdentityReader;
     private final MemberManager memberManager;
-    private final TokenManager tokenManager;
+    private final AuthManager authManager;
 
     /** Google 확인이 외부 호출이라 트랜잭션을 열지 않는다. 회원과 토큰은 각자의 트랜잭션에 저장된다. */
     public IssuedTokens signUp(NewSocialAccount socialAccount, NewMemberProfile profile, NewConsent consent) {
         SocialIdentity identity = socialIdentityReader.find(socialAccount.provider(), socialAccount.idToken());
         Member member = memberManager.signUp(identity, profile.nickname(), consent.terms());
 
-        return tokenManager.issue(member.getId());
+        return authManager.issueTokens(member.getId());
     }
 
 }
