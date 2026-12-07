@@ -39,6 +39,10 @@ public class Member extends BaseEntity {
         return member;
     }
 
+    public void changeNickname(Nickname nickname) {
+        this.nickname = requireNonNull(nickname, "nickname");
+    }
+
     private static String requireNonBlank(String email) {
         if (email.isBlank()) {
             throw new IllegalArgumentException("email");
