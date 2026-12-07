@@ -1556,7 +1556,7 @@ paths:
       description: |
         Google 계정으로 처음 들어온 사람이 닉네임과 필수 약관 동의로 가입하고 액세스 토큰과 리프레시 토큰을 받는다. 인증 없이 부른다.
         약관 버전(시행일)은 서버가 가입 때의 현재 버전으로 기록한다.
-        - ID 토큰을 확인하지 못하면 401 `AUTH_INVALID_SOCIAL_TOKEN`이다.
+        - ID 토큰을 확인하지 못하거나 ID 토큰에 이메일이 없으면 401 `AUTH_INVALID_SOCIAL_TOKEN`이다.
         - 이미 회원인 Google 계정이면 409 `MEMBER_ALREADY_REGISTERED`다.
         - 같은 Google 계정의 가입이 거의 같은 때 저장되면 409 `DEFAULT_CONFLICT`다.
         - 닉네임 규칙 위반, 필수 약관 누락, 필수 값 누락, 로그인 종류나 약관 종류가 아닌 값은 400 `DEFAULT_VALIDATION_FAILED`다.
@@ -1582,7 +1582,7 @@ paths:
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
-          description: ID 토큰을 확인하지 못함 (AUTH_INVALID_SOCIAL_TOKEN)
+          description: ID 토큰을 확인하지 못하거나 ID 토큰에 이메일이 없음 (AUTH_INVALID_SOCIAL_TOKEN)
           content:
             application/json:
               schema:
