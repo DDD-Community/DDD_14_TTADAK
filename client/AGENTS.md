@@ -1,6 +1,6 @@
 # Client
 
-타닥 웹 프론트엔드. React 19 · TypeScript 7 · Vite · Tailwind v4 · TanStack Query · zustand.
+타닥 웹 프론트엔드. React 19 · TypeScript 7 · Vite · Tailwind v4 · TanStack Router · TanStack Query · zustand.
 에이전트 세션은 **레포 루트에서 시작**하고(서버 코드도 참고할 수 있다), 명령은 `client/`에서 pnpm으로 실행한다.
 
 ## 명령어

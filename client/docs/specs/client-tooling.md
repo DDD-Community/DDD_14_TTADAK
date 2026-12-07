@@ -1,6 +1,6 @@
 # Client 개발 환경
 
-결정 배경은 [ADR 0001](../adr/0001-client-tooling.md), [ADR 0003](../adr/0003-client-test-stack.md), [ADR 0004](../adr/0004-agent-harness.md), [ADR 0006](../adr/0006-design-tokens-and-font.md) 참고. 폴더 구조와 의존 방향은 [client-architecture](client-architecture.md)에 있다.
+결정 배경은 [ADR 0001](../adr/0001-client-tooling.md), [ADR 0003](../adr/0003-client-test-stack.md), [ADR 0004](../adr/0004-agent-harness.md), [ADR 0006](../adr/0006-design-tokens-and-font.md), [ADR 0007](../adr/0007-tanstack-router-file-based.md) 참고. 폴더 구조와 의존 방향은 [client-architecture](client-architecture.md)에 있다.
 
 ## 구성
 
@@ -8,7 +8,7 @@
 | --------------- | -------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | 런타임          | Node `>=22.12.0` (Vite 8 요구 사항)                                                                                  | `package.json`의 `engines`                                                                                     |
 | 패키지 매니저   | pnpm `10.28.0` (고정)                                                                                                | `package.json`의 `packageManager`, `pnpm-lock.yaml`                                                            |
-| 빌드/개발 서버  | Vite + `@vitejs/plugin-react`, `@tailwindcss/vite`                                                                   | `vite.config.ts`                                                                                               |
+| 빌드/개발 서버  | Vite + `@tanstack/router-plugin`, `@vitejs/plugin-react`, `@tailwindcss/vite`                                        | `vite.config.ts`                                                                                               |
 | 언어            | TypeScript `~7.0`                                                                                                    | `tsconfig*.json`                                                                                               |
 | Lint            | oxlint (`react`, `typescript`, `oxc`, `import`, `vitest` 플러그인) + 타입 인식 규칙(`oxlint-tsgolint`) + 커스텀 규칙 | `.oxlintrc.json`, `lint-plugins/ttadak.js`                                                                     |
 | Format          | Prettier (세미콜론, 작은따옴표, trailingComma all, printWidth 100)                                                   | `.prettierrc.json`, `.prettierignore`                                                                          |
@@ -24,6 +24,7 @@
 | 스타일          | Tailwind CSS v4           | 토큰은 `src/index.css`의 `@theme` ([스타일 가이드](client-design-system.md)) |
 | className 결합  | `clsx` + `tailwind-merge` | `@/shared/lib/cn`의 `cn()`으로만 사용                                        |
 | HTTP            | axios                     | `@/shared/lib/api`의 `api` 인스턴스로만 요청                                 |
+| 라우팅          | TanStack Router v1        | 파일 기반(`src/routes/`), 인스턴스는 `@/app/router`, devtools는 개발용       |
 | 서버 상태       | TanStack Query v5         | `@/shared/lib/query-client`, devtools는 개발용                               |
 | 클라이언트 상태 | zustand                   | UI·세션 상태만. 서버 데이터는 복사 금지                                      |
 | 날짜            | date-fns                  | 한국어는 `date-fns/locale`의 `ko`                                            |
@@ -93,6 +94,7 @@
 
 ## 변경 이력
 
+- 2026-12-07: TanStack Router(파일 기반, `autoCodeSplitting`)와 router devtools 추가. 생성 파일 `src/routeTree.gen.ts`를 Prettier·oxlint에서 제외 ([ADR 0007](../adr/0007-tanstack-router-file-based.md)).
 - 2026-12-05: 디자인 토큰·Pretendard 추가, `cn()`에 토큰 이름 등록, `docs:check`에 토큰 대조 추가 ([ADR 0006](../adr/0006-design-tokens-and-font.md)).
 - 2026-11-26: 에이전트 스킬·훅을 `client/`로 옮기고, git hook을 `prepare` 스크립트로 등록하도록 변경 ([ADR 0005](../adr/0005-harness-per-area.md)).
 - 2026-11-24: pnpm을 `10.28.0`으로 고정하고 Node 런타임 요구 사항(`>=22.12.0`)을 명시.
