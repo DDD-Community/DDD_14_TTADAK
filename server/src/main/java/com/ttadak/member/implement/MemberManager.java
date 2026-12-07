@@ -8,6 +8,7 @@ import com.ttadak.member.domain.SocialAccount;
 import com.ttadak.member.domain.TermsType;
 import com.ttadak.member.infrastructure.ConsentRepository;
 import com.ttadak.member.infrastructure.MemberRepository;
+import com.ttadak.shared.entity.EntityStatus;
 import com.ttadak.shared.error.CustomException;
 import com.ttadak.shared.error.ErrorCode;
 import java.time.LocalDateTime;
@@ -32,7 +33,7 @@ public class MemberManager {
         Nickname memberNickname = new Nickname(nickname);
 
         Consent.validateRequired(terms);
-        if (memberRepository.existsBySocialAccount(socialAccount)) {
+        if (memberRepository.existsBySocialAccountAndStatus(socialAccount, EntityStatus.ACTIVE)) {
             throw new CustomException(ErrorCode.MEMBER_ALREADY_REGISTERED);
         }
 
