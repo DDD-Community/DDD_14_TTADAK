@@ -8,7 +8,7 @@ import java.util.List;
 @Embeddable
 public record MaterialName(
 
-    @Column(name = "title", nullable = false, length = 50)
+    @Column(name = "title", nullable = false, length = 30)
     String value
 
 ) {

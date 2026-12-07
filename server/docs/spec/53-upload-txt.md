@@ -96,7 +96,7 @@ API 계약은 `docs/api/openapi.yml`의 `POST /materials`와 `GET /materials/{ma
 |---|---|---|
 | id | BIGINT | PK, 자동 생성 |
 | member_id | BIGINT | NOT NULL |
-| title | VARCHAR(50) | NOT NULL |
+| title | VARCHAR(30) | NOT NULL. DB v6의 VARCHAR(50)을 자료 이름 규칙(1~30자, LOG-107, 12/04 디자인 확인)에 맞췄다(2026-12-07 사용자 결정) |
 | input_type | VARCHAR(10) | NOT NULL |
 | processing_status | VARCHAR(20) | NOT NULL. 처리 상태. DB v6의 `status`는 BaseEntity의 삭제 상태 `status`와 겹쳐 이름을 바꿨다(2026-12-07 사용자 결정) |
 | split_method | VARCHAR(10) | NULL |
