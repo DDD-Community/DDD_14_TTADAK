@@ -30,6 +30,7 @@ class SecurityConfig {
     private static final RequestMatcher PUBLIC_PATHS = new OrRequestMatcher(
         PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/api/members"),
         PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/api/auth/login"),
+        PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/api/auth/reissue"),
         PathPatternRequestMatcher.withDefaults().matcher("/v3/api-docs"),
         PathPatternRequestMatcher.withDefaults().matcher("/v3/api-docs/**")
     );
