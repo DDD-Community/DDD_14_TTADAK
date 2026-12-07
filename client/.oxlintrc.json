@@ -31,6 +31,7 @@
     "vitest/no-focused-tests": "error",
     "ttadak/architecture": "error",
     "ttadak/no-env-mode": "error",
+    "ttadak/no-arbitrary-color": "error",
     "no-restricted-imports": [
       "error",
       {

@@ -1,4 +1,6 @@
 .serena
+.DS_Store
+.idea/
 
 # 에디터: 팀 공용 설정(extensions, settings)만 커밋한다
 .vscode/*

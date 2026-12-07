@@ -3,6 +3,7 @@
 //   2. ADR 파일명·번호 형식과 중복 (두 사람이 같은 번호를 쓰는 경우)
 //   3. plan 파일명의 날짜 접두어
 //   4. 환경 변수: .env* 파일 · src/vite-env.d.ts · specs/client-tooling.md 표가 일치하는지
+//   5. 디자인 토큰: src/index.css · src/shared/lib/cn.ts · specs/client-design-*.md 표가 일치하는지
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -121,6 +122,55 @@ const sources = [
 for (const key of new Set([...envVars, ...typeVars, ...specVars])) {
   const missing = sources.filter(({ keys }) => !keys.has(key)).map(({ name }) => name);
   if (missing.length) problems.push(`환경 변수 ${key}: ${missing.join(', ')}에 없습니다`);
+}
+
+// 5. 디자인 토큰 (docs/specs/client-design-system.md "토큰을 바꾸는 법")
+const cssPath = path.join(clientDir, 'src/index.css');
+const designDocs = readdirSync(path.join(docsDir, 'specs'))
+  .filter((n) => /^client-design-.+\.md$/.test(n))
+  .map((n) => path.join(docsDir, 'specs', n));
+if (existsSync(cssPath) && designDocs.length) {
+  // @theme 블록이 여러 개이거나 @theme inline처럼 수식어가 붙어도 모두 읽는다
+  const theme = [...readFileSync(cssPath, 'utf8').matchAll(/@theme[^{]*\{([\s\S]*?)\n\}/g)]
+    .map((m) => m[1])
+    .join('\n');
+  // "--text-heading-48--line-height" 같은 보조 값과 "--color-*: initial"은 토큰이 아니다
+  const cssTokens = new Set(
+    [...theme.matchAll(/^\s*(--[a-z][\w-]*?):/gm)]
+      .map((m) => m[1])
+      .filter((t) => !t.slice(2).includes('--')),
+  );
+  cssTokens.delete('--font-sans');
+  const docTokens = new Set(
+    designDocs.flatMap((file) =>
+      [...readFileSync(file, 'utf8').matchAll(/^\| `(--[a-z][\w-]*)`/gm)].map((m) => m[1]),
+    ),
+  );
+  for (const t of cssTokens) {
+    if (!docTokens.has(t))
+      problems.push(`디자인 토큰 ${t}: docs/specs/client-design-*.md 표에 없습니다`);
+  }
+  for (const t of docTokens) {
+    if (!cssTokens.has(t)) problems.push(`디자인 토큰 ${t}: src/index.css의 @theme에 없습니다`);
+  }
+  const cnSource = readFileSync(path.join(clientDir, 'src/shared/lib/cn.ts'), 'utf8');
+  for (const [prefix, listName] of [
+    ['--text-', 'FONT_SIZE_TOKENS'],
+    ['--radius-', 'RADIUS_TOKENS'],
+  ]) {
+    const inCss = [...cssTokens]
+      .filter((t) => t.startsWith(prefix) && !/^--text-(color|shadow)-/.test(t))
+      .map((t) => t.slice(prefix.length));
+    const list = cnSource.match(new RegExp(`${listName} = \\[([\\s\\S]*?)\\]`))?.[1] ?? '';
+    const inCn = [...list.matchAll(/'([\w-]+)'/g)].map((m) => m[1]);
+    const missing = inCss.filter((t) => !inCn.includes(t));
+    const extra = inCn.filter((t) => !inCss.includes(t));
+    if (missing.length || extra.length) {
+      problems.push(
+        `src/shared/lib/cn.ts ${listName}가 index.css와 다릅니다 (빠짐: ${missing.join(', ') || '없음'}, 남음: ${extra.join(', ') || '없음'})`,
+      );
+    }
+  }
 }
 
 if (problems.length) {

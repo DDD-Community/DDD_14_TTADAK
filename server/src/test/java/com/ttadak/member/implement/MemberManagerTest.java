@@ -21,6 +21,9 @@ import java.util.EnumSet;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @RequiredArgsConstructor
 @IntegrationTest
@@ -156,6 +159,22 @@ class MemberManagerTest {
             .isInstanceOf(CustomException.class)
             .extracting("errorCode")
             .isEqualTo(ErrorCode.DEFAULT_VALIDATION_FAILED);
+    }
+
+    @Covers({"75:AC-1", "R-MEMBER-6"})
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = {" "})
+    void 이메일이_없거나_비어_있는_신원으로_가입하면_거절되고_아무것도_저장되지_않는다(String email) {
+        var identity = new SocialIdentity(SocialProvider.GOOGLE, "google-subject-1", email);
+
+        assertThatThrownBy(() -> memberManager.signUp(identity, "따닥이", ALL_TERMS))
+            .isInstanceOf(CustomException.class)
+            .extracting("errorCode")
+            .isEqualTo(ErrorCode.AUTH_INVALID_SOCIAL_TOKEN);
+
+        assertThat(memberRepository.count()).isZero();
+        assertThat(consentRepository.count()).isZero();
     }
 
     private SocialIdentity identity(String subject) {

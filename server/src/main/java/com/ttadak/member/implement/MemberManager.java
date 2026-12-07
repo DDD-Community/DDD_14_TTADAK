@@ -33,6 +33,9 @@ public class MemberManager {
         Nickname memberNickname = new Nickname(nickname);
 
         Consent.validateRequired(terms);
+        if (identity.email() == null || identity.email().isBlank()) {
+            throw new CustomException(ErrorCode.AUTH_INVALID_SOCIAL_TOKEN);
+        }
         if (memberRepository.existsBySocialAccountAndStatus(socialAccount, EntityStatus.ACTIVE)) {
             throw new CustomException(ErrorCode.MEMBER_ALREADY_REGISTERED);
         }

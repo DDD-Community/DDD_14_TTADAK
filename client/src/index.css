@@ -1,1 +1,120 @@
 @import 'tailwindcss';
+@import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
+
+/*
+ * 디자인 토큰. 값은 Figma 변수와 글자 스타일을 따른다.
+ * 표와 쓰임은 docs/specs/client-design-*.md에 있고, 값을 바꾸면 그 문서도 같이 고친다.
+ */
+@theme {
+  /* Tailwind 기본 색(blue-500 등)은 쓰지 않는다. 아래 Figma 토큰만 쓴다. */
+  --color-*: initial;
+
+  /* 어디에나 쓰는 색: bg-, text-, border-. Figma 변수 이름은 docs/specs/client-design-color.md */
+  --color-brand: #ff8d23;
+  --color-brand-light: #fff1e3;
+  --color-brand-soft: #ffb067;
+  --color-brand-dark: #d9680a;
+  --color-accent: #9361e5;
+  --color-accent-light: #f1ebfc;
+  --color-accent-dark: #6e3cc9;
+  --color-error: #e5484d;
+  --color-error-light: #ffebeb;
+  --color-black: #101010;
+  --color-pure-black: #000000;
+  --color-white: #ffffff;
+  --color-brand-outline: #ff8c24;
+  --color-brand-outline-light: #fff2e3;
+  --color-backdrop: #797979;
+
+  /* 단계 색: Figma Palette/* */
+  --color-gray-50: #fafafa;
+  --color-gray-100: #f0f0f0;
+  --color-gray-150: #eeeeee;
+  --color-gray-200: #eaeaea;
+  --color-gray-250: #d6d6d6;
+  --color-gray-300: #cfcfcf;
+  --color-gray-350: #c6c6c6;
+  --color-gray-600: #666666;
+  --color-gray-750: #444444;
+  --color-gray-1000: #000000;
+  --color-orange-150: #ffd2a8;
+  --color-orange-200: #ffcf9e;
+  --color-orange-600: #fc800a;
+  --color-orange-700: #eb7100;
+  --color-orange-900: #723700;
+  --color-purple-100: #e9e4f7;
+  --color-purple-150: #e9e1fb;
+  --color-purple-200: #d9c8f7;
+  --color-purple-700: #7b4be0;
+  --color-red-50: #feeceb;
+  --color-red-500: #f04438;
+
+  /* 글자색: text-primary 등 */
+  --text-color-primary: #1a1a1a;
+  --text-color-secondary: #6b6b6b;
+  --text-color-tertiary: #9a9a9a;
+  --text-color-disabled: #c8c8c8;
+
+  /* 테두리색: border-default 등 */
+  --border-color-default: #e6e6e6;
+  --border-color-strong: #d9d9d9;
+
+  /* 배경색: bg-default 등 */
+  --background-color-default: #ffffff;
+  --background-color-subtle: #f6f6f6;
+
+  /* 글꼴 */
+  --font-sans:
+    'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui,
+    'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+
+  /* 글자 크기: Figma 글자 스타일 이름 + 크기. 줄 높이는 caption-18만 1.8, 나머지는 1.6 */
+  --text-heading-48: 3rem;
+  --text-heading-48--line-height: 1.6;
+  --text-heading-40: 2.5rem;
+  --text-heading-40--line-height: 1.6;
+  --text-heading-36: 2.25rem;
+  --text-heading-36--line-height: 1.6;
+  --text-heading-32: 2rem;
+  --text-heading-32--line-height: 1.6;
+  --text-transcription-28: 1.75rem;
+  --text-transcription-28--line-height: 1.6;
+  --text-body-24: 1.5rem;
+  --text-body-24--line-height: 1.6;
+  --text-title-20: 1.25rem;
+  --text-title-20--line-height: 1.6;
+  --text-caption-18: 1.125rem;
+  --text-caption-18--line-height: 1.8;
+  --text-caption-16: 1rem;
+  --text-caption-16--line-height: 1.6;
+  --text-caption-14: 0.875rem;
+  --text-caption-14--line-height: 1.6;
+  --text-caption-12: 0.75rem;
+  --text-caption-12--line-height: 1.6;
+
+  /* 라운드: Figma Radius/* 변수. Tailwind 기본 라운드(rounded-lg 등)는 쓰지 않는다. */
+  --radius-*: initial;
+  --radius-2: 2px;
+  --radius-3: 3px;
+  --radius-4: 4px;
+  --radius-5: 5px;
+  --radius-6: 6px;
+  --radius-8: 8px;
+  --radius-10: 10px;
+  --radius-12: 12px;
+  --radius-14: 14px;
+  --radius-15: 15px;
+  --radius-16: 16px;
+  --radius-20: 20px;
+  --radius-24: 24px;
+  --radius-28: 28px;
+  --radius-32: 32px;
+  --radius-40: 40px;
+  --radius-full: 999px;
+}
+
+@layer base {
+  body {
+    @apply bg-default text-primary;
+  }
+}

@@ -48,6 +48,57 @@ export default {
         };
       },
     },
+    'no-arbitrary-color': {
+      create(context) {
+        // 색은 src/index.css의 토큰만 쓴다. bg-[#ff8d23], text-[rgb(0,0,0)], style={{ color: '#fff' }}를 막는다.
+        const COLOR_VALUE = /#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?|hwb|oklch|oklab|lab|lch|color)\(/i;
+        // bg-[#fff], !bg-[#fff], hover:bg-[#fff], [color:#fff], [--x:#fff]. content-['#1']은 글자 내용이라 뺀다
+        const ARBITRARY = /(?:^|[\s:!])(?:([\w-]+)-)?\[([^\]]+)\]/g;
+        const DESIGN_DOC = '(docs/specs/client-design-color.md)';
+        const checkClass = (node, text) => {
+          for (const [, utility, value] of text.matchAll(ARBITRARY)) {
+            if (utility === 'content') continue;
+            if (COLOR_VALUE.test(value) || value.startsWith('color:')) {
+              context.report({
+                node,
+                message: `색 값을 직접 쓰지 말고 토큰을 쓰세요(예: bg-brand, text-primary, border-default). 필요한 색이 없으면 디자이너에게 묻고 src/index.css에 토큰을 더하세요. ${DESIGN_DOC}`,
+              });
+              return;
+            }
+          }
+        };
+        const isStyleObject = (node) =>
+          node.parent?.type === 'JSXExpressionContainer' &&
+          node.parent.parent?.type === 'JSXAttribute' &&
+          node.parent.parent.name?.name === 'style';
+        return {
+          Literal: (node) => typeof node.value === 'string' && checkClass(node, node.value),
+          TemplateElement: (node) => checkClass(node, node.value.cooked ?? node.value.raw),
+          ObjectExpression(node) {
+            if (!isStyleObject(node)) return;
+            for (const prop of node.properties) {
+              const textOf = (value) =>
+                value?.type === 'Literal'
+                  ? String(value.value)
+                  : value?.type === 'TemplateLiteral'
+                    ? value.quasis.map((q) => q.value.raw).join('')
+                    : value?.type === 'ConditionalExpression'
+                      ? `${textOf(value.consequent)} ${textOf(value.alternate)}`
+                      : value?.type === 'LogicalExpression'
+                        ? `${textOf(value.left)} ${textOf(value.right)}`
+                        : '';
+              const text = textOf(prop.value);
+              if (COLOR_VALUE.test(text)) {
+                context.report({
+                  node: prop,
+                  message: `style에 색 값을 직접 쓰지 말고 className에 토큰을 쓰세요(예: text-primary). ${DESIGN_DOC}`,
+                });
+              }
+            }
+          },
+        };
+      },
+    },
     'no-env-mode': {
       create(context) {
         return {

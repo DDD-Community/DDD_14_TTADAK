@@ -10,6 +10,7 @@
    git diff --stat origin/<기본 브랜치>...HEAD -- ':(top)' ':(top,exclude)server'
    ```
    둘째 명령의 출력은 `server/` 밖의 변경이다. `diff.patch`에 없어 리뷰를 받지 않으므로, 출력이 있으면 리뷰 전에 사람에게 알린다.
+   - 스택 PR(앞 PR이 병합되기 전에 그 브랜치 위에 쌓은 PR)이면 두 명령의 `origin/<기본 브랜치>`를 앞 PR의 브랜치로 바꾼다. 기본 브랜치로 두면 앞 PR의 변경이 리뷰 대상에 섞인다. 화면 검사의 `--base`([review-view.md](../../report/references/review-view.md))에도 같은 브랜치를 쓴다.
 4. 리뷰한 시점을 남긴다. 보고 검사가 리뷰 뒤에 바뀐 수용 기준을 가려내고, 리뷰 뒤에 줄이 준 파일의 근거를 리뷰할 때의 파일로 보는 데 쓴다. spec이 없는 티켓은 둘째 줄만 실행한다.
    ```bash
    cp <이 티켓의 spec> .review/spec-reviewed.md
