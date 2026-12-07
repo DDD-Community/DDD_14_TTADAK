@@ -15,7 +15,7 @@ import lombok.NoArgsConstructor;
 @Entity
 public class RefreshToken extends BaseEntity {
 
-    @Column(nullable = false)
+    @Column(nullable = false, unique = true)
     private Long memberId;
 
     @Column(nullable = false, unique = true)
@@ -32,6 +32,11 @@ public class RefreshToken extends BaseEntity {
         refreshToken.expiresAt = requireNonNull(expiresAt, "expiresAt");
 
         return refreshToken;
+    }
+
+    public void reissue(String tokenHash, LocalDateTime expiresAt) {
+        this.tokenHash = requireNonNull(tokenHash, "tokenHash");
+        this.expiresAt = requireNonNull(expiresAt, "expiresAt");
     }
 
 }

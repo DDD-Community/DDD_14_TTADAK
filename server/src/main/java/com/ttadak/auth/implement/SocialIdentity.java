@@ -9,4 +9,8 @@ public record SocialIdentity(
     String email
 ) {
 
+    public boolean hasEmail() {
+        return email != null && !email.isBlank();
+    }
+
 }
