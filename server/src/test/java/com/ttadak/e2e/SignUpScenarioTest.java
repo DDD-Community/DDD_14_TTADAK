@@ -20,6 +20,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.client.RestClient;
@@ -92,6 +93,29 @@ class SignUpScenarioTest {
             .doesNotContain(idToken)
             .doesNotContain(response.path("data").path("accessToken").asString())
             .doesNotContain(response.path("data").path("refreshToken").asString());
+    }
+
+    @Covers("74:AC-1")
+    @Test
+    void 가입한_회원이_받은_액세스_토큰으로_닉네임을_바꾸면_응답과_저장된_닉네임이_바뀐다() {
+        JsonNode signUp = signUp(FakeSocialAuthClient.idToken("google-subject-1"), "따닥이");
+        String accessToken = signUp.path("data").path("accessToken").asString();
+
+        JsonNode response = client.patch()
+            .uri("/api/members/me/nickname")
+            .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
+            .contentType(MediaType.APPLICATION_JSON)
+            .body("""
+                {
+                  "nickname": "새따닥이"
+                }
+                """)
+            .retrieve()
+            .body(JsonNode.class);
+
+        assertThat(response.path("data").path("nickname").asString()).isEqualTo("새따닥이");
+        Member member = memberRepository.findAll().getFirst();
+        assertThat(member.getNickname().value()).isEqualTo("새따닥이");
     }
 
     private JsonNode signUp(String idToken, String nickname) {

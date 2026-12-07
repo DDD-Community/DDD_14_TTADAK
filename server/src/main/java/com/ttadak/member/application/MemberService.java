@@ -7,6 +7,7 @@ import com.ttadak.auth.implement.SocialIdentityReader;
 import com.ttadak.member.application.dto.NewConsent;
 import com.ttadak.member.application.dto.NewMemberProfile;
 import com.ttadak.member.application.dto.NewSocialAccount;
+import com.ttadak.member.application.dto.UpdateNickname;
 import com.ttadak.member.domain.Member;
 import com.ttadak.member.implement.MemberManager;
 import com.ttadak.member.implement.MemberReader;
@@ -32,6 +33,10 @@ public class MemberService {
 
     public Member findProfile(Long memberId) {
         return memberReader.find(memberId);
+    }
+
+    public Member changeNickname(Long memberId, UpdateNickname updateNickname) {
+        return memberManager.changeNickname(memberId, updateNickname.nickname());
     }
 
 }

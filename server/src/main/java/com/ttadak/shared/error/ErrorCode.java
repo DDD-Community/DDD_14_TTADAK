@@ -26,6 +26,7 @@ public enum ErrorCode {
 
     // AUTH
     AUTH_INVALID_SOCIAL_TOKEN     (HttpStatus.UNAUTHORIZED, "로그인 정보를 확인하지 못했습니다. 다시 로그인해 주세요.", LogLevel.WARN),
+    AUTH_INVALID_REFRESH_TOKEN    (HttpStatus.UNAUTHORIZED, "로그인이 만료되었습니다. 다시 로그인해 주세요.", LogLevel.WARN),
 
     // MEMBER
     MEMBER_ALREADY_REGISTERED     (HttpStatus.CONFLICT, "이미 가입한 Google 계정입니다.", LogLevel.INFO),

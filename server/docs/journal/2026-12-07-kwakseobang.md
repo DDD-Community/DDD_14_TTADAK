@@ -75,5 +75,53 @@
   - macOS의 `sed -i`가 실패한 줄 모르고 spec과 plan의 상태가 `초안`인 채 커밋했다. 푸시 전이라 amend로 고쳤다. 같은 일에서 삭제된 파일 경로가 `git add`에 막혀 커밋에 파일이 빠졌고 amend로 채웠다.
 - 남은 일:
   - PR 본문에 계약이 바뀐 것을 적어 프론트에 알린다.
-  - #74와 같은 파일을 고친다. 나중에 병합되는 쪽이 충돌을 풀고 `MemberReader.find`를 하나로 합친다.
+  - #74가 먼저 병합돼 PR 생성 뒤 main을 merge로 반영하며 충돌 6곳을 풀었다(둘 다 남김). `MemberManager.changeNickname`은 #74의 조회를 그대로 두고 `MemberReader.find`와 합치지 않았다.
   - 탈퇴 티켓이 정할 것: 삭제 상태인 회원의 액세스 토큰이 지금은 404를 받는다. 그 토큰을 401로 거절할지.
+
+## #74 닉네임 바꾸기
+- 한 일:
+  - `PATCH /api/members/me/nickname`을 더했다. 로그인한 회원이 규칙(한글, 영문, 숫자 2~10자)에 맞는 닉네임으로 바꾸고, 바뀐 닉네임만 응답으로 받는다. 같은 닉네임을 쓰는 회원이 있어도 바뀐다(R-MEMBER-2).
+  - 삭제 상태인 회원의 토큰으로 바꾸면 404 `DEFAULT_NOT_FOUND`로 거절한다(AC-5). `MemberRepository.findByIdAndStatus`를 더했다.
+  - `openapi.yml`에서 이 경로의 200 응답의 `memberId`를 빼고 400 응답을 더했다.
+  - 가입 여정의 E2E 테스트에 닉네임 변경 단계를 더했다.
+  - #60 병합 뒤 #42 커밋을 빼고 #74 커밋만 `origin/main` 위로 옮겼다. 충돌 4곳은 main의 내용과 #74의 내용을 모두 남겼다.
+- 사람이 정한 것:
+  - 회원을 찾을 때 삭제 상태인 회원은 없는 회원으로 본다. spec에 AC-5를 더하고 승인 ①을 다시 받았다.
+  - 삭제 상태인 회원 거르기의 조건은 인프라 계층의 메서드 이름에 적고, 구현 계층 이상의 이름에는 적지 않는다. `conventions.md`에 두 줄로 적었다.
+  - 입력 DTO는 `UpdateNickname`, 서비스의 매개변수는 `updateNickname`이다. 구현 계층의 지역 변수는 두지 않고 `new Nickname(nickname)`을 바로 넘긴다.
+  - 계약(`openapi.yml`)에 404는 더하지 않는다. 추가 리뷰는 하지 않는다.
+  - 계약 파일을 가져오려고 `origin/main`을 rebase로 반영했다.
+- AI가 정한 것:
+  - E2E는 새 클래스 없이 가입 여정(`SignUpScenarioTest`)의 단계로 더했다.
+  - 닉네임 규칙의 정규식은 `Nickname`, `MemberSignUpRequest`, `MemberNicknameChangeRequest` 세 곳에 둔다. 값 객체는 모든 입구에서 검사하고 요청 DTO는 도메인과 같은 기준으로 검사하기 때문이다.
+  - 사람이 쓴 "updateNicname"을 `updateNickname`으로 읽었다.
+  - #42 spec의 AC-9, AC-10이 가입과 로그인의 삭제 회원 조회를 이미 정해서, #74 spec의 해당 "안 할 것" 줄을 그 spec을 가리키게 고쳤다.
+- 막혔거나 교정받은 것:
+  - "삭제되지 않은 것만 찾는 조건은 이름에 쓰지 않는다"는 컨벤션을 AI가 모든 계층에 적용되는 규칙으로 읽었다. 인프라 계층의 메서드 이름에는 조건이 나타나야 한다고 교정받았다. 컨벤션 문장의 적용 범위를 계층으로 나눠 고쳤다.
+  - 입력 DTO 이름이 길고 `nickname.nickname()`이 어색하다고 교정받았다. 지역 변수를 줄이고 이름을 줄이라는 두 번째 교정과 같은 방향이다.
+  - 리뷰어 응답의 AC-4 행에 백틱이 있어 화면 검사가 테스트 이름으로 읽고 실패했다. 응답을 고치지 않고 리뷰어를 한 번 다시 불러 형식만 고쳤다.
+  - rebase에서 같은 파일(`Member`, `MemberTest`, `MemberManagerTest`, `member.md`)을 #75와 #74가 모두 고쳐 충돌했다.
+- 남은 일:
+  - 리뷰 뒤에 더한 AC-5와 이름 변경은 리뷰어가 보지 않았다. 담당자가 요청하면 추가분 리뷰를 한다.
+  - 액세스 토큰의 회원이 DB에 아예 없을 때의 404는 테스트가 없다.
+  - 삭제된 회원의 액세스 토큰 자체를 401로 막는 일은 탈퇴 티켓이 정한다.
+  - 설명 문서는 리뷰 시점의 코드를 설명한다. AC-5와 `UpdateNickname`은 반영되지 않았다.
+## #43 토큰 재발급과 로그아웃 (PR #71 수정: 재발급 경로 변경과 main 반영)
+- 한 일:
+  - 재발급 경로를 `POST /api/auth/refresh`에서 `POST /api/auth/reissue`로 바꿨다. 컨트롤러, 공개 경로, 테스트 3개 파일, spec, plan, `openapi.yml`이다. `openapi.yml`의 `operationId`와 스키마 이름도 코드에 맞춰 `reissueTokens`, `ReissueRequest`로 바꿨다. 커밋 하나다. `./gradlew build`는 통과했다.
+  - PR 브랜치에 `origin/feat/42-google-login`을 merge하고, 이어서 `origin/main`을 merge했다. #42의 PR(#60)이 squash로 병합돼 main의 내용과 #42 브랜치의 내용이 같다. 그래서 둘째 merge에서 충돌한 부분은 이 브랜치의 것을 택했다(`-X ours`). #42 브랜치와 비교한 서버의 차이는 #43의 변경뿐임을 확인했다.
+- 사람이 정한 것:
+  - 재발급 경로는 `reissue`다. spec 45행에 이 결정을 적었다.
+  - 경로 변경은 별도 커밋 하나로 둔다. 기존 커밋에 합치지 않는다.
+  - `openapi.yml`의 `operationId`와 스키마 이름을 코드에 맞춘다.
+  - 승인 ①을 다시 받는 대신 경로 변경을 승인한 것으로 한다.
+- AI가 정한 것:
+  - 처음에 main 반영을 rebase로 했다가 되돌렸다. 아래 "교정받은 것"을 본다. 되돌리기 전의 상태는 로컬 브랜치 `backup/43-rebased`에 남겼다.
+- 막혔거나 교정받은 것:
+  - 사람이 `openapi.yml`을 물었을 때 AI가 "저장소에 없다"고 답했다. 이 브랜치가 main보다 뒤처져 있어 #35의 `openapi.yml`이 없었을 뿐이다. 작업 시작 때 `git fetch`로 main과 비교하지 않았다.
+  - AI가 PR #71이 이미 열려 있는데 확인하지 않고 "PR 전"이라고 판단해 rebase했다. PR을 만든 뒤에는 history를 다시 쓰지 않고 merge로 반영해야 한다. push 전에 `gh pr list`로 PR이 있는지 확인해 알렸고, 되돌렸다. 브랜치에서 history를 고치거나 main을 반영하기 전에 그 브랜치의 PR을 먼저 확인한다.
+- 남은 일:
+  - push는 담당자의 확인을 받고 한다. 일반 push로 올라간다(force push가 필요하지 않다).
+  - PR #71의 기준 브랜치는 아직 `feat/42-google-login`이다. main으로 바꾼다.
+  - 리뷰 뒤에 경로 변경 커밋과 merge가 더해졌다. 추가 리뷰가 필요한지 담당자가 정한다.
+  - PR #71 본문과 설명 문서(`.explain/published.json`)의 경로가 `refresh`일 수 있다. 확인해 맞출지 정하지 않았다.
