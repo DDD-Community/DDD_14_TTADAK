@@ -16,6 +16,7 @@ import com.ttadak.shared.Covers;
 import com.ttadak.shared.IntegrationTest;
 import com.ttadak.shared.error.CustomException;
 import com.ttadak.shared.error.ErrorCode;
+import java.time.LocalDateTime;
 import java.util.EnumSet;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
@@ -70,6 +71,26 @@ class MemberManagerTest {
             .isInstanceOf(CustomException.class)
             .extracting("errorCode")
             .isEqualTo(ErrorCode.MEMBER_ALREADY_REGISTERED);
+
+        assertThat(memberRepository.count()).isEqualTo(1);
+        assertThat(consentRepository.count()).isZero();
+    }
+
+    @Covers({"42:AC-10", "R-MEMBER-3"})
+    @Test
+    void 삭제_상태인_회원의_로그인_계정으로_가입하면_이미_회원이라는_이유가_아닌_충돌로_거절되고_아무것도_저장되지_않는다() {
+        Member deleted = MemberFixture.member()
+            .subject("google-subject-1")
+            .nickname("탈퇴한회원")
+            .create();
+        deleted.delete(LocalDateTime.of(2026, 12, 7, 10, 0));
+        memberRepository.save(deleted);
+        var identity = identity("google-subject-1");
+
+        assertThatThrownBy(() -> memberManager.signUp(identity, "새닉네임", ALL_TERMS))
+            .isInstanceOf(CustomException.class)
+            .extracting("errorCode")
+            .isEqualTo(ErrorCode.DEFAULT_CONFLICT);
 
         assertThat(memberRepository.count()).isEqualTo(1);
         assertThat(consentRepository.count()).isZero();
