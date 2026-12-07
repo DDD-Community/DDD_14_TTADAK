@@ -30,7 +30,7 @@ class AuthController extends AuthControllerDocs {
     }
 
     @Override
-    @PostMapping("/refresh")
+    @PostMapping("/reissue")
     public ApiResponse<TokenResponse> reissueTokens(@Valid @RequestBody AuthReissueRequest request) {
         IssuedTokens tokens = authService.reissueTokens(request.toReissueTokens());
 

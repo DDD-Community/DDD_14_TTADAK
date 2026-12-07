@@ -42,7 +42,7 @@
 
 ## API
 ### 토큰 재발급
-`POST /api/auth/refresh`. 인증 없이 부른다. 경로에 동사를 쓰지 않는 권장(`.claude/rules/api-design.md`)을 따르지 않는다. 로그인 경로(`/api/auth/login`)와 같은 모양으로 맞추고, 명세 초안(PR #35)의 경로와 같다.
+`POST /api/auth/reissue`. 인증 없이 부른다. 경로에 동사를 쓰지 않는 권장(`.claude/rules/api-design.md`)을 따르지 않는다. 로그인 경로(`/api/auth/login`)와 같은 모양으로 맞춘다. 명세 초안(PR #35)의 `/api/auth/refresh`에서 `reissue`로 바꿨다(2026-12-07 사용자 결정).
 
 요청:
 ```json
@@ -95,7 +95,7 @@
 액세스 토큰이 만료된 회원은 재발급을 먼저 받은 뒤 로그아웃을 부른다.
 
 ### 공개 경로
-인증 없이 부르는 경로(`docs/spec/42-google-login.md`의 공개 경로)에 재발급 API(`POST /api/auth/refresh`)를 더한다. 로그아웃은 공개 경로가 아니다.
+인증 없이 부르는 경로(`docs/spec/42-google-login.md`의 공개 경로)에 재발급 API(`POST /api/auth/reissue`)를 더한다. 로그아웃은 공개 경로가 아니다.
 
 ## 데이터 변경
 없다. `refresh_token`의 컬럼과 제약은 그대로다(회원 id 유일, 토큰의 해시 유일).

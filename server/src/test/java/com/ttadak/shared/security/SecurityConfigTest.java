@@ -140,7 +140,7 @@ class SecurityConfigTest {
     @Test
     void 재발급_API는_인증_없이_부를_수_있다() {
         mvcTester.post()
-            .uri("/api/auth/refresh")
+            .uri("/api/auth/reissue")
             .assertThat()
             .hasStatus(HttpStatus.OK);
     }
@@ -151,7 +151,7 @@ class SecurityConfigTest {
         String expired = accessToken(secret, "7", Instant.now().minus(Duration.ofHours(2)), Duration.ofMinutes(30));
 
         mvcTester.post()
-            .uri("/api/auth/refresh")
+            .uri("/api/auth/reissue")
             .header(HttpHeaders.AUTHORIZATION, "Bearer " + expired)
             .assertThat()
             .hasStatus(HttpStatus.OK);
@@ -163,7 +163,7 @@ class SecurityConfigTest {
         String foreign = accessToken(OTHER_SECRET, "7", Instant.now(), Duration.ofMinutes(30));
 
         mvcTester.post()
-            .uri("/api/auth/refresh")
+            .uri("/api/auth/reissue")
             .header(HttpHeaders.AUTHORIZATION, "Bearer " + foreign)
             .assertThat()
             .hasStatus(HttpStatus.OK);
@@ -263,7 +263,7 @@ class SecurityConfigTest {
             return ApiResponse.success();
         }
 
-        @PostMapping("/auth/refresh")
+        @PostMapping("/auth/reissue")
         ApiResponse<Void> reissueTokens() {
             return ApiResponse.success();
         }

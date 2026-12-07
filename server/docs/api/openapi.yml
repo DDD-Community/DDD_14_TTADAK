@@ -163,7 +163,7 @@ components:
           type: string
           format: date-time
 
-    RefreshRequest:
+    ReissueRequest:
       type: object
       required: [refreshToken]
       properties:
@@ -733,7 +733,7 @@ paths:
         '409':
           $ref: '#/components/responses/Conflict'
 
-  /auth/refresh:
+  /auth/reissue:
     post:
       tags: [Auth]
       summary: 토큰 재발급
@@ -741,13 +741,13 @@ paths:
         쓸 수 있는 리프레시 토큰을 내고 새 액세스 토큰과 새 리프레시 토큰을 받는다. 인증 없이 부른다.
         낸 리프레시 토큰은 새 리프레시 토큰으로 바뀌어 다시 쓸 수 없다.
         - 저장돼 있지 않거나, 새 토큰으로 바뀌었거나, 로그아웃했거나, 만료된 리프레시 토큰이면 401 `AUTH_INVALID_REFRESH_TOKEN`이다. 클라이언트가 로그인 화면으로 보낸다.
-      operationId: refreshToken
+      operationId: reissueTokens
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/RefreshRequest'
+              $ref: '#/components/schemas/ReissueRequest'
       responses:
         '200':
           description: 성공

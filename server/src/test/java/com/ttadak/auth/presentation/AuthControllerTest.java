@@ -133,7 +133,7 @@ class AuthControllerTest {
     @ValueSource(strings = {"{}", "{\"refreshToken\": \"\"}"})
     void 리프레시_토큰이_없거나_빈_값이면_리프레시_토큰_필드로_거절된다(String body) {
         mvcTester.post()
-            .uri("/api/auth/refresh")
+            .uri("/api/auth/reissue")
             .contentType(MediaType.APPLICATION_JSON)
             .content(body)
             .assertThat()
@@ -161,7 +161,7 @@ class AuthControllerTest {
 
     private MvcTestResult reissueTokens(String refreshToken) {
         return mvcTester.post()
-            .uri("/api/auth/refresh")
+            .uri("/api/auth/reissue")
             .contentType(MediaType.APPLICATION_JSON)
             .content("""
                 {

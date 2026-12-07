@@ -127,7 +127,7 @@ class TokenRefreshScenarioTest {
 
     private JsonNode reissueTokens(String refreshToken) {
         return client.post()
-            .uri("/api/auth/refresh")
+            .uri("/api/auth/reissue")
             .contentType(MediaType.APPLICATION_JSON)
             .body("""
                 {
