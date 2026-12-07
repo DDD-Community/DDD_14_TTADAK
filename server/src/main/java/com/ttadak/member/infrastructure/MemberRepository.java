@@ -12,4 +12,6 @@ public interface MemberRepository extends JpaRepository<Member, Long> {
 
     Optional<Member> findBySocialAccountAndStatus(SocialAccount socialAccount, EntityStatus status);
 
+    Optional<Member> findByIdAndStatus(Long id, EntityStatus status);
+
 }

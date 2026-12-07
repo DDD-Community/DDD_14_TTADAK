@@ -23,4 +23,9 @@ public class MemberReader {
             .orElseThrow(() -> new CustomException(ErrorCode.MEMBER_NOT_REGISTERED));
     }
 
+    public Member find(Long memberId) {
+        return memberRepository.findByIdAndStatus(memberId, EntityStatus.ACTIVE)
+            .orElseThrow(() -> new CustomException(ErrorCode.DEFAULT_NOT_FOUND));
+    }
+
 }

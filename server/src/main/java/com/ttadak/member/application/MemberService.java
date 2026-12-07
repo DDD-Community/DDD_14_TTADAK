@@ -9,6 +9,7 @@ import com.ttadak.member.application.dto.NewMemberProfile;
 import com.ttadak.member.application.dto.NewSocialAccount;
 import com.ttadak.member.domain.Member;
 import com.ttadak.member.implement.MemberManager;
+import com.ttadak.member.implement.MemberReader;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -18,6 +19,7 @@ public class MemberService {
 
     private final SocialIdentityReader socialIdentityReader;
     private final MemberManager memberManager;
+    private final MemberReader memberReader;
     private final AuthManager authManager;
 
     /** Google 확인이 외부 호출이라 트랜잭션을 열지 않는다. 회원과 토큰은 각자의 트랜잭션에 저장된다. */
@@ -26,6 +28,10 @@ public class MemberService {
         Member member = memberManager.signUp(identity, profile.nickname(), consent.terms());
 
         return authManager.issueTokens(member.getId());
+    }
+
+    public Member findProfile(Long memberId) {
+        return memberReader.find(memberId);
     }
 
 }
