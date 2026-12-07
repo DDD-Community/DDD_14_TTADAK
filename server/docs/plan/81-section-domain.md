@@ -13,3 +13,4 @@
 | 6 | `docs/adr/0011-회차-경계를-ai로-나누기.md` 작성, `docs/architecture.md`의 외부 연동에 AI 추가 | AC-12 |
 | 7 | 다시 나누기 실패의 동작 반영: `section.md`, `material.md`, `openapi.yml` | AC-11 |
 | 8 | 파일별 나누기와 업로드의 `splitMethod` 삭제, 나누는 중 단계 설명 | AC-13 |
+| 9 | 자료 업로드를 회차 나누기(`POST /sections/splits`)로 바꾸고 실패 이유 더하기 | AC-4, AC-5, AC-6, AC-14 |

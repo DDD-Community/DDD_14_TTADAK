@@ -18,6 +18,7 @@
 | 자료 이름 | title | 자료를 가리키는 이름. 최대 30자(LOG-107 자료 이름) |
 | 글자 수 | characterCount | 원문 문단의 글자를 모두 더한 값. 공백은 세고 줄바꿈은 세지 않는다(LOG-410 글자 수) |
 | 처리 상태 | status | 자료의 처리 단계. EXTRACTING → SPLITTING → DRAFT → CONFIRMED, 또는 FAILED |
+| 실패 이유 | failureReason | 처리 상태가 FAILED인 까닭. TOO_SHORT, TOO_LONG, ENCODING_FAILED, SCANNED_PDF, ENCRYPTED_PDF, EXTRACTION_FAILED, SPLIT_FAILED |
 | 나누기 방식 | splitMethod | 회차를 나누는 방법. AUTO(AI로 나누기), NONE(나누지 않기) |
 | 최근 학습 시각 | lastStudiedAt | 마지막으로 문장을 마친 시각. 홈 정렬에 쓴다 |
 
@@ -28,7 +29,9 @@
 | 속성 | 회원 id | 올린 회원을 가리키는 식별자 |
 | 속성 | 이름 | 자료를 가리키는 이름 (`title`) |
 | 속성 | 글자 수 | 원문 문단의 글자 합(LOG-410 글자 수) |
-| 속성 | 처리 상태 | EXTRACTING → SPLITTING → DRAFT → CONFIRMED, 또는 FAILED. 파일 문제(스캔 PDF 등)는 업로드 응답으로 바로 알린다. 회차 나누기가 실패해 회차가 없는 자료만 FAILED로 남긴다 |
+| 속성 | 처리 상태 | EXTRACTING → SPLITTING → DRAFT → CONFIRMED, 또는 FAILED. 파일의 형식, 용량, 개수 문제는 요청의 응답으로 바로 알린다. 글 뽑기나 회차 나누기가 실패해 회차가 없는 자료는 FAILED로 남긴다 |
+| 속성 | 실패 이유 | 처리 상태가 FAILED인 까닭 |
+| 속성 | 실패한 파일 이름 | 글 뽑기에 실패한 파일의 이름 |
 | 속성 | 마지막 나누기 성공 여부 | 마지막 회차 나누기가 성공했는지. 결과가 나오기 전에는 없다 |
 | 속성 | 나누기 방식 | AUTO, NONE |
 | 속성 | 최근 학습 시각 | 마지막으로 문장을 마친 시각 |
@@ -36,10 +39,12 @@
 | 속성 | 문단 목록 | 뽑기와 정리를 거친 문단 |
 | 행위 | 올리기 (`upload`) | R-MAT-1, R-MAT-2 |
 | 행위 | 이름 바꾸기 (`rename`) | R-MAT-1 |
+| 행위 | 글 뽑기 마치기 (`completeExtraction`) | 원문 문단과 글자 수를 갖고 처리 상태를 SPLITTING으로 바꾼다. R-MAT-3, R-MAT-6 |
+| 행위 | 글 뽑기 실패 (`failExtraction`) | 처리 상태를 FAILED로, 마지막 나누기 성공 여부를 거짓으로 바꾸고 실패 이유를 갖는다. R-MAT-6, R-MAT-7 |
 | 행위 | 회차 나누기 마치기 (`completeSplitting`) | 처리 상태를 DRAFT로, 마지막 나누기 성공 여부를 참으로 바꾼다. R-MAT-6 |
-| 행위 | 회차 나누기 실패 (`failSplitting`) | 앞의 회차 목록이 없는 자료의 처리 상태를 FAILED로, 마지막 나누기 성공 여부를 거짓으로 바꾼다. R-MAT-6 |
+| 행위 | 회차 나누기 실패 (`failSplitting`) | 앞의 회차 목록이 없는 자료의 처리 상태를 FAILED로, 마지막 나누기 성공 여부를 거짓으로 바꾼다. 실패 이유는 SPLIT_FAILED다. R-MAT-6, R-MAT-7 |
 | 행위 | 다시 나누기 실패 (`failResplit`) | 앞의 회차 목록이 있는 자료의 처리 상태를 DRAFT로, 마지막 나누기 성공 여부를 거짓으로 바꾼다. R-MAT-6 |
-| 행위 | 다시 나누기 (`resplit`) | 나누기 방식을 고른 값으로, 처리 상태를 SPLITTING으로 바꾸고 마지막 나누기 성공 여부를 없앤다. R-MAT-6 |
+| 행위 | 다시 나누기 (`resplit`) | 나누기 방식을 고른 값으로, 처리 상태를 SPLITTING으로 바꾸고 마지막 나누기 성공 여부와 실패 이유를 없앤다. R-MAT-6, R-MAT-7 |
 | 행위 | 확정 (`confirm`) | 처리 상태를 CONFIRMED로, 마지막 나누기 성공 여부를 참으로 바꾼다. R-MAT-6 |
 
 ### 원본 파일
@@ -64,10 +69,11 @@
 |---|---|
 | R-MAT-1 | 자료의 이름은 1자 이상 30자 이하다(LOG-107 자료 이름) |
 | R-MAT-2 | 자료의 원본 파일은 1개 이상 10개 이하다(LOG-103 파일 개수) |
-| R-MAT-3 | 자료의 글자 수는 30자 이상 100,000자 이하다(LOG-411 분량, UPL-15 분량) |
+| R-MAT-3 | 글 뽑기를 마친 자료의 글자 수는 30자 이상 100,000자 이하다(LOG-411 분량, UPL-15 분량) |
 | R-MAT-4 | 문단의 순번은 빠짐 없이 1부터 이어진다(LOG-412 저장 형식) |
 | R-MAT-5 | 빈 텍스트의 문단은 없다(LOG-412 저장 형식) |
-| R-MAT-6 | 처리 상태는 EXTRACTING에서 SPLITTING으로, SPLITTING에서 DRAFT나 FAILED로, DRAFT나 FAILED에서 SPLITTING으로, DRAFT에서 CONFIRMED로만 바뀐다(SEC-03 확정, SEC-07 AI 제목 실패) |
+| R-MAT-6 | 처리 상태는 EXTRACTING에서 SPLITTING이나 FAILED로, SPLITTING에서 DRAFT나 FAILED로, DRAFT나 FAILED에서 SPLITTING으로, DRAFT에서 CONFIRMED로만 바뀐다(SEC-03 확정, SEC-07 AI 제목 실패) |
+| R-MAT-7 | 처리 상태가 FAILED인 자료만 실패 이유를 갖는다 |
 
 ## 관계
 - 자료는 회원을 id로 가리킨다. 회원 도메인은 자료를 참조하지 않는다.
@@ -76,4 +82,5 @@
 
 ## 정하지 않은 것
 - 올린 원본 파일의 보관 여부와 기간은 정하지 않았다(UPL-16).
+- 파일 일부만 글 뽑기에 실패했을 때의 처리(LOG-208 실패)는 정하지 않았다.
 - 글 뽑기의 세부 로직(인코딩 판별, 스캔 PDF 판별, 정리, 문단 묶기, 제목 알아보기)은 도메인 행위가 아니라 구현 계층의 책임이다. 세부 규칙은 위키의 LOG-201~412에 있다.
