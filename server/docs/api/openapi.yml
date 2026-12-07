@@ -87,6 +87,13 @@ components:
       type: string
       enum: [FILE, TEXT]
 
+    FailureReason:
+      type: string
+      enum: [TOO_SHORT, TOO_LONG, ENCODING_FAILED, EXTRACTION_FAILED]
+      description: |
+        TOO_SHORT: 정리한 글이 30자 미만 | TOO_LONG: 정리한 글이 100,000자 초과 |
+        ENCODING_FAILED: 글자 인코딩을 판별하지 못함 | EXTRACTION_FAILED: 서버 오류로 다시 시도해도 뽑지 못함
+
     SplitMethod:
       type: string
       enum: [AUTO, NONE, PER_FILE]
@@ -230,6 +237,11 @@ components:
         charCount:
           type: integer
           nullable: true
+        failureReason:
+          allOf:
+            - $ref: '#/components/schemas/FailureReason'
+          nullable: true
+          description: 실패 사유 (status=FAILED일 때만, 나머지는 null)
         totalPages:
           type: integer
           nullable: true
@@ -802,13 +814,13 @@ paths:
           multipart/form-data:
             schema:
               type: object
-              required: [title, inputType]
+              required: [inputType]
               properties:
                 title:
                   type: string
                   minLength: 1
                   maxLength: 30
-                  description: 자료 이름
+                  description: 자료 이름. 없으면 서버가 파일 이름으로 만든다 (1개면 확장자를 뺀 파일 이름, 여러 개면 "첫 파일 이름 외 n개", 30자에서 자름)
                 inputType:
                   $ref: '#/components/schemas/InputType'
                 splitMethod:
@@ -836,14 +848,21 @@ paths:
                         $ref: '#/components/schemas/MaterialUploadResponse'
         '400':
           description: |
-            MATERIAL_INVALID_FILE_TYPE · MATERIAL_FILE_TOO_LARGE ·
-            MATERIAL_TOO_MANY_FILES · MATERIAL_TEXT_TOO_SHORT · MATERIAL_TEXT_TOO_LONG
+            MATERIAL_INVALID_FILE_TYPE · MATERIAL_FILE_TOO_LARGE · MATERIAL_EMPTY_FILE ·
+            MATERIAL_TOO_MANY_FILES · MATERIAL_INVALID_SIGNATURE · MATERIAL_TEXT_TOO_SHORT · MATERIAL_TEXT_TOO_LONG ·
+            DEFAULT_VALIDATION_FAILED (자료 이름 규칙 위반, 파일 없음, 입력 방식 없음이나 상수가 아닌 값, 지금 받지 않는 TEXT)
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiResponse'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '503':
+          description: MATERIAL_UPLOAD_BUSY (뽑기를 기다리는 자료가 많음. 올린 자료는 FAILED(EXTRACTION_FAILED)로 남는다)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
 
     get:
       tags: [Material]
@@ -909,10 +928,8 @@ paths:
                         $ref: '#/components/schemas/MaterialDetail'
         '401':
           $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
         '404':
-          description: MATERIAL_NOT_FOUND
+          description: DEFAULT_NOT_FOUND (자료가 없거나, 삭제됐거나, 다른 회원의 자료)
           content:
             application/json:
               schema:

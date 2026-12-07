@@ -10,6 +10,7 @@
 | 한국어 | 영어 | 뜻 |
 |---|---|---|
 | 자료 | Material | 한 번에 올린 것. 파일 여러 개를 함께 올리면 자료 하나 |
+| 입력 방식 | InputType | 자료를 만든 방법. FILE(파일 올리기), TEXT(글 붙여넣기) |
 | 원본 파일 | SourceFile | 자료를 이루는 파일 하나. 붙여넣은 글도 파일 하나로 본다 |
 | 파일 형식 | FileFormat | txt, md, docx, pdf 중 하나 |
 | 문단 | Paragraph | 원문의 가장 작은 단위 |
@@ -17,7 +18,8 @@
 | 제목 단계 | headingLevel | 제목 문단의 단계. 1, 2, 3 |
 | 자료 이름 | title | 자료를 가리키는 이름. 최대 30자(LOG-107 자료 이름) |
 | 글자 수 | characterCount | 원문 문단의 글자를 모두 더한 값. 공백은 세고 줄바꿈은 세지 않는다(LOG-410 글자 수) |
-| 처리 상태 | status | 자료의 처리 단계. EXTRACTING → SPLITTING → DRAFT → CONFIRMED, 또는 FAILED |
+| 처리 상태 | processingStatus | 자료의 처리 단계. EXTRACTING → SPLITTING → DRAFT → CONFIRMED, 또는 FAILED |
+| 실패 사유 | failureReason | 처리 상태가 FAILED인 까닭. TOO_SHORT, TOO_LONG, ENCODING_FAILED, EXTRACTION_FAILED |
 | 나누기 방식 | splitMethod | 회차를 나누는 방법. AUTO(AI로 나누기), NONE(나누지 않기), PER_FILE(파일별) |
 | 최근 학습 시각 | lastStudiedAt | 마지막으로 문장을 마친 시각. 홈 정렬에 쓴다 |
 
@@ -28,7 +30,8 @@
 | 속성 | 회원 id | 올린 회원을 가리키는 식별자 |
 | 속성 | 이름 | 자료를 가리키는 이름 (`title`) |
 | 속성 | 글자 수 | 원문 문단의 글자 합(LOG-410 글자 수) |
-| 속성 | 처리 상태 | EXTRACTING → SPLITTING → DRAFT → CONFIRMED, 또는 FAILED. 파일 문제(스캔 PDF 등)는 업로드 응답으로 바로 알리고, 나누기 실패만 FAILED로 남긴다 |
+| 속성 | 처리 상태 | EXTRACTING → SPLITTING → DRAFT → CONFIRMED, 또는 FAILED. 파일의 형식, 용량, 개수, 시그니처 문제는 업로드 응답으로 바로 알린다. 뽑기나 나누기가 실패한 자료는 FAILED와 실패 사유로 남긴다 |
+| 속성 | 실패 사유 | 처리 상태가 FAILED일 때만 있다 |
 | 속성 | 나누기 방식 | AUTO, NONE, PER_FILE |
 | 속성 | 최근 학습 시각 | 마지막으로 문장을 마친 시각 |
 | 속성 | 원본 파일 목록 | 자료에 속한 원본 파일 |
@@ -58,9 +61,10 @@
 |---|---|
 | R-MAT-1 | 자료의 이름은 1자 이상 30자 이하다(LOG-107 자료 이름) |
 | R-MAT-2 | 자료의 원본 파일은 1개 이상 10개 이하다(LOG-103 파일 개수) |
-| R-MAT-3 | 자료의 글자 수는 30자 이상 100,000자 이하다(LOG-411 분량, UPL-15 분량) |
+| R-MAT-3 | 뽑기를 마친(SPLITTING 이후의) 자료의 글자 수는 30자 이상 100,000자 이하다(LOG-411 분량, UPL-15 분량). 범위 밖이면 자료는 FAILED가 된다 |
 | R-MAT-4 | 문단의 순번은 빠짐 없이 1부터 이어진다(LOG-412 저장 형식) |
 | R-MAT-5 | 빈 텍스트의 문단은 없다(LOG-412 저장 형식) |
+| R-MAT-6 | 처리 상태가 EXTRACTING인 자료만 뽑기를 마치거나 뽑기에 실패한다. 다른 상태의 자료는 상태와 실패 사유가 바뀌지 않는다 |
 
 ## 관계
 - 자료는 회원을 id로 가리킨다. 회원 도메인은 자료를 참조하지 않는다.
