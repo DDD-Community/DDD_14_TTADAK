@@ -246,7 +246,7 @@ assertThat(
     .hasPathSatisfying("$.data", v -> v.assertThat().isNull());
 ```
 
-E2E 테스트는 실제 서버에 보내므로 `.with()`와 `print()` 없이 토큰을 헤더로 보낸다. E2E 테스트의 기준 코드는 아직 없다.
+E2E 테스트는 실제 서버에 보내므로 `.with()`와 `print()` 없이 토큰을 헤더로 보낸다. E2E 테스트의 기준 코드는 `src/test/java/com/ttadak/e2e/SignUpScenarioTest.java`다.
 
 ### 테스트 DB
 - 로컬과 CI의 테스트는 Flyway를 끄고 JPA가 만든 스키마를 **반드시** 써야 한다.
@@ -261,7 +261,7 @@ Spring은 설정이 다른 테스트마다 컨텍스트를 따로 띄워 캐시�
 ### Spring과 라이브러리의 기능
 - 작업하는 사람은 Spring 프레임워크의 기능을 확인하는 테스트를 **절대** 써서는 안 된다.
 - 요구사항을 Spring의 기능만으로 지키면, 작업하는 사람은 "거절 조건", "임계값", "입력 검증"에 따른 테스트를 **절대** 써서는 안 된다.
-- 작업하는 사람은 그 밖의 프레임워크와 라이브러리(Hibernate, Lombok, jjwt, ArchUnit 등)가 보장하는 동작을 확인하는 테스트를 쓰지 않는 것을 **권장한다**.
+- 작업하는 사람은 그 밖의 프레임워크와 라이브러리(Hibernate, Lombok, Nimbus, ArchUnit 등)가 보장하는 동작을 확인하는 테스트를 쓰지 않는 것을 **권장한다**.
 
 둘째 규칙은 세 항목의 테스트 요구보다 앞선다.
 

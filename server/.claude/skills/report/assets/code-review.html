@@ -87,6 +87,7 @@ details > summary { cursor: pointer; color: var(--accent); font-size: 12px; marg
 
 td:first-child { white-space: nowrap; font-weight: 700; color: var(--accent); }
 td.unseen { color: var(--warn); font-weight: 700; }
+.num-add { color: var(--ok); font-weight: 700; } .num-del { color: var(--bad); font-weight: 700; }
 .approve { background: var(--accent-soft); border: 1px solid var(--accent); border-radius: 8px; padding: 9px 14px; font-weight: 700; margin-top: 8px; }
 .problem { background: var(--bad-soft); border: 1px solid var(--bad); border-radius: 6px; padding: 6px 10px; margin-bottom: 10px; color: var(--bad); font-weight: 700; white-space: pre-wrap; }
 @media (max-width: 900px) { .layout { grid-template-columns: minmax(0, 1fr); } aside { display: none; } }
@@ -117,6 +118,7 @@ td.unseen { color: var(--warn); font-weight: 700; }
 </script>
 <script>window.addEventListener('error', function (e) { window.REVIEW_ERROR = (e.message || '') + (e.lineno ? ' (' + e.lineno + '번째 줄)' : ''); });</script>
 <script src="review-data.js"></script>
+<script src="review-stats.js"></script>
 <script>
 (function () {
   var main = document.getElementById('main'), nav = document.getElementById('nav');
@@ -160,6 +162,7 @@ td.unseen { color: var(--warn); font-weight: 700; }
       var tr = el('tr', body);
       cells.forEach(function (c) { el('td', tr, c, unseen(c) ? 'unseen' : ''); });
     });
+    return t;
   }
   function code(parent, file, rows, note) {
     var box = el('div', parent, null, 'code');
@@ -311,14 +314,32 @@ td.unseen { color: var(--warn); font-weight: 700; }
   if (d.specChange && d.specChange !== '없음') el('p', main, '기획 변경: ' + d.specChange, 'warn-text');
 
   heading('approve', '커밋 계획과 승인');
-  table(['#', '커밋', '파일'], arr(d.commits).map(function (c, i) { return [String(i + 1), c.title, c.files]; }));
+  var stats = window.REVIEW_STATS;
+  if (!stats) fail('review-stats.js를 읽지 못했어요. check_review.py가 만든 파일이 같은 폴더에 있는지 확인하세요.');
+  else {
+    var totalLine = el('p', main, '총 변경 파일 ' + stats.total.files + '개 · ');
+    el('span', totalLine, '+' + stats.total.added, 'num-add', true);
+    totalLine.appendChild(document.createTextNode(' '));
+    el('span', totalLine, '−' + stats.total.deleted, 'num-del', true);
+    totalLine.appendChild(document.createTextNode(' (server/ 밖의 파일 포함)'));
+  }
+  var plan = table(['#', '커밋', '파일 수', '추가', '삭제', '파일'], arr(d.commits).map(function (c, i) {
+    var s = stats && stats.commits[i];
+    var paths = arr(c.files).map(function (p) { return '`' + p + '`'; }).join(' ');
+    return [String(i + 1), c.title, s ? String(s.files) : stats ? '승인 뒤 작성' : '', s ? '+' + s.added : '', s ? '−' + s.deleted : '', paths];
+  }));
+  if (plan) {
+    plan.querySelectorAll('th:nth-child(n+3):nth-child(-n+5), td:nth-child(n+3):nth-child(-n+5)').forEach(function (cell) { cell.style.whiteSpace = 'nowrap'; });
+    plan.querySelectorAll('td:nth-child(4)').forEach(function (cell) { cell.classList.add('num-add'); });
+    plan.querySelectorAll('td:nth-child(5)').forEach(function (cell) { cell.classList.add('num-del'); });
+  }
   el('p', main, d.onApprove, 'approve');
   // 앞의 세 선택지는 항상 보인다. 리뷰 뒤에 바뀐 것이 있으면 추가 리뷰를 고를 수 있다.
   var changedAfterReview = typeof d.changedAfterReview === 'boolean' ? d.changedAfterReview
     : findings.some(function (f) { return f.handling === '반영함'; }) || acceptance.some(function (a) { return arr(a.addedAfterReview).length; });
+  el('p', main, '승인하기 전에 터미널에 보인 설명 문서를 읽고 퀴즈를 푸세요.', 'dim');
   el('p', main, '터미널에 다음 중 하나를 입력하세요.', 'dim');
   var choices = [
-    ['/explain-diff', '(선택) 이 변경의 설명과 퀴즈를 봅니다. 본 뒤에 돌아와 승인합니다.'],
     ['승인', '커밋을 정리하고 push한 뒤 PR을 만듭니다.' + (decisions.length ? ' "정해 주세요"를 함께 정해 주세요.' : '')],
     ['고칠 점', '말하면 고친 뒤 다시 보고합니다.']
   ];

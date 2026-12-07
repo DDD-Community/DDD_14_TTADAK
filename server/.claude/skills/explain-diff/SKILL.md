@@ -1,6 +1,6 @@
 ---
 name: explain-diff
-description: "diff, 커밋, 브랜치, PR을 배경, 핵심 생각, 단계별 코드, 퀴즈가 있는 HTML 학습 문서로 설명한다. 사용자가 'explain-diff', '이 PR 설명해줘', '이 변경 이해하게 도와줘', '코드 이해 확인', '퀴즈 내줘', 'explain this diff', 'help me understand this change'라고 요청할 때만 사용한다. 선택 단계라 AI가 스스로 실행하지 않는다. 버그를 찾는 리뷰는 code-reviewer, 승인 보고 화면은 report의 몫이다."
+description: "diff, 커밋, 브랜치, PR을 배경, 핵심 생각, 단계별 코드, 퀴즈가 있는 HTML 학습 문서로 설명한다. 사용자가 'explain-diff', '이 PR 설명해줘', '이 변경 이해하게 도와줘', '코드 이해 확인', '퀴즈 내줘', 'explain this diff', 'help me understand this change'라고 요청할 때 사용한다. work가 지적 처리를 끝낸 뒤 승인 ②의 보고를 만들기 전에도 필수 단계로 실행한다. 버그를 찾는 리뷰는 code-reviewer, 승인 보고 화면은 report의 몫이다."
 ---
 
 # Explain Diff
@@ -19,8 +19,8 @@ The running example in this file: a Zen-garden drawing game whose view changed f
 
 ## In this harness
 
-- Optional. It is never a condition for creating a PR.
-- For a ticket branch before the PR, explain `git diff origin/<base branch>...HEAD`.
+- Required. After the review notes are handled and before the approval ② report is made, `work` runs this skill and publishes the document (Step 7). The person does not need to ask. When the person asks again later, update the same artifact.
+- For a ticket branch before the PR, explain `git diff origin/<base branch>...HEAD`. For a stacked PR (built on a previous PR's branch before it is merged), use the previous PR's branch in place of `origin/<base branch>`.
 - Do not change code while explaining. If the review notes find a new problem, report it and handle it with the review rules in `.claude/skills/work/references/review-and-report.md`. If code changes after approval ②, that approval must be asked again.
 
 ## Workflow
@@ -111,12 +111,24 @@ Before handing over, verify:
 
 - Every hunk from the coverage map appears in section 4 or 5.
 - Every code excerpt matches the real diff (copy it; do not retype from memory).
-- Each widget passes the gate and works without network access (no external scripts except optionally one pinned CDN library; vanilla JS is preferred). The two font stylesheet `<link>`s in the template are the only other external requests; keep them, and keep the design tokens in `:root` as they are — they match the user's house style (Pretendard + JetBrains Mono, paper/ink/accent palette). Widgets and SVGs take colors from these tokens, never hard-coded hex.
+- Each widget passes the gate and works without network access (no external scripts except optionally one pinned CDN library; vanilla JS is preferred). The two font stylesheet `<link>`s in the template are the only other external requests; keep them, and keep their hosts. A published artifact page loads stylesheets only from fonts.googleapis.com, cdnjs.cloudflare.com, cdn.jsdelivr.net/npm/ and unpkg.com, so Pretendard comes from `cdn.jsdelivr.net/npm/pretendard@1.3.9/…` (the `/gh/` path is blocked there). Keep the design tokens in `:root` as they are — they match the user's house style (Pretendard + JetBrains Mono, paper/ink/accent palette). Widgets and SVGs take colors from these tokens, never hard-coded hex.
 - The page prints sensibly: widgets show their static fallback, `<details>` content is readable.
 - The intuition sentence appears before any code.
 - The quiz is there, every question can be answered from the document alone, no answer is a detail to memorize, and each question's `data-answer` matches the option you explain as correct.
 
-Save the file as `.explain/explain-diff-<short-slug>.html` in `server/` (or where the user asked), and give the user the path. `.explain/` is git-ignored; do not commit the document. Offer in one line to publish it as a shareable page if the environment supports that.
+Save the file as `.explain/explain-diff-<short-slug>.html` in `server/` (or where the user asked), and give the user the path. `.explain/` is git-ignored; do not commit the document. Then publish it (Step 7).
+
+### Step 7 — Publish the document
+
+Reviewers read the document through a link in the PR body, so publish it every time this skill runs. Do not ask whether to publish.
+
+1. **Publish as an artifact.** Read the artifact server's `guide` topic `pages` before the first publish of the session. Publish the saved file from disk (`publish_files` with `as: index.html`, `path`: the file, a `title`, an `icon`). The artifact starts private to the user.
+2. **Record it.** Write `.explain/published.json`: `{"branch": "<current branch>", "slug": "<artifact slug>", "url": "<artifact url>"}`. A new conversation finds the artifact through this file.
+3. **Tell the user** the link, and that the artifact is private. This server cannot change who can see it. The user changes it to public on claude.ai: open the artifact, choose Share, and switch the access to public. Reviewers need that to open the link.
+4. **If it cannot be published** (no artifact tool, or the publish fails), keep the local HTML only and tell the user why. Do not retry in a loop.
+5. **Explaining the same branch again** (also in a new conversation): read `.explain/published.json`. If `branch` is the current branch, update that artifact instead of creating one. Read it with `get_artifact` for the live `version`, then `publish_files` with `slug`, `base_version` and, when `get_artifact` gives one, `shared_live`. The link stays the same.
+6. **If a PR for the branch already exists** and this is the first document published for the branch, ask the user to confirm, then add the link to the PR body at the checklist line "이 기능의 코드 흐름을 이해했고 설명할 수 있다", as `([설명 문서](link))` right after the sentence. Leave the checkbox as it is. Do not edit a PR body that someone else made. The rules for a PR that does not exist yet are in `.claude/skills/work/references/pr.md`.
+7. **Code changes after the explanation do not trigger a new explanation.** Update the document only when the user asks again. The link in the PR body points to the earlier explanation.
 
 ## Writing guidance
 

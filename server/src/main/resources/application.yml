@@ -8,3 +8,15 @@ spring:
   web:
     resources:
       add-mappings: false
+
+ttadak:
+  auth:
+    google:
+      client-id: ${GOOGLE_CLIENT_ID:}
+      # Google은 발급자를 두 가지로 적는다.
+      issuers: https://accounts.google.com, accounts.google.com
+      jwk-set-uri: https://www.googleapis.com/oauth2/v3/certs
+    jwt:
+      secret: ${JWT_SECRET}
+      access-token-validity: 30m
+      refresh-token-validity: 14d

@@ -11,4 +11,5 @@ description: client 화면(.tsx, .css)을 바꾼 뒤 브라우저에서 확인�
 2. playwright-cli 스킬(`client/.agents/skills/playwright-cli/SKILL.md`)에 따라 `pnpm exec playwright-cli`로 바뀐 화면을 연다. 사용자처럼 클릭하고 입력해서 바뀐 동작을 확인한다. 브라우저가 없다는 오류가 나면 `pnpm exec playwright-cli install-browser`를 먼저 실행한다.
 3. `playwright-cli console`로 콘솔 에러가 없는지 확인한다.
 4. 좁은 화면도 본다: `playwright-cli resize 390 844`.
-5. 스크린샷을 `client/.screenshots/`에 저장하고 보고에 경로를 남긴다. PR에 첨부한다.
+5. 색·글자 크기·라운드가 `client/docs/specs/client-design-*.md`(색·타이포·레이아웃)의 토큰과 Figma 화면에 맞는지 비교한다. 토큰에 없는 값이 필요하면 지어내지 말고 사람에게 묻는다.
+6. 스크린샷을 `client/.screenshots/`에 저장하고 보고에 경로를 남긴다. PR에 첨부한다.
