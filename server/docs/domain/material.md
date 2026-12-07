@@ -18,7 +18,7 @@
 | 자료 이름 | title | 자료를 가리키는 이름. 최대 30자(LOG-107 자료 이름) |
 | 글자 수 | characterCount | 원문 문단의 글자를 모두 더한 값. 공백은 세고 줄바꿈은 세지 않는다(LOG-410 글자 수) |
 | 처리 상태 | status | 자료의 처리 단계. EXTRACTING → SPLITTING → DRAFT → CONFIRMED, 또는 FAILED |
-| 나누기 방식 | splitMethod | 회차를 나누는 방법. AUTO(AI로 나누기), NONE(나누지 않기), PER_FILE(파일별) |
+| 나누기 방식 | splitMethod | 회차를 나누는 방법. AUTO(AI로 나누기), NONE(나누지 않기) |
 | 최근 학습 시각 | lastStudiedAt | 마지막으로 문장을 마친 시각. 홈 정렬에 쓴다 |
 
 ## 애그리거트
@@ -28,13 +28,19 @@
 | 속성 | 회원 id | 올린 회원을 가리키는 식별자 |
 | 속성 | 이름 | 자료를 가리키는 이름 (`title`) |
 | 속성 | 글자 수 | 원문 문단의 글자 합(LOG-410 글자 수) |
-| 속성 | 처리 상태 | EXTRACTING → SPLITTING → DRAFT → CONFIRMED, 또는 FAILED. 파일 문제(스캔 PDF 등)는 업로드 응답으로 바로 알리고, 나누기 실패만 FAILED로 남긴다 |
-| 속성 | 나누기 방식 | AUTO, NONE, PER_FILE |
+| 속성 | 처리 상태 | EXTRACTING → SPLITTING → DRAFT → CONFIRMED, 또는 FAILED. 파일 문제(스캔 PDF 등)는 업로드 응답으로 바로 알린다. 회차 나누기가 실패해 회차가 없는 자료만 FAILED로 남긴다 |
+| 속성 | 마지막 나누기 성공 여부 | 마지막 회차 나누기가 성공했는지. 결과가 나오기 전에는 없다 |
+| 속성 | 나누기 방식 | AUTO, NONE |
 | 속성 | 최근 학습 시각 | 마지막으로 문장을 마친 시각 |
 | 속성 | 원본 파일 목록 | 자료에 속한 원본 파일 |
 | 속성 | 문단 목록 | 뽑기와 정리를 거친 문단 |
 | 행위 | 올리기 (`upload`) | R-MAT-1, R-MAT-2 |
 | 행위 | 이름 바꾸기 (`rename`) | R-MAT-1 |
+| 행위 | 회차 나누기 마치기 (`completeSplitting`) | 처리 상태를 DRAFT로, 마지막 나누기 성공 여부를 참으로 바꾼다. R-MAT-6 |
+| 행위 | 회차 나누기 실패 (`failSplitting`) | 앞의 회차 목록이 없는 자료의 처리 상태를 FAILED로, 마지막 나누기 성공 여부를 거짓으로 바꾼다. R-MAT-6 |
+| 행위 | 다시 나누기 실패 (`failResplit`) | 앞의 회차 목록이 있는 자료의 처리 상태를 DRAFT로, 마지막 나누기 성공 여부를 거짓으로 바꾼다. R-MAT-6 |
+| 행위 | 다시 나누기 (`resplit`) | 나누기 방식을 고른 값으로, 처리 상태를 SPLITTING으로 바꾸고 마지막 나누기 성공 여부를 없앤다. R-MAT-6 |
+| 행위 | 확정 (`confirm`) | 처리 상태를 CONFIRMED로, 마지막 나누기 성공 여부를 참으로 바꾼다. R-MAT-6 |
 
 ### 원본 파일
 | 구분 | 이름 | 내용 |
@@ -61,10 +67,12 @@
 | R-MAT-3 | 자료의 글자 수는 30자 이상 100,000자 이하다(LOG-411 분량, UPL-15 분량) |
 | R-MAT-4 | 문단의 순번은 빠짐 없이 1부터 이어진다(LOG-412 저장 형식) |
 | R-MAT-5 | 빈 텍스트의 문단은 없다(LOG-412 저장 형식) |
+| R-MAT-6 | 처리 상태는 EXTRACTING에서 SPLITTING으로, SPLITTING에서 DRAFT나 FAILED로, DRAFT나 FAILED에서 SPLITTING으로, DRAFT에서 CONFIRMED로만 바뀐다(SEC-03 확정, SEC-07 AI 제목 실패) |
 
 ## 관계
 - 자료는 회원을 id로 가리킨다. 회원 도메인은 자료를 참조하지 않는다.
 - 회원이 탈퇴하면, 회원 도메인은 이벤트를 낸다. 자료 도메인은 그 이벤트를 받아 그 회원의 자료를 지운다(ADR-0008).
+- 회차 도메인은 자료를 참조한다. 자료 도메인은 회차를 참조하지 않는다. 회차 도메인과 닿는 곳은 `docs/domain/section.md`의 "관계"에 있다.
 
 ## 정하지 않은 것
 - 올린 원본 파일의 보관 여부와 기간은 정하지 않았다(UPL-16).

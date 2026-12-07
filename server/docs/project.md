@@ -26,7 +26,7 @@
 
 ## Git
 - 기본 브랜치: main
-- 브랜치 이름: `종류/번호-요약` (예: `feat/12-session-split`). 브랜치의 종류: feat, fix, chore, docs, refactor, test
+- 브랜치 이름: `종류/번호-요약` (예: `feat/12-section-split`). 브랜치의 종류: feat, fix, chore, docs, refactor, test
 - 커밋·PR 제목: `종류(server): 한국어 요약` (예: `feat(server): 회차 나누기 추가`)
 - 종류: feat, fix, chore, docs, refactor, test, style, perf, ci, build, revert
 - 병합 방식: Squash
