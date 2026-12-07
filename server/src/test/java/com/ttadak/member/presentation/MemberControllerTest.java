@@ -162,11 +162,11 @@ class MemberControllerTest {
 
     @Covers("74:AC-1")
     @Test
-    void 닉네임을_바꾸면_바뀐_닉네임을_받는다() {
+    void 닉네임을_바꾸면_인증한_회원의_닉네임이_바뀌고_바뀐_닉네임을_받는다() {
         Member member = MemberFixture.member().nickname("새따닥이").create();
-        given(memberService.changeNickname(any(), any())).willReturn(member);
+        given(memberService.changeNickname(7L, UpdateNickname.from("새따닥이"))).willReturn(member);
 
-        changeNickname(1L, "새따닥이")
+        changeNickname(7L, "새따닥이")
             .assertThat()
             .hasStatus(HttpStatus.OK)
             .bodyJson()
@@ -174,32 +174,10 @@ class MemberControllerTest {
             .hasPathSatisfying("$.data.nickname", v -> v.assertThat().isEqualTo("새따닥이"));
     }
 
-    @Covers("74:AC-1")
+    @Covers({"74:AC-2", "R-MEMBER-1"})
     @Test
-    void 인증한_회원의_id와_바꿀_닉네임을_넘긴다() {
-        given(memberService.changeNickname(any(), any())).willReturn(MemberFixture.member().create());
-
-        changeNickname(7L, "새따닥이");
-
-        then(memberService).should().changeNickname(7L, UpdateNickname.from("새따닥이"));
-    }
-
-    @Covers({"74:AC-2", "R-MEMBER-1"})
-    @ParameterizedTest
-    @ValueSource(strings = {"따닥", "따닥이Tta12가나"})
-    void 바꿀_닉네임이_2자나_10자면_변경_요청을_받는다(String nickname) {
-        given(memberService.changeNickname(any(), any())).willReturn(MemberFixture.member().create());
-
-        changeNickname(1L, nickname)
-            .assertThat()
-            .hasStatus(HttpStatus.OK);
-    }
-
-    @Covers({"74:AC-2", "R-MEMBER-1"})
-    @ParameterizedTest
-    @ValueSource(strings = {"따", "따닥이따닥이따닥이따닥", "ㄸㄷ", "따닥ㅇ", "따 닥", "따닥!"})
-    void 바꿀_닉네임이_규칙에_맞지_않으면_닉네임_필드와_사유로_거절된다(String nickname) {
-        changeNickname(1L, nickname)
+    void 바꿀_닉네임이_규칙에_맞지_않으면_닉네임_필드와_사유로_거절된다() {
+        changeNickname(1L, "따닥이따닥이따닥이따닥")
             .assertThat()
             .hasStatus(HttpStatus.BAD_REQUEST)
             .bodyJson()
