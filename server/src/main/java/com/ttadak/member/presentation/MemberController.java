@@ -6,11 +6,13 @@ import com.ttadak.member.application.MemberService;
 import com.ttadak.member.domain.Member;
 import com.ttadak.member.presentation.dto.MemberNicknameChangeRequest;
 import com.ttadak.member.presentation.dto.MemberNicknameResponse;
+import com.ttadak.member.presentation.dto.MemberProfileResponse;
 import com.ttadak.member.presentation.dto.MemberSignUpRequest;
 import com.ttadak.shared.response.ApiResponse;
 import com.ttadak.shared.web.AuthMember;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -34,6 +36,12 @@ class MemberController extends MemberControllerDocs {
         );
 
         return ApiResponse.success(TokenResponse.from(tokens));
+    }
+
+    @Override
+    @GetMapping("/me")
+    public ApiResponse<MemberProfileResponse> findProfile(@AuthMember Long memberId) {
+        return ApiResponse.success(MemberProfileResponse.from(memberService.findProfile(memberId)));
     }
 
     @Override

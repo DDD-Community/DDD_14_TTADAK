@@ -37,21 +37,26 @@ class LoginScenarioTest {
         this.refreshTokenRepository = refreshTokenRepository;
     }
 
-    @Covers("42:AC-4")
+    @Covers({"42:AC-4", "73:AC-1"})
     @Test
-    void 가입한_회원이_로그인해_받은_액세스_토큰으로_보호된_API를_부르면_그_회원의_id가_전달된다() {
+    void 가입한_회원이_로그인해_받은_액세스_토큰으로_내_정보를_조회하면_가입한_정보를_받는다() {
         String idToken = FakeSocialAuthClient.idToken("google-subject-1");
         signUp(idToken);
         JsonNode login = login(idToken);
 
         JsonNode response = client.get()
-            .uri("/api/probe/member")
+            .uri("/api/members/me")
             .header(HttpHeaders.AUTHORIZATION, "Bearer " + login.path("data").path("accessToken").asString())
             .retrieve()
             .body(JsonNode.class);
 
         Member member = memberRepository.findAll().getFirst();
-        assertThat(response.path("data").asLong()).isEqualTo(member.getId());
+        JsonNode data = response.path("data");
+        assertThat(data.path("memberId").asLong()).isEqualTo(member.getId());
+        assertThat(data.path("nickname").asString()).isEqualTo("따닥이");
+        assertThat(data.path("email").asString()).isEqualTo(FakeSocialAuthClient.emailOf("google-subject-1"));
+        assertThat(data.path("provider").asString()).isEqualTo("GOOGLE");
+        assertThat(data.path("createdAt").asString()).isNotBlank();
     }
 
     @Covers({"42:AC-1", "R-AUTH-1"})

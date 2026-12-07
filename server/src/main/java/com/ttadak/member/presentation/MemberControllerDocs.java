@@ -3,6 +3,7 @@ package com.ttadak.member.presentation;
 import com.ttadak.auth.presentation.dto.TokenResponse;
 import com.ttadak.member.presentation.dto.MemberNicknameChangeRequest;
 import com.ttadak.member.presentation.dto.MemberNicknameResponse;
+import com.ttadak.member.presentation.dto.MemberProfileResponse;
 import com.ttadak.member.presentation.dto.MemberSignUpRequest;
 import com.ttadak.shared.response.ApiResponse;
 import com.ttadak.shared.web.AuthMember;
@@ -21,6 +22,14 @@ public abstract class MemberControllerDocs {
         - 닉네임 규칙 위반, 필수 약관 누락, 필수 필드 누락, 로그인 종류나 약관 종류가 아닌 값은 DEFAULT_VALIDATION_FAILED(400)다.
         """)
     public abstract ApiResponse<TokenResponse> signUp(MemberSignUpRequest request);
+
+    @Operation(summary = "내 정보 조회", description = """
+        로그인한 회원이 자기 회원 id, 닉네임, 이메일, 로그인 종류, 가입한 시각을 본다.
+
+        - 액세스 토큰이 없거나 만료됐거나 서명이 맞지 않으면 DEFAULT_UNAUTHENTICATED(401)다.
+        - 액세스 토큰은 맞는데 그 회원이 없으면 DEFAULT_NOT_FOUND(404)다.
+        """)
+    public abstract ApiResponse<MemberProfileResponse> findProfile(Long memberId);
 
     @Operation(summary = "닉네임 변경", description = """
         로그인한 회원이 자기 닉네임을 바꾸고, 바뀐 닉네임을 받는다. 액세스 토큰이 필요하다.

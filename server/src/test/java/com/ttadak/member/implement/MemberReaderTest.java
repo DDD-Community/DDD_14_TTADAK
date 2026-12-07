@@ -79,4 +79,41 @@ class MemberReaderTest {
             .isEqualTo(ErrorCode.MEMBER_NOT_REGISTERED);
     }
 
+    @Covers("73:AC-1")
+    @Test
+    void 회원_id로_찾으면_그_회원을_돌려준다() {
+        memberRepository.save(
+            MemberFixture.member()
+                .subject("google-subject-other")
+                .nickname("먼저온회원")
+                .create()
+        );
+        Member registered = memberRepository.save(
+            MemberFixture.member()
+                .subject("google-subject-1")
+                .nickname("따닥이")
+                .create()
+        );
+
+        Member found = memberReader.find(registered.getId());
+
+        assertThat(found.getId()).isEqualTo(registered.getId());
+        assertThat(found.getNickname().value()).isEqualTo("따닥이");
+    }
+
+    @Covers("73:AC-4")
+    @Test
+    void 삭제_상태인_회원의_id로_찾으면_회원이_없는_것으로_거절된다() {
+        Member deleted = MemberFixture.member()
+            .nickname("탈퇴한회원")
+            .create();
+        deleted.delete(LocalDateTime.of(2026, 12, 7, 10, 0));
+        memberRepository.save(deleted);
+
+        assertThatThrownBy(() -> memberReader.find(deleted.getId()))
+            .isInstanceOf(CustomException.class)
+            .extracting("errorCode")
+            .isEqualTo(ErrorCode.DEFAULT_NOT_FOUND);
+    }
+
 }

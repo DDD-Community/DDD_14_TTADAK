@@ -149,20 +149,6 @@ components:
             $ref: '#/components/schemas/ConsentType'
           example: [AGE_14_OR_OVER, TERMS_OF_SERVICE, PRIVACY_COLLECTION]
 
-    ConsentItem:
-      type: object
-      properties:
-        consentType:
-          $ref: '#/components/schemas/ConsentType'
-        version:
-          type: string
-          nullable: true
-          description: 약관 시행일. AGE_14_OR_OVER에는 없다
-          example: "2026-12-19"
-        agreedAt:
-          type: string
-          format: date-time
-
     ReissueRequest:
       type: object
       required: [refreshToken]
@@ -574,13 +560,6 @@ components:
         provider:
           type: string
           example: GOOGLE
-        role:
-          type: string
-          enum: [MEMBER, ADMIN]
-        consents:
-          type: array
-          items:
-            $ref: '#/components/schemas/ConsentItem'
         createdAt:
           type: string
           format: date-time
@@ -1631,6 +1610,8 @@ paths:
                         $ref: '#/components/schemas/MemberProfile'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
 
   /members/me/nickname:
     patch:
