@@ -997,7 +997,7 @@ paths:
       tags: [Section]
       summary: 회차 목록과 회차 나누는 상태 조회
       description: |
-        자료의 처리 상태(status)와 회차 목록을 함께 돌려준다. 회차 나누는 중 화면은 이 API를 되풀이해 부른다.
+        자료의 처리 상태(status)와 회차 목록을 함께 돌려준다. 회차 나누는 중 화면은 이 API를 2초마다 부르고, status가 EXTRACTING과 SPLITTING이 아니면 멈춘다.
         나누는 중 화면은 status로 단계를 보여 준다. EXTRACTING은 문서 읽는 중, SPLITTING은 회차 나누는 중이다. 읽은 쪽 수와 찾은 회차 수는 주지 않는다.
         - EXTRACTING, SPLITTING: sections는 빈 배열이다. 나누기를 마치면 DRAFT가 된다.
         - DRAFT, CONFIRMED: 모든 회차를 돌려준다.
