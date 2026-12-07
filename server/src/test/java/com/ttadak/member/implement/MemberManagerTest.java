@@ -177,6 +177,61 @@ class MemberManagerTest {
         assertThat(consentRepository.count()).isZero();
     }
 
+    @Covers("74:AC-1")
+    @Test
+    void 닉네임을_바꾸면_저장된_회원의_닉네임이_바뀐다() {
+        Member member = memberRepository.save(MemberFixture.member().nickname("따닥이").create());
+
+        memberManager.changeNickname(member.getId(), "새따닥이");
+
+        Member saved = memberRepository.findById(member.getId()).orElseThrow();
+        assertThat(saved.getNickname().value()).isEqualTo("새따닥이");
+    }
+
+    @Covers({"74:AC-3", "R-MEMBER-2"})
+    @Test
+    void 다른_회원이_쓰는_닉네임으로_바꾸면_바뀌고_두_회원의_닉네임이_같다() {
+        memberRepository.save(MemberFixture.member().subject("google-subject-1").nickname("따닥이").create());
+        Member member = memberRepository
+            .save(MemberFixture.member().subject("google-subject-2").nickname("새따닥이").create());
+
+        memberManager.changeNickname(member.getId(), "따닥이");
+
+        assertThat(memberRepository.findAll())
+            .extracting(saved -> saved.getNickname().value())
+            .containsExactlyInAnyOrder("따닥이", "따닥이");
+    }
+
+    @Covers({"74:AC-2", "R-MEMBER-1"})
+    @Test
+    void 규칙을_어긴_닉네임으로_바꾸면_거절되고_저장된_닉네임은_그대로다() {
+        Member member = memberRepository.save(MemberFixture.member().nickname("따닥이").create());
+
+        assertThatThrownBy(() -> memberManager.changeNickname(member.getId(), "따"))
+            .isInstanceOf(CustomException.class)
+            .extracting("errorCode")
+            .isEqualTo(ErrorCode.DEFAULT_VALIDATION_FAILED);
+
+        Member saved = memberRepository.findById(member.getId()).orElseThrow();
+        assertThat(saved.getNickname().value()).isEqualTo("따닥이");
+    }
+
+    @Covers("74:AC-5")
+    @Test
+    void 삭제_상태인_회원의_닉네임을_바꾸면_거절되고_저장된_닉네임은_그대로다() {
+        Member member = MemberFixture.member().nickname("따닥이").create();
+        member.delete(LocalDateTime.now());
+        memberRepository.save(member);
+
+        assertThatThrownBy(() -> memberManager.changeNickname(member.getId(), "새따닥이"))
+            .isInstanceOf(CustomException.class)
+            .extracting("errorCode")
+            .isEqualTo(ErrorCode.DEFAULT_NOT_FOUND);
+
+        Member saved = memberRepository.findById(member.getId()).orElseThrow();
+        assertThat(saved.getNickname().value()).isEqualTo("따닥이");
+    }
+
     private SocialIdentity identity(String subject) {
         return new SocialIdentity(SocialProvider.GOOGLE, subject, "ttadak@gmail.com");
     }

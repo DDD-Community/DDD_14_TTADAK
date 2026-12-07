@@ -27,6 +27,7 @@
 | 속성 | 로그인 계정 | 값 객체 `SocialAccount` |
 | 속성 | 이메일 | 로그인 계정의 이메일. 필수다. 프로필에 보인다(ACC-05 계정 설정) |
 | 행위 | 가입 (`signUp`) | R-MEMBER-1, R-MEMBER-2, R-MEMBER-3, R-MEMBER-6 |
+| 행위 | 닉네임 바꾸기 (`changeNickname`) | R-MEMBER-1, R-MEMBER-2 |
 
 ### 약관 동의 (루트: 약관 동의)
 | 구분 | 이름 | 내용 |

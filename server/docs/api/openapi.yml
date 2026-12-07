@@ -1659,11 +1659,10 @@ paths:
                       data:
                         type: object
                         properties:
-                          memberId:
-                            type: integer
-                            format: int64
                           nickname:
                             type: string
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
 

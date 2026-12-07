@@ -48,6 +48,17 @@ public class MemberManager {
         return member;
     }
 
+    @Transactional
+    public Member changeNickname(Long memberId, String nickname) {
+        Member member = memberRepository.findByIdAndStatus(memberId, EntityStatus.ACTIVE)
+            .orElseThrow(() -> new CustomException(ErrorCode.DEFAULT_NOT_FOUND));
+        member.changeNickname(new Nickname(nickname));
+
+        log.info("[MemberManager] 닉네임 변경 - memberId={}", memberId);
+
+        return member;
+    }
+
     /** 확인한 뒤에 동시에 들어온 가입은 DB의 유일 제약이 막는다. 제약 위반의 메시지에 로그인 계정이 있어 원인을 붙이지 않는다. */
     private Member save(Member member) {
         try {

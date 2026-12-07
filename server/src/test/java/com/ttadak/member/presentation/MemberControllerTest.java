@@ -3,14 +3,18 @@ package com.ttadak.member.presentation;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 
 import com.ttadak.auth.implement.IssuedTokens;
 import com.ttadak.member.application.MemberService;
 import com.ttadak.member.application.dto.NewConsent;
 import com.ttadak.member.application.dto.NewMemberProfile;
 import com.ttadak.member.application.dto.NewSocialAccount;
+import com.ttadak.member.application.dto.UpdateNickname;
+import com.ttadak.member.domain.Member;
 import com.ttadak.member.domain.SocialProvider;
 import com.ttadak.member.domain.TermsType;
+import com.ttadak.member.fixture.MemberFixture;
 import com.ttadak.shared.ControllerSliceTest;
 import com.ttadak.shared.Covers;
 import com.ttadak.shared.error.CustomException;
@@ -154,6 +158,49 @@ class MemberControllerTest {
             .bodyJson()
             .hasPathSatisfying("$.error.code", v -> v.assertThat().isEqualTo(errorCode.name()))
             .hasPathSatisfying("$.error.message", v -> v.assertThat().isEqualTo(message));
+    }
+
+    @Covers("74:AC-1")
+    @Test
+    void 닉네임을_바꾸면_인증한_회원의_닉네임이_바뀌고_바뀐_닉네임을_받는다() {
+        Member member = MemberFixture.member().nickname("새따닥이").create();
+        given(memberService.changeNickname(7L, UpdateNickname.from("새따닥이"))).willReturn(member);
+
+        changeNickname(7L, "새따닥이")
+            .assertThat()
+            .hasStatus(HttpStatus.OK)
+            .bodyJson()
+            .hasPathSatisfying("$.result", v -> v.assertThat().isEqualTo("SUCCESS"))
+            .hasPathSatisfying("$.data.nickname", v -> v.assertThat().isEqualTo("새따닥이"));
+    }
+
+    @Covers({"74:AC-2", "R-MEMBER-1"})
+    @Test
+    void 바꿀_닉네임이_규칙에_맞지_않으면_닉네임_필드와_사유로_거절된다() {
+        changeNickname(1L, "따닥이따닥이따닥이따닥")
+            .assertThat()
+            .hasStatus(HttpStatus.BAD_REQUEST)
+            .bodyJson()
+            .hasPathSatisfying("$.error.code", v -> v.assertThat().isEqualTo("DEFAULT_VALIDATION_FAILED"))
+            .hasPathSatisfying("$.error.data[0].field", v -> v.assertThat().isEqualTo("nickname"))
+            .hasPathSatisfying(
+                "$.error.data[0].reason",
+                v -> v.assertThat().isEqualTo("닉네임은 한글, 영문, 숫자로 2~10자까지 쓸 수 있어요.")
+            );
+        then(memberService).shouldHaveNoInteractions();
+    }
+
+    private MvcTestResult changeNickname(Long memberId, String nickname) {
+        return mvcTester.patch()
+            .uri("/api/members/me/nickname")
+            .with(jwt().jwt(token -> token.subject(String.valueOf(memberId))))
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("""
+                {
+                  "nickname": "%s"
+                }
+                """.formatted(nickname))
+            .exchange();
     }
 
     private MvcTestResult signUp(String provider, String idToken, String nickname, String consents) {
