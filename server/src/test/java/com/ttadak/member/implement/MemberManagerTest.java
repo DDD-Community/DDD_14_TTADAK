@@ -16,10 +16,14 @@ import com.ttadak.shared.Covers;
 import com.ttadak.shared.IntegrationTest;
 import com.ttadak.shared.error.CustomException;
 import com.ttadak.shared.error.ErrorCode;
+import java.time.LocalDateTime;
 import java.util.EnumSet;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @RequiredArgsConstructor
 @IntegrationTest
@@ -70,6 +74,26 @@ class MemberManagerTest {
             .isInstanceOf(CustomException.class)
             .extracting("errorCode")
             .isEqualTo(ErrorCode.MEMBER_ALREADY_REGISTERED);
+
+        assertThat(memberRepository.count()).isEqualTo(1);
+        assertThat(consentRepository.count()).isZero();
+    }
+
+    @Covers({"42:AC-10", "R-MEMBER-3"})
+    @Test
+    void 삭제_상태인_회원의_로그인_계정으로_가입하면_이미_회원이라는_이유가_아닌_충돌로_거절되고_아무것도_저장되지_않는다() {
+        Member deleted = MemberFixture.member()
+            .subject("google-subject-1")
+            .nickname("탈퇴한회원")
+            .create();
+        deleted.delete(LocalDateTime.of(2026, 12, 7, 10, 0));
+        memberRepository.save(deleted);
+        var identity = identity("google-subject-1");
+
+        assertThatThrownBy(() -> memberManager.signUp(identity, "새닉네임", ALL_TERMS))
+            .isInstanceOf(CustomException.class)
+            .extracting("errorCode")
+            .isEqualTo(ErrorCode.DEFAULT_CONFLICT);
 
         assertThat(memberRepository.count()).isEqualTo(1);
         assertThat(consentRepository.count()).isZero();
@@ -135,6 +159,22 @@ class MemberManagerTest {
             .isInstanceOf(CustomException.class)
             .extracting("errorCode")
             .isEqualTo(ErrorCode.DEFAULT_VALIDATION_FAILED);
+    }
+
+    @Covers({"75:AC-1", "R-MEMBER-6"})
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = {" "})
+    void 이메일이_없거나_비어_있는_신원으로_가입하면_거절되고_아무것도_저장되지_않는다(String email) {
+        var identity = new SocialIdentity(SocialProvider.GOOGLE, "google-subject-1", email);
+
+        assertThatThrownBy(() -> memberManager.signUp(identity, "따닥이", ALL_TERMS))
+            .isInstanceOf(CustomException.class)
+            .extracting("errorCode")
+            .isEqualTo(ErrorCode.AUTH_INVALID_SOCIAL_TOKEN);
+
+        assertThat(memberRepository.count()).isZero();
+        assertThat(consentRepository.count()).isZero();
     }
 
     private SocialIdentity identity(String subject) {

@@ -20,7 +20,7 @@ The running example in this file: a Zen-garden drawing game whose view changed f
 ## In this harness
 
 - Required. After the review notes are handled and before the approval ② report is made, `work` runs this skill and publishes the document (Step 7). The person does not need to ask. When the person asks again later, update the same artifact.
-- For a ticket branch before the PR, explain `git diff origin/<base branch>...HEAD`.
+- For a ticket branch before the PR, explain `git diff origin/<base branch>...HEAD`. For a stacked PR (built on a previous PR's branch before it is merged), use the previous PR's branch in place of `origin/<base branch>`.
 - Do not change code while explaining. If the review notes find a new problem, report it and handle it with the review rules in `.claude/skills/work/references/review-and-report.md`. If code changes after approval ②, that approval must be asked again.
 
 ## Workflow

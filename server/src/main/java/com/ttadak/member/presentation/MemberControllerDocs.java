@@ -12,7 +12,7 @@ public abstract class MemberControllerDocs {
     @Operation(summary = "가입", description = """
         Google 계정으로 처음 들어온 사람이 닉네임과 필수 약관 동의로 가입하고, 액세스 토큰과 리프레시 토큰을 받는다. 인증 없이 부른다.
 
-        - ID 토큰을 확인하지 못하면 AUTH_INVALID_SOCIAL_TOKEN(401)이다.
+        - ID 토큰을 확인하지 못하거나 ID 토큰에 이메일이 없으면 AUTH_INVALID_SOCIAL_TOKEN(401)이다.
         - 이미 회원인 Google 계정이면 MEMBER_ALREADY_REGISTERED(409)다.
         - 같은 Google 계정의 가입이 거의 같은 때 저장되면 DEFAULT_CONFLICT(409)다.
         - 닉네임 규칙 위반, 필수 약관 누락, 필수 필드 누락, 로그인 종류나 약관 종류가 아닌 값은 DEFAULT_VALIDATION_FAILED(400)다.
