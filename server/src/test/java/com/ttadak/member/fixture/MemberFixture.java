@@ -28,6 +28,11 @@ public final class MemberFixture {
         return this;
     }
 
+    public MemberFixture email(String email) {
+        this.email = email;
+        return this;
+    }
+
     public Member create() {
         return Member.signUp(new Nickname(nickname), new SocialAccount(SocialProvider.GOOGLE, subject), email);
     }
