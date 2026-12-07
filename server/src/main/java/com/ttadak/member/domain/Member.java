@@ -3,6 +3,7 @@ package com.ttadak.member.domain;
 import static java.util.Objects.requireNonNull;
 
 import com.ttadak.shared.entity.BaseEntity;
+import jakarta.persistence.Column;
 import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
@@ -25,6 +26,7 @@ public class Member extends BaseEntity {
     @Embedded
     private SocialAccount socialAccount;
 
+    @Column(nullable = false)
     private String email;
 
     public static Member signUp(Nickname nickname, SocialAccount socialAccount, String email) {
@@ -32,9 +34,17 @@ public class Member extends BaseEntity {
 
         member.nickname = requireNonNull(nickname, "nickname");
         member.socialAccount = requireNonNull(socialAccount, "socialAccount");
-        member.email = email;
+        member.email = requireNonBlank(requireNonNull(email, "email"));
 
         return member;
+    }
+
+    private static String requireNonBlank(String email) {
+        if (email.isBlank()) {
+            throw new IllegalArgumentException("email");
+        }
+
+        return email;
     }
 
 }
