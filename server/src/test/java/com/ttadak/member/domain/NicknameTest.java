@@ -21,7 +21,7 @@ class NicknameTest {
         assertThat(nickname.value()).isEqualTo(value);
     }
 
-    @Covers({"41:AC-7", "R-MEMBER-1"})
+    @Covers({"41:AC-7", "74:AC-2", "R-MEMBER-1"})
     @ParameterizedTest
     @ValueSource(strings = {"따", "따닥이따닥이따닥이따닥", "ㄸㄷ", "따닥ㅇ", "따 닥", "따닥!"})
     void 규칙에_맞지_않는_닉네임은_닉네임_필드로_거절된다(String value) {
