@@ -3,9 +3,11 @@ package com.ttadak.auth.presentation;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 
 import com.ttadak.auth.application.AuthService;
 import com.ttadak.auth.application.dto.LoginSocialAccount;
+import com.ttadak.auth.application.dto.ReissueTokens;
 import com.ttadak.auth.implement.IssuedTokens;
 import com.ttadak.member.domain.SocialProvider;
 import com.ttadak.shared.ControllerSliceTest;
@@ -16,6 +18,7 @@ import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -82,6 +85,90 @@ class AuthControllerTest {
             .bodyJson()
             .hasPathSatisfying("$.error.code", v -> v.assertThat().isEqualTo(errorCode.name()))
             .hasPathSatisfying("$.error.message", v -> v.assertThat().isEqualTo(message));
+    }
+
+    @Covers("43:AC-1")
+    @Test
+    void 재발급하면_새_액세스_토큰과_새_리프레시_토큰을_받는다() {
+        given(authService.reissueTokens(any())).willReturn(new IssuedTokens("new-access-token", "new-refresh-token"));
+
+        reissueTokens("old-refresh-token")
+            .assertThat()
+            .hasStatus(HttpStatus.OK)
+            .bodyJson()
+            .hasPathSatisfying("$.result", v -> v.assertThat().isEqualTo("SUCCESS"))
+            .hasPathSatisfying("$.data.accessToken", v -> v.assertThat().isEqualTo("new-access-token"))
+            .hasPathSatisfying("$.data.refreshToken", v -> v.assertThat().isEqualTo("new-refresh-token"));
+    }
+
+    @Covers("43:AC-1")
+    @Test
+    void 재발급_요청의_리프레시_토큰을_재발급의_입력으로_묶어_넘긴다() {
+        given(authService.reissueTokens(any())).willReturn(new IssuedTokens("new-access-token", "new-refresh-token"));
+
+        reissueTokens("old-refresh-token");
+
+        then(authService).should().reissueTokens(ReissueTokens.from("old-refresh-token"));
+    }
+
+    @Covers("43:AC-3")
+    @Test
+    void 쓸_수_없는_리프레시_토큰이면_오류_코드의_상태와_메시지로_응답한다() {
+        given(authService.reissueTokens(any()))
+            .willThrow(new CustomException(ErrorCode.AUTH_INVALID_REFRESH_TOKEN));
+
+        reissueTokens("old-refresh-token")
+            .assertThat()
+            .hasStatus(HttpStatus.UNAUTHORIZED)
+            .bodyJson()
+            .hasPathSatisfying("$.error.code", v -> v.assertThat().isEqualTo("AUTH_INVALID_REFRESH_TOKEN"))
+            .hasPathSatisfying(
+                "$.error.message",
+                v -> v.assertThat().isEqualTo("로그인이 만료되었습니다. 다시 로그인해 주세요.")
+            );
+    }
+
+    @Covers("43:AC-6")
+    @ParameterizedTest
+    @ValueSource(strings = {"{}", "{\"refreshToken\": \"\"}"})
+    void 리프레시_토큰이_없거나_빈_값이면_리프레시_토큰_필드로_거절된다(String body) {
+        mvcTester.post()
+            .uri("/api/auth/reissue")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(body)
+            .assertThat()
+            .hasStatus(HttpStatus.BAD_REQUEST)
+            .bodyJson()
+            .hasPathSatisfying("$.error.code", v -> v.assertThat().isEqualTo("DEFAULT_VALIDATION_FAILED"))
+            .hasPathSatisfying("$.error.data[0].field", v -> v.assertThat().isEqualTo("refreshToken"));
+        then(authService).shouldHaveNoInteractions();
+    }
+
+    @Covers("43:AC-8")
+    @Test
+    void 로그아웃하면_성공을_응답하고_인증한_회원의_id를_서비스에_넘긴다() {
+        mvcTester.post()
+            .uri("/api/auth/logout")
+            .with(jwt().jwt(jwt -> jwt.subject("7")))
+            .assertThat()
+            .hasStatus(HttpStatus.OK)
+            .bodyJson()
+            .hasPathSatisfying("$.result", v -> v.assertThat().isEqualTo("SUCCESS"))
+            .hasPathSatisfying("$.data", v -> v.assertThat().isNull());
+
+        then(authService).should().logout(7L);
+    }
+
+    private MvcTestResult reissueTokens(String refreshToken) {
+        return mvcTester.post()
+            .uri("/api/auth/reissue")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("""
+                {
+                  "refreshToken": "%s"
+                }
+                """.formatted(refreshToken))
+            .exchange();
     }
 
     private MvcTestResult login(String provider, String idToken) {

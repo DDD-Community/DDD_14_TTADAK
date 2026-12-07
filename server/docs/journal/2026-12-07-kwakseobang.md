@@ -85,3 +85,22 @@
   - 액세스 토큰의 회원이 DB에 아예 없을 때의 404는 테스트가 없다.
   - 삭제된 회원의 액세스 토큰 자체를 401로 막는 일은 탈퇴 티켓이 정한다.
   - 설명 문서는 리뷰 시점의 코드를 설명한다. AC-5와 `UpdateNickname`은 반영되지 않았다.
+## #43 토큰 재발급과 로그아웃 (PR #71 수정: 재발급 경로 변경과 main 반영)
+- 한 일:
+  - 재발급 경로를 `POST /api/auth/refresh`에서 `POST /api/auth/reissue`로 바꿨다. 컨트롤러, 공개 경로, 테스트 3개 파일, spec, plan, `openapi.yml`이다. `openapi.yml`의 `operationId`와 스키마 이름도 코드에 맞춰 `reissueTokens`, `ReissueRequest`로 바꿨다. 커밋 하나다. `./gradlew build`는 통과했다.
+  - PR 브랜치에 `origin/feat/42-google-login`을 merge하고, 이어서 `origin/main`을 merge했다. #42의 PR(#60)이 squash로 병합돼 main의 내용과 #42 브랜치의 내용이 같다. 그래서 둘째 merge에서 충돌한 부분은 이 브랜치의 것을 택했다(`-X ours`). #42 브랜치와 비교한 서버의 차이는 #43의 변경뿐임을 확인했다.
+- 사람이 정한 것:
+  - 재발급 경로는 `reissue`다. spec 45행에 이 결정을 적었다.
+  - 경로 변경은 별도 커밋 하나로 둔다. 기존 커밋에 합치지 않는다.
+  - `openapi.yml`의 `operationId`와 스키마 이름을 코드에 맞춘다.
+  - 승인 ①을 다시 받는 대신 경로 변경을 승인한 것으로 한다.
+- AI가 정한 것:
+  - 처음에 main 반영을 rebase로 했다가 되돌렸다. 아래 "교정받은 것"을 본다. 되돌리기 전의 상태는 로컬 브랜치 `backup/43-rebased`에 남겼다.
+- 막혔거나 교정받은 것:
+  - 사람이 `openapi.yml`을 물었을 때 AI가 "저장소에 없다"고 답했다. 이 브랜치가 main보다 뒤처져 있어 #35의 `openapi.yml`이 없었을 뿐이다. 작업 시작 때 `git fetch`로 main과 비교하지 않았다.
+  - AI가 PR #71이 이미 열려 있는데 확인하지 않고 "PR 전"이라고 판단해 rebase했다. PR을 만든 뒤에는 history를 다시 쓰지 않고 merge로 반영해야 한다. push 전에 `gh pr list`로 PR이 있는지 확인해 알렸고, 되돌렸다. 브랜치에서 history를 고치거나 main을 반영하기 전에 그 브랜치의 PR을 먼저 확인한다.
+- 남은 일:
+  - push는 담당자의 확인을 받고 한다. 일반 push로 올라간다(force push가 필요하지 않다).
+  - PR #71의 기준 브랜치는 아직 `feat/42-google-login`이다. main으로 바꾼다.
+  - 리뷰 뒤에 경로 변경 커밋과 merge가 더해졌다. 추가 리뷰가 필요한지 담당자가 정한다.
+  - PR #71 본문과 설명 문서(`.explain/published.json`)의 경로가 `refresh`일 수 있다. 확인해 맞출지 정하지 않았다.

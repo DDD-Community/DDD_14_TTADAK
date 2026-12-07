@@ -1,6 +1,7 @@
 package com.ttadak.auth.application;
 
 import com.ttadak.auth.application.dto.LoginSocialAccount;
+import com.ttadak.auth.application.dto.ReissueTokens;
 import com.ttadak.auth.implement.AuthManager;
 import com.ttadak.auth.implement.IssuedTokens;
 import com.ttadak.auth.implement.SocialIdentity;
@@ -29,6 +30,18 @@ public class AuthService {
         log.info("[AuthService] 로그인 - memberId={}", member.getId());
 
         return tokens;
+    }
+
+    /** 구현 계층의 호출이 하나라 트랜잭션은 AuthManager가 연다. */
+    public IssuedTokens reissueTokens(ReissueTokens reissueTokens) {
+        return authManager.reissueTokens(reissueTokens.refreshToken());
+    }
+
+    /** 구현 계층의 호출이 하나라 트랜잭션은 AuthManager가 연다. */
+    public void logout(Long memberId) {
+        authManager.expireRefreshToken(memberId);
+
+        log.info("[AuthService] 로그아웃 - memberId={}", memberId);
     }
 
 }

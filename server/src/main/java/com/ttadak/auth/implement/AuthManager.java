@@ -6,10 +6,12 @@ import com.ttadak.shared.error.CustomException;
 import com.ttadak.shared.error.ErrorCode;
 import java.time.LocalDateTime;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+@Slf4j
 @RequiredArgsConstructor
 @Component
 public class AuthManager {
@@ -31,6 +33,28 @@ public class AuthManager {
             );
 
         return new IssuedTokens(tokenProvider.createAccessToken(memberId), refreshToken);
+    }
+
+    /** 쓸 수 있는 리프레시 토큰을 낸 회원에게 두 토큰을 다시 준다. 낸 토큰은 새 토큰으로 바뀐다. */
+    @Transactional
+    public IssuedTokens reissueTokens(String refreshToken) {
+        RefreshToken saved = refreshTokenRepository.findByTokenHash(tokenProvider.hashRefreshToken(refreshToken))
+            .orElseThrow(() -> new CustomException(ErrorCode.AUTH_INVALID_REFRESH_TOKEN));
+        saved.validateUsable(LocalDateTime.now());
+
+        String newRefreshToken = tokenProvider.createRefreshToken();
+        saved.reissue(tokenProvider.hashRefreshToken(newRefreshToken), tokenProvider.refreshTokenExpiresAt());
+
+        log.info("[AuthManager] 토큰 재발급 - memberId={}", saved.getMemberId());
+
+        return new IssuedTokens(tokenProvider.createAccessToken(saved.getMemberId()), newRefreshToken);
+    }
+
+    /** 회원의 리프레시 토큰을 쓸 수 없게 한다. 리프레시 토큰이 없으면 아무것도 하지 않는다. */
+    @Transactional
+    public void expireRefreshToken(Long memberId) {
+        refreshTokenRepository.findByMemberId(memberId)
+            .ifPresent(saved -> saved.expire(LocalDateTime.now()));
     }
 
     /** 토큰이 없는 회원의 발급이 거의 같은 때 겹치면 DB의 유일 제약이 막는다. 제약 위반의 메시지에 토큰의 해시가 있어 원인을 붙이지 않는다. */

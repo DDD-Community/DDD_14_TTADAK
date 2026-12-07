@@ -3,6 +3,8 @@ package com.ttadak.auth.domain;
 import static java.util.Objects.requireNonNull;
 
 import com.ttadak.shared.entity.BaseEntity;
+import com.ttadak.shared.error.CustomException;
+import com.ttadak.shared.error.ErrorCode;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import java.time.LocalDateTime;
@@ -37,6 +39,16 @@ public class RefreshToken extends BaseEntity {
     public void reissue(String tokenHash, LocalDateTime expiresAt) {
         this.tokenHash = requireNonNull(tokenHash, "tokenHash");
         this.expiresAt = requireNonNull(expiresAt, "expiresAt");
+    }
+
+    public void validateUsable(LocalDateTime now) {
+        if (!now.isBefore(expiresAt)) {
+            throw new CustomException(ErrorCode.AUTH_INVALID_REFRESH_TOKEN);
+        }
+    }
+
+    public void expire(LocalDateTime now) {
+        this.expiresAt = requireNonNull(now, "now");
     }
 
 }
