@@ -34,7 +34,7 @@ class ApiDocsAccessTest {
     void AuthMember_파라미터는_API_문서에_나오지_않는다() {
         JsonNode apiDocs = client.get().uri("/v3/api-docs").retrieve().body(JsonNode.class);
 
-        JsonNode operation = apiDocs.path("paths").path("/api/probe/member").path("get");
+        JsonNode operation = apiDocs.path("paths").path("/api/members/me").path("get");
         assertThat(operation.isMissingNode()).isFalse();
         assertThat(operation.path("parameters").size()).isZero();
     }

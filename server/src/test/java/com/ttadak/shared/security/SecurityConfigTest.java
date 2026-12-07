@@ -86,6 +86,20 @@ class SecurityConfigTest {
             .hasPathSatisfying("$.error.code", v -> v.assertThat().isEqualTo("DEFAULT_UNAUTHENTICATED"));
     }
 
+    @Covers({"42:AC-5", "73:AC-2"})
+    @Test
+    void 만료된_액세스_토큰이면_로그인이_필요하다는_오류_응답을_받는다() {
+        String expired = accessToken(secret, "7", Instant.now().minus(Duration.ofHours(2)), Duration.ofMinutes(30));
+
+        mvcTester.get()
+            .uri("/api/probe/secured")
+            .header(HttpHeaders.AUTHORIZATION, "Bearer " + expired)
+            .assertThat()
+            .hasStatus(HttpStatus.UNAUTHORIZED)
+            .bodyJson()
+            .hasPathSatisfying("$.error.code", v -> v.assertThat().isEqualTo("DEFAULT_UNAUTHENTICATED"));
+    }
+
     @Test
     void 가입_API는_인증_없이_부를_수_있다() {
         mvcTester.post()

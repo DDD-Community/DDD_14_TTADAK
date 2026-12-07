@@ -3,18 +3,22 @@ package com.ttadak.member.presentation;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 
 import com.ttadak.auth.implement.IssuedTokens;
 import com.ttadak.member.application.MemberService;
 import com.ttadak.member.application.dto.NewConsent;
 import com.ttadak.member.application.dto.NewMemberProfile;
 import com.ttadak.member.application.dto.NewSocialAccount;
+import com.ttadak.member.domain.Member;
 import com.ttadak.member.domain.SocialProvider;
 import com.ttadak.member.domain.TermsType;
+import com.ttadak.member.fixture.MemberFixture;
 import com.ttadak.shared.ControllerSliceTest;
 import com.ttadak.shared.Covers;
 import com.ttadak.shared.error.CustomException;
 import com.ttadak.shared.error.ErrorCode;
+import java.time.LocalDateTime;
 import java.util.EnumSet;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.Test;
@@ -25,6 +29,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
@@ -154,6 +159,42 @@ class MemberControllerTest {
             .bodyJson()
             .hasPathSatisfying("$.error.code", v -> v.assertThat().isEqualTo(errorCode.name()))
             .hasPathSatisfying("$.error.message", v -> v.assertThat().isEqualTo(message));
+    }
+
+    @Covers("73:AC-1")
+    @Test
+    void 내_정보를_조회하면_회원_id_닉네임_이메일_로그인_종류_가입한_시각을_받는다() {
+        Member member = MemberFixture.member()
+            .nickname("따닥이")
+            .create();
+        ReflectionTestUtils.setField(member, "id", 7L);
+        ReflectionTestUtils.setField(member, "createdAt", LocalDateTime.of(2026, 12, 7, 10, 30, 15, 123_456_000));
+        given(memberService.findProfile(7L)).willReturn(member);
+
+        mvcTester.get()
+            .uri("/api/members/me")
+            .with(jwt().jwt(jwt -> jwt.subject("7")))
+            .assertThat()
+            .hasStatus(HttpStatus.OK)
+            .bodyJson()
+            .hasPathSatisfying("$.result", v -> v.assertThat().isEqualTo("SUCCESS"))
+            .hasPathSatisfying("$.data.memberId", v -> v.assertThat().isEqualTo(7))
+            .hasPathSatisfying("$.data.nickname", v -> v.assertThat().isEqualTo("따닥이"))
+            .hasPathSatisfying("$.data.email", v -> v.assertThat().isEqualTo("ttadak@gmail.com"))
+            .hasPathSatisfying("$.data.provider", v -> v.assertThat().isEqualTo("GOOGLE"))
+            .hasPathSatisfying("$.data.createdAt", v -> v.assertThat().isEqualTo("2026-12-07T10:30:15"));
+    }
+
+    @Covers("73:AC-2")
+    @Test
+    void 인증_정보_없이_내_정보를_조회하면_로그인이_필요하다는_이유로_거절된다() {
+        mvcTester.get()
+            .uri("/api/members/me")
+            .assertThat()
+            .hasStatus(HttpStatus.UNAUTHORIZED)
+            .bodyJson()
+            .hasPathSatisfying("$.error.code", v -> v.assertThat().isEqualTo("DEFAULT_UNAUTHENTICATED"));
+        then(memberService).shouldHaveNoInteractions();
     }
 
     private MvcTestResult signUp(String provider, String idToken, String nickname, String consents) {
