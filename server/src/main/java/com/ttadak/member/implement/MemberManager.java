@@ -33,7 +33,7 @@ public class MemberManager {
         Nickname memberNickname = new Nickname(nickname);
 
         Consent.validateRequired(terms);
-        if (identity.email() == null || identity.email().isBlank()) {
+        if (!identity.hasEmail()) {
             throw new CustomException(ErrorCode.AUTH_INVALID_SOCIAL_TOKEN);
         }
         if (memberRepository.existsBySocialAccountAndStatus(socialAccount, EntityStatus.ACTIVE)) {
