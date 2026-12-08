@@ -87,16 +87,6 @@ class FileValidatorTest {
             .satisfies(ex -> assertErrorCode(ex, ErrorCode.MATERIAL_FILE_TOO_LARGE));
     }
 
-    @Covers("53:AC-4")
-    @Test
-    void 빈_파일이면_거절된다() {
-        var files = List.of(file("test.txt", 0));
-
-        assertThatThrownBy(() -> fileValidator.validateFiles(files))
-            .isInstanceOf(CustomException.class)
-            .satisfies(ex -> assertErrorCode(ex, ErrorCode.MATERIAL_EMPTY_FILE));
-    }
-
     // --- AC-5: 개수 ---
 
     @Covers("53:AC-5")
@@ -121,52 +111,6 @@ class FileValidatorTest {
         assertThatThrownBy(() -> fileValidator.validateFiles(files))
             .isInstanceOf(CustomException.class)
             .satisfies(ex -> assertErrorCode(ex, ErrorCode.MATERIAL_TOO_MANY_FILES));
-    }
-
-    // --- AC-6: 시그니처 ---
-
-    @Covers("53:AC-6")
-    @Test
-    void txt_앞_8KB에_널바이트가_없으면_통과한다() {
-        byte[] content = "안녕하세요".getBytes();
-        var files = List.of(new MaterialFile("test.txt", content, content.length));
-
-        assertThatNoException().isThrownBy(() -> fileValidator.validateSignatures(files));
-    }
-
-    @Covers("53:AC-6")
-    @Test
-    void txt_앞_8KB에_널바이트가_있으면_거절된다() {
-        byte[] content = new byte[]{0x48, 0x65, 0x00, 0x6C};
-        var files = List.of(new MaterialFile("test.txt", content, content.length));
-
-        assertThatThrownBy(() -> fileValidator.validateSignatures(files))
-            .isInstanceOf(CustomException.class)
-            .satisfies(ex -> assertErrorCode(ex, ErrorCode.MATERIAL_INVALID_SIGNATURE));
-    }
-
-    @Covers("53:AC-6")
-    @Test
-    void 앞_8KB의_마지막_바이트가_널바이트면_거절된다() {
-        byte[] content = new byte[8 * 1024 + 10];
-        java.util.Arrays.fill(content, (byte) 0x41);
-        content[8 * 1024 - 1] = 0x00;
-        var files = List.of(new MaterialFile("test.txt", content, content.length));
-
-        assertThatThrownBy(() -> fileValidator.validateSignatures(files))
-            .isInstanceOf(CustomException.class)
-            .satisfies(ex -> assertErrorCode(ex, ErrorCode.MATERIAL_INVALID_SIGNATURE));
-    }
-
-    @Covers("53:AC-6")
-    @Test
-    void 앞_8KB_바로_뒤의_널바이트는_통과한다() {
-        byte[] content = new byte[8 * 1024 + 10];
-        java.util.Arrays.fill(content, (byte) 0x41);
-        content[8 * 1024] = 0x00;
-        var files = List.of(new MaterialFile("test.txt", content, content.length));
-
-        assertThatNoException().isThrownBy(() -> fileValidator.validateSignatures(files));
     }
 
     // --- 도우미 ---

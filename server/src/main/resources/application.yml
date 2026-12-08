@@ -13,13 +13,6 @@ spring:
       # 파일 하나와 합계의 한도는 20MB다(LOG-102 용량). FileValidator가 거절하고, 요청 한도는 폼 값과 경계의 여유로 5MB를 더 둔다.
       max-file-size: 20MB
       max-request-size: 25MB
-  task:
-    execution:
-      # @Async는 자료의 뽑기 하나뿐이다. 대기 중인 뽑기마다 올린 파일(최대 20MB)을 들고 있어 한도를 둔다. 넘치면 업로드를 503으로 거절한다.
-      pool:
-        core-size: 2
-        max-size: 2
-        queue-capacity: 10
 
 ttadak:
   auth:
