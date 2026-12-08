@@ -92,12 +92,18 @@ Figma `Palette/*` 변수다. 이름은 Tailwind 기본 색과 같아도 값은 F
 
 Figma 컴포넌트 페이지의 공통 버튼이 쓰는 변수다.
 
-| 종류      | 기본                                           | hover                    | pressed         | disabled                       |
-| --------- | ---------------------------------------------- | ------------------------ | --------------- | ------------------------------ |
-| primary   | `bg-brand text-white`                          | `bg-orange-700`          | `bg-brand-dark` | `bg-gray-250`                  |
-| secondary | `bg-default border-strong text-primary`        | `bg-subtle`              | -               | `border-default text-disabled` |
-| outline   | `bg-default border-brand-outline text-primary` | `bg-brand-outline-light` | -               | `border-default text-disabled` |
-| text      | `text-secondary`                               | `text-primary`           | -               | -                              |
+| 종류        | 기본                                           | hover                    | pressed         | disabled                       |
+| ----------- | ---------------------------------------------- | ------------------------ | --------------- | ------------------------------ |
+| primary     | `bg-brand text-white`                          | `bg-orange-700`          | `bg-brand-dark` | `bg-gray-250`                  |
+| secondary   | `bg-default border-strong text-primary`        | `bg-subtle`              | -               | `border-default text-disabled` |
+| outline     | `bg-default border-brand-outline text-primary` | `bg-brand-outline-light` | -               | `border-default text-disabled` |
+| text        | `text-secondary`                               | `text-primary`           | -               | -                              |
+| destructive | `bg-error text-white`                          | -                        | -               | `bg-gray-250`                  |
+
+- destructive는 지우기·탈퇴처럼 되돌릴 수 없는 확인 버튼이다(Figma "0.5 설정 · 회원 탈퇴 확인"). primary처럼 아래쪽 이너쉐도우(`inset-shadow-button`)가 붙는다. hover·pressed 색은 Figma에 없다.
+- loading은 색을 그대로 두고 글자 앞에 스피너를 보여 주며 클릭을 막는다(`aria-busy`).
+- focus는 `outline-accent` 2px 바깥 테두리다(Figma 컴포넌트 보드의 보라 테두리).
+- 구현은 `src/shared/ui/Button.tsx`.
 
 ## 그 밖의 규칙
 

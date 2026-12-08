@@ -37,8 +37,16 @@ const RADIUS_TOKENS = [
   'full',
 ] as const;
 
+const INSET_SHADOW_TOKENS = ['button'] as const;
+
 const twMerge = extendTailwindMerge({
-  extend: { theme: { text: [...FONT_SIZE_TOKENS], radius: [...RADIUS_TOKENS] } },
+  extend: {
+    theme: {
+      text: [...FONT_SIZE_TOKENS],
+      radius: [...RADIUS_TOKENS],
+      'inset-shadow': [...INSET_SHADOW_TOKENS],
+    },
+  },
 });
 
 /** 조건부 className을 합치고, 충돌하는 Tailwind 클래스는 뒤쪽 값을 남긴다. */

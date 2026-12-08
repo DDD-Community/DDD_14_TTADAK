@@ -111,6 +111,10 @@
   --radius-32: 32px;
   --radius-40: 40px;
   --radius-full: 999px;
+
+  /* 그림자: Figma 효과 스타일. 쓰임은 docs/specs/client-design-layout.md "그림자" */
+  --inset-shadow-*: initial;
+  --inset-shadow-button: inset 0 -2px 1.5px 0 rgb(217 104 10 / 0.75);
 }
 
 @layer base {

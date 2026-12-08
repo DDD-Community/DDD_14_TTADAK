@@ -45,6 +45,14 @@ Figma `Radius/*` 변수를 그대로 옮겼다. 화면마다 Figma에 적힌 값
 | `--radius-40`   | `rounded-40`   | 40px  | `Radius/40`   | 큰 박스                     |
 | `--radius-full` | `rounded-full` | 999px | `Radius/Full` | outline 버튼                |
 
+## 그림자
+
+Figma 효과 스타일을 옮겼다. Tailwind 기본 안쪽 그림자(`inset-shadow-sm` 등)는 꺼져 있다.
+
+| 토큰                    | 클래스                | 값                               | Figma                        | 쓰임                                                |
+| ----------------------- | --------------------- | -------------------------------- | ---------------------------- | --------------------------------------------------- |
+| `--inset-shadow-button` | `inset-shadow-button` | `inset 0 -2px 1.5px #D9680A` 75% | `Button/Inner Shadow Orange` | primary·destructive 버튼 아래쪽. pressed에서는 뺀다 |
+
 ## 버튼 크기
 
 Figma 컴포넌트 페이지의 공통 버튼이다. 너비는 글자 길이에 맞춘다. 글자는 `text-caption-16 font-semibold`.
@@ -55,4 +63,6 @@ Figma 컴포넌트 페이지의 공통 버튼이다. 너비는 글자 길이에 
 | 중   | 44   | 24        | 기본              |
 | 대   | 50   | 24        | 결과·안내·빈 화면 |
 
-text 종류는 좌우 여백이 12다. 라운드는 `rounded-16`, outline 종류만 `rounded-full`이다.
+text 종류는 좌우 여백이 12다. 라운드는 `rounded-16`, outline 종류만 `rounded-full`이다. secondary·outline 테두리 두께는 1.5px이다.
+
+pressed는 색이 진해지고 버튼이 2px 아래로 내려가며(`translate-y-0.5`), 아래쪽 이너쉐도우가 빠진다(Figma 버튼 컴포넌트 설명). 구현은 `src/shared/ui/Button.tsx`.
