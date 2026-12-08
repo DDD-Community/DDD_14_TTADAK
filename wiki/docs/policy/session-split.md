@@ -143,7 +143,7 @@ BE 회차 도메인 설계를 따라요. 초안은 자료가 갖고, 확정하�
 - BE: ADR-0011 회차 경계를 AI로 나누기 (`server/docs/adr/`)
 - BE: 회차 도메인 (`server/docs/domain/section.md`)
 - 정책: [SEC-16 회차 기준](#sec-16) 목표 1,200자
-- 화면: [3.1 회차 나누는 중](/screens/session-split#s3-1) 진행 단계
+- 화면: [3.1 회차 나누는 중](/screens/session-split#s3-1) 진행 막대
 - 다음: [회차 확인·조정](/policy/session-review) 나눈 회차를 고치고 확정
 
 :::
