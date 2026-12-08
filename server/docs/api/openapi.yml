@@ -100,13 +100,6 @@ components:
       type: string
       enum: [FILE, TEXT]
 
-    FailureReason:
-      type: string
-      enum: [TOO_SHORT, TOO_LONG, ENCODING_FAILED, EXTRACTION_FAILED]
-      description: |
-        TOO_SHORT: 정리한 글이 30자 미만 | TOO_LONG: 정리한 글이 100,000자 초과 |
-        ENCODING_FAILED: 글자 인코딩을 판별하지 못함 | EXTRACTION_FAILED: 서버 오류로 다시 시도해도 뽑지 못함
-
     SplitMethod:
       type: string
       enum: [AUTO, NONE]
