@@ -10,18 +10,24 @@ description: "따닥은 공부 자료를 올리면 회차로 나눠 주고, 따�
 | 무엇 | 공부 자료를 올리면 회차로 나눠 주고, 필사와 퀴즈로 외우게 돕는 웹 서비스 |
 | 누구 | 시험·발표·면접 직전에 몰아서 외우는 사람 |
 | 핵심 경험 | 필사 + AI 보조 |
-| 1사이클 | 2026-11-21(토)부터 웹 (12/14 API 연결 · 12/16–17 배포 · 배포 뒤 QA) |
+| 1사이클 | 2026-11-21(토)부터 웹 (12/14 API 연결 · 12/16–17 배포 · 배포 뒤 QA · 12/19 UT) |
 | 만드는 것 | React + Vite + TypeScript, Java + Spring Boot, PostgreSQL |
 
 ## 1. 따닥은 무엇을 하나요 {#s1}
 
-자료를 올리면 회차로 나눠 주고, 원문을 점점 덜 보여 주는 세 단계 필사와 퀴즈로 외우게 해요.
+자료를 올리면 회차로 나눠 주고, 필사로 외우게 해요. 1사이클 내 자료는 따라 쓰기를 하고, 빈칸·백지·퀴즈는 샘플 체험으로 해 봐요.
 
 ### 사용 흐름 {#s1-1}
 
-::: figure 굵은 칸이 핵심 경험인 필사예요.
+::: figure 내 자료: 굵은 칸이 핵심 경험인 필사예요.
 
-<div class="flow"><span class="flow-step">자료 넣기</span><span class="flow-arrow" aria-hidden="true">→</span><span class="flow-step">회차 나누기</span><span class="flow-arrow" aria-hidden="true">→</span><span class="flow-step on">따라 쓰기</span><span class="flow-arrow" aria-hidden="true">→</span><span class="flow-step on">빈칸</span><span class="flow-arrow" aria-hidden="true">→</span><span class="flow-step on">백지</span><span class="flow-arrow" aria-hidden="true">→</span><span class="flow-step">퀴즈</span></div>
+<div class="flow"><span class="flow-step">자료 넣기</span><span class="flow-arrow" aria-hidden="true">→</span><span class="flow-step">회차 나누기</span><span class="flow-arrow" aria-hidden="true">→</span><span class="flow-step on">따라 쓰기</span></div>
+
+:::
+
+::: figure 샘플 체험(고정 데이터): 로그인 없이 네 가지를 모두 해 봐요. 12/19 UT도 이 길로 해요.
+
+<div class="flow"><span class="flow-step on">따라 쓰기</span><span class="flow-arrow" aria-hidden="true">→</span><span class="flow-step on">빈칸</span><span class="flow-arrow" aria-hidden="true">→</span><span class="flow-step on">백지</span><span class="flow-arrow" aria-hidden="true">→</span><span class="flow-step">퀴즈</span></div>
 
 :::
 
@@ -30,9 +36,9 @@ description: "따닥은 공부 자료를 올리면 회차로 나눠 주고, 따�
 | 기능 | 1사이클 결정 | 자세히 |
 | --- | --- | --- |
 | 자료 넣기 | 붙여넣은 글, txt·md·docx, 글자로 된 PDF. 20MB, 파일 10개까지 | [자료 넣기 이해하기](/policy/upload) |
-| 회차 나누기 | AI가 경계·제목·키워드를 정하고 서버가 검사. 사용자가 순서·범위를 조정. AI 비용이 부담되면 제목·분량 규칙으로 바꿈 | [회차 이해하기](/policy/session) |
-| 필사 | 1사이클 필수는 따라 쓰기(문단 단위 표시). 빈칸·백지는 샘플 체험(준비된 데이터)으로만 제공하고 사용자 자료 기반 생성은 2사이클 | [필사 이해하기](/policy/transcription) |
-| 퀴즈 | 1사이클은 샘플 체험(준비된 데이터)으로만 제공, 사용자 자료 기반 생성은 2사이클(개발 여유 시 1사이클 추가) | [퀴즈](/policy/quiz) |
+| 회차 나누기 | AI가 경계·제목·키워드를 정하고 서버가 검사. 사용자가 순서·범위를 조정 | [회차 이해하기](/policy/session) |
+| 필사 | 내 자료는 따라 쓰기(문단 단위 표시). 빈칸·백지는 샘플 체험(준비된 데이터)에서만. 내 자료에서 빈칸·백지 칩과 버튼은 보이되 반응 없음 | [필사 이해하기](/policy/transcription) |
+| 퀴즈 | 샘플 체험(준비된 데이터)에서만 | [퀴즈](/policy/quiz) |
 | 게이미피케이션 | 2단계 웹 고도화에서 | — |
 
 ## 2. 어디까지 만드나요 {#s2}
@@ -49,14 +55,18 @@ description: "따닥은 공부 자료를 올리면 회차로 나눠 주고, 따�
 
 ### 1사이클에서 하지 않는 것 {#s2-2}
 
-::: dont open 1사이클에서 하지 않아요 | 4가지
+::: dont open 1사이클에서 하지 않아요 | 6가지
 
 - 사용자 자료 기반 빈칸·백지·퀴즈 자동 생성(1사이클은 샘플 체험 고정 데이터만) → 2사이클
+- 닉네임·설정·회원 탈퇴 → 2사이클 이후
+- AI 없이 회차 나누기(AI 비용이 부담될 때 바꿀 방법) → 기준이 생기면
 - 사진·스캔 PDF(OCR), PPT 직접 업로드, URL 본문 추출 → 2단계 이후
 - 경험치·레벨·연속 기록 같은 게이미피케이션 → 2단계
 - 패드 앱 → 3단계
 
 :::
+
+1사이클에서 뺀 규칙과 후보는 [2사이클 이후](/later/)에 모아 두었어요.
 
 ## 3. 어떻게 만드나요 {#s3}
 
@@ -78,7 +88,7 @@ description: "따닥은 공부 자료를 올리면 회차로 나눠 주고, 따�
 | --- | --- |
 | 전체 기획 범위(1·2·3사이클 최종 기획 방향) | PM 정리 후 공유 |
 | FE 배포 위치(Vercel 유료 이슈 → Cloudflare Pages 대안 vs AWS) | FE·PM 확인 중 |
-| AI 모델 비교 시험 담당·기한(12/05까지 미확정 시 `SEC-16` 글자 수 기준 폴백) | BE 확인 중 |
+| AI 모델(SEC-06) | BE가 12/13까지 여러 모델을 써 보고 정함(6차 회의) |
 | 회차 조정(원문 고치기) AI 사용 여부, 필사 대상(원문 / 요약본) | 다음 회의 |
 | 이벤트 로그 수집 시점 | 결과 확인 후 |
 
@@ -99,6 +109,7 @@ description: "따닥은 공부 자료를 올리면 회차로 나눠 주고, 따�
 
 | | |
 | --- | --- |
+| 2026-12-08 | 1사이클 범위만 남김: 내 자료는 따라 쓰기, 빈칸·백지·퀴즈는 샘플 체험(12/19 UT, PM 결정). AI 모델은 BE가 12/13까지 정함 |
 | 2026-12-08 | 6차 회의 일정 반영(API 연결 12/14, 배포 12/16–17) |
 | 2026-12-08 | 회차 나누기를 AI가 경계까지 정하도록 고침(ADR-0011, PM 결정) |
 | 2026-12-02 | 5차 회의(12/01) 결정 반영: 1사이클 필수 범위 축소(따라 쓰기 필수, 빈칸·백지·퀴즈는 샘플 체험), 12/18 배포·12/19 UT |
