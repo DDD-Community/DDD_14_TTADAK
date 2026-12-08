@@ -1,18 +1,19 @@
 # Client
 
-타닥 웹 프론트엔드. React 19 · TypeScript 7 · Vite · Tailwind v4 · TanStack Query · zustand.
+타닥 웹 프론트엔드. React 19 · TypeScript 7 · Vite · Tailwind v4 · TanStack Router · TanStack Query · zustand.
 에이전트 세션은 **레포 루트에서 시작**하고(서버 코드도 참고할 수 있다), 명령은 `client/`에서 pnpm으로 실행한다.
 
 ## 명령어
 
-| 명령                            | 용도                                                                  |
-| ------------------------------- | --------------------------------------------------------------------- |
-| `pnpm verify`                   | **작업 완료 전 필수.** typecheck → lint → format:check → test → build |
-| `pnpm verify:fast`              | 작업 중 빠른 확인 (typecheck + lint)                                  |
-| `pnpm test [파일]`              | 테스트 실행 (전체 또는 특정 파일)                                     |
-| `pnpm lint:fix` / `pnpm format` | 자동 수정                                                             |
-| `pnpm docs:check`               | 문서 링크·ADR 번호·환경 변수·디자인 토큰 정합성 검사                  |
-| `pnpm dev`                      | 개발 서버 (http://localhost:5173)                                     |
+| 명령                            | 용도                                                                     |
+| ------------------------------- | ------------------------------------------------------------------------ |
+| `pnpm verify`                   | **작업 완료 전 필수.** typecheck → lint → format:check → test → build    |
+| `pnpm verify:fast`              | 작업 중 빠른 확인 (typecheck + lint)                                     |
+| `pnpm test [파일]`              | 테스트 실행 (전체 또는 특정 파일)                                        |
+| `pnpm lint:fix` / `pnpm format` | 자동 수정                                                                |
+| `pnpm docs:check`               | 문서 링크·ADR 번호·환경 변수·디자인 토큰 정합성 검사                     |
+| `pnpm api:generate`             | 서버 openapi로 API 함수·훅 생성 → [client-api](docs/specs/client-api.md) |
+| `pnpm dev`                      | 개발 서버 (http://localhost:5173)                                        |
 
 ## 완료의 정의
 
@@ -48,12 +49,14 @@
 1. `docs/rules/`: 반드시 지킬 제약
    - [documentation](docs/rules/documentation.md): 문서 분류·작성 규칙, plan 형식
    - [testing](docs/rules/testing.md): 무엇을 어떻게 테스트하나
+   - [code-comments](docs/rules/code-comments.md): 주석을 언제, 어떻게 다나
    - [code-review](docs/rules/code-review.md): 리뷰 체크리스트
    - [ui-verification](docs/rules/ui-verification.md): 화면 확인 절차
    - [git-workflow](docs/rules/git-workflow.md): 브랜치·커밋·PR
 2. `docs/specs/`: 현재 코드와 일치하는 source of truth
    - [client-architecture](docs/specs/client-architecture.md): 폴더 구조, 의존 방향
    - [client-tooling](docs/specs/client-tooling.md): 도구, 라이브러리 사용 규칙, 환경 변수, 스크립트
+   - [client-api](docs/specs/client-api.md): API 호출, 생성 코드, 오류 처리, MSW
    - [client-design-system](docs/specs/client-design-system.md): 스타일 가이드 입구. 화면 작업 전에 읽고, 색·타이포·레이아웃 문서로 이어진다
 3. `docs/adr/`: 결정의 배경
 4. `docs/plans/`: 진행 중인 계획 (확정된 규칙이 아님)

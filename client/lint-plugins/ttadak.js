@@ -1,8 +1,12 @@
 // 타닥 FE 전용 lint 규칙 (oxlint JS plugin).
 // 메시지에는 "무엇이 틀렸고 어떻게 고치는지"를 쓴다. 에이전트가 그대로 읽고 고친다.
 
-const LAYERS = ['shared', 'features', 'pages', 'app']; // 아래 → 위. 위 레이어만 아래를 import할 수 있다.
-const layerOf = (p) => p.match(/(?:^@\/|\/src\/)(shared|features|pages|app)(?:\/|$)/)?.[1];
+const LAYERS = ['shared', 'features', 'pages', 'routes', 'app']; // 아래 → 위. 위 레이어만 아래를 import할 수 있다.
+// 생성된 라우트 트리(src/routeTree.gen.ts)는 routes 레이어로 본다. pages·features가 routes를 우회해 가져오지 못하게 한다.
+const layerOf = (p) =>
+  /(?:^@\/|\/src\/)routeTree\.gen(?:\.ts)?$/.test(p)
+    ? 'routes'
+    : p.match(/(?:^@\/|\/src\/)(shared|features|pages|routes|app)(?:\/|$)/)?.[1];
 const featureOf = (p) => p.match(/(?:^@\/|\/src\/)features\/([^/]+)/)?.[1];
 const DOC = '(docs/specs/client-architecture.md)';
 
@@ -22,7 +26,7 @@ export default {
           if (LAYERS.indexOf(to) > LAYERS.indexOf(from)) {
             context.report({
               node,
-              message: `${from}/에서 ${to}/를 import할 수 없습니다. 의존 방향은 app → pages → features → shared 입니다. ${DOC}`,
+              message: `${from}/에서 ${to}/를 import할 수 없습니다. 의존 방향은 app → routes → pages → features → shared 입니다. ${DOC}`,
             });
           }
           const toFeature = featureOf(src);
