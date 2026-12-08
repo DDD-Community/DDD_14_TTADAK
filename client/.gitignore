@@ -26,3 +26,6 @@ dist-ssr
 # 브라우저 확인 출력 (ui-verification)
 .screenshots
 .playwright-cli
+
+# Orval이 openapi에서 만드는 API 코드 (docs/specs/client-api.md)
+src/shared/api/generated

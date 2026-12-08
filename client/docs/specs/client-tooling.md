@@ -1,20 +1,21 @@
 # Client 개발 환경
 
-결정 배경은 [ADR 0001](../adr/0001-client-tooling.md), [ADR 0003](../adr/0003-client-test-stack.md), [ADR 0004](../adr/0004-agent-harness.md), [ADR 0006](../adr/0006-design-tokens-and-font.md) 참고. 폴더 구조와 의존 방향은 [client-architecture](client-architecture.md)에 있다.
+결정 배경은 [ADR 0001](../adr/0001-client-tooling.md), [ADR 0003](../adr/0003-client-test-stack.md), [ADR 0004](../adr/0004-agent-harness.md), [ADR 0006](../adr/0006-design-tokens-and-font.md), [ADR 0007](../adr/0007-tanstack-router-file-based.md) 참고. 폴더 구조와 의존 방향은 [client-architecture](client-architecture.md)에 있다.
 
 ## 구성
 
 | 항목            | 도구                                                                                                                 | 설정 파일                                                                                                      |
 | --------------- | -------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| 런타임          | Node `>=22.12.0` (Vite 8 요구 사항)                                                                                  | `package.json`의 `engines`                                                                                     |
+| 런타임          | Node `>=22.18.0` (Orval 8 요구 사항. Vite 8은 22.12+)                                                                | `package.json`의 `engines`                                                                                     |
 | 패키지 매니저   | pnpm `10.28.0` (고정)                                                                                                | `package.json`의 `packageManager`, `pnpm-lock.yaml`                                                            |
-| 빌드/개발 서버  | Vite + `@vitejs/plugin-react`, `@tailwindcss/vite`                                                                   | `vite.config.ts`                                                                                               |
+| 빌드/개발 서버  | Vite + `@tanstack/router-plugin`, `@vitejs/plugin-react`, `@tailwindcss/vite`                                        | `vite.config.ts`                                                                                               |
 | 언어            | TypeScript `~7.0`                                                                                                    | `tsconfig*.json`                                                                                               |
 | Lint            | oxlint (`react`, `typescript`, `oxc`, `import`, `vitest` 플러그인) + 타입 인식 규칙(`oxlint-tsgolint`) + 커스텀 규칙 | `.oxlintrc.json`, `lint-plugins/ttadak.js`                                                                     |
 | Format          | Prettier (세미콜론, 작은따옴표, trailingComma all, printWidth 100)                                                   | `.prettierrc.json`, `.prettierignore`                                                                          |
 | 테스트          | Vitest + jsdom + React Testing Library + MSW                                                                         | `vite.config.ts`의 `test`, `src/test/`                                                                         |
 | git hook        | lefthook (pre-commit: Prettier·oxlint, commit-msg: 형식 검사). `pnpm install` 때 `prepare`가 등록                    | 루트 `lefthook.yml`                                                                                            |
 | 브라우저 확인   | `@playwright/cli`                                                                                                    | —                                                                                                              |
+| API 코드 생성   | Orval `8.52.0`(고정) + `@faker-js/faker`(MSW mock). 서버 `openapi.yml`에서 생성 ([client-api](client-api.md))        | `orval.config.ts`, `orval/`                                                                                    |
 | 에이전트 하네스 | 스킬·훅 (레포 루트 세션용)                                                                                           | `.agents/skills/`, `.claude/skills/`, `scripts/agent-hooks/`, 루트 `.claude/settings.json`·`.codex/hooks.json` |
 
 ## 주요 라이브러리
@@ -23,13 +24,14 @@
 | --------------- | ------------------------- | ---------------------------------------------------------------------------- |
 | 스타일          | Tailwind CSS v4           | 토큰은 `src/index.css`의 `@theme` ([스타일 가이드](client-design-system.md)) |
 | className 결합  | `clsx` + `tailwind-merge` | `@/shared/lib/cn`의 `cn()`으로만 사용                                        |
-| HTTP            | axios                     | `@/shared/lib/api`의 `api` 인스턴스로만 요청                                 |
+| HTTP            | axios                     | Orval이 만든 함수·훅으로 요청. 규칙은 [client-api](client-api.md)            |
+| 라우팅          | TanStack Router v1        | 파일 기반(`src/routes/`), 인스턴스는 `@/app/router`, devtools는 개발용       |
 | 서버 상태       | TanStack Query v5         | `@/shared/lib/query-client`, devtools는 개발용                               |
 | 클라이언트 상태 | zustand                   | UI·세션 상태만. 서버 데이터는 복사 금지                                      |
 | 날짜            | date-fns                  | 한국어는 `date-fns/locale`의 `ko`                                            |
 | 글꼴            | pretendard                | Variable dynamic-subset. `src/index.css`에서 import                          |
 
-`cn()`, `api` 규칙은 lint(`no-restricted-imports`)가 강제한다. 타입만 가져오는 import(`import type { AxiosError } from 'axios'`)는 허용한다.
+`cn()`, axios 규칙은 lint(`no-restricted-imports`)가 강제한다. 타입만 가져오는 import(`import type { AxiosError } from 'axios'`)는 허용한다.
 
 기다리지 않을 Promise(예: `queryClient.invalidateQueries()`)는 `void`를 붙여 의도를 드러낸다. lint(`no-floating-promises`)가 표시 없는 Promise를 잡는다.
 
@@ -78,21 +80,24 @@
 
 ## 스크립트
 
-| 명령                                | 동작                                                             |
-| ----------------------------------- | ---------------------------------------------------------------- |
-| `pnpm dev`                          | 개발 서버 (local)                                                |
-| `pnpm build`                        | prod 빌드                                                        |
-| `pnpm preview`                      | 빌드 결과 미리보기                                               |
-| `pnpm typecheck`                    | 타입 체크 (`tsc -b`)                                             |
-| `pnpm lint` / `pnpm lint:fix`       | oxlint 검사(경고도 실패) / 자동 수정                             |
-| `pnpm format` / `pnpm format:check` | Prettier 적용 / 검사                                             |
-| `pnpm test` / `pnpm test:watch`     | 테스트 1회 실행 / watch 모드                                     |
-| `pnpm verify:fast`                  | typecheck + lint                                                 |
-| `pnpm verify`                       | typecheck → lint → format:check → test → build (완료 전 필수)    |
-| `pnpm docs:check`                   | 문서 링크·ADR 번호·plan 파일명·환경 변수·디자인 토큰 정합성 검사 |
+| 명령                                | 동작                                                                                                                   |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `pnpm dev`                          | 개발 서버 (local)                                                                                                      |
+| `pnpm build`                        | prod 빌드                                                                                                              |
+| `pnpm preview`                      | 빌드 결과 미리보기                                                                                                     |
+| `pnpm typecheck`                    | 타입 체크 (`tsc -b`)                                                                                                   |
+| `pnpm lint` / `pnpm lint:fix`       | oxlint 검사(경고도 실패) / 자동 수정                                                                                   |
+| `pnpm format` / `pnpm format:check` | Prettier 적용 / 검사                                                                                                   |
+| `pnpm test` / `pnpm test:watch`     | 테스트 1회 실행 / watch 모드                                                                                           |
+| `pnpm verify:fast`                  | typecheck + lint                                                                                                       |
+| `pnpm verify`                       | typecheck → lint → format:check → test → build (완료 전 필수)                                                          |
+| `pnpm docs:check`                   | 문서 링크·ADR 번호·plan 파일명·환경 변수·디자인 토큰 정합성 검사                                                       |
+| `pnpm api:generate`                 | `openapi.yml`로 `src/shared/api/generated/` 생성. `install`·`dev`·`typecheck`·`test`·`build`가 자동 실행 (Node 22.18+) |
 
 ## 변경 이력
 
+- 2026-12-08: Orval·faker 추가, `api:generate` 스크립트 추가(생성 코드는 커밋하지 않음), HTTP 규칙을 [client-api](client-api.md)로 옮김 ([ADR 0008](../adr/0008-api-client-orval.md)).
+- 2026-12-07: TanStack Router(파일 기반, `autoCodeSplitting`)와 router devtools 추가. 생성 파일 `src/routeTree.gen.ts`를 Prettier·oxlint에서 제외 ([ADR 0007](../adr/0007-tanstack-router-file-based.md)).
 - 2026-12-05: 디자인 토큰·Pretendard 추가, `cn()`에 토큰 이름 등록, `docs:check`에 토큰 대조 추가 ([ADR 0006](../adr/0006-design-tokens-and-font.md)).
 - 2026-11-26: 에이전트 스킬·훅을 `client/`로 옮기고, git hook을 `prepare` 스크립트로 등록하도록 변경 ([ADR 0005](../adr/0005-harness-per-area.md)).
 - 2026-11-24: pnpm을 `10.28.0`으로 고정하고 Node 런타임 요구 사항(`>=22.12.0`)을 명시.

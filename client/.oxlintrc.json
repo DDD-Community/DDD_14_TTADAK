@@ -1,5 +1,6 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "ignorePatterns": ["src/routeTree.gen.ts", "src/shared/api/generated/**"],
   "plugins": ["react", "typescript", "oxc", "import", "vitest"],
   "jsPlugins": ["./lint-plugins/ttadak.js"],
   "options": {
@@ -38,7 +39,7 @@
         "paths": [
           {
             "name": "axios",
-            "message": "API 요청은 '@/shared/lib/api'의 api 인스턴스를 쓰세요. (docs/specs/client-tooling.md)",
+            "message": "API 요청은 생성된 API 함수·훅(@/shared/api/generated)을 쓰세요. 생성되지 않는 요청만 '@/shared/api/client'의 api 인스턴스를 씁니다. (docs/specs/client-api.md)",
             "allowTypeImports": true
           },
           {
@@ -64,7 +65,7 @@
   },
   "overrides": [
     {
-      "files": ["src/shared/lib/api.ts", "src/shared/lib/cn.ts"],
+      "files": ["src/shared/api/client.ts", "src/shared/api/error.ts", "src/shared/lib/cn.ts"],
       "rules": {
         "no-restricted-imports": "off"
       }
