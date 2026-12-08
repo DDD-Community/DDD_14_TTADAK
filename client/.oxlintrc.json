@@ -1,8 +1,8 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "ignorePatterns": ["src/routeTree.gen.ts", "src/shared/api/generated/**"],
   "plugins": ["react", "typescript", "oxc", "import", "vitest"],
   "jsPlugins": ["./lint-plugins/ttadak.js"],
-  "ignorePatterns": ["src/shared/api/generated/**"],
   "options": {
     "typeAware": true
   },
