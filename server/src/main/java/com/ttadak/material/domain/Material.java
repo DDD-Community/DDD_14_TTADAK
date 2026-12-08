@@ -10,6 +10,7 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -23,6 +24,8 @@ public class Material extends BaseEntity {
 
     private static final int MAX_TITLE_LENGTH = 30;
     private static final int MAX_FILE_COUNT = 10;
+    private static final int MIN_CHARACTER_COUNT = 30;
+    private static final int MAX_CHARACTER_COUNT = 100_000;
 
     @Column(nullable = false)
     private Long memberId;
@@ -65,6 +68,46 @@ public class Material extends BaseEntity {
         material.characterCount = 0;
 
         return material;
+    }
+
+    /**
+     * 원문의 분량이 30자 이상 100,000자 이하이면 글자 수를 갖고 회차를 나누는 중이 되며 자료 본문을 돌려준다 (R-MAT-3). 분량 밖이면 실패한다. 글을 뽑는 중이
+     * 아니면 아무것도 바꾸지 않는다 (R-MAT-6).
+     */
+    public Optional<MaterialContent> completeExtraction(List<FileText> content) {
+        if (processingStatus != ProcessingStatus.EXTRACTING) {
+            return Optional.empty();
+        }
+
+        int count = content.stream().mapToInt(FileText::countCharacters).sum();
+        if (count < MIN_CHARACTER_COUNT) {
+            fail(FailureReason.TOO_SHORT);
+            return Optional.empty();
+        }
+        if (count > MAX_CHARACTER_COUNT) {
+            fail(FailureReason.TOO_LONG);
+            return Optional.empty();
+        }
+
+        MaterialContent materialContent = MaterialContent.extract(getId(), content);
+        this.characterCount = count;
+        this.processingStatus = ProcessingStatus.SPLITTING;
+
+        return Optional.of(materialContent);
+    }
+
+    /** 글을 뽑는 중이 아니면 아무것도 바꾸지 않는다 (R-MAT-6). */
+    public void failExtraction(FailureReason failureReason) {
+        if (processingStatus != ProcessingStatus.EXTRACTING) {
+            return;
+        }
+
+        fail(failureReason);
+    }
+
+    private void fail(FailureReason failureReason) {
+        this.failureReason = requireNonNull(failureReason, "failureReason");
+        this.processingStatus = ProcessingStatus.FAILED;
     }
 
     /** 자료의 이름은 1자 이상 30자 이하다 (R-MAT-1). */

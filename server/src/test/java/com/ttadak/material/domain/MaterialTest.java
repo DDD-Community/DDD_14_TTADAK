@@ -9,9 +9,13 @@ import com.ttadak.shared.error.CustomException;
 import com.ttadak.shared.error.ErrorCode;
 import com.ttadak.shared.error.FieldViolation;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.IntStream;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.test.util.ReflectionTestUtils;
 
 class MaterialTest {
 
@@ -75,6 +79,106 @@ class MaterialTest {
                     new FieldViolation("files", "파일은 1개 이상 10개 이하여야 합니다.")
                 );
             });
+    }
+
+    @Covers({"R-MAT-3", "53:AC-2", "53:AC-16"})
+    @ParameterizedTest(name = "{0}자")
+    @ValueSource(ints = {30, 100_000})
+    void 분량_안의_원문으로_글_뽑기를_마치면_글자_수를_갖고_회차를_나누는_중이_된다(int length) {
+        Material material = extractingMaterial();
+
+        material.completeExtraction(List.of(new FileText(1, "가".repeat(length))));
+
+        assertThat(material.getProcessingStatus()).isEqualTo(ProcessingStatus.SPLITTING);
+        assertThat(material.getCharacterCount()).isEqualTo(length);
+        assertThat(material.getFailureReason()).isNull();
+    }
+
+    @Covers({"53:AC-2", "R-MAT-8"})
+    @Test
+    void 글_뽑기를_마치면_원문을_가진_자료_본문을_돌려준다() {
+        Material material = extractingMaterial();
+        List<FileText> content = List.of(new FileText(1, "가".repeat(30)));
+
+        Optional<MaterialContent> materialContent = material.completeExtraction(content);
+
+        assertThat(materialContent).hasValueSatisfying(value -> {
+            assertThat(value.getMaterialId()).isEqualTo(material.getId());
+            assertThat(value.getContent()).isEqualTo(content);
+        });
+    }
+
+    @Covers("53:AC-15")
+    @Test
+    void 글자_수는_모든_파일별_글의_글자_수를_더한_값이다() {
+        Material material = extractingMaterial();
+
+        material.completeExtraction(List.of(new FileText(1, "가".repeat(20)), new FileText(2, "나".repeat(15))));
+
+        assertThat(material.getCharacterCount()).isEqualTo(35);
+    }
+
+    @Covers({"R-MAT-3", "53:AC-16"})
+    @ParameterizedTest(name = "{0}자 → {1}")
+    @CsvSource({
+        "29, TOO_SHORT",
+        "100001, TOO_LONG"
+    })
+    void 분량_밖의_원문으로_글_뽑기를_마치면_실패하고_자료_본문이_없다(int length, FailureReason expected) {
+        Material material = extractingMaterial();
+
+        Optional<MaterialContent> materialContent = material
+            .completeExtraction(List.of(new FileText(1, "가".repeat(length))));
+
+        assertThat(material.getProcessingStatus()).isEqualTo(ProcessingStatus.FAILED);
+        assertThat(material.getFailureReason()).isEqualTo(expected);
+        assertThat(material.getCharacterCount()).isZero();
+        assertThat(materialContent).isEmpty();
+    }
+
+    @Covers({"R-MAT-6", "53:AC-19"})
+    @Test
+    void 글_뽑기에_실패한_자료의_글_뽑기가_늦게_끝나도_바뀌지_않는다() {
+        Material material = extractingMaterial();
+        material.failExtraction(FailureReason.EXTRACTION_FAILED);
+
+        Optional<MaterialContent> materialContent = material
+            .completeExtraction(List.of(new FileText(1, "가".repeat(30))));
+
+        assertThat(material.getProcessingStatus()).isEqualTo(ProcessingStatus.FAILED);
+        assertThat(material.getFailureReason()).isEqualTo(FailureReason.EXTRACTION_FAILED);
+        assertThat(material.getCharacterCount()).isZero();
+        assertThat(materialContent).isEmpty();
+    }
+
+    @Covers({"R-MAT-6", "R-MAT-7"})
+    @Test
+    void 글_뽑기에_실패하면_실패하고_실패_이유를_갖는다() {
+        Material material = extractingMaterial();
+
+        material.failExtraction(FailureReason.ENCODING_FAILED);
+
+        assertThat(material.getProcessingStatus()).isEqualTo(ProcessingStatus.FAILED);
+        assertThat(material.getFailureReason()).isEqualTo(FailureReason.ENCODING_FAILED);
+    }
+
+    @Covers({"R-MAT-6", "53:AC-19"})
+    @Test
+    void 글_뽑기를_마친_자료의_글_뽑기가_늦게_실패해도_바뀌지_않는다() {
+        Material material = extractingMaterial();
+        material.completeExtraction(List.of(new FileText(1, "가".repeat(30))));
+
+        material.failExtraction(FailureReason.EXTRACTION_FAILED);
+
+        assertThat(material.getProcessingStatus()).isEqualTo(ProcessingStatus.SPLITTING);
+        assertThat(material.getFailureReason()).isNull();
+        assertThat(material.getCharacterCount()).isEqualTo(30);
+    }
+
+    private Material extractingMaterial() {
+        Material material = MaterialFixture.material().create();
+        ReflectionTestUtils.setField(material, "id", 1L);
+        return material;
     }
 
     private List<SourceFile> sourceFiles(int count) {
