@@ -29,7 +29,7 @@
 | 속성 | 회원 id | 올린 회원을 가리키는 식별자 |
 | 속성 | 이름 | 자료를 가리키는 이름 (`title`) |
 | 속성 | 글자 수 | 원문 문단의 글자 합(LOG-410 글자 수) |
-| 속성 | 처리 상태 | EXTRACTING → SPLITTING → DRAFT → CONFIRMED, 또는 FAILED. 파일의 형식, 용량, 개수 문제는 요청의 응답으로 바로 알린다. 글 뽑기나 회차 나누기가 실패해 회차가 없는 자료는 FAILED로 남긴다 |
+| 속성 | 처리 상태 | EXTRACTING → SPLITTING → DRAFT → CONFIRMED, 또는 FAILED. 파일의 형식, 용량, 개수 문제는 요청의 응답으로 바로 알린다. 글 뽑기나 회차 나누기가 실패해 초안이 없는 자료는 FAILED로 남긴다 |
 | 속성 | 실패 이유 | 처리 상태가 FAILED인 까닭 |
 | 속성 | 실패한 파일 이름 | 글 뽑기에 실패한 파일의 이름 |
 | 속성 | 마지막 나누기 성공 여부 | 마지막 회차 나누기가 성공했는지. 결과가 나오기 전에는 없다 |
@@ -42,8 +42,8 @@
 | 행위 | 글 뽑기 마치기 (`completeExtraction`) | 원문 문단과 글자 수를 갖고 처리 상태를 SPLITTING으로 바꾼다. R-MAT-3, R-MAT-6 |
 | 행위 | 글 뽑기 실패 (`failExtraction`) | 처리 상태를 FAILED로, 마지막 나누기 성공 여부를 거짓으로 바꾸고 실패 이유를 갖는다. R-MAT-6, R-MAT-7 |
 | 행위 | 회차 나누기 마치기 (`completeSplitting`) | 처리 상태를 DRAFT로, 마지막 나누기 성공 여부를 참으로 바꾼다. R-MAT-6 |
-| 행위 | 회차 나누기 실패 (`failSplitting`) | 앞의 회차 목록이 없는 자료의 처리 상태를 FAILED로, 마지막 나누기 성공 여부를 거짓으로 바꾼다. 실패 이유는 SPLIT_FAILED다. R-MAT-6, R-MAT-7 |
-| 행위 | 다시 나누기 실패 (`failResplit`) | 앞의 회차 목록이 있는 자료의 처리 상태를 DRAFT로, 마지막 나누기 성공 여부를 거짓으로 바꾼다. R-MAT-6 |
+| 행위 | 회차 나누기 실패 (`failSplitting`) | 앞의 초안이 없는 자료의 처리 상태를 FAILED로, 마지막 나누기 성공 여부를 거짓으로 바꾼다. 실패 이유는 SPLIT_FAILED다. R-MAT-6, R-MAT-7 |
+| 행위 | 다시 나누기 실패 (`failResplit`) | 앞의 초안이 있는 자료의 처리 상태를 DRAFT로, 마지막 나누기 성공 여부를 거짓으로 바꾼다. R-MAT-6 |
 | 행위 | 다시 나누기 (`resplit`) | 나누기 방식을 고른 값으로, 처리 상태를 SPLITTING으로 바꾸고 마지막 나누기 성공 여부와 실패 이유를 없앤다. R-MAT-6, R-MAT-7 |
 | 행위 | 확정 (`confirm`) | 처리 상태를 CONFIRMED로, 마지막 나누기 성공 여부를 참으로 바꾼다. R-MAT-6 |
 

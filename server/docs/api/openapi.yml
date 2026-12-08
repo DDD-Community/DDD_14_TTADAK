@@ -14,11 +14,9 @@ tags:
   - name: Auth
     description: 로그인·토큰
   - name: Material
-    description: 자료 조회·삭제
+    description: 자료 업로드·조회·삭제
   - name: Section
-    description: 회차 나누기·목록·확정
-  - name: Transcription
-    description: 필사 차례·문장 기록·다시 하기
+    description: 회차 초안·다시 나누기·확정·목록
   - name: Member
     description: 가입·프로필·닉네임·탈퇴
 
@@ -77,6 +75,21 @@ components:
       type: string
       enum: [TYPING, BLANKS, RECALL]
       description: "TYPING: 따라쓰기 | BLANKS: 빈칸 채우기 | RECALL: 백지"
+
+    StepStatus:
+      type: string
+      enum: [NOT_STARTED, IN_PROGRESS, COMPLETED]
+      description: "NOT_STARTED: 시작 전 | IN_PROGRESS: 시작했고 마치지 않음 | COMPLETED: 마침"
+
+    ButtonState:
+      type: string
+      enum: [START, CONTINUE, RESTART]
+      description: "START: 시작하기. 모든 회차가 시작 전 | CONTINUE: 이어서 하기. 진행 중인 단계가 있음 | RESTART: 다시 하기. 모든 회차를 마침"
+
+    MaterialSort:
+      type: string
+      enum: [RECENTLY_STUDIED, RECENTLY_ADDED, TITLE]
+      description: "RECENTLY_STUDIED: 최근 학습 순 | RECENTLY_ADDED: 최근 추가 순 | TITLE: 이름 순"
 
     MaterialStatus:
       type: string
@@ -165,101 +178,44 @@ components:
           example: "q3J0bF9yZWZyZXNo..."
 
     # Material
-    SourceFile:
-      type: object
-      properties:
-        seq:
-          type: integer
-        name:
-          type: string
-        type:
-          type: string
-          description: PDF, TXT, MD, DOCX
-        bytes:
-          type: integer
-          format: int64
-
     MaterialSummary:
       type: object
+      description: 내 자료 화면의 자료 카드 하나
       properties:
         materialId:
           type: integer
           format: int64
         title:
           type: string
-          example: 토익 기출 문제
-        inputType:
-          $ref: '#/components/schemas/InputType'
+          description: 자료 이름
+          example: 한국사_핵심정리
         status:
           $ref: '#/components/schemas/MaterialStatus'
-        charCount:
-          type: integer
-          nullable: true
         sectionCount:
           type: integer
-          description: 회차 수
-        lastStudiedAt:
-          type: string
-          format: date-time
-          nullable: true
-          description: 최근 학습 시각
-        createdAt:
-          type: string
-          format: date-time
-
-    MaterialDetail:
-      type: object
-      properties:
-        materialId:
-          type: integer
-          format: int64
-        title:
-          type: string
-        inputType:
-          $ref: '#/components/schemas/InputType'
-        status:
-          $ref: '#/components/schemas/MaterialStatus'
-        splitMethod:
-          $ref: '#/components/schemas/SplitMethod'
+          description: 확정한 회차 수. CONFIRMED가 아니면 0
         charCount:
           type: integer
           nullable: true
-        totalPages:
+          description: 총 분량(글자 수). CONFIRMED이면 회차 글자 수의 합이고 회차 목록 조회의 charCount와 같다. 그 전에는 원문의 글자 수다. 글 뽑기를 마치기 전이면 null
+        completedSectionCount:
           type: integer
+          description: 완료한 회차 수. 백지 단계를 마친 회차를 센다. CONFIRMED가 아니면 0
+        buttonState:
+          allOf:
+            - $ref: '#/components/schemas/ButtonState'
           nullable: true
-          description: PDF 전체 쪽 수 (PDF만, 나머지는 null)
-        sourceFiles:
-          type: array
-          items:
-            $ref: '#/components/schemas/SourceFile'
-        sections:
-          type: array
-          description: 회차 목록 (DRAFT 이후)
-          items:
-            $ref: '#/components/schemas/SectionSummary'
-        progress:
-          $ref: '#/components/schemas/MaterialProgress'
+          description: 카드의 버튼. CONFIRMED가 아니면 null이고 화면은 status로 버튼을 정한다
         lastStudiedAt:
           type: string
           format: date-time
           nullable: true
+          description: 최근 학습 시각. 마지막으로 문장을 마친 시각이다. 필사한 적이 없으면 null
         createdAt:
           type: string
           format: date-time
+          description: 자료를 넣은 시각
 
-    MaterialProgress:
-      type: object
-      description: 진행 상태
-      properties:
-        totalSections:
-          type: integer
-        completedSections:
-          type: integer
-          description: 백지까지 완료한 회차 수
-        buttonState:
-          type: string
-          enum: [START, CONTINUE, RESTART]
-          description: "START: 미진행 | CONTINUE: 진행 중 | RESTART: 모두 완료"
 
     MaterialListResponse:
       type: object
@@ -281,12 +237,14 @@ components:
     # Section
     SectionSummary:
       type: object
+      description: 확정한 회차 하나. 회차 카드에 쓴다
       properties:
         sectionId:
           type: integer
           format: int64
         sectionOrder:
           type: integer
+          description: 자료 안에서 회차의 차례. 1부터 센다
         title:
           type: string
           description: 회차 제목
@@ -294,107 +252,82 @@ components:
           type: array
           items:
             type: string
+          minItems: 1
           maxItems: 3
-          description: 키워드 최대 3개. 없으면 빈 배열
+          description: 키워드. 1개 이상 3개 이하
         charCount:
           type: integer
           description: 회차의 글자 수
         estimatedMinutes:
           type: integer
           description: "예상 시간(분). charCount/100 + charCount/80 + charCount/50을 서버가 반올림한 값. 60분 미만은 1분 단위(1분보다 작으면 1), 10시간 미만은 10분 단위, 10시간 이상은 60분 단위"
+        steps:
+          type: array
+          minItems: 3
+          maxItems: 3
+          description: 단계마다의 상태. TYPING, BLANKS, RECALL의 순서로 셋이다
+          items:
+            $ref: '#/components/schemas/SectionStep'
 
-    # Study
-    StudyAttempt:
+    SectionStep:
       type: object
+      description: 회차의 단계 하나와 그 상태
       properties:
-        attemptId:
-          type: integer
-          format: int64
-        sectionId:
-          type: integer
-          format: int64
         activity:
           $ref: '#/components/schemas/ActivityType'
-        attemptNo:
-          type: integer
-        lastOpenedSeq:
-          type: integer
-          nullable: true
-          description: 마지막으로 연 문장 순번
-        startedAt:
-          type: string
-          format: date-time
-        completedAt:
-          type: string
-          format: date-time
-          nullable: true
-          description: null이면 진행 중
+        status:
+          $ref: '#/components/schemas/StepStatus'
 
-    SentenceRecordRequest:
+    DraftSection:
       type: object
-      required: [sentenceId]
+      description: 초안의 회차 하나. SectionSummary와 항목의 이름이 같고, sectionId와 steps가 없고 content가 있다
       properties:
-        sentenceId:
+        sectionOrder:
           type: integer
-          format: int64
-        cellCount:
-          type: integer
-          nullable: true
-          description: 칸 수 (따라쓰기·빈칸)
-        firstCorrectCount:
-          type: integer
-          nullable: true
-          description: 처음에 맞은 칸 수
-        hintLevel:
-          type: integer
-          nullable: true
-          minimum: 0
-          maximum: 3
-          description: 힌트 단계 (빈칸만)
-        durationSec:
-          type: integer
-          nullable: true
-          description: 소요 시간(초)
-        answerText:
+          description: 초안 안에서 회차의 차례. 1부터 센다
+        title:
           type: string
-          nullable: true
-          description: 작성한 글 (백지만)
-        peeked:
-          type: boolean
-          nullable: true
-          description: 원문 보기 사용 여부 (백지만)
-        acceptedWords:
+          description: 회차 제목
+        keywords:
           type: array
-          nullable: true
-          description: 맞은 걸로 처리한 어절 번호 (백지만)
           items:
-            type: integer
-
-    SentenceRecordResponse:
-      type: object
-      properties:
-        recordId:
+            type: string
+          minItems: 1
+          maxItems: 3
+          description: 키워드. 1개 이상 3개 이하
+        charCount:
           type: integer
-          format: int64
-        attemptId:
+          description: 회차의 글자 수
+        estimatedMinutes:
           type: integer
-          format: int64
-        sentenceId:
-          type: integer
-          format: int64
-        completedAt:
+          description: 예상 시간(분). SectionSummary의 estimatedMinutes와 같은 식을 쓴다
+        content:
           type: string
-          format: date-time
+          description: 회차의 글
 
-    UpdateAttemptRequest:
+    ConfirmSection:
       type: object
+      description: 확정 요청의 회차 하나
+      required: [title, keywords, content]
       properties:
-        lastOpenedSeq:
-          type: integer
-          description: 마지막으로 연 문장 순번
-        completed:
-          type: boolean
-          description: true이면 단계 완료 처리
+        title:
+          type: string
+          minLength: 1
+          maxLength: 30
+          description: 회차 제목. 1자 이상 30자 이하이고 줄바꿈이 없다
+        keywords:
+          type: array
+          minItems: 1
+          maxItems: 3
+          items:
+            type: string
+            minLength: 1
+            maxLength: 12
+          description: 키워드. 1개 이상 3개 이하이고 하나는 1자 이상 12자 이하다. 한 회차에 같은 키워드는 하나만 보낸다
+        content:
+          type: string
+          minLength: 1
+          description: 회차의 글. 회차가 2개 이상이면 600자 이상 1,800자 이하다. 회차가 1개이면 길이를 검사하지 않는다
 
     # Member
     MemberProfile:
@@ -455,20 +388,6 @@ components:
               status: 401
               code: DEFAULT_UNAUTHENTICATED
               message: 로그인이 필요합니다.
-              data: null
-    Forbidden:
-      description: 권한 없음
-      content:
-        application/json:
-          schema:
-            $ref: '#/components/schemas/ApiResponse'
-          example:
-            result: ERROR
-            data: null
-            error:
-              status: 403
-              code: DEFAULT_FORBIDDEN
-              message: 권한이 없습니다.
               data: null
     NotFound:
       description: 리소스를 찾을 수 없음
@@ -640,11 +559,35 @@ paths:
     get:
       tags: [Material]
       summary: 내 자료 목록 조회
-      description: 최근 학습 순으로 정렬 (lastStudiedAt, 없으면 createdAt). 각 자료의 진행 상태·버튼 상태 포함.
+      description: |
+        내 자료 화면의 자료 카드 목록을 돌려준다.
+
+        언제 부르나:
+        - 내 자료 화면에 들어올 때와 정렬을 바꿀 때 부른다.
+
+        정렬(sort):
+        - RECENTLY_STUDIED(기본값): 최근 학습 시각(lastStudiedAt)이 늦은 자료가 먼저다. 필사한 적이 없는 자료는 넣은 시각(createdAt)으로 견준다.
+        - RECENTLY_ADDED: 넣은 시각(createdAt)이 늦은 자료가 먼저다.
+        - TITLE: 자료 이름(title)의 오름차순이다.
+
+        status마다 카드:
+        - CONFIRMED: 회차 수, 총 분량, 진행(completedSectionCount / sectionCount), 최근 학습 시각을 보여 준다. 버튼은 buttonState로 정한다. START는 [시작하기], CONTINUE는 [이어서 하기], RESTART는 [다시 하기]다.
+        - EXTRACTING, SPLITTING: "회차 나누는 중"을 보여 주고 버튼을 누르지 못하게 한다.
+        - FAILED: "나누지 못했어요"와 [자세히 보기]를 보여 준다. 이유는 처리 상태 조회(GET /materials/{materialId}/status)로 본다.
+        - CONFIRMED가 아닌 자료의 sectionCount와 completedSectionCount는 0, buttonState는 null이다.
+
+        "2시간 전", "3일 전에 넣음" 같은 글은 화면이 lastStudiedAt과 createdAt으로 만든다.
       operationId: listMaterials
       security:
         - BearerAuth: []
       parameters:
+        - name: sort
+          in: query
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/MaterialSort'
+            default: RECENTLY_STUDIED
+          description: 정렬. 보내지 않으면 최근 학습 순이다
         - name: page
           in: query
           schema:
@@ -672,24 +615,56 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
 
-  /materials/{materialId}:
-    get:
+    post:
       tags: [Material]
-      summary: 자료 상세 조회
-      description: 회차 목록, 진행 상태, 소스 파일 정보 포함.
-      operationId: getMaterial
+      summary: 자료 업로드
+      description: |
+        파일이나 글을 보내 자료를 만든다.
+
+        언제 부르나:
+        - 자료 넣기 화면의 [회차 나누기] 버튼이 한 번 부른다.
+
+        요청:
+        - 파일: TXT, MD, DOCX, PDF. 최대 10개, 합계 20MB
+        - 텍스트: 30자 이상 100,000자 이하
+
+        서버가 하는 일:
+        - materialId를 202로 바로 응답하고, 글 뽑기와 회차 나누기를 응답 뒤에 따로 처리한다.
+        - status는 EXTRACTING → SPLITTING → DRAFT로 바뀐다. 실패하면 FAILED다.
+        - 처음 나누기는 항상 AUTO다.
+
+        받은 뒤 화면이 할 일:
+        - 응답의 materialId로 처리 상태 조회(GET /materials/{materialId}/status)를 2초마다 부른다.
+      operationId: uploadMaterial
       security:
         - BearerAuth: []
-      parameters:
-        - name: materialId
-          in: path
-          required: true
-          schema:
-            type: integer
-            format: int64
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [title, inputType]
+              properties:
+                title:
+                  type: string
+                  minLength: 1
+                  maxLength: 30
+                  description: 자료 이름
+                inputType:
+                  $ref: '#/components/schemas/InputType'
+                files:
+                  type: array
+                  items:
+                    type: string
+                    format: binary
+                  description: 업로드 파일 (inputType=FILE, 최대 10개)
+                text:
+                  type: string
+                  description: 붙여넣기 텍스트 (inputType=TEXT)
       responses:
-        '200':
-          description: 자료 상세
+        '202':
+          description: 자료를 만들고 글 뽑기 시작. status는 EXTRACTING이다
           content:
             application/json:
               schema:
@@ -698,18 +673,32 @@ paths:
                   - type: object
                     properties:
                       data:
-                        $ref: '#/components/schemas/MaterialDetail'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          description: MATERIAL_NOT_FOUND
+                        type: object
+                        properties:
+                          materialId:
+                            type: integer
+                            format: int64
+                          status:
+                            $ref: '#/components/schemas/MaterialStatus'
+              example:
+                result: SUCCESS
+                data:
+                  materialId: 12
+                  status: EXTRACTING
+                error: null
+        '400':
+          description: |
+            MATERIAL_INVALID_FILE_TYPE · MATERIAL_FILE_TOO_LARGE ·
+            MATERIAL_TOO_MANY_FILES · MATERIAL_TEXT_TOO_SHORT · MATERIAL_TEXT_TOO_LONG ·
+            DEFAULT_VALIDATION_FAILED
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
 
+  /materials/{materialId}:
     patch:
       tags: [Material]
       summary: 자료 이름 변경
@@ -790,87 +779,35 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
-  /sections/splits:
-    post:
-      tags: [Section]
-      summary: 회차 나누기
-      description: |
-        파일이나 글을 보내 자료를 만들고 회차로 나눈다. [회차 나누기] 버튼이 부른다.
-        - 파일: TXT, MD, DOCX, PDF. 최대 10개, 합계 20MB
-        - 텍스트: 30자 이상 100,000자 이하
-        - 서버는 materialId를 바로 응답하고, 글 뽑기와 나누기를 따로 처리한다. status는 EXTRACTING → SPLITTING → DRAFT다.
-        - 처음 나누기는 항상 AUTO다.
-        - 진행과 결과는 회차 목록 조회(GET /materials/{materialId}/sections)로 본다.
-      operationId: createSectionSplit
-      security:
-        - BearerAuth: []
-      requestBody:
-        required: true
-        content:
-          multipart/form-data:
-            schema:
-              type: object
-              required: [title, inputType]
-              properties:
-                title:
-                  type: string
-                  minLength: 1
-                  maxLength: 30
-                  description: 자료 이름
-                inputType:
-                  $ref: '#/components/schemas/InputType'
-                files:
-                  type: array
-                  items:
-                    type: string
-                    format: binary
-                  description: 업로드 파일 (inputType=FILE, 최대 10개)
-                text:
-                  type: string
-                  description: 붙여넣기 텍스트 (inputType=TEXT)
-      responses:
-        '202':
-          description: 회차 나누기 시작
-          content:
-            application/json:
-              schema:
-                allOf:
-                  - $ref: '#/components/schemas/ApiResponse'
-                  - type: object
-                    properties:
-                      data:
-                        type: object
-                        properties:
-                          materialId:
-                            type: integer
-                            format: int64
-                          status:
-                            $ref: '#/components/schemas/MaterialStatus'
-        '400':
-          description: |
-            MATERIAL_INVALID_FILE_TYPE · MATERIAL_FILE_TOO_LARGE ·
-            MATERIAL_TOO_MANY_FILES · MATERIAL_TEXT_TOO_SHORT · MATERIAL_TEXT_TOO_LONG ·
-            DEFAULT_VALIDATION_FAILED
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiResponse'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-
-  /materials/{materialId}/sections:
+  /materials/{materialId}/status:
     get:
-      tags: [Section]
-      summary: 회차 목록과 회차 나누는 상태 조회
+      tags: [Material]
+      summary: 자료 처리 상태 조회
       description: |
-        자료의 처리 상태(status)와 회차 목록을 함께 돌려준다. 회차 나누는 중 화면은 이 API를 2초마다 부르고, status가 EXTRACTING과 SPLITTING이 아니면 멈춘다.
-        나누는 중 화면은 status로 단계를 보여 준다. EXTRACTING은 문서 읽는 중, SPLITTING은 회차 나누는 중이다. 읽은 쪽 수와 찾은 회차 수는 주지 않는다.
-        - EXTRACTING, SPLITTING: sections는 빈 배열이다. 나누기를 마치면 DRAFT가 된다.
-        - DRAFT, CONFIRMED: 모든 회차를 돌려준다.
-        - FAILED: sections는 빈 배열이다. 글 뽑기나 회차 나누기가 실패해 회차가 없는 자료다. 이유는 failureReason으로 본다. 글 뽑기에 실패한 자료는 다시 나눌 수 없고 새로 보내야 한다.
-        - 다시 나누기가 실패하고 앞의 회차 목록이 있으면 status는 DRAFT, isSplitSucceeded는 false이고 앞의 회차를 돌려준다.
-        - sectionCount, charCount, estimatedMinutes는 돌려주는 회차만 센 값이다. 돌려주는 회차가 없으면 셋 다 0이다.
-      operationId: getSections
+        자료의 처리 상태(status)와 실패 이유를 돌려준다.
+
+        언제 부르나:
+        - 자료 업로드(POST /materials)나 다시 나누기(POST /materials/{materialId}/splits)의 202 응답을 받은 뒤, 회차 나누는 중 화면이 2초마다 부른다.
+        - status가 EXTRACTING과 SPLITTING이 아니면 멈춘다.
+
+        status마다 화면이 할 일:
+        - EXTRACTING: "문서 읽는 중"을 보여 주고 계속 부른다.
+        - SPLITTING: "회차 나누는 중"을 보여 주고 계속 부른다.
+        - DRAFT: 멈추고 초안 조회(GET /materials/{materialId}/draft)를 부른다. isSplitSucceeded가 false이면 다시 나누기가 실패해 앞의 초안이 남은 것이다.
+        - FAILED: 멈추고 나누기 실패 화면을 보여 준다. 이유는 failureReason이다.
+        - CONFIRMED: 멈춘다. 이미 확정한 자료다.
+
+        FAILED인 자료:
+        - failureReason이 SPLIT_FAILED이면 원문이 있어 다시 나누기(POST /materials/{materialId}/splits)를 받는다.
+        - 그 밖의 failureReason은 글 뽑기 실패다. 원문이 없어 다시 나누지 못하고 새로 올려야 한다.
+
+        isSplitSucceeded가 있는 까닭:
+        - 회차 확인 화면의 [전체 다시 나누기]가 실패하면 서버는 앞의 초안을 남기고 status를 DRAFT로 되돌린다.
+        - 이때 status만으로는 새 초안이 나온 것인지 앞의 초안이 남은 것인지 가르지 못한다. 화면은 isSplitSucceeded가 false이면 다시 나누지 못했다고 알리고 앞의 초안을 보여 준다.
+        - 그 밖의 경우에는 status로 정해지는 값이다. FAILED이면 false, CONFIRMED이면 true, EXTRACTING과 SPLITTING이면 null이다.
+
+        읽은 쪽 수와 찾은 회차 수는 주지 않는다.
+      operationId: getMaterialStatus
       security:
         - BearerAuth: []
       parameters:
@@ -882,7 +819,7 @@ paths:
             format: int64
       responses:
         '200':
-          description: 회차 목록
+          description: 자료의 처리 상태
           content:
             application/json:
               schema:
@@ -893,15 +830,12 @@ paths:
                       data:
                         type: object
                         properties:
-                          materialId:
-                            type: integer
-                            format: int64
                           status:
                             $ref: '#/components/schemas/MaterialStatus'
                           isSplitSucceeded:
                             type: boolean
                             nullable: true
-                            description: "마지막 회차 나누기의 성공 여부. EXTRACTING, SPLITTING이면 null. 나누기에 성공한 DRAFT와 CONFIRMED면 true. FAILED와, 다시 나누기가 실패해 앞의 회차 목록이 남은 DRAFT면 false"
+                            description: "마지막 회차 나누기의 성공 여부. EXTRACTING, SPLITTING이면 null. 나누기에 성공한 DRAFT와 CONFIRMED면 true. FAILED와, 다시 나누기가 실패해 앞의 초안이 남은 DRAFT면 false"
                           failureReason:
                             allOf:
                               - $ref: '#/components/schemas/FailureReason'
@@ -911,19 +845,14 @@ paths:
                             type: string
                             nullable: true
                             description: 글 뽑기에 실패한 파일의 이름. 파일 하나를 가리킬 수 없으면 null
-                          sectionCount:
-                            type: integer
-                            description: 전체 회차 수
-                          charCount:
-                            type: integer
-                            description: 총 분량. 회차 글자 수의 합
-                          estimatedMinutes:
-                            type: integer
-                            description: 예상 학습 시간(분). 회차 글자 수의 합으로 SectionSummary의 estimatedMinutes와 같은 식을 쓴다
-                          sections:
-                            type: array
-                            items:
-                              $ref: '#/components/schemas/SectionSummary'
+              example:
+                result: SUCCESS
+                data:
+                  status: SPLITTING
+                  isSplitSucceeded: null
+                  failureReason: null
+                  failedFileName: null
+                error: null
         '401':
           $ref: '#/components/responses/Unauthorized'
         '404':
@@ -933,14 +862,29 @@ paths:
               schema:
                 $ref: '#/components/schemas/ApiResponse'
 
-  /materials/{materialId}/confirmation:
-    post:
+  /materials/{materialId}/draft:
+    get:
       tags: [Section]
-      summary: 회차 확정
+      summary: 초안 조회
       description: |
-        DRAFT인 자료의 회차 목록을 확정한다. status를 CONFIRMED로 변경.
-        확정 시 회차별 문장 나누기(sentence)와 빈칸 선별(cloze_ranges)이 실행된다.
-      operationId: confirmMaterial
+        회차 나누기의 결과인 초안을 돌려준다. 회차마다 글(content)이 들어 있다.
+
+        언제 부르나:
+        - 처리 상태 조회(GET /materials/{materialId}/status)의 status가 DRAFT가 되면 회차 확인 화면이 한 번 부른다. 되풀이해 부르지 않는다.
+        - DRAFT인 자료의 회차 확인 화면에 다시 들어올 때도 한 번 부른다.
+
+        받은 뒤 화면이 할 일:
+        - 회원이 초안을 조정하게 한다. 제목, 키워드, 글을 고치고 회차를 나누고 합치고 빼고 순서를 바꾼다.
+        - 조정하는 동안 서버를 부르지 않는다. 서버는 조정하는 중의 값을 저장하지 않는다. 화면을 나가면 조정한 값은 사라지고 초안은 그대로다.
+        - 회원이 [이대로 시작하기]를 누르면 조정한 목록 전체를 회차 확정(POST /materials/{materialId}/confirmation)으로 보낸다.
+
+        응답:
+        - 초안의 회차에는 sectionId가 없다. 회차는 확정할 때 만든다. 화면은 sectionOrder로 회차를 구분한다.
+        - status가 DRAFT가 아니면 data는 null이다.
+        - 다시 나누기가 실패해 앞의 초안이 남은 자료는 앞의 초안을 돌려준다.
+        - sectionCount, charCount, estimatedMinutes는 초안의 회차를 센 값이다.
+        - 초안에는 단계(따라쓰기, 빈칸, 백지)의 상태가 없다. 확정하기 전이라 셋 다 시작 전이다.
+      operationId: getDraft
       security:
         - BearerAuth: []
       parameters:
@@ -952,7 +896,7 @@ paths:
             format: int64
       responses:
         '200':
-          description: 확정 성공
+          description: 초안. status가 DRAFT가 아니면 data는 null
           content:
             application/json:
               schema:
@@ -962,24 +906,49 @@ paths:
                     properties:
                       data:
                         type: object
+                        nullable: true
                         properties:
-                          materialId:
-                            type: integer
-                            format: int64
-                          status:
-                            $ref: '#/components/schemas/MaterialStatus'
+                          materialTitle:
+                            type: string
+                            description: 자료 이름
                           sectionCount:
                             type: integer
+                            description: 전체 회차 수
+                          charCount:
+                            type: integer
+                            description: 총 분량. 회차 글자 수의 합
+                          estimatedMinutes:
+                            type: integer
+                            description: 예상 학습 시간(분). 회차 글자 수의 합으로 DraftSection의 estimatedMinutes와 같은 식을 쓴다
+                          sections:
+                            type: array
+                            items:
+                              $ref: '#/components/schemas/DraftSection'
+              example:
+                result: SUCCESS
+                data:
+                  materialTitle: 한국사 요약
+                  sectionCount: 2
+                  charCount: 2420
+                  estimatedMinutes: 100
+                  sections:
+                    - sectionOrder: 1
+                      title: 선사 시대부터 고조선
+                      keywords: [빗살무늬토기, 고인돌, 8조법]
+                      charCount: 1180
+                      estimatedMinutes: 50
+                      content: 구석기 시대 사람들은 뗀석기를 쓰며...
+                    - sectionOrder: 2
+                      title: 삼국 시대부터 남북국 시대까지
+                      keywords: [광개토대왕, 통일신라, 발해]
+                      charCount: 1240
+                      estimatedMinutes: 53
+                      content: 고구려는 광개토대왕 때...
+                error: null
         '401':
           $ref: '#/components/responses/Unauthorized'
         '404':
           description: 자료가 없거나 다른 회원의 자료 (DEFAULT_NOT_FOUND)
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiResponse'
-        '409':
-          description: DRAFT 상태가 아님 (MATERIAL_NOT_DRAFT). 나누는 중이거나 이미 확정한 자료다
           content:
             application/json:
               schema:
@@ -990,14 +959,25 @@ paths:
       tags: [Section]
       summary: 회차 다시 나누기
       description: |
-        FAILED 또는 DRAFT인 자료의 회차를 보낸 나누기 방식으로 다시 나눈다.
-        - 새 회차 목록이 결과 검사를 통과하면 앞의 회차 목록을 바꾼다.
-        - 실패하고 앞의 회차 목록이 있으면 목록은 그대로이고 status는 DRAFT, 회차 목록 조회의 isSplitSucceeded는 false다.
-        - 실패하고 앞의 회차 목록이 없으면 status는 FAILED다.
-        - AUTO는 AI를 부른다. NONE은 AI를 부르지 않는다.
-        처음 나누기는 POST /sections/splits다. 이 API는 그 뒤의 다시 나누기에 쓴다.
-        - 나누기 실패 화면의 [다시 나누기]는 AUTO, [나누지 않고 시작]은 NONE을 보낸다.
-        - 응답 뒤에 서버가 따로 나눈다. 진행은 회차 목록 조회의 status로 본다.
+        FAILED 또는 DRAFT인 자료를 보낸 나누기 방식으로 다시 나눠 초안을 새로 만든다.
+
+        언제 부르나:
+        - 나누기 실패 화면의 [다시 나누기]는 AUTO를 보낸다.
+        - 나누기 실패 화면의 [나누지 않고 시작]은 NONE을 보낸다.
+        - 회차 확인 화면의 [전체 다시 나누기]는 AUTO를 보낸다. 이때 자료는 DRAFT이고 앞의 초안이 있다.
+        - 처음 나누기에는 부르지 않는다. 처음 나누기는 자료 업로드(POST /materials) 뒤에 서버가 시작한다.
+
+        받은 뒤 화면이 할 일:
+        - 서버는 202로 바로 응답하고 응답 뒤에 따로 나눈다. 화면은 처리 상태 조회(GET /materials/{materialId}/status)를 다시 2초마다 부른다.
+
+        나누기 방식:
+        - AUTO는 AI를 부른다.
+        - NONE은 AI를 부르지 않고 자료 전체를 1회차로 만든다.
+
+        결과:
+        - 새 초안이 결과 검사를 통과하면 앞의 초안을 바꾼다.
+        - 실패하고 앞의 초안이 있으면 초안은 그대로이고 status는 DRAFT, 처리 상태 조회의 isSplitSucceeded는 false다.
+        - 실패하고 앞의 초안이 없으면 status는 FAILED다.
       operationId: createSplit
       security:
         - BearerAuth: []
@@ -1018,6 +998,8 @@ paths:
               properties:
                 splitMethod:
                   $ref: '#/components/schemas/SplitMethod'
+            example:
+              splitMethod: AUTO
       responses:
         '202':
           description: 다시 나누기 시작. status는 SPLITTING이다
@@ -1036,6 +1018,12 @@ paths:
                             format: int64
                           status:
                             $ref: '#/components/schemas/MaterialStatus'
+              example:
+                result: SUCCESS
+                data:
+                  materialId: 12
+                  status: SPLITTING
+                error: null
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -1053,19 +1041,33 @@ paths:
               schema:
                 $ref: '#/components/schemas/ApiResponse'
 
-  # Study
-  /attempts/{attemptId}:
-    patch:
-      tags: [Transcription]
-      summary: 학습 차례 갱신
+  /materials/{materialId}/confirmation:
+    post:
+      tags: [Section]
+      summary: 회차 확정
       description: |
-        - lastOpenedSeq 갱신: 이어 하기 위치 저장
-        - completed=true: 단계 완료 처리 (completedAt 기록)
-      operationId: updateAttempt
+        회원이 조정한 최종 회차 목록을 회차로 저장하고 자료를 확정한다. status를 CONFIRMED로 바꾼다.
+
+        언제 부르나:
+        - 회차 확인 화면의 [이대로 시작하기]가 한 번 부른다.
+
+        요청:
+        - sections는 최종 목록 전체다. 조정하지 않은 회차도 초안 조회(GET /materials/{materialId}/draft)에서 받은 제목, 키워드, 글을 그대로 보낸다.
+        - 배열의 순서가 회차의 순서다. sectionOrder는 보내지 않는다.
+        - 회차가 2개 이상이면 회차마다 글이 600자 이상 1,800자 이하여야 한다. 회차가 1개이면 글의 길이를 검사하지 않는다.
+
+        서버가 하는 일:
+        - 받은 목록으로 회차를 만든다. 초안의 값은 쓰지 않는다. 회차의 sectionId는 이때 정해진다.
+        - 글자 수와 예상 시간은 받은 글로 계산한다.
+        - 확정 시 회차별 문장 나누기(sentence)와 빈칸 선별(cloze_ranges)이 실행된다.
+
+        받은 뒤 화면이 할 일:
+        - 확정한 회차는 회차 목록 조회(GET /materials/{materialId}/sections)로 본다.
+      operationId: confirmMaterial
       security:
         - BearerAuth: []
       parameters:
-        - name: attemptId
+        - name: materialId
           in: path
           required: true
           schema:
@@ -1076,10 +1078,29 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/UpdateAttemptRequest'
+              type: object
+              required: [sections]
+              properties:
+                sections:
+                  type: array
+                  minItems: 1
+                  description: 최종 회차 목록. 배열의 순서가 회차의 순서다
+                  items:
+                    $ref: '#/components/schemas/ConfirmSection'
+            example:
+              sections:
+                - title: 선사 시대부터 고조선
+                  keywords: [빗살무늬토기, 고인돌, 8조법]
+                  content: 구석기 시대 사람들은 뗀석기를 쓰며...
+                - title: 삼국 시대
+                  keywords: [광개토대왕]
+                  content: 고구려는 광개토대왕 때...
+                - title: 남북국 시대
+                  keywords: [통일신라, 발해]
+                  content: 신라는 삼국을 통일한 뒤...
       responses:
         '200':
-          description: 갱신 성공
+          description: 확정 성공
           content:
             application/json:
               schema:
@@ -1088,34 +1109,73 @@ paths:
                   - type: object
                     properties:
                       data:
-                        $ref: '#/components/schemas/StudyAttempt'
+                        type: object
+                        properties:
+                          materialId:
+                            type: integer
+                            format: int64
+                          status:
+                            $ref: '#/components/schemas/MaterialStatus'
+                          sectionCount:
+                            type: integer
+                            description: 저장한 회차 수
+              example:
+                result: SUCCESS
+                data:
+                  materialId: 12
+                  status: CONFIRMED
+                  sectionCount: 3
+                error: null
+        '400':
+          description: 제목, 키워드, 글의 규칙을 어긴 요청 (DEFAULT_VALIDATION_FAILED). error.data의 field가 회차와 항목을 가리킨다. 예는 sections[1].content
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: 자료가 없거나 다른 회원의 자료 (DEFAULT_NOT_FOUND)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+        '409':
+          description: DRAFT 상태가 아님 (MATERIAL_NOT_DRAFT). 나누는 중이거나 이미 확정한 자료다
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
 
-  /attempts/{attemptId}/records:
-    post:
-      tags: [Transcription]
-      summary: 문장 기록 저장
-      description: 문장 하나를 쓸 때마다 호출. 같은 문장을 다시 쓰면 409.
-      operationId: createSentenceRecord
+  /materials/{materialId}/sections:
+    get:
+      tags: [Section]
+      summary: 회차 목록 조회
+      description: |
+        확정한 자료의 회차 목록과 합계를 돌려준다. 글(content)은 들어 있지 않다.
+
+        언제 부르나:
+        - 회차 확정(POST /materials/{materialId}/confirmation)에 성공한 뒤, 확정한 회차 목록을 보여 주는 화면이 부른다.
+        - 확정하기 전의 회차 확인 화면은 이 API가 아니라 초안 조회(GET /materials/{materialId}/draft)를 부른다.
+
+        응답:
+        - CONFIRMED: 모든 회차를 돌려준다.
+        - 그 밖의 status: sections는 빈 배열이고 sectionCount, charCount, estimatedMinutes는 0이다. materialTitle은 그대로 준다.
+        - 회차의 항목은 초안 조회의 항목과 이름이 같다. sectionId와 steps가 더 있고 content가 없다.
+        - steps는 회차 카드의 단계 칩(따라쓰기, 빈칸, 백지)에 쓴다. 회차마다 TYPING, BLANKS, RECALL의 순서로 셋을 준다.
+      operationId: getSections
       security:
         - BearerAuth: []
       parameters:
-        - name: attemptId
+        - name: materialId
           in: path
           required: true
           schema:
             type: integer
             format: int64
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/SentenceRecordRequest'
       responses:
-        '201':
-          description: 저장 성공
+        '200':
+          description: 확정한 회차 목록
           content:
             application/json:
               schema:
@@ -1124,11 +1184,50 @@ paths:
                   - type: object
                     properties:
                       data:
-                        $ref: '#/components/schemas/SentenceRecordResponse'
+                        type: object
+                        properties:
+                          materialTitle:
+                            type: string
+                            description: 자료 이름
+                          sectionCount:
+                            type: integer
+                            description: 전체 회차 수
+                          charCount:
+                            type: integer
+                            description: 총 분량. 회차 글자 수의 합
+                          estimatedMinutes:
+                            type: integer
+                            description: 예상 학습 시간(분). 회차 글자 수의 합으로 SectionSummary의 estimatedMinutes와 같은 식을 쓴다
+                          sections:
+                            type: array
+                            items:
+                              $ref: '#/components/schemas/SectionSummary'
+              example:
+                result: SUCCESS
+                data:
+                  materialTitle: 한국사 요약
+                  sectionCount: 1
+                  charCount: 1180
+                  estimatedMinutes: 50
+                  sections:
+                    - sectionId: 101
+                      sectionOrder: 1
+                      title: 선사 시대부터 고조선
+                      keywords: [빗살무늬토기, 고인돌, 8조법]
+                      charCount: 1180
+                      estimatedMinutes: 50
+                      steps:
+                        - activity: TYPING
+                          status: COMPLETED
+                        - activity: BLANKS
+                          status: IN_PROGRESS
+                        - activity: RECALL
+                          status: NOT_STARTED
+                error: null
         '401':
           $ref: '#/components/responses/Unauthorized'
-        '409':
-          description: 이미 기록된 문장 (RECORD_ALREADY_EXISTS)
+        '404':
+          description: 자료가 없거나 다른 회원의 자료 (DEFAULT_NOT_FOUND)
           content:
             application/json:
               schema:
