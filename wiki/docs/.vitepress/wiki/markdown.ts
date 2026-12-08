@@ -21,7 +21,7 @@ const CODE_LINE = /^\s*(?:[-*]\s+|\d+\.\s+)?\*\*([A-Z]{3}-\d{2,4})\*\*/gm
 // 화면 설계서에서는 화면 ID가 든 제목(## 4.2 따라 쓰기 · SCR-TRN-02 {#s4-2})을 찾아 scr-trn-02 → /screens/transcription#s4-2.
 export function scanRules(docs: string): Record<string, string> {
   const map: Record<string, string> = {}
-  for (const dir of ['policy', 'service']) {
+  for (const dir of ['policy', 'service', 'later']) {
     const abs = path.join(docs, dir)
     if (!fs.existsSync(abs)) continue
     for (const f of fs.readdirSync(abs).filter((f) => f.endsWith('.md')).sort()) {
