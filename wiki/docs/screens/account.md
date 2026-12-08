@@ -126,7 +126,7 @@ Google 계정 하나로 로그인하고, 처음이면 그대로 가입으로 이
 ::: refs
 
 - 정책: [로그인](/policy/account#s2) Google만, 닉네임 없음, 약관은 Google 로그인 설정에
-- 정책: [1사이클에서 뺀 것](/policy/account#s5) 회원가입·설정·탈퇴
+- 정책: [닉네임·설정·회원 탈퇴](/later/account) 1사이클에서 뺀 회원가입·설정·탈퇴
 - 서비스: [세부 경험 결정 원칙](/service/principles) 보편 패턴은 따름
 
 :::
