@@ -19,7 +19,7 @@
 | `toast`, `Toaster` | `toast-store.ts`, `Toast.tsx` | 토스트 (730:2622)                                       | `toast({ message, warning?, action?, duration? })`. `<Toaster />`는 `App`에 한 번 있다. 기본 3초, action이 있으면 5초                             |
 | `DropdownMenu`     | `DropdownMenu.tsx`            | 더보기 메뉴 (1165:9918), 정렬 메뉴 (1165:14968)         | `items: { label, onSelect, destructive?, selected? }[]`, `label`, `renderTrigger`, `align`. 기본 열기 버튼은 `MoreButton`                         |
 | `MoreButton`       | `MoreButton.tsx`              | 더보기 버튼 (143:717)                                   | ⋯ 버튼. `aria-label` 필수. 열린 상태는 `aria-expanded`                                                                                            |
-| `LoadingIndicator` | `LoadingIndicator.tsx`        | 로딩 인디케이터 (731:2744)                              | `label`(스크린리더 문구). `role="status"`                                                                                                         |
+| `LoadingIndicator` | `LoadingIndicator.tsx`        | 로딩 인디케이터 (731:2744)                              | `label`(스크린리더 문구). `role="status"`. 4단계 색이 0.667초마다 순환                                                                            |
 | `ProgressBar`      | `ProgressBar.tsx`             | 자료 올리기 / 진행 막대 채움 (681:381)                  | `value`, `max`, `label`. `role="progressbar"`                                                                                                     |
 | `Header`           | `Header.tsx`                  | 헤더/기본 (753:1793)                                    | `user`(로그인 전이면 null), `myMaterialsActive`, `onLoginClick`, `onProfileClick`, `trailing`, `renderLink`(라우터 Link를 넘긴다)                 |
 
