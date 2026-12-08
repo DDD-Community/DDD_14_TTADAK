@@ -33,6 +33,17 @@ const isEmptyData = (schema: Schema) =>
 
 const valuesOf = (v: unknown) => (isObject(v) ? Object.values(v) : []);
 
+const isEnvelopeValue = (v: unknown): v is { data: unknown } =>
+  isObject(v) && 'result' in v && 'data' in v;
+
+/** 예시도 data만 남긴다. 봉투째 두면 mock 값이 벗긴 타입과 어긋난다. */
+const unwrapExamples = (media: Record<string, unknown>) => {
+  if (isEnvelopeValue(media.example)) media.example = media.example.data;
+  for (const example of valuesOf(media.examples)) {
+    if (isObject(example) && isEnvelopeValue(example.value)) example.value = example.value.data;
+  }
+};
+
 export const unwrapEnvelope = <T>(spec: T): T => {
   if (!isObject(spec)) return spec;
 
@@ -51,6 +62,7 @@ export const unwrapEnvelope = <T>(spec: T): T => {
           delete response.content;
         } else {
           json.schema = data;
+          unwrapExamples(json);
         }
       }
     }

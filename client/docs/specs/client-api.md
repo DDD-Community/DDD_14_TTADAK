@@ -32,7 +32,7 @@ client/
 
 ## 응답과 오류
 
-서버는 모든 응답을 `{ result, data, error }` 봉투에 담는다. client 코드는 봉투를 보지 않는다.
+서버는 모든 응답을 `{ result, data, error }` 봉투에 담는다. client 코드는 봉투를 보지 않는다. 생성할 때 성공 응답의 스키마와 예시(`example`, `examples`)에서 `data`만 남긴다.
 
 | 상황                                 | 결과                                                                     |
 | ------------------------------------ | ------------------------------------------------------------------------ |
@@ -84,3 +84,4 @@ server.use(getGetMyProfileMockHandler({ memberId: 1, nickname: '홍길동' }));
 ## 변경 이력
 
 - 2026-12-08: 최초 작성. Orval로 API 클라이언트 생성, `src/shared/lib/api.ts`를 `src/shared/api/client.ts`로 옮김 ([ADR 0008](../adr/0008-api-client-orval.md)).
+- 2026-12-08: 성공 응답의 예시에서도 `data`만 남기도록 함.

@@ -29,6 +29,33 @@ describe('unwrapEnvelope', () => {
     });
   });
 
+  it('예시에서도 data만 남긴다', () => {
+    const body = (data: unknown) => ({ result: 'SUCCESS', data, error: null });
+    const spec = specWith({
+      '200': {
+        content: {
+          'application/json': {
+            schema: envelope({ $ref: '#/components/schemas/MemberProfile' }),
+            example: body({ nickname: '타닥' }),
+            examples: { renamed: { summary: '바꾼 뒤', value: body({ nickname: '장작' }) } },
+          },
+        },
+      },
+    });
+
+    unwrapEnvelope(spec);
+
+    expect(responsesOf(spec)['200']).toEqual({
+      content: {
+        'application/json': {
+          schema: { $ref: '#/components/schemas/MemberProfile' },
+          example: { nickname: '타닥' },
+          examples: { renamed: { summary: '바꾼 뒤', value: { nickname: '장작' } } },
+        },
+      },
+    });
+  });
+
   it('data에 타입이 없으면(nullable만 있으면) content를 지워 void 응답으로 만든다', () => {
     const spec = specWith({
       '200': {
