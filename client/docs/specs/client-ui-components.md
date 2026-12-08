@@ -6,7 +6,7 @@
 
 - 값의 출처는 Figma 파일의 `컴포넌트` 페이지(컴포넌트 세트)다. 컴포넌트 세트에 없는 Dialog·DropdownMenu는 `1사이클 UI 최종` 화면에 놓인 값을 따른다.
 - 아이콘·로고는 Figma에서 SVG로 내보내 `src/shared/assets/`에 두고 `<img>`로 쓴다. 직접 그리거나 바꾸지 않는다.
-- 같은 코드로 모바일 웹·PWA도 낸다. 하나를 반응형으로 만들고, hover에만 기대지 않는다(Tailwind v4 `hover:`는 hover 가능한 기기에서만 켜진다).
+- 1사이클은 데스크톱 웹만 낸다. 모바일 웹앱(PWA)은 최종 사이클에 같은 코드로 낼 예정이라, 지금부터 크기를 고정 폭 대신 `max-w-*`로 잡고 hover에만 기대지 않는다(Tailwind v4 `hover:`는 hover 가능한 기기에서만 켜진다).
 - 모든 컴포넌트는 키보드로 조작할 수 있고, focus는 Figma 효과 `Focus/Purple`(`ring-3 ring-accent`)로 보인다.
 
 ## 목록
