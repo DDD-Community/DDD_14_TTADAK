@@ -36,8 +36,8 @@ description: "사용자가 어떤 화면을 어떤 순서로 지나는지와, 1�
 | 0.1 | 시작 화면 | SCR-ENT-01 | [보기](/policy/account#s1) |
 | 0.2 | 샘플 체험 | SCR-ENT-02 | [보기](/policy/account#acc-06) |
 | 0.3 | 로그인 | SCR-ACC-01 | [보기](/policy/account#s2) |
-| 0.4 | 회원가입 | SCR-ACC-01 | [보기](/policy/account#s2-2) |
-| 0.5 | 설정 | SCR-ACC-02 | [보기](/policy/account#s3) |
+| 0.4 | 회원가입(1사이클 없음) | SCR-ACC-01 | [보기](/policy/account#s5-1) |
+| 0.5 | 설정(1사이클 없음) | SCR-ACC-02 | [보기](/policy/account#s5-2) |
 | 1.1 | 내 자료(홈) | SCR-HOM-01 | [보기](/policy/home) |
 | 2.1 | 자료 넣기(파일·텍스트) | SCR-UPL-01·02 | [보기](/policy/upload#s2) |
 | 2.2 | 파일 선택됨·오류 | SCR-UPL-03 | [보기](/policy/files#s4) |
