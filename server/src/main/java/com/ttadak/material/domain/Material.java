@@ -3,6 +3,7 @@ package com.ttadak.material.domain;
 import static java.util.Objects.requireNonNull;
 
 import com.ttadak.shared.entity.BaseEntity;
+import com.ttadak.shared.error.CustomException;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -19,6 +20,9 @@ import org.hibernate.type.SqlTypes;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Entity
 public class Material extends BaseEntity {
+
+    private static final int MAX_TITLE_LENGTH = 30;
+    private static final int MAX_FILE_COUNT = 10;
 
     @Column(nullable = false)
     private Long memberId;
@@ -48,6 +52,9 @@ public class Material extends BaseEntity {
     private LocalDateTime lastStudiedAt;
 
     public static Material upload(Long memberId, String title, InputType inputType, List<SourceFile> sourceFiles) {
+        validateTitle(title);
+        validateSourceFiles(inputType, sourceFiles);
+
         Material material = new Material();
 
         material.memberId = requireNonNull(memberId, "memberId");
@@ -58,6 +65,23 @@ public class Material extends BaseEntity {
         material.characterCount = 0;
 
         return material;
+    }
+
+    /** 자료의 이름은 1자 이상 30자 이하다 (R-MAT-1). */
+    private static void validateTitle(String title) {
+        if (title == null || title.isEmpty() || title.length() > MAX_TITLE_LENGTH) {
+            throw CustomException.validation("title", "자료 이름은 1자 이상 30자 이하여야 합니다.");
+        }
+    }
+
+    /** 파일로 올린 자료의 원본 파일은 1개 이상 10개 이하다 (R-MAT-2). */
+    private static void validateSourceFiles(InputType inputType, List<SourceFile> sourceFiles) {
+        if (inputType != InputType.FILE) {
+            return;
+        }
+        if (sourceFiles == null || sourceFiles.isEmpty() || sourceFiles.size() > MAX_FILE_COUNT) {
+            throw CustomException.validation("files", "파일은 1개 이상 10개 이하여야 합니다.");
+        }
     }
 
 }
