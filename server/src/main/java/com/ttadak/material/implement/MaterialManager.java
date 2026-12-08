@@ -1,0 +1,84 @@
+package com.ttadak.material.implement;
+
+import com.ttadak.material.domain.FailureReason;
+import com.ttadak.material.domain.FileFormat;
+import com.ttadak.material.domain.FileText;
+import com.ttadak.material.domain.InputType;
+import com.ttadak.material.domain.Material;
+import com.ttadak.material.domain.ProcessingStatus;
+import com.ttadak.material.domain.SourceFile;
+import com.ttadak.material.infrastructure.MaterialContentRepository;
+import com.ttadak.material.infrastructure.MaterialRepository;
+import java.time.Duration;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.stream.IntStream;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+
+@Slf4j
+@RequiredArgsConstructor
+@Component
+public class MaterialManager {
+
+    // 만든 지 3분이 지나도 글을 뽑는 중이면 멈춘 것으로 본다 (LOG-208 실패)
+    private static final Duration EXTRACTION_TIME_LIMIT = Duration.ofMinutes(3);
+
+    private final MaterialRepository materialRepository;
+    private final MaterialContentRepository materialContentRepository;
+
+    /** 올린 파일에 파일 이름의 자연 정렬 순서로 순번을 매겨, 글을 뽑는 중인 자료로 저장한다 (LOG-104 파일 순서). */
+    @Transactional
+    public Material upload(Long memberId, String title, List<MaterialFile> files) {
+        List<MaterialFile> orderedFiles = FileNameOrder.sort(files);
+        List<SourceFile> sourceFiles = IntStream.range(0, orderedFiles.size())
+            .mapToObj(index -> new SourceFile(index + 1, orderedFiles.get(index).fileName(), FileFormat.TXT, null))
+            .toList();
+
+        Material material = materialRepository.save(Material.upload(memberId, title, InputType.FILE, sourceFiles));
+
+        log.info("[MaterialManager] 자료 올리기 - materialId={}, memberId={}", material.getId(), memberId);
+
+        return material;
+    }
+
+    @Transactional
+    public void completeExtraction(Long materialId, List<FileText> content) {
+        Material material = materialRepository.findById(materialId).orElseThrow();
+        material.completeExtraction(content).ifPresent(materialContentRepository::save);
+
+        log.info(
+            "[MaterialManager] 글 뽑기 마침 - materialId={}, processingStatus={}",
+            materialId,
+            material.getProcessingStatus()
+        );
+    }
+
+    @Transactional
+    public void failExtraction(Long materialId, FailureReason failureReason) {
+        Material material = materialRepository.findById(materialId).orElseThrow();
+        material.failExtraction(failureReason);
+
+        log.info("[MaterialManager] 글 뽑기 실패 - materialId={}, failureReason={}", materialId, failureReason);
+    }
+
+    /** 만든 지 3분이 지났는데 아직 글을 뽑는 중인 자료를 글 뽑기 실패로 바꾼다 (LOG-208 실패). */
+    @Transactional
+    public void failStuckExtractions(LocalDateTime now) {
+        List<Material> stuckMaterials = materialRepository.findAllByProcessingStatusAndCreatedAtBefore(
+            ProcessingStatus.EXTRACTING,
+            now.minus(EXTRACTION_TIME_LIMIT)
+        );
+        stuckMaterials.forEach(material -> material.failExtraction(FailureReason.EXTRACTION_FAILED));
+
+        if (!stuckMaterials.isEmpty()) {
+            log.info(
+                "[MaterialManager] 멈춘 글 뽑기 정리 - materialIds={}",
+                stuckMaterials.stream().map(Material::getId).toList()
+            );
+        }
+    }
+
+}
