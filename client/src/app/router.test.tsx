@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -15,8 +16,17 @@ vi.mock('@/pages/home/HomePage', () => ({
 }));
 
 const renderAt = (path: string) => {
-  const router = createAppRouter({ history: createMemoryHistory({ initialEntries: [path] }) });
-  render(<RouterProvider router={router} />);
+  // 테스트끼리 Query 캐시가 섞이지 않게 매번 새로 만든다.
+  const queryClient = new QueryClient();
+  const router = createAppRouter({
+    history: createMemoryHistory({ initialEntries: [path] }),
+    queryClient,
+  });
+  render(
+    <QueryClientProvider client={queryClient}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
   return router;
 };
 

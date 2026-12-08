@@ -30,6 +30,6 @@
 
 - `Link`의 `to`, `useParams`, `useSearch`가 라우트 트리로 타입 검사된다. 없는 경로로 이동하면 타입 오류가 난다.
 - 라우트 컴포넌트·에러·404·pending 컴포넌트가 자동으로 나뉘어 처음 받는 코드가 줄어든다. 루트 라우트는 나뉘지 않는다.
-- `src/routes/`에 파일을 더하면 `pnpm dev`·`pnpm build`·`pnpm test` 때 `routeTree.gen.ts`가 다시 만들어진다. 바뀐 생성 파일도 함께 커밋한다.
+- `src/routes/`에 파일을 더하면 `pnpm dev`·`pnpm build`·`pnpm test` 때 `routeTree.gen.ts`가 다시 만들어진다. 바뀐 생성 파일도 함께 커밋한다. 빠뜨리면 CI가 typecheck나 `git diff --exit-code src/routeTree.gen.ts` 단계에서 실패한다.
 - Vite 플러그인과 Babel 의존성이 dev 의존성으로 늘어난다.
 - `ttadak/architecture` 규칙에 `routes` 레이어를 더했다. `pages`·`features`는 `routes`를 import할 수 없다.

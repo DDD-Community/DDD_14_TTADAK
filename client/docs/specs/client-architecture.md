@@ -41,7 +41,7 @@ src/
 
 - 라우트 파일 이름은 TanStack Router [파일 이름 규칙](https://tanstack.com/router/latest/docs/framework/react/routing/file-naming-conventions)을 따른다(`$param`, `_pathless`, `(group)`, `route.tsx`).
 - 라우트 파일에는 `export const Route = createFileRoute(...)({...})`만 둔다. 화면은 `pages/`에서 가져와 `component`에 연결한다. 라우트 파일에 컴포넌트를 함께 두면 lint(`react/only-export-components`)가 막으니 `-components/`로 옮긴다.
-- 라우터 context에는 `queryClient`가 있다. `beforeLoad`·`loader`에서 `context.queryClient`로 Query 캐시를 쓴다.
+- 라우터 context에는 `queryClient`가 있다. `beforeLoad`·`loader`에서 `context.queryClient`로 Query 캐시를 쓴다. 테스트는 `createAppRouter`에 새 `QueryClient`를 넣어 캐시를 격리한다.
 - 없는 경로는 루트의 `notFoundComponent`(`pages/not-found`), 처리하지 못한 에러는 루트의 `errorComponent`(`pages/error`)가 보여 준다.
 
 ## feature 규칙

@@ -41,5 +41,9 @@ jobs:
       - name: Verify (typecheck → lint → format → test → build)
         run: pnpm verify
 
+      # verify의 test·build가 라우트 트리를 다시 만든다. 달라졌다면 생성 파일 커밋이 빠진 것이다.
+      - name: Route tree check
+        run: git diff --exit-code src/routeTree.gen.ts
+
       - name: Docs check
         run: pnpm docs:check

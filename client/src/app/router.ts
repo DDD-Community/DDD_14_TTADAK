@@ -1,15 +1,21 @@
+import type { QueryClient } from '@tanstack/react-query';
 import { createRouter } from '@tanstack/react-router';
 import type { RouterHistory } from '@tanstack/react-router';
 
 import { routeTree } from '@/routeTree.gen';
-import { queryClient } from '@/shared/lib/query-client';
+import { queryClient as appQueryClient } from '@/shared/lib/query-client';
 
 interface CreateAppRouterOptions {
   /** 테스트에서 `createMemoryHistory`를 넣는다. 생략하면 브라우저 history를 쓴다. */
   history?: RouterHistory;
+  /** 테스트에서 새 `QueryClient`를 넣어 캐시를 격리한다. 생략하면 앱 전역 인스턴스를 쓴다. */
+  queryClient?: QueryClient;
 }
 
-export const createAppRouter = ({ history }: CreateAppRouterOptions = {}) =>
+export const createAppRouter = ({
+  history,
+  queryClient = appQueryClient,
+}: CreateAppRouterOptions = {}) =>
   createRouter({
     routeTree,
     history,

@@ -42,3 +42,4 @@
 - 2026-12-07: 파일 기반 라우팅, `src/routes/` 공식 기본 경로, pages 레이어 유지, router devtools 추가, 1단계에 404·에러 경계 포함으로 결정.
 - 2026-12-07: 1단계 구현. 라우트 전용 컴포넌트는 `routes/-components/`에 둠(only-export-components). typecheck·lint·format·docs·build 통과, 브라우저에서 `/`·404·홈 이동 확인.
 - 2026-12-07: Node 22.23.5에서 `pnpm verify` 전체 통과(테스트 9개). jsdom에 없는 `scrollTo`를 테스트 설정에서 빈 함수로 둠. 리뷰 반영: lint가 `routeTree.gen`을 routes 레이어로 보게 함, 에러 경계에서 Query 에러 경계도 reset.
+- 2026-12-08: PR #91 리뷰 반영: `createAppRouter`가 `queryClient`를 주입받음, CI에 `routeTree.gen.ts` 최신 여부 검사 추가. 라우터 패키지 버전 통일 제안은 패키지별 버전 체계가 달라 적용하지 않음(모두 각자의 latest, `router-core`는 1.172.0 하나).
