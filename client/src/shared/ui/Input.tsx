@@ -17,6 +17,12 @@ export type InputProps = Omit<ComponentProps<'input'>, 'size'> & {
   showCount?: boolean;
 };
 
+// 화면의 입력 칸 위 이름: 자료 넣기 "자료 이름"(Caption/16 SemiBold), 시작하기 "닉네임"(Title/20 Bold). 입력 칸과 12px 간격.
+const LABEL: Record<InputSize, string> = {
+  md: 'text-caption-16 font-semibold',
+  lg: 'text-title-20 font-bold',
+};
+
 const BOX: Record<InputSize, string> = {
   md: 'h-12 rounded-15 border-default px-4 text-caption-16 font-semibold',
   lg: 'h-16 rounded-20 border-gray-350 px-6 text-title-20 font-medium',
@@ -74,7 +80,7 @@ export const Input = ({
   return (
     <div className={cn('flex flex-col gap-2', className)}>
       {label && (
-        <label htmlFor={inputId} className="text-caption-16 font-semibold text-primary">
+        <label htmlFor={inputId} className={cn('mb-1 text-primary', LABEL[size])}>
           {label}
         </label>
       )}
