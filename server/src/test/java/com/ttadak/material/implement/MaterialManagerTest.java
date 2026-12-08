@@ -103,7 +103,7 @@ class MaterialManagerTest {
         assertThat(materialContentRepository.findAll()).isEmpty();
     }
 
-    @Covers("53:AC-12")
+    @Covers("R-MAT-7")
     @Test
     void 글_뽑기에_실패하면_자료가_실패하고_실패_이유가_저장된다() {
         Material material = materialManager.upload(MEMBER_ID, "생물", List.of(file("1주차.txt")));
