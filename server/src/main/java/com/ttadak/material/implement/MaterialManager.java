@@ -61,7 +61,12 @@ public class MaterialManager {
         Material material = materialRepository.findById(materialId).orElseThrow();
         material.failExtraction(failureReason);
 
-        log.info("[MaterialManager] 글 뽑기 실패 - materialId={}, failureReason={}", materialId, failureReason);
+        log.info(
+            "[MaterialManager] 글 뽑기 실패 - materialId={}, failureReason={}, processingStatus={}",
+            materialId,
+            failureReason,
+            material.getProcessingStatus()
+        );
     }
 
     /** 만든 지 3분이 지났는데 아직 글을 뽑는 중인 자료를 글 뽑기 실패로 바꾼다 (LOG-208 실패). */
