@@ -1,49 +1,66 @@
 package com.ttadak.material.implement;
 
 import java.nio.ByteBuffer;
-import java.nio.CharBuffer;
+import java.nio.charset.CharacterCodingException;
 import java.nio.charset.Charset;
-import java.nio.charset.CharsetDecoder;
 import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
+import java.text.Normalizer;
+import java.util.Optional;
 import org.springframework.stereotype.Component;
 
+/** txt 파일의 바이트에서 글을 뽑는다. */
 @Component
 public class TxtExtractor {
 
-    /** 인코딩을 UTF-8 BOM → UTF-8 → CP949 순으로 판별한다 (LOG-202 인코딩). */
+    // 앞 8KB에 0x00이 있으면 글 파일이 아니다 (LOG-106 시그니처)
+    private static final int SIGNATURE_CHECK_SIZE = 8 * 1024;
+    private static final byte[] UTF8_BOM = {(byte) 0xEF, (byte) 0xBB, (byte) 0xBF};
+    private static final Charset CP949 = Charset.forName("CP949");
+
+    /**
+     * 인코딩을 UTF-8 BOM → UTF-8 → CP949 순으로 판별해 읽고 (LOG-202 인코딩), NFC로 맞춘다 (LOG-301 문자 정리). 앞 8KB에 0x00이 있거나 어느
+     * 인코딩으로도 읽지 못하면 {@link EncodingNotDetectedException}을 던진다.
+     */
     public String extract(byte[] content) {
-        if (content.length >= 3 && content[0] == (byte) 0xEF
-            && content[1] == (byte) 0xBB && content[2] == (byte) 0xBF) {
-            return decodeUtf8(content, 3);
-        }
-        if (tryDecode(content, StandardCharsets.UTF_8)) {
-            return decodeUtf8(content, 0);
-        }
-        Charset cp949 = Charset.forName("CP949");
-        if (tryDecode(content, cp949)) {
-            return decode(content, 0, cp949);
-        }
-        throw new EncodingNotDetectedException();
+        validateSignature(content);
+
+        String text = hasUtf8Bom(content)
+            ? decode(content, UTF8_BOM.length, StandardCharsets.UTF_8).orElseThrow(EncodingNotDetectedException::new)
+            : decode(content, 0, StandardCharsets.UTF_8)
+                .or(() -> decode(content, 0, CP949))
+                .orElseThrow(EncodingNotDetectedException::new);
+
+        return Normalizer.normalize(text, Normalizer.Form.NFC);
     }
 
-    private String decodeUtf8(byte[] content, int offset) {
-        return new String(content, offset, content.length - offset, StandardCharsets.UTF_8);
+    private void validateSignature(byte[] content) {
+        int checkLength = Math.min(content.length, SIGNATURE_CHECK_SIZE);
+        for (int i = 0; i < checkLength; i++) {
+            if (content[i] == 0x00) {
+                throw new EncodingNotDetectedException();
+            }
+        }
     }
 
-    private String decode(byte[] content, int offset, Charset charset) {
-        return new String(content, offset, content.length - offset, charset);
+    private boolean hasUtf8Bom(byte[] content) {
+        return content.length >= UTF8_BOM.length
+            && content[0] == UTF8_BOM[0]
+            && content[1] == UTF8_BOM[1]
+            && content[2] == UTF8_BOM[2];
     }
 
-    private boolean tryDecode(byte[] content, Charset charset) {
-        CharsetDecoder decoder = charset.newDecoder()
-            .onMalformedInput(CodingErrorAction.REPORT)
-            .onUnmappableCharacter(CodingErrorAction.REPORT);
+    private Optional<String> decode(byte[] content, int offset, Charset charset) {
         try {
-            CharBuffer result = decoder.decode(ByteBuffer.wrap(content));
-            return result.length() > 0;
-        } catch (Exception e) {
-            return false;
+            return Optional.of(
+                charset.newDecoder()
+                    .onMalformedInput(CodingErrorAction.REPORT)
+                    .onUnmappableCharacter(CodingErrorAction.REPORT)
+                    .decode(ByteBuffer.wrap(content, offset, content.length - offset))
+                    .toString()
+            );
+        } catch (CharacterCodingException ex) {
+            return Optional.empty();
         }
     }
 
