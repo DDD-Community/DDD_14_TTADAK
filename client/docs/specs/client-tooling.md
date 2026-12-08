@@ -80,24 +80,23 @@
 
 ## 스크립트
 
-| 명령                                | 동작                                                                |
-| ----------------------------------- | ------------------------------------------------------------------- |
-| `pnpm dev`                          | 개발 서버 (local)                                                   |
-| `pnpm build`                        | prod 빌드                                                           |
-| `pnpm preview`                      | 빌드 결과 미리보기                                                  |
-| `pnpm typecheck`                    | 타입 체크 (`tsc -b`)                                                |
-| `pnpm lint` / `pnpm lint:fix`       | oxlint 검사(경고도 실패) / 자동 수정                                |
-| `pnpm format` / `pnpm format:check` | Prettier 적용 / 검사                                                |
-| `pnpm test` / `pnpm test:watch`     | 테스트 1회 실행 / watch 모드                                        |
-| `pnpm verify:fast`                  | typecheck + lint                                                    |
-| `pnpm verify`                       | typecheck → lint → format:check → test → build (완료 전 필수)       |
-| `pnpm docs:check`                   | 문서 링크·ADR 번호·plan 파일명·환경 변수·디자인 토큰 정합성 검사    |
-| `pnpm api:generate`                 | `openapi.yml`로 `src/shared/api/generated/` 다시 생성 (Node 22.18+) |
-| `pnpm api:check`                    | 다시 생성한 결과가 커밋과 같은지 검사 (CI)                          |
+| 명령                                | 동작                                                                                                                   |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `pnpm dev`                          | 개발 서버 (local)                                                                                                      |
+| `pnpm build`                        | prod 빌드                                                                                                              |
+| `pnpm preview`                      | 빌드 결과 미리보기                                                                                                     |
+| `pnpm typecheck`                    | 타입 체크 (`tsc -b`)                                                                                                   |
+| `pnpm lint` / `pnpm lint:fix`       | oxlint 검사(경고도 실패) / 자동 수정                                                                                   |
+| `pnpm format` / `pnpm format:check` | Prettier 적용 / 검사                                                                                                   |
+| `pnpm test` / `pnpm test:watch`     | 테스트 1회 실행 / watch 모드                                                                                           |
+| `pnpm verify:fast`                  | typecheck + lint                                                                                                       |
+| `pnpm verify`                       | typecheck → lint → format:check → test → build (완료 전 필수)                                                          |
+| `pnpm docs:check`                   | 문서 링크·ADR 번호·plan 파일명·환경 변수·디자인 토큰 정합성 검사                                                       |
+| `pnpm api:generate`                 | `openapi.yml`로 `src/shared/api/generated/` 생성. `install`·`dev`·`typecheck`·`test`·`build`가 자동 실행 (Node 22.18+) |
 
 ## 변경 이력
 
-- 2026-12-08: Orval·faker 추가, `api:generate`·`api:check` 스크립트 추가, HTTP 규칙을 [client-api](client-api.md)로 옮김 ([ADR 0008](../adr/0008-api-client-orval.md)).
+- 2026-12-08: Orval·faker 추가, `api:generate` 스크립트 추가(생성 코드는 커밋하지 않음), HTTP 규칙을 [client-api](client-api.md)로 옮김 ([ADR 0008](../adr/0008-api-client-orval.md)).
 - 2026-12-07: TanStack Router(파일 기반, `autoCodeSplitting`)와 router devtools 추가. 생성 파일 `src/routeTree.gen.ts`를 Prettier·oxlint에서 제외 ([ADR 0007](../adr/0007-tanstack-router-file-based.md)).
 - 2026-12-05: 디자인 토큰·Pretendard 추가, `cn()`에 토큰 이름 등록, `docs:check`에 토큰 대조 추가 ([ADR 0006](../adr/0006-design-tokens-and-font.md)).
 - 2026-11-26: 에이전트 스킬·훅을 `client/`로 옮기고, git hook을 `prepare` 스크립트로 등록하도록 변경 ([ADR 0005](../adr/0005-harness-per-area.md)).

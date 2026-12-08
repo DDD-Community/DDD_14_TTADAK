@@ -7,22 +7,21 @@
     "node": ">=22.18.0"
   },
   "scripts": {
-    "dev": "vite",
-    "build": "tsc -b && vite build",
+    "dev": "orval && vite",
+    "build": "orval && tsc -b && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc -b",
+    "typecheck": "orval && tsc -b",
     "lint": "oxlint --deny-warnings",
     "lint:fix": "oxlint --fix",
     "format": "prettier . --write",
     "format:check": "prettier . --check",
-    "test": "vitest run",
-    "test:watch": "vitest",
+    "test": "orval && vitest run",
+    "test:watch": "orval && vitest",
     "verify:fast": "pnpm typecheck && pnpm lint",
-    "verify": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && vite build",
+    "verify": "pnpm typecheck && pnpm lint && pnpm format:check && vitest run && vite build",
     "docs:check": "node scripts/check-docs.mjs",
     "api:generate": "orval",
-    "api:check": "orval && node scripts/check-api-generated.mjs",
-    "prepare": "lefthook install || echo 'git hook 등록 실패: client/에서 pnpm exec lefthook install 을 직접 실행하세요'"
+    "prepare": "lefthook install || echo 'git hook 등록 실패: client/에서 pnpm exec lefthook install 을 직접 실행하세요' && orval"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.5",

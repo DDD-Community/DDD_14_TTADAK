@@ -4,13 +4,11 @@ on:
   pull_request:
     paths:
       - 'client/**'
-      - 'server/docs/api/openapi.yml'
       - '.github/workflows/client.yml'
   push:
     branches: [main]
     paths:
       - 'client/**'
-      - 'server/docs/api/openapi.yml'
       - '.github/workflows/client.yml'
 
 permissions:
@@ -45,6 +43,3 @@ jobs:
 
       - name: Docs check
         run: pnpm docs:check
-
-      - name: API 생성 결과 확인 (openapi.yml과 생성 코드가 같은지)
-        run: pnpm api:check

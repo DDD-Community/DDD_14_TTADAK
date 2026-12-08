@@ -6,7 +6,10 @@
 
 - 서버의 `server/docs/api/openapi.yml`이 API 계약의 기준이다. client는 스키마를 따로 관리하지 않는다.
 - Orval이 이 스펙으로 타입, API 함수, TanStack Query 훅, MSW 핸들러를 만든다. 설정은 `orval.config.ts`에 있다.
-- 스펙이 바뀌면 `client/`에서 `pnpm api:generate`를 실행하고 결과를 함께 커밋한다. CI의 `pnpm api:check`가 생성 결과와 커밋이 같은지 검사한다.
+- 생성 코드(`src/shared/api/generated/`)는 **커밋하지 않는다**. `pnpm install`, `dev`, `typecheck`, `test`, `build`가 실행 전에 지금 체크아웃된 스펙으로 다시 생성한다.
+- 서버 PR은 `openapi.yml`만 바꾸면 되고, client CI는 그 변경만으로는 돌지 않는다(FE·BE CI 분리). 스펙과 맞지 않는 client 코드는 다음 client CI의 타입 검사·테스트·빌드에서 드러난다.
+- `git pull` 뒤에 에디터 타입이 예전 것이면 `pnpm api:generate`를 실행한다.
+- 빌드·배포 환경은 `client/`뿐 아니라 `server/docs/api/openapi.yml`도 체크아웃해야 한다.
 
 ## 구조
 
@@ -19,7 +22,7 @@ client/
 └─ src/shared/api/
    ├─ client.ts                 axios 인스턴스(api), mutator(apiClient)
    ├─ error.ts                  ApiRequestError, 서버 오류·네트워크 오류 변환
-   └─ generated/                자동 생성. 직접 고치지 않는다
+   └─ generated/                자동 생성(커밋 안 함). 직접 고치지 않는다
       ├─ <tag>/<tag>.ts         API 함수, 훅, query key·options 함수
       ├─ <tag>/<tag>.msw.ts     MSW 핸들러, 응답 mock 함수
       └─ model/                 스키마 타입
@@ -70,7 +73,7 @@ server.use(getGetMyProfileMockHandler({ memberId: 1, nickname: '홍길동' }));
 ## Orval 버전
 
 - `package.json`에 정확한 버전으로 고정한다(`^` 없이).
-- 올릴 때는 `pnpm api:generate` 후 생성 결과 diff를 확인한다. `orval/wrap-mock-envelope.ts`가 감싸지 못한 핸들러를 만나면 생성이 실패하니, 그때는 패턴을 고친다.
+- 생성 코드는 git에 없으므로, 올릴 때는 올리기 전 결과를 따로 복사해 두고 `pnpm api:generate` 후 비교한다. `orval/wrap-mock-envelope.ts`가 감싸지 못한 핸들러를 만나면 생성이 실패하니, 그때는 패턴을 고친다.
 - Orval은 Node 22.18 이상이 필요하다.
 - 봉투 처리는 `application/json` 응답만 대상으로 한다. 서버가 다른 미디어 타입(`*/*` 등)으로 성공 응답을 적기 시작하면 `orval/unwrap-envelope.ts`를 함께 고친다.
 

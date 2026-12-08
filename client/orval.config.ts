@@ -19,6 +19,7 @@ export default defineConfig({
       client: 'react-query',
       httpClient: 'axios',
       clean: true,
+      formatter: 'prettier',
       mock: { generators: [{ type: 'msw', useExamples: true }] },
       override: {
         mutator: { path: 'src/shared/api/client.ts', name: 'apiClient' },
@@ -26,7 +27,17 @@ export default defineConfig({
       },
     },
     hooks: {
-      afterAllFilesWrite: [() => wrapMockEnvelopeIn(OUTPUT_DIR), `prettier --write ${OUTPUT_DIR}`],
+      // Orval은 훅의 예외를 로그만 남기고 성공으로 끝낸다. 깨진 mock이 넘어가지 않도록 종료 코드를 직접 남긴다.
+      afterAllFilesWrite: [
+        () => {
+          try {
+            wrapMockEnvelopeIn(OUTPUT_DIR);
+          } catch (error) {
+            process.exitCode = 1;
+            throw error;
+          }
+        },
+      ],
     },
   },
 });
