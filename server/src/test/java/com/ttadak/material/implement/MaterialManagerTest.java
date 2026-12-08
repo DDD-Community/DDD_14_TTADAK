@@ -7,7 +7,6 @@ import com.ttadak.material.domain.FileFormat;
 import com.ttadak.material.domain.FileText;
 import com.ttadak.material.domain.InputType;
 import com.ttadak.material.domain.Material;
-import com.ttadak.material.domain.MaterialContent;
 import com.ttadak.material.domain.ProcessingStatus;
 import com.ttadak.material.domain.SourceFile;
 import com.ttadak.material.infrastructure.MaterialContentRepository;

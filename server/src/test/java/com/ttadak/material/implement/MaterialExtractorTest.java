@@ -38,7 +38,9 @@ class MaterialExtractorTest {
         Material saved = materialRepository.findById(material.getId()).orElseThrow();
         assertThat(saved.getProcessingStatus()).isEqualTo(ProcessingStatus.SPLITTING);
         assertThat(materialContentRepository.findAll()).singleElement()
-            .satisfies(materialContent -> assertThat(materialContent.getContent()).containsExactly(new FileText(1, TEXT)));
+            .satisfies(
+                materialContent -> assertThat(materialContent.getContent()).containsExactly(new FileText(1, TEXT))
+            );
     }
 
     @Covers("53:AC-3")
@@ -50,11 +52,13 @@ class MaterialExtractorTest {
         extractor(new CountingTxtExtractor(0)).extract(material.getId(), files);
 
         assertThat(materialContentRepository.findAll()).singleElement()
-            .satisfies(materialContent -> assertThat(materialContent.getContent()).containsExactly(
-                new FileText(1, "첫째"),
-                new FileText(2, "둘째"),
-                new FileText(3, "셋째 " + TEXT)
-            ));
+            .satisfies(
+                materialContent -> assertThat(materialContent.getContent()).containsExactly(
+                    new FileText(1, "첫째"),
+                    new FileText(2, "둘째"),
+                    new FileText(3, "셋째 " + TEXT)
+                )
+            );
     }
 
     @Covers("53:AC-12")
