@@ -20,7 +20,12 @@ export const apiClient = async <T>(
   options?: AxiosRequestConfig,
 ): Promise<T> => {
   try {
-    const response = await api.request<ApiEnvelope<T>>({ ...config, ...options });
+    const response = await api.request<ApiEnvelope<T>>({
+      ...config,
+      ...options,
+      // 얕게 합치면 호출부의 headers가 생성 코드의 headers(Content-Type 등)를 통째로 덮는다.
+      headers: Object.assign({}, config.headers, options?.headers),
+    });
     const body = response.data;
     // 서버는 성공도 봉투로 응답한다. 봉투가 없으면 계약이 어긋난 것이라 성공으로 넘기지 않는다.
     if (!isApiEnvelope(body)) throw invalidResponseError(response.status);

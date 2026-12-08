@@ -16,6 +16,7 @@ pre-commit:
       # oxlint는 .oxlintrc에서 무시하는 파일만 넘겨받으면 실패한다.
       exclude:
         - 'client/src/shared/api/generated/**'
+        - 'client/src/routeTree.gen.ts'
       run: pnpm exec oxlint {staged_files}
 
 commit-msg:

@@ -34,6 +34,29 @@ describe('apiClient', () => {
     );
   });
 
+  it('호출부가 headers를 넘겨도 요청 설정의 headers가 남는다', async () => {
+    let received = new Headers();
+    server.use(
+      http.post(url('/members'), ({ request }) => {
+        received = request.headers;
+        return HttpResponse.json({ result: 'SUCCESS', data: null, error: null });
+      }),
+    );
+
+    await apiClient(
+      {
+        url: '/members',
+        method: 'POST',
+        headers: { 'X-From-Config': 'generated' },
+        data: {},
+      },
+      { headers: { 'X-Request-Id': 'abc' } },
+    );
+
+    expect(received.get('X-From-Config')).toBe('generated');
+    expect(received.get('X-Request-Id')).toBe('abc');
+  });
+
   it('서버 오류 봉투를 status·code·message·fieldErrors가 담긴 ApiRequestError로 던진다', async () => {
     server.use(
       http.post(url('/members'), () =>
