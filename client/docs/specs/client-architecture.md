@@ -14,8 +14,9 @@ src/
 ├─ features/     기능 단위 UI·훅·API·상태
 │  └─ <name>/    components/ hooks/ api/ model/ index.ts
 ├─ shared/       도메인과 무관한 공용 코드
+│  ├─ assets/    Figma에서 내보낸 공용 SVG (로고, 아이콘)
 │  ├─ lib/       api, cn, query-client 등
-│  └─ ui/        공용 UI 컴포넌트
+│  └─ ui/        공용 UI 컴포넌트 (Button, Input, Dialog, Toast 등)
 └─ test/         테스트 공용 설정 (레이어 밖)
 ```
 

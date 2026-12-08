@@ -28,6 +28,12 @@ const BOX_ERROR: Record<InputSize, string> = {
   lg: 'border-error bg-error-light focus-within:border-error focus-within:ring-1 focus-within:ring-error',
 };
 
+// lg placeholder는 Figma "계정/닉네임 입력창" 기본 상태의 Caption/18 Bold gray-350이다.
+const FIELD: Record<InputSize, string> = {
+  md: 'placeholder:text-tertiary',
+  lg: 'placeholder:text-caption-18 placeholder:font-bold placeholder:text-gray-350',
+};
+
 const COUNT: Record<InputSize, string> = {
   md: 'text-caption-14 font-semibold',
   lg: 'text-caption-16 font-semibold',
@@ -88,7 +94,10 @@ export const Input = ({
           aria-describedby={
             [describedBy, message && messageId].filter(Boolean).join(' ') || undefined
           }
-          className="min-w-0 flex-1 bg-transparent text-primary outline-none placeholder:text-tertiary disabled:text-disabled"
+          className={cn(
+            'min-w-0 flex-1 bg-transparent text-primary outline-none disabled:text-disabled',
+            FIELD[size],
+          )}
           onChange={handleChange}
           {...props}
         />

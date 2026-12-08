@@ -38,6 +38,7 @@ const RADIUS_TOKENS = [
 ] as const;
 
 const INSET_SHADOW_TOKENS = ['button'] as const;
+const SHADOW_TOKENS = ['dialog', 'menu', 'toast'] as const;
 
 const twMerge = extendTailwindMerge({
   extend: {
@@ -45,6 +46,7 @@ const twMerge = extendTailwindMerge({
       text: [...FONT_SIZE_TOKENS],
       radius: [...RADIUS_TOKENS],
       'inset-shadow': [...INSET_SHADOW_TOKENS],
+      shadow: [...SHADOW_TOKENS],
     },
   },
 });

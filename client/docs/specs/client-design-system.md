@@ -7,6 +7,7 @@
 | [client-design-color](client-design-color.md)           | 색 토큰, 버튼 상태별 색, 테두리 규칙    |
 | [client-design-typography](client-design-typography.md) | 글꼴, 굵기, 글자 크기 토큰, 자간        |
 | [client-design-layout](client-design-layout.md)         | 화면 크기, 간격, 라운드 토큰, 버튼 크기 |
+| [client-ui-components](client-ui-components.md)         | 공통 UI 컴포넌트 목록과 동작 규칙       |
 
 ## 기준
 
@@ -25,4 +26,5 @@
 ## 변경 이력
 
 - 2026-12-05: Figma 파운데이션에서 색·글꼴·글자 크기·라운드 토큰을 처음 옮김 ([ADR 0006](../adr/0006-design-tokens-and-font.md)).
+- 2026-12-08: 그림자(`shadow-dialog`·`menu`·`toast`, `inset-shadow-button`)·애니메이션(`animate-keypress`)·`brand-pale` 토큰을 더하고, 공통 UI 컴포넌트 문서를 만듦 (#62).
 - 2026-12-06: 색·타이포·레이아웃 문서로 나눔. Figma 색 변수 41개를 모두 옮기고 `Caption/18`을 더함. `brand-hover`는 `orange-700`, `bg-disabled`는 `bg-gray-250`으로 바꿈. outline 버튼 색(`brand-outline`, `brand-outline-light`)을 Figma 값대로 더함. 라운드는 `button`·`list`·`box` 대신 Figma `Radius/*` 변수(`rounded-16` 등)로 바꿈.

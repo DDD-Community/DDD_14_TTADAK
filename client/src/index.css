@@ -25,6 +25,7 @@
   --color-brand-outline: #ff8c24;
   --color-brand-outline-light: #fff2e3;
   --color-backdrop: #797979;
+  --color-brand-pale: #ffdfbf;
 
   /* 단계 색: Figma Palette/* */
   --color-gray-50: #fafafa;
@@ -115,10 +116,40 @@
   /* 그림자: Figma 효과 스타일. 쓰임은 docs/specs/client-design-layout.md "그림자" */
   --inset-shadow-*: initial;
   --inset-shadow-button: inset 0 -2px 1.5px 0 rgb(217 104 10 / 0.75);
+  --shadow-*: initial;
+  --shadow-dialog: 0 12px 40px 0 rgb(0 0 0 / 0.12);
+  --shadow-menu: 0 8px 24px 0 rgb(0 0 0 / 0.08);
+  --shadow-toast: 0 8px 24px 0 rgb(0 0 0 / 0.18);
+
+  /* 애니메이션: Figma 로딩 인디케이터의 키캡 눌림. 2초에 세 번 눌리는 동작을 한 번(2/3초)으로 줄였다. */
+  --animate-keypress: keypress 0.667s ease-in-out infinite;
+
+  @keyframes keypress {
+    0%,
+    2% {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+    9.5%,
+    13% {
+      opacity: 0.76;
+      transform: translateY(0.7px) scale(0.88);
+    }
+    23.5%,
+    100% {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
 }
 
 @layer base {
   body {
     @apply bg-default text-primary;
+  }
+
+  /* 모달 Dialog가 열려 있는 동안 뒤 화면이 스크롤되지 않게 한다. */
+  html:has(dialog[open]:modal) {
+    overflow: hidden;
   }
 }

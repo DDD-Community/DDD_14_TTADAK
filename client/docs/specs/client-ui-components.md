@@ -1,0 +1,40 @@
+# Client 공통 UI 컴포넌트
+
+`src/shared/ui/`의 공용 컴포넌트다. 여러 화면이 함께 쓰는 것만 둔다. 한 화면에서만 쓰는 부품(Google 버튼, 체크박스, 카드, 탭, 칩)은 그 페이지에서 만든다. 색·크기 기준은 [client-design-system](client-design-system.md)에서 이어지는 문서를 따른다.
+
+## 기준
+
+- 값의 출처는 Figma 파일의 `컴포넌트` 페이지(컴포넌트 세트)다. 컴포넌트 세트에 없는 Dialog·DropdownMenu는 `1사이클 UI 최종` 화면에 놓인 값을 따른다.
+- 아이콘·로고는 Figma에서 SVG로 내보내 `src/shared/assets/`에 두고 `<img>`로 쓴다. 직접 그리거나 바꾸지 않는다.
+- 같은 코드로 모바일 웹·PWA도 낸다. 하나를 반응형으로 만들고, hover에만 기대지 않는다(Tailwind v4 `hover:`는 hover 가능한 기기에서만 켜진다).
+- 모든 컴포넌트는 키보드로 조작할 수 있고, focus는 Figma 효과 `Focus/Purple`(`ring-3 ring-accent`)로 보인다.
+
+## 목록
+
+| 컴포넌트           | 파일                          | Figma                                                   | 쓰는 법                                                                                                                                           |
+| ------------------ | ----------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Button`           | `Button.tsx`                  | 버튼 (143:678)                                          | `variant` primary·secondary·outline·text·destructive, `size` sm 40·md 44·lg 50, `loading`, `icon`, `disabled`                                     |
+| `Input`            | `Input.tsx`                   | 입력 칸/한 줄 (730:2606), 계정/닉네임 입력창 (730:2615) | `size` md 48·lg 64, `label`, `error`, `helperText`, `maxLength`+`showCount`(n/max). 오류·도움말은 `aria-describedby`로 연결                       |
+| `Dialog`           | `Dialog.tsx`                  | 확인 모달 (1165:14508, 1165:14587, 1165:14666)          | `open`·`onOpenChange`, `title`, `description`, `children`, `confirmLabel`, `onConfirm`, `destructive`, `confirmLoading`. 네이티브 `<dialog>` 모달 |
+| `toast`, `Toaster` | `toast-store.ts`, `Toast.tsx` | 토스트 (730:2622)                                       | `toast({ message, warning?, action?, duration? })`. `<Toaster />`는 `App`에 한 번 있다. 기본 3초, action이 있으면 5초                             |
+| `DropdownMenu`     | `DropdownMenu.tsx`            | 더보기 메뉴 (1165:9918), 정렬 메뉴 (1165:14968)         | `items: { label, onSelect, destructive?, selected? }[]`, `label`, `renderTrigger`, `align`. 기본 열기 버튼은 `MoreButton`                         |
+| `MoreButton`       | `MoreButton.tsx`              | 더보기 버튼 (143:717)                                   | ⋯ 버튼. `aria-label` 필수. 열린 상태는 `aria-expanded`                                                                                            |
+| `LoadingIndicator` | `LoadingIndicator.tsx`        | 로딩 인디케이터 (731:2744)                              | `label`(스크린리더 문구). `role="status"`                                                                                                         |
+| `ProgressBar`      | `ProgressBar.tsx`             | 자료 올리기 / 진행 막대 채움 (681:381)                  | `value`, `max`, `label`. `role="progressbar"`                                                                                                     |
+| `Header`           | `Header.tsx`                  | 헤더/기본 (753:1793)                                    | `user`(로그인 전이면 null), `myMaterialsActive`, `onLoginClick`, `onProfileClick`, `trailing`, `renderLink`(라우터 Link를 넘긴다)                 |
+
+## 동작 규칙
+
+- Dialog: 열면 첫 버튼(취소)에 포커스가 가고, 포커스는 창 안에 갇힌다. ESC·취소·뒤 배경 클릭으로 닫힌다. `confirmLoading` 동안은 닫히지 않는다. 열려 있는 동안 뒤 화면은 스크롤되지 않는다(`index.css`).
+- Toast: 마우스를 올리거나(터치 제외) 포커스가 있으면 시간이 멈춘다. action 버튼은 한 번 누르면 토스트를 닫는다. 모달 Dialog가 열려 있으면 그 안으로 옮겨 그린다(밖은 inert라 누를 수 없기 때문). 한꺼번에 3개까지 쌓인다.
+- DropdownMenu: Enter·Space·↓로 열고, ↑↓·Home·End로 옮기고, Enter로 고른다. ESC는 닫고 열기 버튼으로 포커스를 돌려준다. Tab·밖 클릭은 닫는다. `selected`가 있는 메뉴는 `menuitemradio`다.
+- Button `loading`: 색은 그대로 두고 Figma 스피너를 보여 주며 클릭을 막는다(`aria-busy`).
+- 다른 자리의 색 토큰을 써야 할 때(secondary pressed 배경이 Figma `Border/Default`인 경우 등)는 `bg-(--border-color-default)`처럼 CSS 변수로 가져온다. 값을 직접 쓰지 않는다.
+
+## 확인용 페이지
+
+로컬(`VITE_APP_ENV=local`)에서 `/?preview=ui`로 모든 상태를 볼 수 있다(`src/pages/ui-preview/`). prod 빌드에는 들어가지 않는다. 라우터가 들어오면 개발 전용 라우트로 옮긴다.
+
+## 변경 이력
+
+- 2026-12-08: 최초 작성 (#62).

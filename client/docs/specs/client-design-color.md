@@ -2,7 +2,7 @@
 
 색 토큰과 쓰는 법이다. 기준과 토큰을 바꾸는 법은 [client-design-system](client-design-system.md).
 
-Figma 색 변수 41개를 모두 토큰으로 옮겼고, Figma 부품에 변수 없이 들어간 색 3개를 더했다. 토큰 이름은 짧게 줄였고, 아래 표의 "Figma" 열이 원래 변수 이름이다.
+Figma 색 변수 41개를 모두 토큰으로 옮겼고, Figma 부품에 변수 없이 들어간 색 4개를 더했다. 토큰 이름은 짧게 줄였고, 아래 표의 "Figma" 열이 원래 변수 이름이다.
 
 ## 어디에나 쓰는 색
 
@@ -25,11 +25,13 @@ Figma 색 변수 41개를 모두 토큰으로 옮겼고, Figma 부품에 변수 
 | `--color-white`               | `text-white`             | `#FFFFFF` | (변수 아님)             | 주황 버튼 위 글자                     |
 | `--color-brand-outline`       | `border-brand-outline`   | `#FF8C24` | (변수 아님)             | outline 버튼 테두리                   |
 | `--color-brand-outline-light` | `bg-brand-outline-light` | `#FFF2E3` | (변수 아님)             | outline 버튼 hover 배경               |
+| `--color-brand-pale`          | `bg-brand-pale`          | `#FFDFBF` | (변수 아님)             | 로딩 인디케이터의 옅은 칸             |
 
-"(변수 아님)" 세 색은 Figma 변수가 아니다.
+"(변수 아님)" 네 색은 Figma 변수가 아니다.
 
 - `white`: Figma는 주황 버튼 글자에 `Background/Default`(`#FFFFFF`)를 쓰는데, 그 토큰은 배경색 자리라 `text-`로 쓸 수 없어서 따로 두었다.
 - `brand-outline`, `brand-outline-light`: Figma outline 버튼에 변수 없이 들어간 값을 그대로 옮겼다. `brand`·`brand-light`와 비슷하지만 다른 값이다.
+- `brand-pale`: Figma "로딩 인디케이터"의 칸 하나에 변수 없이 들어간 값이다.
 
 ## 글자색
 
@@ -102,7 +104,9 @@ Figma 컴포넌트 페이지의 공통 버튼이 쓰는 변수다.
 
 - destructive는 지우기·탈퇴처럼 되돌릴 수 없는 확인 버튼이다(Figma "0.5 설정 · 회원 탈퇴 확인"). primary처럼 아래쪽 이너쉐도우(`inset-shadow-button`)가 붙는다. hover·pressed 색은 Figma에 없다.
 - loading은 색을 그대로 두고 글자 앞에 스피너를 보여 주며 클릭을 막는다(`aria-busy`).
-- focus는 `outline-accent` 2px 바깥 테두리다(Figma 컴포넌트 보드의 보라 테두리).
+- focus는 Figma 효과 `Focus/Purple`(보라 3px 바깥 테두리)이라 `ring-3 ring-accent`로 그린다. ⋯ 버튼·헤더 링크도 같다.
+- outline pressed 테두리는 Figma에 변수 없이 `#D9690A`로 들어가 있어 가장 가까운 `brand-dark`(`#D9680A`)를 쓴다.
+- loading 스피너는 Figma 에셋 그대로다. primary·destructive는 흰색(`spinner-white.svg`), 나머지는 `#9A9A9A`(`spinner-gray.svg`).
 - 구현은 `src/shared/ui/Button.tsx`.
 
 ## 그 밖의 규칙
