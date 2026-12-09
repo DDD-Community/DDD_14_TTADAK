@@ -214,6 +214,8 @@ class MaterialTest {
 
         assertThat(material.getProcessingStatus()).isEqualTo(ProcessingStatus.FAILED);
         assertThat(material.getFailureReason()).isEqualTo(FailureReason.SPLIT_FAILED);
+    }
+
     @Covers("92:AC-1")
     @ParameterizedTest
     @EnumSource(value = ProcessingStatus.class, names = {"EXTRACTING", "SPLITTING"})
