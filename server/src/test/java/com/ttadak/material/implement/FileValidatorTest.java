@@ -27,6 +27,31 @@ class FileValidatorTest {
         assertThatNoException().isThrownBy(() -> fileValidator.validateFiles(files));
     }
 
+    @Covers("54:AC-1")
+    @Test
+    void 확장자가_md나_markdown인_파일은_받는다() {
+        var files = List.of(file("노트.md", 100));
+
+        assertThatNoException().isThrownBy(() -> fileValidator.validateFiles(files));
+    }
+
+    @Covers("54:AC-3")
+    @Test
+    void txt_파일과_md_파일을_함께_받는다() {
+        var files = List.of(file("1주차.txt", 100), file("2주차.md", 100));
+
+        assertThatNoException().isThrownBy(() -> fileValidator.validateFiles(files));
+    }
+
+    @Covers("54:AC-7")
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = {"노트.docx", "노트.pdf"})
+    void 확장자가_txt_md_markdown이_아닌_파일이_있으면_거절된다(String fileName) {
+        var files = List.of(file("1주차.md", 100), file(fileName, 100));
+
+        assertRejected(files, ErrorCode.MATERIAL_INVALID_FILE_TYPE);
+    }
+
     @Covers("53:AC-7")
     @ParameterizedTest(name = "{0}")
     @ValueSource(strings = {"1주차.pdf", "1주차"})

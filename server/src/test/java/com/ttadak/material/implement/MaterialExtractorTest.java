@@ -33,7 +33,7 @@ class MaterialExtractorTest {
         var files = List.of(file("1주차.txt", TEXT));
         Material material = materialManager.upload(MEMBER_ID, "생물", files);
 
-        extractor(new CountingTxtExtractor(0)).extract(material.getId(), files);
+        extractor(new CountingExtractor(0)).extract(material.getId(), files);
 
         Material saved = materialRepository.findById(material.getId()).orElseThrow();
         assertThat(saved.getProcessingStatus()).isEqualTo(ProcessingStatus.SPLITTING);
@@ -49,7 +49,7 @@ class MaterialExtractorTest {
         var files = List.of(file("10주차.txt", "셋째 " + TEXT), file("2주차.txt", "둘째"), file("1주차.txt", "첫째"));
         Material material = materialManager.upload(MEMBER_ID, "생물", files);
 
-        extractor(new CountingTxtExtractor(0)).extract(material.getId(), files);
+        extractor(new CountingExtractor(0)).extract(material.getId(), files);
 
         assertThat(materialContentRepository.findAll()).singleElement()
             .satisfies(
@@ -61,20 +61,55 @@ class MaterialExtractorTest {
             );
     }
 
+    @Covers("54:AC-2")
+    @Test
+    void md의_글_뽑기가_끝나면_마크다운_기호가_남은_글이_원문의_파일별_글이_되고_자료는_회차를_나누는_중이_된다() {
+        String markdown = "# 1장\n- 항목\n**굵게** " + TEXT;
+        var files = List.of(file("노트.md", markdown));
+        Material material = materialManager.upload(MEMBER_ID, "생물", files);
+
+        extractor(new CountingExtractor(0)).extract(material.getId(), files);
+
+        Material saved = materialRepository.findById(material.getId()).orElseThrow();
+        assertThat(saved.getProcessingStatus()).isEqualTo(ProcessingStatus.SPLITTING);
+        assertThat(materialContentRepository.findAll()).singleElement()
+            .satisfies(
+                materialContent -> assertThat(materialContent.getContent()).containsExactly(new FileText(1, markdown))
+            );
+    }
+
+    @Covers("54:AC-3")
+    @Test
+    void txt와_md를_함께_올리면_두_파일의_글이_파일_이름의_자연_정렬_순서로_원문이_된다() {
+        var files = List.of(file("10주차.markdown", "# 셋째 " + TEXT), file("2주차.txt", "둘째"), file("1주차.md", "# 첫째"));
+        Material material = materialManager.upload(MEMBER_ID, "생물", files);
+
+        extractor(new CountingExtractor(0)).extract(material.getId(), files);
+
+        assertThat(materialContentRepository.findAll()).singleElement()
+            .satisfies(
+                materialContent -> assertThat(materialContent.getContent()).containsExactly(
+                    new FileText(1, "# 첫째"),
+                    new FileText(2, "둘째"),
+                    new FileText(3, "# 셋째 " + TEXT)
+                )
+            );
+    }
+
     @Covers("53:AC-12")
     @Test
     void 인코딩을_판별하지_못하면_다시_뽑지_않고_인코딩_실패로_자료가_실패한다() {
         byte[] unknownEncoding = {(byte) 0xFF, (byte) 0xFF};
         var files = List.of(new MaterialFile("1주차.txt", unknownEncoding, unknownEncoding.length));
         Material material = materialManager.upload(MEMBER_ID, "생물", files);
-        var txtExtractor = new CountingTxtExtractor(0);
+        var plainTextExtractor = new CountingExtractor(0);
 
-        extractor(txtExtractor).extract(material.getId(), files);
+        extractor(plainTextExtractor).extract(material.getId(), files);
 
         Material saved = materialRepository.findById(material.getId()).orElseThrow();
         assertThat(saved.getProcessingStatus()).isEqualTo(ProcessingStatus.FAILED);
         assertThat(saved.getFailureReason()).isEqualTo(FailureReason.ENCODING_FAILED);
-        assertThat(txtExtractor.calls).isEqualTo(1);
+        assertThat(plainTextExtractor.calls).isEqualTo(1);
     }
 
     @Covers("53:AC-13")
@@ -83,14 +118,14 @@ class MaterialExtractorTest {
         byte[] utf16 = TEXT.getBytes(StandardCharsets.UTF_16LE);
         var files = List.of(new MaterialFile("1주차.txt", utf16, utf16.length));
         Material material = materialManager.upload(MEMBER_ID, "생물", files);
-        var txtExtractor = new CountingTxtExtractor(0);
+        var plainTextExtractor = new CountingExtractor(0);
 
-        extractor(txtExtractor).extract(material.getId(), files);
+        extractor(plainTextExtractor).extract(material.getId(), files);
 
         Material saved = materialRepository.findById(material.getId()).orElseThrow();
         assertThat(saved.getProcessingStatus()).isEqualTo(ProcessingStatus.FAILED);
         assertThat(saved.getFailureReason()).isEqualTo(FailureReason.ENCODING_FAILED);
-        assertThat(txtExtractor.calls).isEqualTo(1);
+        assertThat(plainTextExtractor.calls).isEqualTo(1);
     }
 
     @Covers("53:AC-17")
@@ -98,13 +133,13 @@ class MaterialExtractorTest {
     void 글_뽑기에서_예외가_한_번_나면_처음부터_다시_뽑아_글_뽑기를_마친다() {
         var files = List.of(file("1주차.txt", TEXT));
         Material material = materialManager.upload(MEMBER_ID, "생물", files);
-        var txtExtractor = new CountingTxtExtractor(1);
+        var plainTextExtractor = new CountingExtractor(1);
 
-        extractor(txtExtractor).extract(material.getId(), files);
+        extractor(plainTextExtractor).extract(material.getId(), files);
 
         Material saved = materialRepository.findById(material.getId()).orElseThrow();
         assertThat(saved.getProcessingStatus()).isEqualTo(ProcessingStatus.SPLITTING);
-        assertThat(txtExtractor.calls).isEqualTo(2);
+        assertThat(plainTextExtractor.calls).isEqualTo(2);
     }
 
     @Covers("53:AC-17")
@@ -112,18 +147,18 @@ class MaterialExtractorTest {
     void 다시_뽑아도_예외가_나면_글_뽑기_실패로_자료가_실패한다() {
         var files = List.of(file("1주차.txt", TEXT));
         Material material = materialManager.upload(MEMBER_ID, "생물", files);
-        var txtExtractor = new CountingTxtExtractor(2);
+        var plainTextExtractor = new CountingExtractor(2);
 
-        extractor(txtExtractor).extract(material.getId(), files);
+        extractor(plainTextExtractor).extract(material.getId(), files);
 
         Material saved = materialRepository.findById(material.getId()).orElseThrow();
         assertThat(saved.getProcessingStatus()).isEqualTo(ProcessingStatus.FAILED);
         assertThat(saved.getFailureReason()).isEqualTo(FailureReason.EXTRACTION_FAILED);
-        assertThat(txtExtractor.calls).isEqualTo(2);
+        assertThat(plainTextExtractor.calls).isEqualTo(2);
     }
 
-    private MaterialExtractor extractor(TxtExtractor txtExtractor) {
-        return new MaterialExtractor(List.of(txtExtractor), materialManager);
+    private MaterialExtractor extractor(PlainTextExtractor plainTextExtractor) {
+        return new MaterialExtractor(List.of(plainTextExtractor), materialManager);
     }
 
     private MaterialFile file(String fileName, String text) {
@@ -132,12 +167,12 @@ class MaterialExtractorTest {
     }
 
     /** 부른 횟수를 세고, 앞의 몇 번은 예외를 낸다. */
-    private static final class CountingTxtExtractor extends TxtExtractor {
+    private static final class CountingExtractor extends PlainTextExtractor {
 
         private final int failures;
         private int calls;
 
-        private CountingTxtExtractor(int failures) {
+        private CountingExtractor(int failures) {
             this.failures = failures;
         }
 

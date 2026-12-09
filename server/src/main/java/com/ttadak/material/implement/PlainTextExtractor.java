@@ -8,11 +8,12 @@ import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
 import java.text.Normalizer;
 import java.util.Optional;
+import java.util.Set;
 import org.springframework.stereotype.Component;
 
-/** txt 파일의 바이트에서 글을 뽑는다. */
+/** 글 파일(txt, md)의 바이트에서 글을 그대로 뽑는다. md의 마크다운 기호는 지우지 않는다. */
 @Component
-public class TxtExtractor implements FileTextExtractor {
+public class PlainTextExtractor implements FileTextExtractor {
 
     // 앞 8KB에 0x00이 있으면 글 파일이 아니다 (LOG-106 시그니처)
     private static final int SIGNATURE_CHECK_SIZE = 8 * 1024;
@@ -20,15 +21,15 @@ public class TxtExtractor implements FileTextExtractor {
     private static final byte[] UTF8_BOM = {(byte) 0xEF, (byte) 0xBB, (byte) 0xBF};
     private static final Charset CP949 = Charset.forName("CP949");
 
+    @Override
+    public Set<FileFormat> formats() {
+        return Set.of(FileFormat.TXT, FileFormat.MD);
+    }
+
     /**
      * 인코딩을 UTF-8 BOM → UTF-8 → CP949 순으로 판별해 읽고 (LOG-202 인코딩), NFC로 맞춘다 (LOG-301 문자 정리). 앞 8KB에 0x00이 있거나 어느
      * 인코딩으로도 읽지 못하면 {@link EncodingNotDetectedException}을 던진다.
      */
-    @Override
-    public FileFormat format() {
-        return FileFormat.TXT;
-    }
-
     @Override
     public String extract(byte[] content) {
         validateSignature(content);
