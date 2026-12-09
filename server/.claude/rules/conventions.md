@@ -199,7 +199,10 @@ return ApiResponse.success(MemberProfileResponse.from(member));
 ```
 
 ### 로그 형식
-- 작업하는 사람은 로그의 형식을 `[클래스명] 명사형 설명 - key=value` 하나로 **반드시** 통일해야 한다. 예: `[OrderManager] 주문 - orderId=1, productId=2`.
+- 작업하는 사람은 로그의 형식을 `[클래스명] 명사형 설명 - key=value` 하나로 **반드시** 통일해야 한다. 예: `[OrderManager] 주문 - orderId=1, productId=2`. 요청 로그는 예외다.
+- 작업하는 사람은 요청 로그를 `[HTTP] 메서드 경로 → 상태 (걸린 시간ms)`의 형식으로 **반드시** 남겨야 한다(2026-12-09 사용자 결정). 예: `[HTTP] GET /api/materials/3 → 200 (12ms)`.
+
+요청 로그는 요청 하나가 끝날 때 서버가 남기는 한 줄이다. 로그 줄의 요청 식별자(`traceId`)는 로그 패턴이 붙인다. 그래서 로그 문장에는 `traceId`를 적지 않는다.
 
 ### 현재 시각
 - 도메인 객체는 현재 시각을 직접 읽지 않고 인자로 **반드시** 받아야 한다.

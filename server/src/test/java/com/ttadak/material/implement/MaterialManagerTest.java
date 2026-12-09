@@ -8,6 +8,7 @@ import com.ttadak.material.domain.FileFormat;
 import com.ttadak.material.domain.FileText;
 import com.ttadak.material.domain.InputType;
 import com.ttadak.material.domain.Material;
+import com.ttadak.material.domain.MaterialExtractedEvent;
 import com.ttadak.material.domain.ProcessingStatus;
 import com.ttadak.material.domain.SourceFile;
 import com.ttadak.material.infrastructure.MaterialContentRepository;
@@ -22,9 +23,12 @@ import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.springframework.test.context.event.ApplicationEvents;
+import org.springframework.test.context.event.RecordApplicationEvents;
 
 @RequiredArgsConstructor
 @IntegrationTest
+@RecordApplicationEvents
 class MaterialManagerTest {
 
     private static final long MEMBER_ID = 1L;
@@ -42,7 +46,7 @@ class MaterialManagerTest {
         assertThat(saved.getMemberId()).isEqualTo(MEMBER_ID);
         assertThat(saved.getTitle()).isEqualTo("생물");
         assertThat(saved.getInputType()).isEqualTo(InputType.FILE);
-        assertThat(saved.getSourceFiles()).containsExactly(new SourceFile(1, "1주차.txt", FileFormat.TXT, null));
+        assertThat(saved.getSourceFiles()).containsExactly(SourceFile.withoutPageCount(1, "1주차.txt", FileFormat.TXT));
         assertThat(saved.getCharacterCount()).isZero();
         assertThat(saved.getProcessingStatus()).isEqualTo(ProcessingStatus.EXTRACTING);
     }
@@ -56,9 +60,9 @@ class MaterialManagerTest {
 
         Material saved = materialRepository.findById(material.getId()).orElseThrow();
         assertThat(saved.getSourceFiles()).containsExactly(
-            new SourceFile(1, "1주차.txt", FileFormat.TXT, null),
-            new SourceFile(2, "2주차.txt", FileFormat.TXT, null),
-            new SourceFile(3, "10주차.txt", FileFormat.TXT, null)
+            SourceFile.withoutPageCount(1, "1주차.txt", FileFormat.TXT),
+            SourceFile.withoutPageCount(2, "2주차.txt", FileFormat.TXT),
+            SourceFile.withoutPageCount(3, "10주차.txt", FileFormat.TXT)
         );
     }
 
@@ -77,6 +81,39 @@ class MaterialManagerTest {
             assertThat(materialContent.getMaterialId()).isEqualTo(material.getId());
             assertThat(materialContent.getContent()).isEqualTo(content);
         });
+    }
+
+    @Covers("129:AC-1")
+    @Test
+    void 분량_안의_원문으로_글_뽑기를_마치면_그_자료의_원문_저장_이벤트가_한_번_나간다(ApplicationEvents events) {
+        Material material = materialManager.upload(MEMBER_ID, "생물", List.of(file("1주차.txt")));
+
+        materialManager.completeExtraction(material.getId(), List.of(new FileText(1, "가".repeat(30))));
+
+        assertThat(events.stream(MaterialExtractedEvent.class)).containsExactly(
+            new MaterialExtractedEvent(material.getId())
+        );
+    }
+
+    @Covers("129:AC-2")
+    @Test
+    void 실패한_자료의_글_뽑기가_늦게_끝나면_원문_저장_이벤트가_나가지_않는다(ApplicationEvents events) {
+        Material material = materialManager.upload(MEMBER_ID, "생물", List.of(file("1주차.txt")));
+        materialManager.failExtraction(material.getId(), FailureReason.EXTRACTION_FAILED);
+
+        materialManager.completeExtraction(material.getId(), List.of(new FileText(1, "가".repeat(30))));
+
+        assertThat(events.stream(MaterialExtractedEvent.class)).isEmpty();
+    }
+
+    @Covers("129:AC-2")
+    @Test
+    void 삭제된_자료의_글_뽑기가_끝나면_원문_저장_이벤트가_나가지_않는다(ApplicationEvents events) {
+        Material material = deletedMaterial();
+
+        materialManager.completeExtraction(material.getId(), List.of(new FileText(1, "가".repeat(30))));
+
+        assertThat(events.stream(MaterialExtractedEvent.class)).isEmpty();
     }
 
     @Covers("53:AC-16")
