@@ -179,6 +179,71 @@ class MaterialTest {
         assertThat(material.getFailureReason()).isEqualTo(FailureReason.ENCODING_FAILED);
     }
 
+    @Covers({"125:AC-1", "R-MAT-9"})
+    @Test
+    void 파일_하나를_가리키는_글_뽑기_실패면_그_원본_파일만_표시하고_그_이름이_실패한_파일_이름이다() {
+        Material material = MaterialFixture.material()
+            .sourceFiles(sourceFiles(2))
+            .create();
+
+        material.failExtractionOnFile(FailureReason.ENCODING_FAILED, 2);
+
+        assertThat(material.getSourceFiles()).containsExactly(
+            SourceFile.withoutPageCount(1, "1주차.txt", FileFormat.TXT),
+            new SourceFile(2, "2주차.txt", FileFormat.TXT, null, true)
+        );
+        assertThat(material.failedFileName()).isEqualTo("2주차.txt");
+    }
+
+    @Covers({"125:AC-3", "R-MAT-9"})
+    @Test
+    void 파일_하나를_가리키지_않는_글_뽑기_실패면_원본_파일을_표시하지_않고_실패한_파일_이름이_없다() {
+        Material material = MaterialFixture.material()
+            .sourceFiles(sourceFiles(2))
+            .create();
+
+        material.failExtraction(FailureReason.EXTRACTION_FAILED);
+
+        assertThat(material.getSourceFiles()).noneMatch(SourceFile::failed);
+        assertThat(material.failedFileName()).isNull();
+    }
+
+    @Covers({"125:AC-3", "R-MAT-9"})
+    @ParameterizedTest(name = "{0}자")
+    @ValueSource(ints = {29, 100_001})
+    void 분량_밖이라_실패한_자료는_실패한_파일_이름이_없다(int length) {
+        Material material = extractingMaterial();
+
+        material.completeExtraction(List.of(new FileText(1, "가".repeat(length))));
+
+        assertThat(material.getSourceFiles()).noneMatch(SourceFile::failed);
+        assertThat(material.failedFileName()).isNull();
+    }
+
+    @Covers("125:AC-4")
+    @ParameterizedTest
+    @EnumSource(value = ProcessingStatus.class, names = {"EXTRACTING", "SPLITTING", "DRAFT", "CONFIRMED"})
+    void 실패하지_않은_자료는_실패한_파일_이름이_없다(ProcessingStatus processingStatus) {
+        Material material = MaterialFixture.material()
+            .sourceFiles(List.of(new SourceFile(1, "1주차.txt", FileFormat.TXT, null, true)))
+            .processingStatus(processingStatus)
+            .create();
+
+        assertThat(material.failedFileName()).isNull();
+    }
+
+    @Covers({"R-MAT-6", "R-MAT-9"})
+    @Test
+    void 글_뽑기를_마친_자료의_글_뽑기가_늦게_파일_하나를_가리켜_실패해도_원본_파일을_표시하지_않는다() {
+        Material material = extractingMaterial();
+        material.completeExtraction(List.of(new FileText(1, "가".repeat(30))));
+
+        material.failExtractionOnFile(FailureReason.ENCODING_FAILED, 1);
+
+        assertThat(material.getProcessingStatus()).isEqualTo(ProcessingStatus.SPLITTING);
+        assertThat(material.getSourceFiles()).noneMatch(SourceFile::failed);
+    }
+
     @Covers({"R-MAT-6", "53:AC-19"})
     @Test
     void 글_뽑기를_마친_자료의_글_뽑기가_늦게_실패해도_바뀌지_않는다() {

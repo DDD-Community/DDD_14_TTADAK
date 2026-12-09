@@ -122,12 +122,7 @@ public class Material extends BaseEntity {
         }
 
         int count = countCharacters(content);
-        if (isTooShort(count)) {
-            fail(FailureReason.TOO_SHORT);
-            return Optional.empty();
-        }
-        if (isTooLong(count)) {
-            fail(FailureReason.TOO_LONG);
+        if (failIfLengthOutOfRange(count)) {
             return Optional.empty();
         }
 
@@ -145,6 +140,31 @@ public class Material extends BaseEntity {
         }
 
         fail(failureReason);
+    }
+
+    /** 파일 하나를 가리키는 실패면 그 순번의 원본 파일만 글 뽑기 실패로 표시한다 (R-MAT-9). 글을 뽑는 중이 아니면 아무것도 바꾸지 않는다 (R-MAT-6). */
+    public void failExtractionOnFile(FailureReason failureReason, int failedFileSeq) {
+        if (processingStatus != ProcessingStatus.EXTRACTING) {
+            return;
+        }
+
+        List<SourceFile> markedSourceFiles = sourceFiles.stream()
+            .map(sourceFile -> sourceFile.seq() == failedFileSeq ? sourceFile.markFailed() : sourceFile)
+            .toList();
+        fail(failureReason);
+        this.sourceFiles = markedSourceFiles;
+    }
+
+    /** 실패한 자료에서 글 뽑기 실패로 표시한 원본 파일의 이름. 실패하지 않았거나 표시한 원본 파일이 없으면 {@code null}이다. */
+    public String failedFileName() {
+        if (processingStatus != ProcessingStatus.FAILED) {
+            return null;
+        }
+        return sourceFiles.stream()
+            .filter(SourceFile::failed)
+            .map(SourceFile::name)
+            .findFirst()
+            .orElse(null);
     }
 
     public Boolean isSplitSucceeded() {
@@ -165,6 +185,19 @@ public class Material extends BaseEntity {
     private void fail(FailureReason failureReason) {
         this.failureReason = requireNonNull(failureReason, "failureReason");
         this.processingStatus = ProcessingStatus.FAILED;
+    }
+
+    /** 원문의 분량이 30자보다 적거나 100,000자보다 많으면 실패하고 참을 돌려준다 (R-MAT-3). */
+    private boolean failIfLengthOutOfRange(int count) {
+        if (isTooShort(count)) {
+            fail(FailureReason.TOO_SHORT);
+            return true;
+        }
+        if (isTooLong(count)) {
+            fail(FailureReason.TOO_LONG);
+            return true;
+        }
+        return false;
     }
 
     /** 자료의 이름은 앞뒤 공백을 지운 뒤 1자 이상 30자 이하다 (R-MAT-1). */

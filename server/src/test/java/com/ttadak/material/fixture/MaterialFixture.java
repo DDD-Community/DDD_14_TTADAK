@@ -14,7 +14,7 @@ public final class MaterialFixture {
     private Long memberId = 1L;
     private String title = "한국사 핵심정리";
     private InputType inputType = InputType.FILE;
-    private List<SourceFile> sourceFiles = List.of(new SourceFile(1, "한국사_핵심정리.pdf", FileFormat.PDF, 68));
+    private List<SourceFile> sourceFiles = List.of(new SourceFile(1, "한국사_핵심정리.pdf", FileFormat.PDF, 68, false));
     private ProcessingStatus processingStatus = ProcessingStatus.EXTRACTING;
     private FailureReason failureReason;
 

@@ -13,14 +13,17 @@ import com.ttadak.material.application.MaterialService;
 import com.ttadak.material.application.dto.NewMaterial;
 import com.ttadak.material.application.dto.NewPastedMaterial;
 import com.ttadak.material.domain.FailureReason;
+import com.ttadak.material.domain.FileFormat;
 import com.ttadak.material.domain.Material;
 import com.ttadak.material.domain.ProcessingStatus;
+import com.ttadak.material.domain.SourceFile;
 import com.ttadak.material.fixture.MaterialFixture;
 import com.ttadak.shared.ControllerSliceTest;
 import com.ttadak.shared.Covers;
 import com.ttadak.shared.error.CustomException;
 import com.ttadak.shared.error.ErrorCode;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.Test;
@@ -255,6 +258,29 @@ class MaterialControllerTest {
             .hasPathSatisfying("$.data.isSplitSucceeded", v -> v.assertThat().isEqualTo(false))
             .hasPathSatisfying("$.data.failureReason", v -> v.assertThat().isEqualTo("SCANNED_PDF"))
             .hasPathSatisfying("$.data.failedFileName", v -> v.assertThat().isNull());
+    }
+
+    @Covers("125:AC-1")
+    @Test
+    void 파일_하나를_읽지_못해_실패한_자료의_처리_상태를_조회하면_실패한_파일_이름을_받는다() {
+        Material material = MaterialFixture.material()
+            .sourceFiles(
+                List.of(
+                    SourceFile.withoutPageCount(1, "1주차.txt", FileFormat.TXT),
+                    new SourceFile(2, "2주차.txt", FileFormat.TXT, null, true)
+                )
+            )
+            .processingStatus(ProcessingStatus.FAILED)
+            .failureReason(FailureReason.ENCODING_FAILED)
+            .create();
+        given(materialService.findStatus(7L, 3L)).willReturn(material);
+
+        findStatus(7L, 3L)
+            .assertThat()
+            .hasStatus(HttpStatus.OK)
+            .bodyJson()
+            .hasPathSatisfying("$.data.failureReason", v -> v.assertThat().isEqualTo("ENCODING_FAILED"))
+            .hasPathSatisfying("$.data.failedFileName", v -> v.assertThat().isEqualTo("2주차.txt"));
     }
 
     private MvcTestResult findStatus(Long memberId, Long materialId) {
