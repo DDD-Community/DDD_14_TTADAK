@@ -25,6 +25,9 @@ if (typeof HTMLDialogElement.prototype.showModal !== 'function') {
   };
 }
 
+// jsdom은 scrollTo를 구현하지 않는다. TanStack Router의 scrollRestoration이 부르므로 빈 함수로 둔다.
+window.scrollTo = () => {};
+
 // 핸들러가 없는 요청은 실패시킨다. 실제 네트워크로 새는 테스트를 막는다.
 beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
 afterEach(() => {

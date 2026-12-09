@@ -1,0 +1,166 @@
+package com.ttadak.material.domain;
+
+import static java.util.Objects.requireNonNull;
+
+import com.ttadak.shared.entity.BaseEntity;
+import com.ttadak.shared.error.CustomException;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Optional;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+@Entity
+public class Material extends BaseEntity {
+
+    private static final int MAX_TITLE_LENGTH = 30;
+    private static final int MAX_FILE_COUNT = 10;
+    private static final int MIN_CHARACTER_COUNT = 30;
+    private static final int MAX_CHARACTER_COUNT = 100_000;
+
+    @Column(nullable = false)
+    private Long memberId;
+
+    @Column(nullable = false, length = 30)
+    private String title;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 10)
+    private InputType inputType;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private ProcessingStatus processingStatus;
+
+    @Enumerated(EnumType.STRING)
+    @Column(length = 30)
+    private FailureReason failureReason;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "file_infos", nullable = false)
+    private List<SourceFile> sourceFiles;
+
+    @Column(name = "char_count", nullable = false)
+    private int characterCount;
+
+    private LocalDateTime lastStudiedAt;
+
+    public static Material upload(Long memberId, String title, InputType inputType, List<SourceFile> sourceFiles) {
+        validateTitle(title);
+        validateSourceFiles(inputType, sourceFiles);
+
+        Material material = new Material();
+
+        material.memberId = requireNonNull(memberId, "memberId");
+        material.title = title.strip();
+        material.inputType = requireNonNull(inputType, "inputType");
+        material.sourceFiles = List.copyOf(requireNonNull(sourceFiles, "sourceFiles"));
+        material.processingStatus = ProcessingStatus.EXTRACTING;
+        material.characterCount = 0;
+
+        return material;
+    }
+
+    /** 회차를 나누는 중이 아니면 아무것도 바꾸지 않는다. 정리가 실패로 바꾼 뒤에 끝난 나누기의 결과는 버린다. */
+    public void completeSplitting(MaterialContent materialContent, List<DraftSection> draft) {
+        if (processingStatus != ProcessingStatus.SPLITTING) {
+            return;
+        }
+        requireNonNull(materialContent, "materialContent");
+
+        materialContent.changeDraft(draft);
+        this.processingStatus = ProcessingStatus.DRAFT;
+        this.failureReason = null;
+    }
+
+    /** 회차를 나누는 중이 아니면 아무것도 바꾸지 않는다. */
+    public void failSplitting() {
+        if (processingStatus != ProcessingStatus.SPLITTING) {
+            return;
+        }
+        this.processingStatus = ProcessingStatus.FAILED;
+        this.failureReason = FailureReason.SPLIT_FAILED;
+    }
+
+    /**
+     * 원문의 분량이 30자 이상 100,000자 이하이면 글자 수를 갖고 회차를 나누는 중이 되며 자료 본문을 돌려준다 (R-MAT-3). 분량 밖이면 실패한다. 글을 뽑는 중이
+     * 아니면 아무것도 바꾸지 않는다 (R-MAT-6).
+     */
+    public Optional<MaterialContent> completeExtraction(List<FileText> content) {
+        if (processingStatus != ProcessingStatus.EXTRACTING) {
+            return Optional.empty();
+        }
+
+        int count = content.stream().mapToInt(FileText::countCharacters).sum();
+        if (count < MIN_CHARACTER_COUNT) {
+            fail(FailureReason.TOO_SHORT);
+            return Optional.empty();
+        }
+        if (count > MAX_CHARACTER_COUNT) {
+            fail(FailureReason.TOO_LONG);
+            return Optional.empty();
+        }
+
+        MaterialContent materialContent = MaterialContent.extract(getId(), content);
+        this.characterCount = count;
+        this.processingStatus = ProcessingStatus.SPLITTING;
+
+        return Optional.of(materialContent);
+    }
+
+    /** 글을 뽑는 중이 아니면 아무것도 바꾸지 않는다 (R-MAT-6). */
+    public void failExtraction(FailureReason failureReason) {
+        if (processingStatus != ProcessingStatus.EXTRACTING) {
+            return;
+        }
+
+        fail(failureReason);
+    }
+
+    public Boolean isSplitSucceeded() {
+        return switch (processingStatus) {
+            case EXTRACTING, SPLITTING -> null;
+            case DRAFT, CONFIRMED -> failureReason == null;
+            case FAILED -> false;
+        };
+    }
+
+    public FailureReason failureReasonIfFailed() {
+        if (processingStatus == ProcessingStatus.FAILED) {
+            return failureReason;
+        }
+        return null;
+    }
+
+    private void fail(FailureReason failureReason) {
+        this.failureReason = requireNonNull(failureReason, "failureReason");
+        this.processingStatus = ProcessingStatus.FAILED;
+    }
+
+    /** 자료의 이름은 앞뒤 공백을 지운 뒤 1자 이상 30자 이하다 (R-MAT-1). */
+    private static void validateTitle(String title) {
+        if (title == null || title.isBlank() || title.strip().length() > MAX_TITLE_LENGTH) {
+            throw CustomException.validation("title", "자료 이름은 1자 이상 30자 이하여야 합니다.");
+        }
+    }
+
+    /** 파일로 올린 자료의 원본 파일은 1개 이상 10개 이하다 (R-MAT-2). */
+    private static void validateSourceFiles(InputType inputType, List<SourceFile> sourceFiles) {
+        if (inputType != InputType.FILE) {
+            return;
+        }
+        if (sourceFiles == null || sourceFiles.isEmpty() || sourceFiles.size() > MAX_FILE_COUNT) {
+            throw CustomException.validation("files", "파일은 1개 이상 10개 이하여야 합니다.");
+        }
+    }
+
+}

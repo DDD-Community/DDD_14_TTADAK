@@ -31,6 +31,11 @@ public enum ErrorCode {
     // MEMBER
     MEMBER_ALREADY_REGISTERED     (HttpStatus.CONFLICT, "이미 가입한 Google 계정입니다.", LogLevel.INFO),
     MEMBER_NOT_REGISTERED         (HttpStatus.NOT_FOUND, "가입하지 않은 Google 계정입니다. 가입이 필요합니다.", LogLevel.INFO),
+
+    // MATERIAL
+    MATERIAL_INVALID_FILE_TYPE    (HttpStatus.BAD_REQUEST, "지원하지 않는 파일 형식입니다.", LogLevel.INFO),
+    MATERIAL_FILE_TOO_LARGE       (HttpStatus.BAD_REQUEST, "파일 크기가 제한을 초과했습니다.", LogLevel.INFO),
+    MATERIAL_TOO_MANY_FILES       (HttpStatus.BAD_REQUEST, "파일 개수가 제한을 초과했습니다.", LogLevel.INFO),
     // @formatter:on
 
     ;

@@ -15,7 +15,7 @@
 - PR과 연결하는 방법: PR 본문의 `Closes #{티켓 번호}`
 - 완료 처리 방법: 티켓은 PR이 병합되면 자동. 에픽은 하위 티켓이 모두 끝난 뒤 닫는다.
 - 라벨: `server`, `epic`, `ticket`
-- 모음 티켓: 제목이 `docs: 자잘한 정리 모음`이고 `server` 라벨이 있는 열린 티켓 (둘 이상이면 번호가 가장 큰 것). 새로 만들 때는 `gh issue create --label server --label ticket`
+- 모음 티켓: 제목이 `chore: 하네스 개선 모음`이고 `server` 라벨이 있는 열린 티켓 (둘 이상이면 번호가 가장 큰 것). 새로 만들 때는 `gh issue create --label server --label ticket --title 'chore: 하네스 개선 모음'`
 
 ## 명령
 - 빌드: `./gradlew bootJar`
@@ -26,7 +26,7 @@
 
 ## Git
 - 기본 브랜치: main
-- 브랜치 이름: `종류/번호-요약` (예: `feat/12-session-split`). 브랜치의 종류: feat, fix, chore, docs, refactor, test
+- 브랜치 이름: `종류/번호-요약` (예: `feat/12-section-split`). 브랜치의 종류: feat, fix, chore, docs, refactor, test
 - 커밋·PR 제목: `종류(server): 한국어 요약` (예: `feat(server): 회차 나누기 추가`)
 - 종류: feat, fix, chore, docs, refactor, test, style, perf, ci, build, revert
 - 병합 방식: Squash

@@ -143,6 +143,20 @@ class MemberManagerTest {
         assertThat(consentRepository.count()).isZero();
     }
 
+    @Covers({"41:AC-7", "R-MEMBER-1"})
+    @Test
+    void 닉네임이_규칙에_맞지_않으면_거절되고_회원도_약관_동의도_저장되지_않는다() {
+        var identity = identity("google-subject-1");
+
+        assertThatThrownBy(() -> memberManager.signUp(identity, "따", ALL_TERMS))
+            .isInstanceOf(CustomException.class)
+            .extracting("errorCode")
+            .isEqualTo(ErrorCode.DEFAULT_VALIDATION_FAILED);
+
+        assertThat(memberRepository.count()).isZero();
+        assertThat(consentRepository.count()).isZero();
+    }
+
     @Covers({"41:AC-8", "R-MEMBER-4"})
     @Test
     void 이미_회원인_로그인_계정이라도_필수_약관이_빠지면_약관_동의로_거절된다() {

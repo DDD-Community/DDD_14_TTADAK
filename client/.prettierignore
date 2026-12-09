@@ -2,6 +2,9 @@ dist
 node_modules
 pnpm-lock.yaml
 
+# TanStack Router가 src/routes/에서 만드는 라우트 트리 (커밋하되 고치지 않는다)
+src/routeTree.gen.ts
+
 # 브라우저 확인 출력 (ui-verification)
 .playwright-cli
 .screenshots
