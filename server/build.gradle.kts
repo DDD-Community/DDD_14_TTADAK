@@ -40,8 +40,8 @@ dependencies {
 
     // docx 글 뽑기
     implementation("org.apache.poi:poi-ooxml:$poiVersion")
-    // POI가 쓰는 zip 읽기. 열기 전에 같은 방식으로 풀린 크기를 센다. 버전은 POI가 가져오는 것을 따른다
-    implementation("org.apache.commons:commons-compress")
+    // POI가 쓰는 zip 읽기. 열기 전에 같은 방식으로 풀린 크기를 센다. 테스트(testcontainers가 1.28.0을 가져옴)와 운영이 같은 버전을 쓰게 적는다
+    implementation("org.apache.commons:commons-compress:1.28.0")
 
     // Lombok
     compileOnly(lombok)
