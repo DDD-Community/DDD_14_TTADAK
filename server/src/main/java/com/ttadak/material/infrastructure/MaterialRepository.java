@@ -12,6 +12,8 @@ public interface MaterialRepository extends JpaRepository<Material, Long> {
 
     Optional<Material> findByIdAndStatus(Long id, EntityStatus status);
 
+    Optional<Material> findByIdAndMemberIdAndStatus(Long id, Long memberId, EntityStatus status);
+
     List<Material> findAllByProcessingStatusAndCreatedAtBeforeAndStatus(
         ProcessingStatus processingStatus,
         LocalDateTime createdAt,
