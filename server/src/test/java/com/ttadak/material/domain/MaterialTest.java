@@ -33,11 +33,23 @@ class MaterialTest {
     }
 
     @Covers({"R-MAT-1", "53:AC-4"})
-    @ParameterizedTest(name = "{0}자")
-    @ValueSource(ints = {0, 31})
-    void 이름이_비었거나_30자를_넘으면_자료를_올리지_못한다(int length) {
+    @Test
+    void 이름의_앞뒤_공백은_지우고_지운_뒤의_길이로_검사한다() {
+        String title = "가".repeat(30);
+
+        Material material = MaterialFixture.material()
+            .title(" 　" + title + " ")
+            .create();
+
+        assertThat(material.getTitle()).isEqualTo(title);
+    }
+
+    @Covers({"R-MAT-1", "53:AC-4"})
+    @ParameterizedTest(name = "\"{0}\"")
+    @ValueSource(strings = {"", "   ", "　", "가나다라마바사아자차카타파하가나다라마바사아자차카타파하가나다"})
+    void 이름이_비었거나_공백만_있거나_30자를_넘으면_자료를_올리지_못한다(String title) {
         MaterialFixture fixture = MaterialFixture.material()
-            .title("가".repeat(length));
+            .title(title);
 
         assertThatThrownBy(fixture::create)
             .isInstanceOf(CustomException.class)

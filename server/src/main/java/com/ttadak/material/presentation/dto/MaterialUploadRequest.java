@@ -15,7 +15,7 @@ import java.util.List;
 import org.springframework.web.multipart.MultipartFile;
 
 public record MaterialUploadRequest(
-    @Schema(description = "자료 이름. 1~30자", example = "생물 정리")
+    @Schema(description = "자료 이름. 앞뒤 공백을 지운 뒤 1~30자", example = "생물 정리")
     @NotNull(message = "자료 이름은 필수입니다.")
     @Size(min = 1, max = 30, message = "자료 이름은 1자 이상 30자 이하여야 합니다.")
     String title,
@@ -28,6 +28,11 @@ public record MaterialUploadRequest(
     @NotEmpty(message = "파일은 1개 이상이어야 합니다.")
     List<MultipartFile> files
 ) {
+
+    /** 자료 이름은 도메인과 같이 앞뒤 공백을 지운 길이로 검사한다 (R-MAT-1). */
+    public MaterialUploadRequest {
+        title = title == null ? null : title.strip();
+    }
 
     /** 글 붙여넣기(TEXT)는 아직 받지 않는다. */
     public NewMaterial toNewMaterial() {

@@ -61,7 +61,7 @@ public class Material extends BaseEntity {
         Material material = new Material();
 
         material.memberId = requireNonNull(memberId, "memberId");
-        material.title = requireNonNull(title, "title");
+        material.title = title.strip();
         material.inputType = requireNonNull(inputType, "inputType");
         material.sourceFiles = List.copyOf(requireNonNull(sourceFiles, "sourceFiles"));
         material.processingStatus = ProcessingStatus.EXTRACTING;
@@ -110,9 +110,9 @@ public class Material extends BaseEntity {
         this.processingStatus = ProcessingStatus.FAILED;
     }
 
-    /** 자료의 이름은 1자 이상 30자 이하다 (R-MAT-1). */
+    /** 자료의 이름은 앞뒤 공백을 지운 뒤 1자 이상 30자 이하다 (R-MAT-1). */
     private static void validateTitle(String title) {
-        if (title == null || title.isEmpty() || title.length() > MAX_TITLE_LENGTH) {
+        if (title == null || title.isBlank() || title.strip().length() > MAX_TITLE_LENGTH) {
             throw CustomException.validation("title", "자료 이름은 1자 이상 30자 이하여야 합니다.");
         }
     }

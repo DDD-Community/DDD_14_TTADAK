@@ -73,7 +73,7 @@
 ## 불변식
 | 번호 | 내용 |
 |---|---|
-| R-MAT-1 | 자료의 이름은 1자 이상 30자 이하다(LOG-107 자료 이름) |
+| R-MAT-1 | 자료의 이름은 앞뒤 공백을 지운 뒤 1자 이상 30자 이하다(LOG-107 자료 이름, 앞뒤 공백은 2026-12-09 사용자 결정) |
 | R-MAT-2 | 입력 방식이 FILE인 자료의 원본 파일은 1개 이상 10개 이하다(LOG-103 파일 개수). 입력 방식이 TEXT인 자료는 원본 파일이 없다(팀 DB 문서) |
 | R-MAT-3 | 글 뽑기를 마친 자료의 글자 수는 30자 이상 100,000자 이하다(LOG-411 분량, UPL-15 분량) |
 | R-MAT-6 | 처리 상태는 EXTRACTING에서 SPLITTING이나 FAILED로, SPLITTING에서 DRAFT나 FAILED로, DRAFT나 FAILED에서 SPLITTING으로, DRAFT에서 CONFIRMED로만 바뀐다(SEC-03 확정, SEC-07 AI 제목 실패) |
