@@ -2,6 +2,11 @@ package com.ttadak.material.implement;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.classic.spi.ThrowableProxy;
+import ch.qos.logback.core.read.ListAppender;
 import com.ttadak.material.domain.FailureReason;
 import com.ttadak.material.domain.FileText;
 import com.ttadak.material.domain.Material;
@@ -10,10 +15,15 @@ import com.ttadak.material.infrastructure.MaterialContentRepository;
 import com.ttadak.material.infrastructure.MaterialRepository;
 import com.ttadak.shared.Covers;
 import com.ttadak.shared.IntegrationTest;
+import com.ttadak.shared.error.CustomException;
+import com.ttadak.shared.error.ErrorCode;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.slf4j.LoggerFactory;
 
 @RequiredArgsConstructor
 @IntegrationTest
@@ -26,6 +36,19 @@ class MaterialExtractorTest {
     private final MaterialManager materialManager;
     private final MaterialRepository materialRepository;
     private final MaterialContentRepository materialContentRepository;
+    private final Logger extractorLogger = (Logger) LoggerFactory.getLogger(MaterialExtractor.class);
+    private final ListAppender<ILoggingEvent> extractorLogs = new ListAppender<>();
+
+    @BeforeEach
+    void captureExtractorLogs() {
+        extractorLogs.start();
+        extractorLogger.addAppender(extractorLogs);
+    }
+
+    @AfterEach
+    void releaseExtractorLogs() {
+        extractorLogger.detachAppender(extractorLogs);
+    }
 
     @Covers("53:AC-2")
     @Test
@@ -155,6 +178,23 @@ class MaterialExtractorTest {
         assertThat(saved.getProcessingStatus()).isEqualTo(ProcessingStatus.FAILED);
         assertThat(saved.getFailureReason()).isEqualTo(FailureReason.EXTRACTION_FAILED);
         assertThat(plainTextExtractor.calls).isEqualTo(2);
+    }
+
+    @Covers("129:AC-4")
+    @Test
+    void 글_뽑기를_맡을_곳이_없는_형식이면_파일_이름과_형식을_담은_서버_내부_오류가_글_뽑기_오류로_남는다() {
+        var files = List.of(file("노트.docx", TEXT));
+        Material material = materialManager.upload(MEMBER_ID, "생물", files);
+
+        extractor(new CountingExtractor(0)).extract(material.getId(), files);
+
+        assertThat(extractorLogs.list).filteredOn(event -> event.getLevel() == Level.WARN)
+            .first()
+            .extracting(event -> ((ThrowableProxy) event.getThrowableProxy()).getThrowable())
+            .isInstanceOfSatisfying(CustomException.class, exception -> {
+                assertThat(exception.getErrorCode()).isEqualTo(ErrorCode.DEFAULT_INTERNAL_ERROR);
+                assertThat(exception.getMessage()).contains("fileName=노트.docx", "format=DOCX");
+            });
     }
 
     private MaterialExtractor extractor(PlainTextExtractor plainTextExtractor) {
