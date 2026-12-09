@@ -76,7 +76,6 @@ class AuthServiceConcurrencyTest {
         return memberRepository.save(
             MemberFixture.member()
                 .subject("google-subject-1")
-                .nickname("따닥이")
                 .create()
         );
     }

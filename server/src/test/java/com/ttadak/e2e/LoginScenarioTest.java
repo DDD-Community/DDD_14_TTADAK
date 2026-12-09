@@ -37,7 +37,7 @@ class LoginScenarioTest {
         this.refreshTokenRepository = refreshTokenRepository;
     }
 
-    @Covers({"42:AC-4", "73:AC-1"})
+    @Covers({"42:AC-4", "137:AC-2"})
     @Test
     void 가입한_회원이_로그인해_받은_액세스_토큰으로_내_정보를_조회하면_가입한_정보를_받는다() {
         String idToken = FakeSocialAuthClient.idToken("google-subject-1");
@@ -53,7 +53,6 @@ class LoginScenarioTest {
         Member member = memberRepository.findAll().getFirst();
         JsonNode data = response.path("data");
         assertThat(data.path("memberId").asLong()).isEqualTo(member.getId());
-        assertThat(data.path("nickname").asString()).isEqualTo("따닥이");
         assertThat(data.path("email").asString()).isEqualTo(FakeSocialAuthClient.emailOf("google-subject-1"));
         assertThat(data.path("provider").asString()).isEqualTo("GOOGLE");
         assertThat(data.path("createdAt").asString()).isNotBlank();
@@ -97,7 +96,6 @@ class LoginScenarioTest {
                 {
                   "provider": "GOOGLE",
                   "idToken": "%s",
-                  "nickname": "따닥이",
                   "consents": ["AGE_14_OR_OVER", "TERMS_OF_SERVICE", "PRIVACY_COLLECTION"]
                 }
                 """.formatted(idToken))

@@ -3,7 +3,6 @@ package com.ttadak.member.application;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.ttadak.member.application.dto.NewConsent;
-import com.ttadak.member.application.dto.NewMemberProfile;
 import com.ttadak.member.application.dto.NewSocialAccount;
 import com.ttadak.member.domain.SocialProvider;
 import com.ttadak.member.domain.TermsType;
@@ -42,11 +41,7 @@ class MemberServiceConcurrencyTest {
             .of(SocialProvider.GOOGLE, FakeSocialAuthClient.idToken("google-subject-1"));
 
         List<ErrorCode> failures = signUpAtOnce(
-            i -> () -> memberService.signUp(
-                socialAccount,
-                NewMemberProfile.from("따닥이" + i),
-                ALL_TERMS
-            )
+            i -> () -> memberService.signUp(socialAccount, ALL_TERMS)
         );
 
         assertThat(memberRepository.count()).isEqualTo(1);

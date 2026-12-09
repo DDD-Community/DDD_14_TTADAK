@@ -1,7 +1,6 @@
 package com.ttadak.member.presentation.dto;
 
 import com.ttadak.member.application.dto.NewConsent;
-import com.ttadak.member.application.dto.NewMemberProfile;
 import com.ttadak.member.application.dto.NewSocialAccount;
 import com.ttadak.member.domain.SocialProvider;
 import com.ttadak.member.domain.TermsType;
@@ -21,10 +20,6 @@ public record MemberSignUpRequest(
     @NotBlank(message = "ID 토큰은 필수입니다.")
     String idToken,
 
-    @Schema(description = "닉네임. 한글 완성형, 영문, 숫자로 2~10자", example = "따닥이")
-    @NotNull(message = "닉네임은 필수입니다.")
-    String nickname,
-
     @ArraySchema(arraySchema = @Schema(description = "동의한 약관 종류의 목록. 필수 약관 세 종류가 모두 있어야 한다"), schema = @Schema(description = "약관 종류", example = "AGE_14_OR_OVER"))
     @NotNull(message = "약관 동의는 필수입니다.")
     List<@NotNull(message = "약관 종류는 비어 있을 수 없습니다.") TermsType> consents
@@ -32,10 +27,6 @@ public record MemberSignUpRequest(
 
     public NewSocialAccount toNewSocialAccount() {
         return NewSocialAccount.of(provider, idToken);
-    }
-
-    public NewMemberProfile toNewMemberProfile() {
-        return NewMemberProfile.from(nickname);
     }
 
     public NewConsent toNewConsent() {
