@@ -18,7 +18,7 @@ public record MaterialStatusResponse(
     @Schema(description = "status가 FAILED일 때의 이유. FAILED가 아니면 null", example = "SCANNED_PDF", nullable = true)
     FailureReason failureReason,
 
-    @Schema(description = "글 뽑기에 실패한 파일의 이름. 지금은 늘 null이다", example = "null", nullable = true)
+    @Schema(description = "글 뽑기에 실패한 파일의 이름. 파일 하나를 가리킬 수 없으면 null", example = "2주차.txt", nullable = true)
     String failedFileName
 ) {
 
@@ -27,7 +27,7 @@ public record MaterialStatusResponse(
             .status(material.getProcessingStatus())
             .isSplitSucceeded(material.isSplitSucceeded())
             .failureReason(material.failureReasonIfFailed())
-            .failedFileName(null)
+            .failedFileName(material.failedFileName())
             .build();
     }
 

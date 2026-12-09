@@ -126,6 +126,31 @@ public class Material extends BaseEntity {
         fail(failureReason);
     }
 
+    /** 파일 하나를 가리키는 실패면 그 순번의 원본 파일만 글 뽑기 실패로 표시한다 (R-MAT-9). 글을 뽑는 중이 아니면 아무것도 바꾸지 않는다 (R-MAT-6). */
+    public void failExtraction(FailureReason failureReason, int failedFileSeq) {
+        if (processingStatus != ProcessingStatus.EXTRACTING) {
+            return;
+        }
+
+        List<SourceFile> markedSourceFiles = sourceFiles.stream()
+            .map(sourceFile -> sourceFile.seq() == failedFileSeq ? sourceFile.markFailed() : sourceFile)
+            .toList();
+        fail(failureReason);
+        this.sourceFiles = markedSourceFiles;
+    }
+
+    /** 실패한 자료에서 글 뽑기 실패로 표시한 원본 파일의 이름. 실패하지 않았거나 표시한 원본 파일이 없으면 {@code null}이다. */
+    public String failedFileName() {
+        if (processingStatus != ProcessingStatus.FAILED) {
+            return null;
+        }
+        return sourceFiles.stream()
+            .filter(SourceFile::failed)
+            .map(SourceFile::name)
+            .findFirst()
+            .orElse(null);
+    }
+
     public Boolean isSplitSucceeded() {
         return switch (processingStatus) {
             case EXTRACTING, SPLITTING -> null;

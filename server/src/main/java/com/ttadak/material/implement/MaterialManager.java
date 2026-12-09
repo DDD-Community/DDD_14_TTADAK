@@ -81,12 +81,22 @@ public class MaterialManager {
         Material material = found.get();
         material.failExtraction(failureReason);
 
-        log.info(
-            "[MaterialManager] 글 뽑기 실패 - materialId={}, failureReason={}, processingStatus={}",
-            materialId,
-            failureReason,
-            material.getProcessingStatus()
-        );
+        logFailed(material, failureReason);
+    }
+
+    /** 순번의 원본 파일을 글 뽑기 실패로 표시해 저장한다 (R-MAT-9). 글을 뽑는 사이에 삭제된 자료면 결과를 무시한다. */
+    @Transactional
+    public void failExtraction(Long materialId, FailureReason failureReason, int failedFileSeq) {
+        Optional<Material> found = materialRepository.findByIdAndStatus(materialId, EntityStatus.ACTIVE);
+        if (found.isEmpty()) {
+            logDeleted(materialId);
+            return;
+        }
+
+        Material material = found.get();
+        material.failExtraction(failureReason, failedFileSeq);
+
+        logFailed(material, failureReason);
     }
 
     /** 만든 지 3분이 지났는데 아직 글을 뽑는 중인 자료를 글 뽑기 실패로 바꾼다 (LOG-208 실패). */
@@ -113,7 +123,16 @@ public class MaterialManager {
     }
 
     private SourceFile toSourceFile(int sequence, MaterialFile file) {
-        return new SourceFile(sequence, file.fileName(), file.format(), null);
+        return new SourceFile(sequence, file.fileName(), file.format(), null, false);
+    }
+
+    private void logFailed(Material material, FailureReason failureReason) {
+        log.info(
+            "[MaterialManager] 글 뽑기 실패 - materialId={}, failureReason={}, processingStatus={}",
+            material.getId(),
+            failureReason,
+            material.getProcessingStatus()
+        );
     }
 
     private void logDeleted(Long materialId) {

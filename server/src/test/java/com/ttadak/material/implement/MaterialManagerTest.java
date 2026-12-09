@@ -43,7 +43,7 @@ class MaterialManagerTest {
         assertThat(saved.getMemberId()).isEqualTo(MEMBER_ID);
         assertThat(saved.getTitle()).isEqualTo("생물");
         assertThat(saved.getInputType()).isEqualTo(InputType.FILE);
-        assertThat(saved.getSourceFiles()).containsExactly(new SourceFile(1, "1주차.txt", FileFormat.TXT, null));
+        assertThat(saved.getSourceFiles()).containsExactly(new SourceFile(1, "1주차.txt", FileFormat.TXT, null, false));
         assertThat(saved.getCharacterCount()).isZero();
         assertThat(saved.getProcessingStatus()).isEqualTo(ProcessingStatus.EXTRACTING);
     }
@@ -57,9 +57,9 @@ class MaterialManagerTest {
 
         Material saved = materialRepository.findById(material.getId()).orElseThrow();
         assertThat(saved.getSourceFiles()).containsExactly(
-            new SourceFile(1, "1주차.txt", FileFormat.TXT, null),
-            new SourceFile(2, "2주차.txt", FileFormat.TXT, null),
-            new SourceFile(3, "10주차.txt", FileFormat.TXT, null)
+            new SourceFile(1, "1주차.txt", FileFormat.TXT, null, false),
+            new SourceFile(2, "2주차.txt", FileFormat.TXT, null, false),
+            new SourceFile(3, "10주차.txt", FileFormat.TXT, null, false)
         );
     }
 
@@ -152,6 +152,19 @@ class MaterialManagerTest {
         assertThat(saved.getFailureReason()).isEqualTo(FailureReason.ENCODING_FAILED);
     }
 
+    @Covers({"125:AC-1", "125:AC-2"})
+    @Test
+    void 파일_하나를_가리키는_글_뽑기_실패를_저장하면_다시_읽은_자료의_실패한_파일_이름이_그_파일이다() {
+        var files = List.of(file("1주차.txt"), file("2주차.txt"));
+        Material material = materialManager.upload(MEMBER_ID, "생물", files);
+
+        materialManager.failExtraction(material.getId(), FailureReason.ENCODING_FAILED, 2);
+
+        Material saved = materialRepository.findById(material.getId()).orElseThrow();
+        assertThat(saved.getFailureReason()).isEqualTo(FailureReason.ENCODING_FAILED);
+        assertThat(saved.failedFileName()).isEqualTo("2주차.txt");
+    }
+
     @Covers("53:AC-18")
     @ParameterizedTest(name = "만든 지 {0}초 → {1}")
     @CsvSource({
@@ -169,9 +182,9 @@ class MaterialManagerTest {
         assertThat(saved.getProcessingStatus()).isEqualTo(expected);
     }
 
-    @Covers("53:AC-18")
+    @Covers({"53:AC-18", "125:AC-3"})
     @Test
-    void 멈춘_글_뽑기로_정리된_자료의_실패_이유는_글_뽑기_실패다() {
+    void 멈춘_글_뽑기로_정리된_자료의_실패_이유는_글_뽑기_실패이고_실패한_파일이_없다() {
         Material material = materialManager.upload(MEMBER_ID, "생물", List.of(file("1주차.txt")));
         LocalDateTime createdAt = materialRepository.findById(material.getId()).orElseThrow().getCreatedAt();
 
@@ -179,6 +192,7 @@ class MaterialManagerTest {
 
         Material saved = materialRepository.findById(material.getId()).orElseThrow();
         assertThat(saved.getFailureReason()).isEqualTo(FailureReason.EXTRACTION_FAILED);
+        assertThat(saved.failedFileName()).isNull();
     }
 
     @Covers("53:AC-19")
