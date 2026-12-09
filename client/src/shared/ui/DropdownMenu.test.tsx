@@ -63,9 +63,10 @@ describe('DropdownMenu', () => {
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
   });
 
-  it('고른 항목이 있으면 menuitemradio로 알리고 그 항목에서 연다', async () => {
+  it('type="radio"면 menuitemradio로 알리고 고른 항목에서 연다', async () => {
     render(
       <DropdownMenu
+        type="radio"
         label="정렬"
         items={[
           { label: '최근 학습 순', onSelect: () => {}, selected: false },
@@ -79,5 +80,22 @@ describe('DropdownMenu', () => {
     const selected = screen.getByRole('menuitemradio', { name: '이름 순' });
     expect(selected).toHaveAttribute('aria-checked', 'true');
     expect(selected).toHaveFocus();
+  });
+
+  it('기본 action 메뉴는 selected가 섞여 있어도 menuitem으로 둔다', async () => {
+    render(
+      <DropdownMenu
+        label="더보기"
+        items={[
+          { label: '이름 바꾸기', onSelect: () => {}, selected: false },
+          { label: '삭제', onSelect: () => {} },
+        ]}
+      />,
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: '더보기' }));
+
+    expect(screen.getAllByRole('menuitem')).toHaveLength(2);
+    expect(screen.queryByRole('menuitemradio')).not.toBeInTheDocument();
   });
 });

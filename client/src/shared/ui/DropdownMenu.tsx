@@ -10,7 +10,7 @@ export type DropdownMenuItem = {
   onSelect: () => void;
   /** 삭제처럼 되돌릴 수 없는 항목. 빨간 글자로 그린다. */
   destructive?: boolean;
-  /** 정렬 메뉴처럼 하나를 고르는 메뉴에서 지금 고른 항목. 주황 글자와 체크로 그린다. */
+  /** type="radio" 메뉴에서 지금 고른 항목. 주황 글자와 체크로 그린다. */
   selected?: boolean;
 };
 
@@ -25,6 +25,8 @@ export type DropdownTriggerProps = {
 
 export type DropdownMenuProps = {
   items: DropdownMenuItem[];
+  /** action: 더보기처럼 동작을 고르는 메뉴(기본). radio: 정렬처럼 하나를 고르는 메뉴. */
+  type?: 'action' | 'radio';
   /** 기본 ⋯ 버튼의 이름. renderTrigger를 쓰면 무시한다. */
   label?: string;
   /** 다른 모양의 열기 버튼 (예: "최근 학습 순 ▾"). 받은 props를 button에 그대로 넘긴다. */
@@ -32,18 +34,23 @@ export type DropdownMenuProps = {
   /** 메뉴를 열기 버튼의 어느 쪽에 맞출지 */
   align?: 'start' | 'end';
   className?: string;
+  /** 메뉴 상자에 더할 클래스 (예: 폭 바꾸기 `w-60`). 기본 폭은 Figma 182px. */
+  menuClassName?: string;
 };
 
 /**
  * 더보기·정렬 메뉴. Figma 화면 페이지의 "더보기 메뉴"(1165:9918)·"정렬 메뉴"(1165:14968).
  * 키보드: Enter·Space·↓로 열기, ↑↓·Home·End로 이동, Enter로 고르기, ESC·Tab으로 닫기.
+ * 알려진 한계: portal 없이 열기 버튼 아래에 absolute로 뜬다. overflow-hidden인 부모 안에서는 잘리니 그런 곳에서는 부모의 overflow를 풀어 둔다.
  */
 export const DropdownMenu = ({
   items,
+  type = 'action',
   label = '더보기',
   renderTrigger,
   align = 'end',
   className,
+  menuClassName,
 }: DropdownMenuProps) => {
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
@@ -51,7 +58,7 @@ export const DropdownMenu = ({
   const itemRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const triggerId = useId();
   const menuId = useId();
-  const radio = items.some((item) => item.selected !== undefined);
+  const radio = type === 'radio';
 
   const openMenu = (index?: number) => {
     const selectedIndex = items.findIndex((item) => item.selected);
@@ -133,6 +140,7 @@ export const DropdownMenu = ({
           className={cn(
             'absolute top-full z-40 mt-2 flex w-[182px] flex-col rounded-14 border border-default bg-default p-2 shadow-menu',
             align === 'end' ? 'right-0' : 'left-0',
+            menuClassName,
           )}
           onKeyDown={onMenuKeyDown}
         >
@@ -149,7 +157,7 @@ export const DropdownMenu = ({
               className={cn(
                 'flex w-full cursor-pointer items-center justify-between rounded-8 px-3 py-2.5 text-left text-caption-14 font-semibold text-primary outline-none hover:bg-subtle focus-visible:bg-subtle',
                 item.destructive && 'text-error',
-                item.selected && 'bg-subtle text-brand',
+                radio && item.selected && 'bg-subtle text-brand',
               )}
               onClick={() => {
                 close();
@@ -157,7 +165,7 @@ export const DropdownMenu = ({
               }}
             >
               {item.label}
-              {item.selected && <Icon src={iconCheck} className="size-5" />}
+              {radio && item.selected && <Icon src={iconCheck} className="size-5" />}
             </button>
           ))}
         </div>

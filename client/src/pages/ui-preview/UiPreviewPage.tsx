@@ -4,7 +4,9 @@ import {
   Button,
   Dialog,
   DropdownMenu,
+  dialog as confirmDialog,
   Header,
+  Icon,
   Input,
   LoadingIndicator,
   ProgressBar,
@@ -12,6 +14,7 @@ import {
   type ButtonSize,
   type ButtonVariant,
 } from '@/shared/ui';
+import iconFolder from '@/shared/assets/icon-folder.svg';
 
 // 공통 UI 상태 확인용 임시 페이지. 로컬에서 /?preview=ui 로 연다(#62). 라우터가 들어오면 개발 전용 라우트로 옮긴다.
 const VARIANTS: ButtonVariant[] = ['primary', 'secondary', 'outline', 'text', 'destructive'];
@@ -27,7 +30,7 @@ const Section = ({ title, children }: { title: string; children: ReactNode }) =>
 
 export const UiPreviewPage = () => {
   const [nickname, setNickname] = useState('따닥따닥★!');
-  const [dialog, setDialog] = useState<'logout' | 'withdraw' | 'nickname' | null>(null);
+  const [dialog, setDialog] = useState<'nickname' | null>(null);
   const [sort, setSort] = useState<(typeof SORTS)[number]>('최근 학습 순');
   const [progress, setProgress] = useState(40);
 
@@ -40,7 +43,15 @@ export const UiPreviewPage = () => {
         />
         <Header
           loggedIn
-          myMaterialsActive
+          tabs={[
+            {
+              key: 'materials',
+              label: '내 자료',
+              href: '/',
+              icon: <Icon src={iconFolder} className="size-6.25" />,
+              active: true,
+            },
+          ]}
           onLogoutClick={() => toast({ message: '로그아웃 버튼을 눌렀어요' })}
         />
       </div>
@@ -129,33 +140,36 @@ export const UiPreviewPage = () => {
 
         <Section title="Dialog">
           <div className="flex flex-wrap gap-3">
-            <Button variant="secondary" onClick={() => setDialog('logout')}>
-              일반 확인 창
+            <Button
+              variant="secondary"
+              onClick={() =>
+                void confirmDialog({
+                  title: '로그아웃할까요?',
+                  description: '다시 로그인하면 올린 자료와 학습 기록을 그대로 볼 수 있어요.',
+                  confirmLabel: '로그아웃',
+                })
+              }
+            >
+              일반 확인 창 (dialog())
             </Button>
-            <Button variant="secondary" onClick={() => setDialog('withdraw')}>
-              파괴적 확인 창
+            <Button
+              variant="secondary"
+              onClick={() =>
+                void confirmDialog({
+                  title: '이 회차를 뺄까요?',
+                  description: '뺀 회차는 필사 목록에서 사라져요.',
+                  confirmLabel: '빼기',
+                  destructive: true,
+                  onConfirm: () => new Promise((resolve) => setTimeout(resolve, 1200)),
+                }).then((ok) => ok && toast({ message: '회차를 뺐어요' }))
+              }
+            >
+              파괴적 확인 창 (async)
             </Button>
             <Button variant="secondary" onClick={() => setDialog('nickname')}>
               입력이 있는 확인 창
             </Button>
           </div>
-          <Dialog
-            open={dialog === 'logout'}
-            onOpenChange={(open) => setDialog(open ? 'logout' : null)}
-            title="로그아웃할까요?"
-            description="다시 로그인하면 올린 자료와 학습 기록을 그대로 볼 수 있어요."
-            confirmLabel="로그아웃"
-            onConfirm={() => setDialog(null)}
-          />
-          <Dialog
-            open={dialog === 'withdraw'}
-            onOpenChange={(open) => setDialog(open ? 'withdraw' : null)}
-            title="정말 탈퇴할까요?"
-            description="올린 자료와 회차, 학습 기록이 모두 지워지고 되돌릴 수 없어요."
-            confirmLabel="탈퇴하기"
-            destructive
-            onConfirm={() => setDialog(null)}
-          />
           <Dialog
             open={dialog === 'nickname'}
             onOpenChange={(open) => setDialog(open ? 'nickname' : null)}
@@ -213,10 +227,20 @@ export const UiPreviewPage = () => {
               align="start"
               items={[
                 { label: '이름 바꾸기', onSelect: () => toast({ message: '이름 바꾸기' }) },
-                { label: '삭제', destructive: true, onSelect: () => setDialog('withdraw') },
+                {
+                  label: '삭제',
+                  destructive: true,
+                  onSelect: () =>
+                    void confirmDialog({
+                      title: '자료를 지울까요?',
+                      confirmLabel: '지우기',
+                      destructive: true,
+                    }),
+                },
               ]}
             />
             <DropdownMenu
+              type="radio"
               align="start"
               items={SORTS.map((label) => ({
                 label,

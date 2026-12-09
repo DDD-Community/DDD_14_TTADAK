@@ -1,6 +1,8 @@
 export { Icon, type IconProps } from '@/shared/ui/Icon';
 export { Button, type ButtonProps, type ButtonSize, type ButtonVariant } from '@/shared/ui/Button';
 export { Dialog, type DialogProps } from '@/shared/ui/Dialog';
+export { dialog, type DialogOptions } from '@/shared/ui/dialog-store';
+export { DialogHost } from '@/shared/ui/DialogHost';
 export {
   DropdownMenu,
   type DropdownMenuItem,
