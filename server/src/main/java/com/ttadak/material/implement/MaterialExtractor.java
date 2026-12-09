@@ -36,7 +36,8 @@ public class MaterialExtractor {
     public void extract(Long materialId, List<MaterialFile> files) {
         for (int attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
             try {
-                materialManager.completeExtraction(materialId, extractContent(files));
+                List<FileText> content = extractContent(files);
+                materialManager.completeExtraction(materialId, content);
                 return;
             } catch (EncodingNotDetectedException ex) {
                 materialManager.failExtraction(materialId, FailureReason.ENCODING_FAILED);
