@@ -115,7 +115,8 @@ log-and-throw는 같은 예외를 로그로 남기고 다시 던지는 것이다
 - 도메인 객체는 업무 규칙을 **반드시** 검사해야 한다.
 - 작업하는 사람은 업무 규칙의 검사를 도메인 객체에만 **반드시** 둬야 한다.
 - 작업하는 사람은 요청 DTO의 검증 어노테이션에 한국어 `message`를 **반드시** 달아야 한다.
-- 도메인 객체는 사용자 입력의 오류를 `CustomException.validation(field, reason)`으로 **반드시** 던져야 한다.
+- 도메인 객체는 전용 오류 코드가 없는 사용자 입력의 오류를 `CustomException.validation(field, reason)`으로 **반드시** 던져야 한다.
+- 도메인 객체는 이유를 담은 전용 오류 코드가 있는 사용자 입력의 오류를 그 코드로 **반드시** 던져야 한다(2026-12-09 사용자 결정). 예: `new CustomException(ErrorCode.MATERIAL_TEXT_TOO_SHORT)`
 - 검증 오류의 `field`는 요청 필드의 이름과 **반드시** 같아야 한다.
 - 작업하는 사람은 사용자 입력의 검사에 `requireNonNull`과 `Assert.hasText`를 **절대** 써서는 안 된다. 400이 아닌 500이 된다.
 - 작업하는 사람은 클라이언트가 알아야 하는 실패를 `CustomException`으로 **반드시** 던져야 한다.

@@ -38,7 +38,8 @@
 - 자료 본문 (`MaterialContent`): 자료의 엔티티. 원문과 초안을 갖는다. 자료 본문이 자료를 id로 가리킨다. 글 뽑기를 마치기 전에는 없다
 
 #### 행위
-- 올리기 (`upload`): R-MAT-1, R-MAT-2
+- 올리기 (`upload`): 파일로 자료를 만든다. R-MAT-1, R-MAT-2
+- 붙여넣기 (`paste`): 붙여넣은 글로 자료를 만든다. 입력 방식은 `TEXT`이고 원본 파일이 없다. 만든 자료는 같은 요청에서 붙여넣은 글로 글 뽑기를 마친다(LOG-105 붙여넣기). R-MAT-1, R-MAT-2, R-MAT-3
 - 이름 바꾸기 (`rename`): R-MAT-1
 - 글 뽑기 마치기 (`completeExtraction`): 원문으로 자료 본문을 만들고, 글자 수를 갖고, 처리 상태를 `SPLITTING`으로 바꾼다. R-MAT-3, R-MAT-6, R-MAT-8
 - 글 뽑기 실패 (`failExtraction`): 처리 상태를 `FAILED`로 바꾸고 실패 이유를 갖는다. R-MAT-6, R-MAT-7
@@ -51,7 +52,7 @@
 #### 규칙
 - R-MAT-1: 자료의 이름은 1자 이상 30자 이하다(LOG-107 자료 이름)
 - R-MAT-2: 입력 방식이 `FILE`인 자료의 원본 파일은 1개 이상 10개 이하다(LOG-103 파일 개수). 입력 방식이 `TEXT`인 자료는 원본 파일이 없다(팀 DB 문서)
-- R-MAT-3: 글 뽑기를 마친 자료의 글자 수는 30자 이상 100,000자 이하다(LOG-411 분량, UPL-15 분량)
+- R-MAT-3: 글 뽑기를 마친 자료의 글자 수는 30자 이상 100,000자 이하다(LOG-411 분량, UPL-15 분량). 붙여넣은 글이 이 범위 밖이면 자료를 만들지 않는다(2026-12-09 사용자 결정)
 - R-MAT-6: 처리 상태는 `EXTRACTING`에서 `SPLITTING`이나 `FAILED`로, `SPLITTING`에서 `DRAFT`나 `FAILED`로, `DRAFT`나 `FAILED`에서 `SPLITTING`으로, `DRAFT`에서 `CONFIRMED`로만 바뀐다(SEC-03 확정, SEC-07 AI 제목 실패)
 - R-MAT-7: 처리 상태가 `FAILED`인 자료와, 다시 나누기가 실패한 `DRAFT`인 자료만 실패 이유를 갖는다. 다시 나누기가 실패한 `DRAFT`의 실패 이유는 `SPLIT_FAILED`다
 - R-MAT-8: 자료 하나에 자료 본문은 하나다(팀 DB 문서)
@@ -76,7 +77,7 @@
 |---|---|
 | R-MAT-1 | 자료의 이름은 앞뒤 공백을 지운 뒤 1자 이상 30자 이하다(LOG-107 자료 이름, 앞뒤 공백은 2026-12-09 사용자 결정) |
 | R-MAT-2 | 입력 방식이 FILE인 자료의 원본 파일은 1개 이상 10개 이하다(LOG-103 파일 개수). 입력 방식이 TEXT인 자료는 원본 파일이 없다(팀 DB 문서) |
-| R-MAT-3 | 글 뽑기를 마친 자료의 글자 수는 30자 이상 100,000자 이하다(LOG-411 분량, UPL-15 분량) |
+| R-MAT-3 | 글 뽑기를 마친 자료의 글자 수는 30자 이상 100,000자 이하다(LOG-411 분량, UPL-15 분량). 붙여넣은 글이 이 범위 밖이면 자료를 만들지 않는다(2026-12-09 사용자 결정) |
 | R-MAT-6 | 처리 상태는 EXTRACTING에서 SPLITTING이나 FAILED로, SPLITTING에서 DRAFT나 FAILED로, DRAFT나 FAILED에서 SPLITTING으로, DRAFT에서 CONFIRMED로만 바뀐다(SEC-03 확정, SEC-07 AI 제목 실패) |
 | R-MAT-7 | 처리 상태가 FAILED인 자료와, 다시 나누기가 실패한 DRAFT인 자료만 실패 이유를 갖는다. 다시 나누기가 실패한 DRAFT의 실패 이유는 SPLIT_FAILED다 |
 | R-MAT-8 | 자료 하나에 자료 본문은 하나다(팀 DB 문서) |
