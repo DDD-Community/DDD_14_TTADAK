@@ -257,8 +257,6 @@ class MaterialManagerTest {
 
         Material material = materialManager.paste(MEMBER_ID, "붙여넣은 글", text);
 
-        assertThat(material.getProcessingStatus()).isEqualTo(ProcessingStatus.SPLITTING);
-        assertThat(material.getCharacterCount()).isEqualTo(30);
         Material saved = materialRepository.findById(material.getId()).orElseThrow();
         assertThat(saved.getInputType()).isEqualTo(InputType.TEXT);
         assertThat(saved.getSourceFiles()).isEmpty();

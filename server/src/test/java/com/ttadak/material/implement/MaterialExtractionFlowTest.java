@@ -53,6 +53,23 @@ class MaterialExtractionFlowTest {
         assertThat(sectionSplitter.requests()).containsExactly(TEXT);
     }
 
+    @Covers({"57:AC-1", "57:AC-5"})
+    @Test
+    void 글을_붙여넣으면_회차를_나누는_중인_자료를_돌려주고_회차_나누기가_한_번_시작되어_자료가_DRAFT가_된다() {
+        sectionSplitter.willAnswer(List.of(new SplitSection("광합성", List.of("빛 에너지"), TEXT)));
+
+        Material material = materialManager.paste(MEMBER_ID, "붙여넣은 글", TEXT);
+
+        assertThat(material.getProcessingStatus()).isEqualTo(ProcessingStatus.SPLITTING);
+        await().atMost(Duration.ofSeconds(5))
+            .untilAsserted(
+                () -> assertThat(materialRepository.findById(material.getId())).get()
+                    .extracting(Material::getProcessingStatus)
+                    .isEqualTo(ProcessingStatus.DRAFT)
+            );
+        assertThat(sectionSplitter.requests()).containsExactly(TEXT);
+    }
+
     private MaterialFile file(String fileName, String text) {
         byte[] content = text.getBytes(StandardCharsets.UTF_8);
         return new MaterialFile(fileName, content, content.length);
