@@ -1,7 +1,6 @@
 package com.ttadak.material.implement;
 
 import com.ttadak.material.domain.FailureReason;
-import com.ttadak.material.domain.FileFormat;
 import com.ttadak.material.domain.FileText;
 import com.ttadak.material.domain.InputType;
 import com.ttadak.material.domain.Material;
@@ -35,7 +34,7 @@ public class MaterialManager {
     public Material upload(Long memberId, String title, List<MaterialFile> files) {
         List<MaterialFile> orderedFiles = FileNameOrder.sort(files);
         List<SourceFile> sourceFiles = IntStream.range(0, orderedFiles.size())
-            .mapToObj(index -> new SourceFile(index + 1, orderedFiles.get(index).fileName(), FileFormat.TXT, null))
+            .mapToObj(index -> toSourceFile(index + 1, orderedFiles.get(index)))
             .toList();
 
         Material material = materialRepository.save(Material.upload(memberId, title, InputType.FILE, sourceFiles));
@@ -90,6 +89,10 @@ public class MaterialManager {
                 stuckMaterials.stream().map(Material::getId).toList()
             );
         }
+    }
+
+    private SourceFile toSourceFile(int sequence, MaterialFile file) {
+        return new SourceFile(sequence, file.fileName(), file.format(), null);
     }
 
     private void logDeleted(Long materialId) {

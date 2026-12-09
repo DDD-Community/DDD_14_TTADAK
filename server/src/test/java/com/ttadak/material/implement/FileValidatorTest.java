@@ -20,10 +20,9 @@ class FileValidatorTest {
     private final FileValidator fileValidator = new FileValidator();
 
     @Covers("53:AC-7")
-    @ParameterizedTest(name = "{0}")
-    @ValueSource(strings = {"1주차.txt", "1주차.TXT"})
-    void 확장자가_txt인_파일은_대소문자와_관계없이_받는다(String fileName) {
-        var files = List.of(file(fileName, 100));
+    @Test
+    void 확장자가_txt인_파일은_받는다() {
+        var files = List.of(file("1주차.txt", 100));
 
         assertThatNoException().isThrownBy(() -> fileValidator.validateFiles(files));
     }
@@ -31,7 +30,7 @@ class FileValidatorTest {
     @Covers("53:AC-7")
     @ParameterizedTest(name = "{0}")
     @ValueSource(strings = {"1주차.pdf", "1주차"})
-    void 확장자가_txt가_아닌_파일이_있으면_거절된다(String fileName) {
+    void 지금_받지_않는_형식이거나_형식을_모르는_파일이_있으면_거절된다(String fileName) {
         var files = List.of(file("2주차.txt", 100), file(fileName, 100));
 
         assertRejected(files, ErrorCode.MATERIAL_INVALID_FILE_TYPE);

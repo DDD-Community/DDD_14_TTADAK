@@ -123,7 +123,7 @@ class MaterialExtractorTest {
     }
 
     private MaterialExtractor extractor(TxtExtractor txtExtractor) {
-        return new MaterialExtractor(txtExtractor, materialManager);
+        return new MaterialExtractor(List.of(txtExtractor), materialManager);
     }
 
     private MaterialFile file(String fileName, String text) {

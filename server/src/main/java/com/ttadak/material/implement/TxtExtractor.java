@@ -1,5 +1,6 @@
 package com.ttadak.material.implement;
 
+import com.ttadak.material.domain.FileFormat;
 import java.nio.ByteBuffer;
 import java.nio.charset.CharacterCodingException;
 import java.nio.charset.Charset;
@@ -11,7 +12,7 @@ import org.springframework.stereotype.Component;
 
 /** txt 파일의 바이트에서 글을 뽑는다. */
 @Component
-public class TxtExtractor {
+public class TxtExtractor implements FileTextExtractor {
 
     // 앞 8KB에 0x00이 있으면 글 파일이 아니다 (LOG-106 시그니처)
     private static final int SIGNATURE_CHECK_SIZE = 8 * 1024;
@@ -23,6 +24,12 @@ public class TxtExtractor {
      * 인코딩을 UTF-8 BOM → UTF-8 → CP949 순으로 판별해 읽고 (LOG-202 인코딩), NFC로 맞춘다 (LOG-301 문자 정리). 앞 8KB에 0x00이 있거나 어느
      * 인코딩으로도 읽지 못하면 {@link EncodingNotDetectedException}을 던진다.
      */
+    @Override
+    public FileFormat format() {
+        return FileFormat.TXT;
+    }
+
+    @Override
     public String extract(byte[] content) {
         validateSignature(content);
 

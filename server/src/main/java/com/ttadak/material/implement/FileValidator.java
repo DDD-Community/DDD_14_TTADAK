@@ -1,8 +1,10 @@
 package com.ttadak.material.implement;
 
+import com.ttadak.material.domain.FileFormat;
 import com.ttadak.shared.error.CustomException;
 import com.ttadak.shared.error.ErrorCode;
 import java.util.List;
+import java.util.Set;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -10,6 +12,8 @@ public class FileValidator {
 
     private static final long MAX_FILE_SIZE = 20L * 1024 * 1024;
     private static final int MAX_FILE_COUNT = 10;
+    // 지금 받는 형식. 형식을 더할 때 그 형식의 FileTextExtractor와 함께 더한다
+    private static final Set<FileFormat> SUPPORTED_FORMATS = Set.of(FileFormat.TXT);
 
     /** 파일의 크기는 0 이상이라, 합계가 20MB 이하이면 파일 하나도 20MB 이하다. */
     public void validateFiles(List<MaterialFile> files) {
@@ -25,12 +29,8 @@ public class FileValidator {
     }
 
     private void validateFormat(String fileName) {
-        int dotIndex = fileName.lastIndexOf('.');
-        if (dotIndex < 0) {
-            throw new CustomException(ErrorCode.MATERIAL_INVALID_FILE_TYPE);
-        }
-        String extension = fileName.substring(dotIndex + 1).toLowerCase();
-        if (!"txt".equals(extension)) {
+        boolean supported = FileFormat.fromFileName(fileName).filter(SUPPORTED_FORMATS::contains).isPresent();
+        if (!supported) {
             throw new CustomException(ErrorCode.MATERIAL_INVALID_FILE_TYPE);
         }
     }
