@@ -60,4 +60,17 @@ public class Material extends BaseEntity {
         return material;
     }
 
+    public void completeSplitting(MaterialContent materialContent, List<DraftSection> draft) {
+        requireNonNull(materialContent, "materialContent");
+
+        materialContent.changeDraft(draft);
+        this.processingStatus = ProcessingStatus.DRAFT;
+        this.failureReason = null;
+    }
+
+    public void failSplitting() {
+        this.processingStatus = ProcessingStatus.FAILED;
+        this.failureReason = FailureReason.SPLIT_FAILED;
+    }
+
 }
