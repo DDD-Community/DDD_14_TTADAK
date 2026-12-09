@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react';
 
-import iconFolder from '@/shared/assets/icon-folder-sm.svg';
-import logoAppIcon from '@/shared/assets/logo-app-icon.svg';
+import iconFolder from '@/shared/assets/icon-folder.svg';
+import logoSymbol from '@/shared/assets/logo-symbol.svg';
 import logoWordmark from '@/shared/assets/logo-tadak-wordmark.svg';
 import { cn } from '@/shared/lib/cn';
 import { Button } from '@/shared/ui/Button';
+import { Icon } from '@/shared/ui/Icon';
 
 export type HeaderLinkProps = {
   href: string;
@@ -14,22 +15,16 @@ export type HeaderLinkProps = {
   children: ReactNode;
 };
 
-export type HeaderUser = {
-  nickname: string;
-  /** 없으면 회색 원 */
-  profileImageUrl?: string;
-};
-
 export type HeaderProps = {
-  /** 로그인 전이면 null */
-  user: HeaderUser | null;
+  /** 로그인했는지. 로그인 후에는 "내 자료" 메뉴와 로그아웃 버튼을, 전에는 로그인 버튼을 보여 준다. */
+  loggedIn: boolean;
   /** 지금 "내 자료" 화면인지. 탭 아래 밑줄을 그린다. */
   myMaterialsActive?: boolean;
   homeHref?: string;
   myMaterialsHref?: string;
   onLoginClick?: () => void;
-  onProfileClick?: () => void;
-  /** 닉네임 왼쪽에 넣을 내용 (예: 학습 단계 탭) */
+  onLogoutClick?: () => void;
+  /** 로그인·로그아웃 버튼 왼쪽에 넣을 내용 (예: 따라쓰기·빈칸·백지 학습 단계 탭) */
   trailing?: ReactNode;
   /** 링크를 그리는 방법. 라우터가 들어오면 라우터 Link를 넘긴다. 기본은 <a>. */
   renderLink?: (props: HeaderLinkProps) => ReactNode;
@@ -40,39 +35,39 @@ const defaultRenderLink = ({ children, ...props }: HeaderLinkProps) => <a {...pr
 
 const FOCUS = 'outline-none focus-visible:ring-3 focus-visible:ring-accent';
 
-/** 공통 헤더. Figma 컴포넌트 "헤더/기본"(753:1793)의 로그인 전·후. */
+/** 공통 헤더. Figma 컴포넌트 "헤더/기본"(753:1793, 12/8 수정)의 로그인 전·후. 좌우 여백 165(1920 기준)는 가운데 1630 폭에 안쪽 20을 두어 맞춘다. */
 export const Header = ({
-  user,
+  loggedIn,
   myMaterialsActive = false,
   homeHref = '/',
   myMaterialsHref = '/',
   onLoginClick,
-  onProfileClick,
+  onLogoutClick,
   trailing,
   renderLink = defaultRenderLink,
   className,
 }: HeaderProps) => (
   <header className={cn('h-20 border-b border-default bg-default', className)}>
-    <div className="mx-auto flex h-full max-w-[1590px] items-center gap-5 px-5 md:gap-[35px]">
+    <div className="mx-auto flex h-full max-w-[1630px] items-center gap-5 px-5 md:gap-[35px]">
       {renderLink({
         href: homeHref,
         'aria-label': '타닥 홈',
         className: cn('flex shrink-0 items-center gap-1.5 rounded-8', FOCUS),
         children: (
           <>
-            <img src={logoAppIcon} alt="" width={50} height={50} className="size-12.5" />
+            <img src={logoSymbol} alt="" width={50} height={50} className="size-12.5" />
             <img
               src={logoWordmark}
               alt=""
-              width={87}
-              height={22}
-              className="hidden h-[21.56px] w-auto sm:block"
+              width={181}
+              height={45}
+              className="hidden h-[21.6px] w-auto sm:block"
             />
           </>
         ),
       })}
 
-      {user && (
+      {loggedIn && (
         <nav aria-label="주 메뉴" className="flex h-full items-end">
           {renderLink({
             href: myMaterialsHref,
@@ -84,8 +79,7 @@ export const Header = ({
             children: (
               <>
                 <span className="flex items-center gap-1.5">
-                  <img src={iconFolder} alt="" width={25} height={25} className="size-6.25" />내
-                  자료
+                  <Icon src={iconFolder} className="size-6.25 text-primary" />내 자료
                 </span>
                 {myMaterialsActive && (
                   <span
@@ -99,30 +93,12 @@ export const Header = ({
         </nav>
       )}
 
-      <div className="ml-auto flex items-center gap-1.5">
+      <div className="ml-auto flex items-center gap-10">
         {trailing}
-        {user ? (
-          <button
-            type="button"
-            aria-label={`내 계정 (${user.nickname}님)`}
-            className={cn('flex cursor-pointer items-center gap-1 rounded-full', FOCUS)}
-            onClick={onProfileClick}
-          >
-            <span className="hidden py-1.5 pr-3.5 pl-3 text-caption-14 font-semibold text-tertiary sm:inline">
-              {user.nickname}님
-            </span>
-            {user.profileImageUrl ? (
-              <img
-                src={user.profileImageUrl}
-                alt=""
-                width={36}
-                height={36}
-                className="size-9 rounded-full object-cover"
-              />
-            ) : (
-              <span aria-hidden className="size-9 rounded-full bg-pure-black/30" />
-            )}
-          </button>
+        {loggedIn ? (
+          <Button variant="outline" size="sm" onClick={onLogoutClick}>
+            로그아웃
+          </Button>
         ) : (
           <Button variant="outline" size="sm" onClick={onLoginClick}>
             로그인

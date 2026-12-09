@@ -115,7 +115,6 @@
 
   /* 그림자: Figma 효과 스타일. 쓰임은 docs/specs/client-design-layout.md "그림자" */
   --inset-shadow-*: initial;
-  --inset-shadow-button: inset 0 -2px 1.5px 0 rgb(217 104 10 / 0.75);
   --shadow-*: initial;
   --shadow-dialog: 0 12px 40px 0 rgb(0 0 0 / 0.12);
   --shadow-menu: 0 8px 24px 0 rgb(0 0 0 / 0.08);

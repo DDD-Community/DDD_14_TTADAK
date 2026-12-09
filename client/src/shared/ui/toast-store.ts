@@ -7,9 +7,9 @@ export type ToastAction = {
 
 export type ToastOptions = {
   message: string;
-  /** 글자 앞 경고 아이콘 (Figma 토스트의 icon-warning) */
+  /** 경고 토스트(빨강 + 경고 아이콘). 없으면 안내 토스트(주황). */
   warning?: boolean;
-  /** "되돌리기" 같은 버튼. 한 번 누르면 토스트가 닫힌다. */
+  /** "되돌리기" 같은 버튼. 안내 토스트에 체크 아이콘·구분선과 함께 붙고, 한 번 누르면 토스트가 닫힌다. */
   action?: ToastAction;
   /** 자동으로 닫히기까지 ms. 기본은 3초, action이 있으면 5초. */
   duration?: number;

@@ -16,12 +16,13 @@
 | `Button`           | `Button.tsx`                  | 버튼 (143:678)                                          | `variant` primary·secondary·outline·text·destructive, `size` sm 40·md 44·lg 50, `loading`, `icon`, `disabled`                                     |
 | `Input`            | `Input.tsx`                   | 입력 칸/한 줄 (730:2606), 계정/닉네임 입력창 (730:2615) | `size` md 48·lg 64, `label`, `error`, `helperText`, `maxLength`+`showCount`(n/max). 오류·도움말은 `aria-describedby`로 연결                       |
 | `Dialog`           | `Dialog.tsx`                  | 확인 모달 (1165:14508, 1165:14587, 1165:14666)          | `open`·`onOpenChange`, `title`, `description`, `children`, `confirmLabel`, `onConfirm`, `destructive`, `confirmLoading`. 네이티브 `<dialog>` 모달 |
-| `toast`, `Toaster` | `toast-store.ts`, `Toast.tsx` | 토스트 (730:2622)                                       | `toast({ message, warning?, action?, duration? })`. `<Toaster />`는 `App`에 한 번 있다. 기본 3초, action이 있으면 5초                             |
+| `toast`, `Toaster` | `toast-store.ts`, `Toast.tsx` | 토스트 (1473:6768)                                      | `toast({ message, warning?, action?, duration? })`. 경고 빨강·안내 주황, action이면 체크 아이콘·구분선. 아래에서 60px. 기본 3초, action이면 5초   |
 | `DropdownMenu`     | `DropdownMenu.tsx`            | 더보기 메뉴 (1165:9918), 정렬 메뉴 (1165:14968)         | `items: { label, onSelect, destructive?, selected? }[]`, `label`, `renderTrigger`, `align`. 기본 열기 버튼은 `MoreButton`                         |
 | `MoreButton`       | `MoreButton.tsx`              | 더보기 버튼 (143:717)                                   | ⋯ 버튼. `aria-label` 필수. 열린 상태는 `aria-expanded`                                                                                            |
 | `LoadingIndicator` | `LoadingIndicator.tsx`        | 로딩 인디케이터 (731:2744)                              | `label`(스크린리더 문구). `role="status"`. 4단계 색이 0.667초마다 순환                                                                            |
+| `Icon`             | `Icon.tsx`                    | 아이콘/에셋 (386:8160)                                  | `src`(`shared/assets/icon-*.svg`), `className`(크기 `size-*`, 색 `text-*`). 마스크로 currentColor를 칠한다. 장식용(`aria-hidden`)                 |
 | `ProgressBar`      | `ProgressBar.tsx`             | 자료 올리기 / 진행 막대 채움 (681:381)                  | `value`, `max`, `label`. `role="progressbar"`                                                                                                     |
-| `Header`           | `Header.tsx`                  | 헤더/기본 (753:1793)                                    | `user`(로그인 전이면 null), `myMaterialsActive`, `onLoginClick`, `onProfileClick`, `trailing`, `renderLink`(라우터 Link를 넘긴다)                 |
+| `Header`           | `Header.tsx`                  | 헤더/기본 (753:1793)                                    | `loggedIn`, `myMaterialsActive`, `onLoginClick`, `onLogoutClick`, `trailing`(학습 단계 탭 자리), `renderLink`(라우터 Link를 넘긴다)               |
 
 ## 동작 규칙
 

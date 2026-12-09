@@ -1,3 +1,4 @@
+export { Icon, type IconProps } from '@/shared/ui/Icon';
 export { Button, type ButtonProps, type ButtonSize, type ButtonVariant } from '@/shared/ui/Button';
 export { Dialog, type DialogProps } from '@/shared/ui/Dialog';
 export {
@@ -6,12 +7,7 @@ export {
   type DropdownMenuProps,
   type DropdownTriggerProps,
 } from '@/shared/ui/DropdownMenu';
-export {
-  Header,
-  type HeaderLinkProps,
-  type HeaderProps,
-  type HeaderUser,
-} from '@/shared/ui/Header';
+export { Header, type HeaderLinkProps, type HeaderProps } from '@/shared/ui/Header';
 export { Input, type InputProps, type InputSize } from '@/shared/ui/Input';
 export { LoadingIndicator, type LoadingIndicatorProps } from '@/shared/ui/LoadingIndicator';
 export { MoreButton, type MoreButtonProps } from '@/shared/ui/MoreButton';

@@ -19,7 +19,7 @@ Figma 색 변수 41개를 모두 토큰으로 옮겼고, Figma 부품에 변수 
 | `--color-accent-dark`         | `text-accent-dark`       | `#6E3CC9` | `Brand/Secondary Dark`  | 진한 보라                             |
 | `--color-error`               | `text-error`             | `#E5484D` | `Status/Error`          | 틀린 글자, 오류 문구                  |
 | `--color-error-light`         | `bg-error-light`         | `#FFEBEB` | `Status/Error Light`    | 오타 입력 칸 배경                     |
-| `--color-black`               | `text-black`             | `#101010` | `Base/Black`            | 아이콘 선, 토스트 배경                |
+| `--color-black`               | `text-black`             | `#101010` | `Base/Black`            | 아이콘 선                             |
 | `--color-pure-black`          | `bg-pure-black`          | `#000000` | `Base/Pure Black`       | 순수 검정                             |
 | `--color-backdrop`            | `bg-backdrop`            | `#797979` | `Overlay/Backdrop`      | 모달 뒤 배경                          |
 | `--color-white`               | `text-white`             | `#FFFFFF` | (변수 아님)             | 주황 버튼 위 글자                     |
@@ -102,7 +102,7 @@ Figma 컴포넌트 페이지의 공통 버튼이 쓰는 변수다.
 | text        | `text-secondary`                               | `text-primary`           | -               | -                              |
 | destructive | `bg-error text-white`                          | -                        | -               | `bg-gray-250`                  |
 
-- destructive는 지우기·탈퇴처럼 되돌릴 수 없는 확인 버튼이다(Figma "0.5 설정 · 회원 탈퇴 확인"). primary처럼 아래쪽 이너쉐도우(`inset-shadow-button`)가 붙는다. hover·pressed 색은 Figma에 없다.
+- destructive는 되돌리기 어려운 동작의 확인 버튼이다(Figma "3.2.8 이 회차 빼기"). hover·pressed 색은 아직 없어 눌림 이동만 둔다(디자이너 답변 12/9: 필요할 때 색을 정해 줌).
 - loading은 색을 그대로 두고 글자 앞에 스피너를 보여 주며 클릭을 막는다(`aria-busy`).
 - focus는 Figma 효과 `Focus/Purple`(보라 3px 바깥 테두리)이라 `ring-3 ring-accent`로 그린다. ⋯ 버튼·헤더 링크도 같다.
 - outline pressed 테두리는 Figma에 변수 없이 `#D9690A`로 들어가 있어 가장 가까운 `brand-dark`(`#D9680A`)를 쓴다.
@@ -113,4 +113,4 @@ Figma 컴포넌트 페이지의 공통 버튼이 쓰는 변수다.
 
 - 테두리: `border`만 쓰면 글자색(`#1A1A1A`)으로 진하게 그려진다. 항상 `border-default` 같은 색 토큰과 함께 쓴다.
 - 진행 막대: 회색 트랙 위에 `bg-brand` 채움.
-- 검정: 글자는 `text-primary`(기본값)를 쓴다. `black`은 Figma에서 아이콘 선·토스트처럼 `Base/Black`이 붙은 곳에만 쓴다.
+- 검정: 글자는 `text-primary`(기본값)를 쓴다. `black`은 Figma에서 아이콘 선처럼 `Base/Black`이 붙은 곳에만 쓴다. 토스트는 12/8 수정으로 경고 `bg-error`·안내 `bg-brand`가 됐다.

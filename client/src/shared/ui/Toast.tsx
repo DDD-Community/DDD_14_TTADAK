@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
-import iconWarning from '@/shared/assets/icon-warning.svg';
+import iconCircleCheck from '@/shared/assets/icon-circle-check.svg';
+import iconTriangleAlert from '@/shared/assets/icon-triangle-alert.svg';
+import { cn } from '@/shared/lib/cn';
+import { Icon } from '@/shared/ui/Icon';
 import { useToastStore, type ToastItem } from '@/shared/ui/toast-store';
 
 const ToastView = ({ item }: { item: ToastItem }) => {
@@ -24,7 +27,11 @@ const ToastView = ({ item }: { item: ToastItem }) => {
 
   return (
     <li
-      className="pointer-events-auto flex max-w-full items-center gap-2.5 rounded-full bg-black px-6 py-3.5 text-caption-16 font-semibold text-white shadow-toast"
+      className={cn(
+        'pointer-events-auto flex max-w-full items-center rounded-full py-3.5 text-caption-16 font-semibold text-white shadow-toast',
+        item.warning ? 'bg-error' : 'bg-brand',
+        item.action ? 'gap-3 pr-6 pl-5' : 'gap-2.5 px-6',
+      )}
       // 터치에서는 탭이 mouseenter를 흉내 내고 leave가 오지 않아 닫히지 않을 수 있다. 실제 마우스만 본다.
       onPointerEnter={(event) => {
         if (event.pointerType === 'mouse') setHovered(true);
@@ -35,21 +42,25 @@ const ToastView = ({ item }: { item: ToastItem }) => {
       onFocus={() => setFocused(true)}
       onBlur={() => setFocused(false)}
     >
-      {item.warning && (
-        <img src={iconWarning} alt="" width={22} height={22} className="size-5.5 shrink-0" />
+      {item.warning && <Icon src={iconTriangleAlert} className="size-5.5 text-brand" />}
+      {!item.warning && item.action && (
+        <Icon src={iconCircleCheck} className="size-5 text-gray-50" />
       )}
       <span className="min-w-0 break-keep">{item.message}</span>
       {item.action && (
-        <button
-          type="button"
-          className="-my-1 shrink-0 cursor-pointer rounded-8 px-2 py-1 text-brand outline-none focus-visible:ring-3 focus-visible:ring-accent"
-          onClick={() => {
-            item.action?.onClick();
-            dismiss(item.id);
-          }}
-        >
-          {item.action.label}
-        </button>
+        <>
+          <span aria-hidden className="h-4 w-px shrink-0 bg-white" />
+          <button
+            type="button"
+            className="-mx-1 -my-1 shrink-0 cursor-pointer rounded-8 px-1 py-1 font-bold outline-none focus-visible:ring-3 focus-visible:ring-accent"
+            onClick={() => {
+              item.action?.onClick();
+              dismiss(item.id);
+            }}
+          >
+            {item.action.label}
+          </button>
+        </>
       )}
     </li>
   );
@@ -63,7 +74,7 @@ const findOpenDialog = () => {
 
 /**
  * 토스트를 그리는 자리. 앱 루트에 한 번 둔다. 띄울 때는 toast()를 부른다.
- * Figma 컴포넌트 "토스트"(730:2622). 위치는 Figma에 없어 화면 아래 가운데에 둔다(모바일 safe-area 포함).
+ * Figma 컴포넌트 "토스트"(1473:6768): 경고(빨강)·안내(주황)·안내 · 되돌리기. 화면 아래 가운데, 아래에서 60px(디자이너 답변 12/9).
  *
  * 모달 Dialog가 열려 있으면 그 밖의 화면은 inert가 되어 토스트를 누를 수도, 읽을 수도 없다.
  * 그래서 Dialog가 열려 있는 동안에는 그 안으로 옮겨 그린다.
@@ -89,7 +100,7 @@ export const Toaster = () => {
     <div
       role="status"
       aria-live="polite"
-      className="pointer-events-none fixed inset-x-0 bottom-[calc(40px+env(safe-area-inset-bottom))] z-50 flex justify-center px-5"
+      className="pointer-events-none fixed inset-x-0 bottom-[calc(60px+env(safe-area-inset-bottom))] z-50 flex justify-center px-5"
     >
       <ol className="flex flex-col items-center gap-2">
         {toasts.map((item) => (

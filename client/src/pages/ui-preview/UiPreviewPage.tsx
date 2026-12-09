@@ -34,8 +34,15 @@ export const UiPreviewPage = () => {
   return (
     <>
       <div className="flex flex-col gap-4 bg-subtle py-4">
-        <Header user={null} onLoginClick={() => toast({ message: '로그인 버튼을 눌렀어요' })} />
-        <Header user={{ nickname: '따닥' }} myMaterialsActive />
+        <Header
+          loggedIn={false}
+          onLoginClick={() => toast({ message: '로그인 버튼을 눌렀어요' })}
+        />
+        <Header
+          loggedIn
+          myMaterialsActive
+          onLogoutClick={() => toast({ message: '로그아웃 버튼을 눌렀어요' })}
+        />
       </div>
 
       <main className="mx-auto flex max-w-[1080px] flex-col gap-12 px-5 py-10">
@@ -172,7 +179,7 @@ export const UiPreviewPage = () => {
         <Section title="Toast">
           <div className="flex flex-wrap gap-3">
             <Button variant="secondary" onClick={() => toast({ message: '자료를 삭제했어요.' })}>
-              기본
+              안내
             </Button>
             <Button
               variant="secondary"
@@ -183,7 +190,7 @@ export const UiPreviewPage = () => {
                 })
               }
             >
-              경고 아이콘
+              경고
             </Button>
             <Button
               variant="secondary"

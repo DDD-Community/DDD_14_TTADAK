@@ -8,7 +8,7 @@ export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'text' | 'dest
 export type ButtonSize = 'sm' | 'md' | 'lg';
 
 export type ButtonProps = ComponentProps<'button'> & {
-  /** 기본 primary. destructive는 지우기·탈퇴처럼 되돌릴 수 없는 동작의 확인 버튼에 쓴다. */
+  /** 기본 primary. destructive는 "이 회차 빼기"처럼 되돌리기 어려운 동작의 확인 버튼에 쓴다. */
   variant?: ButtonVariant;
   /** sm 40 · md 44 · lg 50 (docs/specs/client-design-layout.md "버튼 크기") */
   size?: ButtonSize;
@@ -22,8 +22,8 @@ export type ButtonProps = ComponentProps<'button'> & {
 const BASE =
   'relative inline-flex shrink-0 cursor-pointer touch-manipulation items-center justify-center gap-2 rounded-16 whitespace-nowrap select-none text-caption-16 font-semibold transition-[background-color,color,border-color,translate] outline-none focus-visible:ring-3 focus-visible:ring-accent disabled:cursor-not-allowed';
 
-// Figma 버튼 설명: pressed는 색이 진해지고 2px 아래로 내려가며, 아래쪽 이너쉐도우가 빠진다.
-const PRESSABLE = 'enabled:active:translate-y-0.5 enabled:active:inset-shadow-none';
+// Figma 버튼 설명: pressed는 색이 진해지고 2px 아래로 내려간다. 이너쉐도우는 12/8 디자인 수정에서 모두 빠졌다.
+const PRESSABLE = 'enabled:active:translate-y-0.5';
 
 const SIZE: Record<ButtonSize, string> = {
   sm: 'h-10 px-4.5',
@@ -34,19 +34,16 @@ const SIZE: Record<ButtonSize, string> = {
 const VARIANT: Record<ButtonVariant, string> = {
   primary: cn(
     PRESSABLE,
-    'bg-brand text-white inset-shadow-button enabled:hover:bg-orange-700 enabled:active:bg-brand-dark disabled:bg-gray-250 disabled:inset-shadow-none',
+    'bg-brand text-white enabled:hover:bg-orange-700 enabled:active:bg-brand-dark disabled:bg-gray-250',
   ),
-  // Figma "0.5 설정 · 회원 탈퇴 확인"의 빨간 버튼. hover·pressed 색은 Figma에 없어 눌림 이동만 둔다.
-  destructive: cn(
-    PRESSABLE,
-    'bg-error text-white inset-shadow-button disabled:bg-gray-250 disabled:inset-shadow-none',
-  ),
+  // Figma "3.2.8 이 회차 빼기" 확인 창의 빨간 버튼. hover·pressed 색은 아직 없어(디자이너 답변 12/9) 눌림 이동만 둔다.
+  destructive: cn(PRESSABLE, 'bg-error text-white disabled:bg-gray-250'),
   // pressed 배경은 Figma가 Border/Default 색을 배경으로 쓴다.
   secondary: cn(
     PRESSABLE,
     'border-[1.5px] border-strong bg-default text-primary enabled:hover:bg-subtle enabled:active:bg-(--border-color-default) disabled:border-default disabled:text-disabled',
   ),
-  // pressed 테두리는 Figma에 변수 없이 #D9690A로 들어가 있어 가장 가까운 brand-dark(#D9680A)를 쓴다.
+  // pressed 테두리는 Figma 값 #D9690A와 한 단계 차이인 brand-dark(#D9680A) 토큰을 쓴다.
   outline: cn(
     PRESSABLE,
     'rounded-full border border-brand-outline bg-default text-primary enabled:hover:bg-brand-outline-light enabled:active:border-brand-dark enabled:active:bg-brand-outline-light disabled:border-default disabled:text-disabled',

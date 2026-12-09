@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode 
 
 import iconCheck from '@/shared/assets/icon-check.svg';
 import { cn } from '@/shared/lib/cn';
+import { Icon } from '@/shared/ui/Icon';
 import { MoreButton } from '@/shared/ui/MoreButton';
 
 export type DropdownMenuItem = {
@@ -156,9 +157,7 @@ export const DropdownMenu = ({
               }}
             >
               {item.label}
-              {item.selected && (
-                <img src={iconCheck} alt="" width={20} height={20} className="size-5 shrink-0" />
-              )}
+              {item.selected && <Icon src={iconCheck} className="size-5" />}
             </button>
           ))}
         </div>
