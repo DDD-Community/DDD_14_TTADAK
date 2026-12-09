@@ -118,6 +118,21 @@ public class Material extends BaseEntity {
         fail(failureReason);
     }
 
+    public Boolean isSplitSucceeded() {
+        return switch (processingStatus) {
+            case EXTRACTING, SPLITTING -> null;
+            case DRAFT, CONFIRMED -> failureReason == null;
+            case FAILED -> false;
+        };
+    }
+
+    public FailureReason failureReasonIfFailed() {
+        if (processingStatus == ProcessingStatus.FAILED) {
+            return failureReason;
+        }
+        return null;
+    }
+
     private void fail(FailureReason failureReason) {
         this.failureReason = requireNonNull(failureReason, "failureReason");
         this.processingStatus = ProcessingStatus.FAILED;
