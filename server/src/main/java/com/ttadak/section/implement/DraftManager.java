@@ -62,12 +62,11 @@ public class DraftManager {
     /** 초안이 없고 SPLITTING이 된 지 5분이 넘은 자료의 회차 나누기를 실패시킨다. SPLITTING이 된 시각은 자료가 바뀐 시각으로 센다. */
     @Transactional
     public void failStuckSplits(LocalDateTime now) {
-        List<Material> stuckMaterials = materialRepository
-            .findAllWithoutDraftByProcessingStatusAndUpdatedAtBeforeAndStatus(
-                ProcessingStatus.SPLITTING,
-                now.minus(SPLITTING_TIMEOUT),
-                EntityStatus.ACTIVE
-            );
+        List<Material> stuckMaterials = materialRepository.findAllWithoutDraftUpdatedBeforeAndStatus(
+            ProcessingStatus.SPLITTING,
+            now.minus(SPLITTING_TIMEOUT),
+            EntityStatus.ACTIVE
+        );
 
         for (Material material : stuckMaterials) {
             material.failSplitting();

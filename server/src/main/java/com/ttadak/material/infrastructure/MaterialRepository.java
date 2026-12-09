@@ -23,7 +23,7 @@ public interface MaterialRepository extends JpaRepository<Material, Long> {
             WHERE c.materialId = m.id AND c.draft IS NOT NULL
           )
         """)
-    List<Material> findAllWithoutDraftByProcessingStatusAndUpdatedAtBeforeAndStatus(
+    List<Material> findAllWithoutDraftUpdatedBeforeAndStatus(
         ProcessingStatus processingStatus,
         LocalDateTime updatedBefore,
         EntityStatus status
