@@ -4,7 +4,6 @@ import com.ttadak.material.domain.FailureReason;
 import com.ttadak.material.domain.FileText;
 import com.ttadak.material.domain.InputType;
 import com.ttadak.material.domain.Material;
-import com.ttadak.material.domain.MaterialContent;
 import com.ttadak.material.domain.MaterialExtractedEvent;
 import com.ttadak.material.domain.ProcessingStatus;
 import com.ttadak.material.domain.SourceFile;
@@ -59,8 +58,10 @@ public class MaterialManager {
         }
 
         Material material = found.get();
-        Optional<MaterialContent> materialContent = material.completeExtraction(content);
-        materialContent.ifPresent(this::saveContent);
+        material.completeExtraction(content).ifPresent(materialContent -> {
+            materialContentRepository.save(materialContent);
+            eventPublisher.publishEvent(new MaterialExtractedEvent(materialContent.getMaterialId()));
+        });
 
         log.info(
             "[MaterialManager] 글 뽑기 마침 - materialId={}, processingStatus={}",
@@ -117,13 +118,8 @@ public class MaterialManager {
         }
     }
 
-    private void saveContent(MaterialContent materialContent) {
-        materialContentRepository.save(materialContent);
-        eventPublisher.publishEvent(new MaterialExtractedEvent(materialContent.getMaterialId()));
-    }
-
     private SourceFile toSourceFile(int sequence, MaterialFile file) {
-        return new SourceFile(sequence, file.fileName(), file.format(), null, false);
+        return SourceFile.withoutPageCount(sequence, file.fileName(), file.format());
     }
 
     private void logFailed(Material material, FailureReason failureReason) {

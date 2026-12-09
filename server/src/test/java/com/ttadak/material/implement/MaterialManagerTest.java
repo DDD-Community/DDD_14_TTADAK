@@ -43,7 +43,7 @@ class MaterialManagerTest {
         assertThat(saved.getMemberId()).isEqualTo(MEMBER_ID);
         assertThat(saved.getTitle()).isEqualTo("생물");
         assertThat(saved.getInputType()).isEqualTo(InputType.FILE);
-        assertThat(saved.getSourceFiles()).containsExactly(new SourceFile(1, "1주차.txt", FileFormat.TXT, null, false));
+        assertThat(saved.getSourceFiles()).containsExactly(SourceFile.withoutPageCount(1, "1주차.txt", FileFormat.TXT));
         assertThat(saved.getCharacterCount()).isZero();
         assertThat(saved.getProcessingStatus()).isEqualTo(ProcessingStatus.EXTRACTING);
     }
@@ -57,9 +57,9 @@ class MaterialManagerTest {
 
         Material saved = materialRepository.findById(material.getId()).orElseThrow();
         assertThat(saved.getSourceFiles()).containsExactly(
-            new SourceFile(1, "1주차.txt", FileFormat.TXT, null, false),
-            new SourceFile(2, "2주차.txt", FileFormat.TXT, null, false),
-            new SourceFile(3, "10주차.txt", FileFormat.TXT, null, false)
+            SourceFile.withoutPageCount(1, "1주차.txt", FileFormat.TXT),
+            SourceFile.withoutPageCount(2, "2주차.txt", FileFormat.TXT),
+            SourceFile.withoutPageCount(3, "10주차.txt", FileFormat.TXT)
         );
     }
 

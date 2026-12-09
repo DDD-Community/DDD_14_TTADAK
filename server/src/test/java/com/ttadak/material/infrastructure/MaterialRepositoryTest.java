@@ -30,7 +30,7 @@ class MaterialRepositoryTest {
                 .sourceFiles(
                     List.of(
                         new SourceFile(1, "한국사_핵심정리.pdf", FileFormat.PDF, 68, false),
-                        new SourceFile(2, "메모.txt", FileFormat.TXT, null, false)
+                        SourceFile.withoutPageCount(2, "메모.txt", FileFormat.TXT)
                     )
                 )
                 .create()
@@ -62,7 +62,7 @@ class MaterialRepositoryTest {
             MaterialFixture.material()
                 .sourceFiles(
                     List.of(
-                        new SourceFile(1, "1주차.txt", FileFormat.TXT, null, false),
+                        SourceFile.withoutPageCount(1, "1주차.txt", FileFormat.TXT),
                         new SourceFile(2, "2주차.txt", FileFormat.TXT, null, true)
                     )
                 )
@@ -95,7 +95,7 @@ class MaterialRepositoryTest {
             MaterialFixture.material()
                 .sourceFiles(
                     List.of(
-                        new SourceFile(1, "1주차.txt", FileFormat.TXT, null, false),
+                        SourceFile.withoutPageCount(1, "1주차.txt", FileFormat.TXT),
                         new SourceFile(2, "2주차.txt", FileFormat.TXT, null, true)
                     )
                 )
@@ -106,7 +106,7 @@ class MaterialRepositoryTest {
         var saved = materialRepository.findById(materialId).orElseThrow();
 
         assertThat(saved.getSourceFiles()).containsExactly(
-            new SourceFile(1, "1주차.txt", FileFormat.TXT, null, false),
+            SourceFile.withoutPageCount(1, "1주차.txt", FileFormat.TXT),
             new SourceFile(2, "2주차.txt", FileFormat.TXT, null, true)
         );
     }

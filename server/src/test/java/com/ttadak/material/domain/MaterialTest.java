@@ -186,7 +186,7 @@ class MaterialTest {
         material.failExtraction(FailureReason.ENCODING_FAILED, 2);
 
         assertThat(material.getSourceFiles()).containsExactly(
-            new SourceFile(1, "1주차.txt", FileFormat.TXT, null, false),
+            SourceFile.withoutPageCount(1, "1주차.txt", FileFormat.TXT),
             new SourceFile(2, "2주차.txt", FileFormat.TXT, null, true)
         );
         assertThat(material.failedFileName()).isEqualTo("2주차.txt");
@@ -389,7 +389,7 @@ class MaterialTest {
 
     private List<SourceFile> sourceFiles(int count) {
         return IntStream.rangeClosed(1, count)
-            .mapToObj(seq -> new SourceFile(seq, seq + "주차.txt", FileFormat.TXT, null, false))
+            .mapToObj(seq -> SourceFile.withoutPageCount(seq, seq + "주차.txt", FileFormat.TXT))
             .toList();
     }
 

@@ -21,4 +21,9 @@ public record SourceFile(
         return new SourceFile(seq, name, type, pageCount, true);
     }
 
+    /** 쪽수가 없는 원본 파일이다. PDF가 아니면 쪽수가 없다. */
+    public static SourceFile withoutPageCount(int seq, String name, FileFormat type) {
+        return new SourceFile(seq, name, type, null, false);
+    }
+
 }
