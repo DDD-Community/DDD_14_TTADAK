@@ -50,6 +50,7 @@ dependencies {
     testImplementation("org.testcontainers:testcontainers-postgresql")
     testImplementation("org.springframework.security:spring-security-test")
     testImplementation("com.tngtech.archunit:archunit-junit5:$archunitVersion")
+    testImplementation("org.awaitility:awaitility")
     testRuntimeOnly   ("org.junit.platform:junit-platform-launcher")
 }
 

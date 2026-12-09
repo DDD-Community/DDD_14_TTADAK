@@ -1,0 +1,85 @@
+package com.ttadak.section.implement;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.ttadak.section.domain.Draft;
+import com.ttadak.section.domain.DraftSection;
+import com.ttadak.shared.Covers;
+import com.ttadak.shared.FakeSectionSplitter;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+
+class DraftMakerTest {
+
+    private static final String SOURCE_TEXT = "구석기 시대에는 뗀석기를 썼다.\n\n신석기 시대에는 간석기를 썼다.";
+
+    private final FakeSectionSplitter sectionSplitter = new FakeSectionSplitter();
+    private final DraftMaker draftMaker = new DraftMaker(sectionSplitter);
+
+    @Test
+    void AI가_나눈_결과가_결과_검사를_통과하면_제목을_고친_초안이_된다() {
+        sectionSplitter.willAnswer(
+            List.of(
+                new SplitSection(" 구석기\n시대 ", List.of("뗀석기"), "구석기 시대에는 뗀석기를 썼다."),
+                new SplitSection("신석기 시대", List.of("간석기"), "신석기 시대에는 간석기를 썼다.")
+            )
+        );
+
+        Draft draft = draftMaker.make(SOURCE_TEXT).orElseThrow();
+
+        assertThat(draft.sections()).containsExactly(
+            new DraftSection("구석기 시대", List.of("뗀석기"), "구석기 시대에는 뗀석기를 썼다."),
+            new DraftSection("신석기 시대", List.of("간석기"), "신석기 시대에는 간석기를 썼다.")
+        );
+    }
+
+    @Covers("82:AC-7")
+    @Test
+    void AI의_요청이_실패하고_다시_요청한_것이_성공하면_AI를_두_번_부르고_두_번째_결과로_초안을_만든다() {
+        sectionSplitter.willFail();
+        sectionSplitter.willAnswer(
+            List.of(
+                new SplitSection("선사 시대", List.of("뗀석기"), SOURCE_TEXT)
+            )
+        );
+
+        Draft draft = draftMaker.make(SOURCE_TEXT).orElseThrow();
+
+        assertThat(sectionSplitter.requests()).containsExactly(SOURCE_TEXT, SOURCE_TEXT);
+        assertThat(draft.sections()).containsExactly(
+            new DraftSection("선사 시대", List.of("뗀석기"), SOURCE_TEXT)
+        );
+    }
+
+    @Covers("82:AC-8")
+    @Test
+    void AI의_요청이_두_번_실패하면_AI를_두_번만_부르고_회차_나누기가_실패한다() {
+        sectionSplitter.willFail();
+        sectionSplitter.willFail();
+        sectionSplitter.willAnswer(
+            List.of(
+                new SplitSection("선사 시대", List.of("뗀석기"), SOURCE_TEXT)
+            )
+        );
+
+        var draft = draftMaker.make(SOURCE_TEXT);
+
+        assertThat(sectionSplitter.requests()).hasSize(2);
+        assertThat(draft).isEmpty();
+    }
+
+    @Covers("82:AC-6")
+    @Test
+    void AI가_나눈_결과가_결과_검사에_걸리면_회차_나누기가_실패한다() {
+        sectionSplitter.willAnswer(
+            List.of(
+                new SplitSection("구석기 시대", List.of("뗀석기"), "구석기 시대에는 뗀석기를 썼다.")
+            )
+        );
+
+        var draft = draftMaker.make(SOURCE_TEXT);
+
+        assertThat(draft).isEmpty();
+    }
+
+}

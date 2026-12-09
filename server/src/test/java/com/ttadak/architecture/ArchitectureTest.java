@@ -36,13 +36,22 @@ class ArchitectureTest {
         .definedBy(ROOT + "..infrastructure..")
         .layer("external")
         .definedBy(ROOT + "..external..")
+        .layer("listener")
+        .definedBy(ROOT + "..listener..")
+        .layer("scheduler")
+        .definedBy(ROOT + "..scheduler..")
         .whereLayer("presentation")
         .mayNotBeAccessedByAnyLayer()
+        // 리스너와 스케줄러는 표현 계층처럼 일을 시작하는 입구라, 응용 계층과 구현 계층을 부른다.
+        .whereLayer("listener")
+        .mayNotBeAccessedByAnyLayer()
+        .whereLayer("scheduler")
+        .mayNotBeAccessedByAnyLayer()
         .whereLayer("application")
-        .mayOnlyBeAccessedByLayers("presentation")
+        .mayOnlyBeAccessedByLayers("presentation", "listener", "scheduler")
         // 외부 연동 계층은 구현 계층의 인터페이스를 구현한다. 인터페이스와 record만인지는 아래의 규칙이 본다.
         .whereLayer("implement")
-        .mayOnlyBeAccessedByLayers("presentation", "application", "external")
+        .mayOnlyBeAccessedByLayers("presentation", "listener", "scheduler", "application", "external")
         // 응용 계층은 건너뛰기의 예외로 인프라 계층을 참조하지 않는다.
         .whereLayer("infrastructure")
         .mayOnlyBeAccessedByLayers("presentation", "implement")
@@ -71,7 +80,9 @@ class ArchitectureTest {
             ROOT + "..application..",
             ROOT + "..implement..",
             ROOT + "..infrastructure..",
-            ROOT + "..external.."
+            ROOT + "..external..",
+            ROOT + "..listener..",
+            ROOT + "..scheduler.."
         )
         .allowEmptyShould(true);
 

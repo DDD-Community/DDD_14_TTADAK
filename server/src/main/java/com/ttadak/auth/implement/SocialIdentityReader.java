@@ -1,6 +1,8 @@
 package com.ttadak.auth.implement;
 
 import com.ttadak.member.domain.SocialProvider;
+import com.ttadak.shared.error.CustomException;
+import com.ttadak.shared.error.ErrorCode;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -21,7 +23,7 @@ public class SocialIdentityReader {
     public SocialIdentity find(SocialProvider provider, String token) {
         SocialAuthClient client = clients.get(provider);
         if (client == null) {
-            throw new IllegalStateException("로그인 종류의 구현이 없습니다: " + provider);
+            throw new CustomException(ErrorCode.DEFAULT_INTERNAL_ERROR, "로그인 종류의 구현 없음 - provider=" + provider);
         }
 
         return client.verify(token);
