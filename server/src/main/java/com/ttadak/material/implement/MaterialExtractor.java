@@ -40,7 +40,7 @@ public class MaterialExtractor {
      */
     @Async
     public void extract(Long materialId, List<MaterialFile> files) {
-        List<MaterialFile> orderedFiles = FileNameOrder.sort(files);
+        List<MaterialFile> orderedFiles = FileNameSorter.sort(files);
         for (int attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
             List<FileText> content = new ArrayList<>();
             try {

@@ -36,7 +36,7 @@ public class MaterialManager {
     /** 올린 파일에 파일 이름의 자연 정렬 순서로 순번을 매겨, 글을 뽑는 중인 자료로 저장한다 (LOG-104 파일 순서). */
     @Transactional
     public Material upload(Long memberId, String title, List<MaterialFile> files) {
-        List<MaterialFile> orderedFiles = FileNameOrder.sort(files);
+        List<MaterialFile> orderedFiles = FileNameSorter.sort(files);
         List<SourceFile> sourceFiles = IntStream.range(0, orderedFiles.size())
             .mapToObj(index -> toSourceFile(index + 1, orderedFiles.get(index)))
             .toList();
