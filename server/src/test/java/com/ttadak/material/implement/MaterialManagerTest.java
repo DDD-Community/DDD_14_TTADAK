@@ -1,6 +1,7 @@
 package com.ttadak.material.implement;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.ttadak.material.domain.FailureReason;
 import com.ttadak.material.domain.FileFormat;
@@ -13,6 +14,8 @@ import com.ttadak.material.infrastructure.MaterialContentRepository;
 import com.ttadak.material.infrastructure.MaterialRepository;
 import com.ttadak.shared.Covers;
 import com.ttadak.shared.IntegrationTest;
+import com.ttadak.shared.error.CustomException;
+import java.text.Normalizer;
 import java.time.LocalDateTime;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -194,6 +197,53 @@ class MaterialManagerTest {
         Material saved = materialRepository.findById(material.getId()).orElseThrow();
         assertThat(saved.getProcessingStatus()).isEqualTo(ProcessingStatus.EXTRACTING);
         assertThat(saved.getFailureReason()).isNull();
+    }
+
+    @Covers("57:AC-1")
+    @Test
+    void 글을_붙여넣으면_원본_파일_없는_TEXT_자료가_그_글을_원문으로_회차를_나누는_중이_된다() {
+        String text = "가나다라마바사 아자차카타파하\n가나다라마바사 아자차카타파하";
+
+        Material material = materialManager.paste(MEMBER_ID, "붙여넣은 글", text);
+
+        assertThat(material.getProcessingStatus()).isEqualTo(ProcessingStatus.SPLITTING);
+        assertThat(material.getCharacterCount()).isEqualTo(30);
+        Material saved = materialRepository.findById(material.getId()).orElseThrow();
+        assertThat(saved.getInputType()).isEqualTo(InputType.TEXT);
+        assertThat(saved.getSourceFiles()).isEmpty();
+        assertThat(saved.getProcessingStatus()).isEqualTo(ProcessingStatus.SPLITTING);
+        assertThat(saved.getCharacterCount()).isEqualTo(30);
+        assertThat(materialContentRepository.findAll()).singleElement().satisfies(materialContent -> {
+            assertThat(materialContent.getMaterialId()).isEqualTo(material.getId());
+            assertThat(materialContent.getContent()).containsExactly(new FileText(null, text));
+        });
+    }
+
+    @Covers("57:AC-6")
+    @Test
+    void 풀어_쓴_자모로_붙여넣은_글은_NFC로_맞춰_저장하고_맞춘_글로_센다() {
+        String nfc = "가".repeat(30);
+        String nfd = Normalizer.normalize(nfc, Normalizer.Form.NFD);
+
+        Material material = materialManager.paste(MEMBER_ID, "붙여넣은 글", nfd);
+
+        Material saved = materialRepository.findById(material.getId()).orElseThrow();
+        assertThat(saved.getCharacterCount()).isEqualTo(30);
+        assertThat(materialContentRepository.findAll()).singleElement()
+            .satisfies(
+                materialContent -> assertThat(materialContent.getContent())
+                    .containsExactly(new FileText(null, nfc))
+            );
+    }
+
+    @Covers("57:AC-2")
+    @Test
+    void 분량_밖의_글을_붙여넣으면_자료가_저장되지_않는다() {
+        assertThatThrownBy(() -> materialManager.paste(MEMBER_ID, "붙여넣은 글", "가".repeat(29)))
+            .isInstanceOf(CustomException.class);
+
+        assertThat(materialRepository.findAll()).isEmpty();
+        assertThat(materialContentRepository.findAll()).isEmpty();
     }
 
     private Material deletedMaterial() {

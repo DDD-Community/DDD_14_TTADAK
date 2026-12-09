@@ -6,16 +6,20 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
+import static org.mockito.Mockito.never;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 
 import com.ttadak.material.application.MaterialService;
 import com.ttadak.material.application.dto.NewMaterial;
+import com.ttadak.material.application.dto.NewPastedMaterial;
 import com.ttadak.material.domain.FailureReason;
 import com.ttadak.material.domain.Material;
 import com.ttadak.material.domain.ProcessingStatus;
 import com.ttadak.material.fixture.MaterialFixture;
 import com.ttadak.shared.ControllerSliceTest;
 import com.ttadak.shared.Covers;
+import com.ttadak.shared.error.CustomException;
+import com.ttadak.shared.error.ErrorCode;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
@@ -98,13 +102,74 @@ class MaterialControllerTest {
             .hasPathSatisfying("$.error.data[0].field", v -> v.assertThat().isEqualTo("title"));
     }
 
-    @Covers("53:AC-5")
+    @Covers("57:AC-1")
     @Test
-    void 글_붙여넣기로_올리면_입력_방식_필드로_거절된다() {
+    void 글을_붙여넣으면_회차를_나누는_중인_자료를_받았다는_응답을_받는다() {
+        Material material = MaterialFixture.material()
+            .processingStatus(ProcessingStatus.SPLITTING)
+            .create();
+        ReflectionTestUtils.setField(material, "id", 12L);
+        given(materialService.paste(any(), eq(MEMBER_ID))).willReturn(material);
+
         mvcTester.post()
             .uri("/api/materials")
             .multipart()
-            .file(txt("1주차.txt", "첫 문단"))
+            .param("title", "생물")
+            .param("inputType", "TEXT")
+            .param("text", "세포는 생물의 기본 단위다.")
+            .with(jwt().jwt(token -> token.subject(String.valueOf(MEMBER_ID))))
+            .assertThat()
+            .hasStatus(HttpStatus.ACCEPTED)
+            .bodyJson()
+            .hasPathSatisfying("$.result", v -> v.assertThat().isEqualTo("SUCCESS"))
+            .hasPathSatisfying("$.data.materialId", v -> v.assertThat().isEqualTo(12))
+            .hasPathSatisfying("$.data.status", v -> v.assertThat().isEqualTo("SPLITTING"));
+    }
+
+    @Test
+    void 붙여넣은_글을_자료_이름과_인증한_회원의_id와_함께_넘긴다() {
+        given(materialService.paste(any(), eq(MEMBER_ID))).willReturn(material(12L));
+
+        mvcTester.post()
+            .uri("/api/materials")
+            .multipart()
+            .param("title", "생물")
+            .param("inputType", "TEXT")
+            .param("text", "세포는 생물의 기본 단위다.")
+            .with(jwt().jwt(token -> token.subject(String.valueOf(MEMBER_ID))))
+            .exchange();
+
+        ArgumentCaptor<NewPastedMaterial> captor = ArgumentCaptor.forClass(NewPastedMaterial.class);
+        then(materialService).should().paste(captor.capture(), eq(MEMBER_ID));
+        assertThat(captor.getValue()).isEqualTo(NewPastedMaterial.of("생물", "세포는 생물의 기본 단위다."));
+        then(materialService).should(never()).upload(any(), any());
+    }
+
+    @Covers("57:AC-2")
+    @Test
+    void 너무_짧은_글을_붙여넣으면_글이_짧다는_오류로_거절된다() {
+        given(materialService.paste(any(), eq(MEMBER_ID)))
+            .willThrow(new CustomException(ErrorCode.MATERIAL_TEXT_TOO_SHORT));
+
+        mvcTester.post()
+            .uri("/api/materials")
+            .multipart()
+            .param("title", "생물")
+            .param("inputType", "TEXT")
+            .param("text", "짧은 글")
+            .with(jwt().jwt(token -> token.subject(String.valueOf(MEMBER_ID))))
+            .assertThat()
+            .hasStatus(HttpStatus.BAD_REQUEST)
+            .bodyJson()
+            .hasPathSatisfying("$.error.code", v -> v.assertThat().isEqualTo("MATERIAL_TEXT_TOO_SHORT"));
+    }
+
+    @Covers("57:AC-7")
+    @Test
+    void 글_없이_붙여넣으면_글_필드로_거절된다() {
+        mvcTester.post()
+            .uri("/api/materials")
+            .multipart()
             .param("title", "생물")
             .param("inputType", "TEXT")
             .with(jwt().jwt(token -> token.subject(String.valueOf(MEMBER_ID))))
@@ -116,7 +181,7 @@ class MaterialControllerTest {
                 "$.error.data",
                 v -> v.assertThat()
                     .asList()
-                    .containsExactly(Map.of("field", "inputType", "reason", "지금은 파일만 올릴 수 있습니다."))
+                    .containsExactly(Map.of("field", "text", "reason", "붙여넣을 글은 필수입니다."))
             );
         then(materialService).shouldHaveNoInteractions();
     }
@@ -137,7 +202,7 @@ class MaterialControllerTest {
             .hasPathSatisfying("$.error.data[0].field", v -> v.assertThat().isEqualTo("inputType"));
     }
 
-    @Covers({"53:AC-6", "R-MAT-2"})
+    @Covers({"53:AC-6", "57:AC-8", "R-MAT-2"})
     @Test
     void 파일_없이_파일로_올리면_파일_필드로_거절된다() {
         mvcTester.post()
