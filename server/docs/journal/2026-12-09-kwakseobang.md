@@ -21,3 +21,29 @@
   - 설명 문서를 리뷰어가 열 수 있게 claude.ai의 Share에서 공개로 바꾼다(담당자).
   - 열린 PR #87은 병합 전에 새 검증 규칙에 맞춘다(그 PR의 담당자).
   - `src/test/java/com/ttadak/sample/SampleCreateRequest`의 `@Min`은 새 규칙과 어긋나는 예시다. 처리할지 정하지 않았다.
+
+## #92 자료 처리 상태 조회
+- 한 일:
+  - `GET /api/materials/{materialId}/status`를 구현했다. 자료가 마지막 나누기 성공 여부와 응답할 실패 이유를 스스로 답하고, `MaterialReader`가 회원의 자료를 찾는다.
+  - 리뷰 지적은 0건이었다. 확인 필요 3건 중 `MaterialReaderTest`의 맞지 않는 `@Covers("92:AC-1")`를 뺐다. `failedFileName`의 `example = "null"`은 `/v3/api-docs`에서 JSON null로 나오는 것을 확인했다.
+  - 설명 문서를 게시했다(`.explain/published.json`, 담당자만 볼 수 있음).
+  - 모음 티켓 #117을 만들었다.
+- 사람이 정한 것:
+  - SEC-07은 브랜치를 만든 뒤 #98에서 확정됐다. spec은 그대로 두고 PR 본문에 적는다.
+  - `failedFileName`이 늘 null이라는 것을 PR 본문에 적어 프론트가 확인하게 한다.
+  - 커밋은 테스트를 구현과 같은 커밋에 두고, 도메인 모델 커밋과 API 커밋으로 나눈다. 하네스 반영은 #117.
+  - 커밋·PR·이슈 제목은 "~한다"가 아니라 "API 구현", "검증 추가"처럼 명사로 끝맺는다. 공통 문서 반영은 #117.
+  - 흐름의 핵심 호출(서비스, Reader·Manager, 도메인 행위)은 인자로 바로 넣지 않고 지역 변수로 받는다. 응답 DTO 생성은 그대로 둔다. 컨벤션 반영은 #117.
+- AI가 정한 것:
+  - 상태를 바꾸는 행위가 아직 없어 `MaterialFixture`가 처리 상태와 실패 이유를 `ReflectionTestUtils`로 채운다.
+  - 응답할 실패 이유의 메서드 이름을 `failureReasonIfFailed()`로 지었다.
+  - 인증 없는 요청(401)의 테스트는 두지 않았다.
+- 막혔거나 교정받은 것:
+  - 컨트롤러가 서비스 호출을 `MaterialStatusResponse.from(...)`의 인자로 바로 넣어 흐름이 묻힌다고 교정받았다. 12-07의 "지역 변수를 줄여라" 교정은 값(`new Nickname(nickname)`)을 넘기는 경우라 서로 어긋나지 않는다.
+  - `isSplitSucceeded`의 `@Schema` 설명에 다시 나누기의 실패를 가르는 쓰임이 빠졌다고 교정받았다.
+  - 커밋 단위가 12-06의 "테스트와 구현을 나눈다"에서 다시 바뀌었다.
+  - 커밋 제목을 "~답한다"로 써서 교정받았다.
+- 남은 일:
+  - PR 생성과 CI 확인.
+  - 설명 문서를 리뷰어가 열 수 있게 claude.ai의 Share에서 공개로 바꾼다(담당자).
+  - #117의 할 일 네 가지(핵심 호출 컨벤션, `MemberController.findProfile`, 커밋 묶는 기준, 제목 끝맺음).
