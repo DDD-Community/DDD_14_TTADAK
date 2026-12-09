@@ -1,6 +1,7 @@
 package com.ttadak.material.presentation;
 
 import com.ttadak.material.application.MaterialService;
+import com.ttadak.material.domain.Material;
 import com.ttadak.material.presentation.dto.MaterialUploadRequest;
 import com.ttadak.material.presentation.dto.MaterialUploadResponse;
 import com.ttadak.shared.response.ApiResponse;
@@ -29,8 +30,9 @@ class MaterialController extends MaterialControllerDocs {
         @Valid @ModelAttribute MaterialUploadRequest request,
         @AuthMember Long memberId
     ) {
-        return ApiResponse
-            .success(MaterialUploadResponse.from(materialService.upload(request.toNewMaterial(), memberId)));
+        Material material = materialService.upload(request.toNewMaterial(), memberId);
+
+        return ApiResponse.success(MaterialUploadResponse.from(material));
     }
 
 }

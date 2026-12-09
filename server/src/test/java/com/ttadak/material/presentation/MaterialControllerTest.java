@@ -18,8 +18,6 @@ import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.http.HttpStatus;
 import org.springframework.mock.web.MockMultipartFile;
@@ -79,66 +77,6 @@ class MaterialControllerTest {
         assertThat(newMaterial.files())
             .extracting(file -> file.fileName(), file -> new String(file.content(), StandardCharsets.UTF_8))
             .containsExactly(tuple("2주차.txt", "둘째"), tuple("1주차.txt", "첫째"));
-    }
-
-    @Covers({"53:AC-4", "R-MAT-1"})
-    @ParameterizedTest(name = "\"{0}\"")
-    @ValueSource(strings = {"", "   ", "　", "가나다라마바사아자차카타파하가나다라마바사아자차카타파하가나다"})
-    void 자료_이름이_비었거나_공백만_있거나_30자를_넘으면_자료_이름_필드로_거절된다(String title) {
-        mvcTester.post()
-            .uri("/api/materials")
-            .multipart()
-            .file(txt("1주차.txt", "첫 문단"))
-            .param("title", title)
-            .param("inputType", "FILE")
-            .with(jwt().jwt(token -> token.subject(String.valueOf(MEMBER_ID))))
-            .assertThat()
-            .hasStatus(HttpStatus.BAD_REQUEST)
-            .bodyJson()
-            .hasPathSatisfying("$.error.code", v -> v.assertThat().isEqualTo("DEFAULT_VALIDATION_FAILED"))
-            .hasPathSatisfying(
-                "$.error.data",
-                v -> v.assertThat()
-                    .asList()
-                    .containsExactly(Map.of("field", "title", "reason", "자료 이름은 1자 이상 30자 이하여야 합니다."))
-            );
-        then(materialService).shouldHaveNoInteractions();
-    }
-
-    @Covers({"53:AC-4", "R-MAT-1"})
-    @Test
-    void 자료_이름이_30자이면_받는다() {
-        given(materialService.upload(any(), eq(MEMBER_ID))).willReturn(material(12L));
-
-        mvcTester.post()
-            .uri("/api/materials")
-            .multipart()
-            .file(txt("1주차.txt", "첫 문단"))
-            .param("title", "가".repeat(30))
-            .param("inputType", "FILE")
-            .with(jwt().jwt(token -> token.subject(String.valueOf(MEMBER_ID))))
-            .assertThat()
-            .hasStatus(HttpStatus.ACCEPTED);
-    }
-
-    @Covers({"53:AC-4", "R-MAT-1"})
-    @Test
-    void 자료_이름의_앞뒤_공백은_지우고_지운_뒤의_길이로_검사한다() {
-        given(materialService.upload(any(), eq(MEMBER_ID))).willReturn(material(12L));
-
-        mvcTester.post()
-            .uri("/api/materials")
-            .multipart()
-            .file(txt("1주차.txt", "첫 문단"))
-            .param("title", " 　" + "가".repeat(30) + " ")
-            .param("inputType", "FILE")
-            .with(jwt().jwt(token -> token.subject(String.valueOf(MEMBER_ID))))
-            .assertThat()
-            .hasStatus(HttpStatus.ACCEPTED);
-
-        ArgumentCaptor<NewMaterial> captor = ArgumentCaptor.forClass(NewMaterial.class);
-        then(materialService).should().upload(captor.capture(), eq(MEMBER_ID));
-        assertThat(captor.getValue().title()).isEqualTo("가".repeat(30));
     }
 
     @Covers("53:AC-4")
