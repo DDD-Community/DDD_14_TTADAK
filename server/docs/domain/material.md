@@ -19,7 +19,7 @@
 | 자료 이름 | title | 자료를 가리키는 이름. 최대 30자(LOG-107 자료 이름) |
 | 글자 수 | characterCount | 원문의 글자를 모두 더한 값. 공백은 세고 줄바꿈은 세지 않는다(LOG-410 글자 수) |
 | 처리 상태 | processingStatus | 자료의 처리 단계. EXTRACTING → SPLITTING → DRAFT → CONFIRMED, 또는 FAILED |
-| 실패 이유 | failureReason | 글 뽑기나 회차 나누기가 실패한 까닭. TOO_SHORT, TOO_LONG, ENCODING_FAILED, SCANNED_PDF, ENCRYPTED_PDF, EXTRACTION_FAILED, SPLIT_FAILED |
+| 실패 이유 | failureReason | 글 뽑기나 회차 나누기가 실패한 까닭. TOO_SHORT, TOO_LONG, ENCODING_FAILED, SCANNED_PDF, ENCRYPTED_PDF, EXTRACTION_FAILED, CONTENT_TOO_LARGE, SPLIT_FAILED |
 | 나누기 방식 | splitMethod | 회차를 나눌 때 고르는 방법. AUTO(AI로 나누기), NONE(나누지 않기). 자료는 저장하지 않는다 |
 | 마지막 나누기 성공 여부 | isSplitSucceeded | 처리 상태와 실패 이유로 정하는 값. 자료는 저장하지 않는다. EXTRACTING과 SPLITTING이면 없다. 실패 이유가 없는 DRAFT와 CONFIRMED면 참이다. FAILED와 실패 이유가 있는 DRAFT면 거짓이다 |
 | 실패한 파일 이름 | failedFileName | 원본 파일 중 글 뽑기 실패로 표시한 파일의 이름. 자료는 저장하지 않는다. 처리 상태가 FAILED가 아니거나 표시한 원본 파일이 없으면 없다 |
@@ -32,7 +32,7 @@
 - 이름 (`title`): 자료를 가리키는 이름
 - 입력 방식 (`inputType`): `FILE`, `TEXT`
 - 처리 상태 (`processingStatus`): `EXTRACTING` → `SPLITTING` → `DRAFT` → `CONFIRMED`, 또는 `FAILED`. 파일의 형식, 용량, 개수 문제는 요청의 응답으로 바로 알린다. 글 뽑기나 회차 나누기가 실패해 초안이 없는 자료는 `FAILED`로 남긴다
-- 실패 이유 (`failureReason`): 글 뽑기나 회차 나누기가 실패한 까닭. `TOO_SHORT`, `TOO_LONG`, `ENCODING_FAILED`, `SCANNED_PDF`, `ENCRYPTED_PDF`, `EXTRACTION_FAILED`, `SPLIT_FAILED`(R-MAT-7)
+- 실패 이유 (`failureReason`): 글 뽑기나 회차 나누기가 실패한 까닭. `TOO_SHORT`, `TOO_LONG`, `ENCODING_FAILED`, `SCANNED_PDF`, `ENCRYPTED_PDF`, `EXTRACTION_FAILED`, `CONTENT_TOO_LARGE`, `SPLIT_FAILED`(R-MAT-7)
 - 원본 파일 목록 (`sourceFiles`): 자료에 속한 원본 파일의 정보
 - 글자 수 (`characterCount`): 원문의 글자 합(LOG-410 글자 수). 글 뽑기를 마치기 전에는 0이다(2026-12-08 사용자 결정)
 - 최근 학습 시각 (`lastStudiedAt`): 마지막으로 문장을 마친 시각
@@ -57,7 +57,7 @@
 - R-MAT-6: 처리 상태는 `EXTRACTING`에서 `SPLITTING`이나 `FAILED`로, `SPLITTING`에서 `DRAFT`나 `FAILED`로, `DRAFT`나 `FAILED`에서 `SPLITTING`으로, `DRAFT`에서 `CONFIRMED`로만 바뀐다(SEC-03 확정, SEC-07 AI 제목 실패)
 - R-MAT-7: 처리 상태가 `FAILED`인 자료와, 다시 나누기가 실패한 `DRAFT`인 자료만 실패 이유를 갖는다. 다시 나누기가 실패한 `DRAFT`의 실패 이유는 `SPLIT_FAILED`다
 - R-MAT-8: 자료 하나에 자료 본문은 하나다(팀 DB 문서)
-- R-MAT-9: 처리 상태가 `FAILED`이고 실패 이유가 `ENCODING_FAILED`, `SCANNED_PDF`, `ENCRYPTED_PDF` 중 하나인 자료만 글 뽑기 실패로 표시한 원본 파일을 갖는다. 그 원본 파일은 하나다(LOG-208 실패)
+- R-MAT-9: 처리 상태가 `FAILED`이고 실패 이유가 `ENCODING_FAILED`, `SCANNED_PDF`, `ENCRYPTED_PDF`, `CONTENT_TOO_LARGE` 중 하나이거나, 파일이 열리지 않아(손상, 암호) 실패 이유가 `EXTRACTION_FAILED`인 자료만 글 뽑기 실패로 표시한 원본 파일을 갖는다. 그 원본 파일은 하나다(LOG-208 실패)
 
 ### 원본 파일 (`SourceFile`, 값 객체)
 #### 속성
@@ -84,7 +84,7 @@
 | R-MAT-6 | 처리 상태는 EXTRACTING에서 SPLITTING이나 FAILED로, SPLITTING에서 DRAFT나 FAILED로, DRAFT나 FAILED에서 SPLITTING으로, DRAFT에서 CONFIRMED로만 바뀐다(SEC-03 확정, SEC-07 AI 제목 실패) |
 | R-MAT-7 | 처리 상태가 FAILED인 자료와, 다시 나누기가 실패한 DRAFT인 자료만 실패 이유를 갖는다. 다시 나누기가 실패한 DRAFT의 실패 이유는 SPLIT_FAILED다 |
 | R-MAT-8 | 자료 하나에 자료 본문은 하나다(팀 DB 문서) |
-| R-MAT-9 | 처리 상태가 FAILED이고 실패 이유가 ENCODING_FAILED, SCANNED_PDF, ENCRYPTED_PDF 중 하나인 자료만 글 뽑기 실패로 표시한 원본 파일을 갖는다. 그 원본 파일은 하나다(LOG-208 실패) |
+| R-MAT-9 | 처리 상태가 FAILED이고 실패 이유가 ENCODING_FAILED, SCANNED_PDF, ENCRYPTED_PDF, CONTENT_TOO_LARGE 중 하나이거나, 파일이 열리지 않아(손상, 암호) 실패 이유가 EXTRACTION_FAILED인 자료만 글 뽑기 실패로 표시한 원본 파일을 갖는다. 그 원본 파일은 하나다(LOG-208 실패) |
 
 ### 파일별 글 (`FileText`, 값 객체)
 #### 속성
