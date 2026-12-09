@@ -51,7 +51,7 @@ public class MaterialExtractor {
                 return;
             } catch (EncodingNotDetectedException ex) {
                 // 뽑지 못한 파일의 순번은 뽑은 파일의 수 + 1이다
-                materialManager.failExtraction(materialId, FailureReason.ENCODING_FAILED, content.size() + 1);
+                materialManager.failExtractionOnFile(materialId, FailureReason.ENCODING_FAILED, content.size() + 1);
                 return;
             } catch (RuntimeException ex) {
                 log.warn("[MaterialExtractor] 글 뽑기 오류 - materialId={}, attempt={}", materialId, attempt, ex);

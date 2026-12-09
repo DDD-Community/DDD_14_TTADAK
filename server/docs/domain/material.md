@@ -42,7 +42,8 @@
 - 올리기 (`upload`): R-MAT-1, R-MAT-2
 - 이름 바꾸기 (`rename`): R-MAT-1
 - 글 뽑기 마치기 (`completeExtraction`): 원문으로 자료 본문을 만들고, 글자 수를 갖고, 처리 상태를 `SPLITTING`으로 바꾼다. R-MAT-3, R-MAT-6, R-MAT-8
-- 글 뽑기 실패 (`failExtraction`): 처리 상태를 `FAILED`로 바꾸고 실패 이유를 갖는다. 파일 하나를 가리키는 실패면 그 원본 파일을 글 뽑기 실패로 표시한다. R-MAT-6, R-MAT-7, R-MAT-9
+- 글 뽑기 실패 (`failExtraction`): 처리 상태를 `FAILED`로 바꾸고 실패 이유를 갖는다. R-MAT-6, R-MAT-7
+- 파일 탓 글 뽑기 실패 (`failExtractionOnFile`): 글 뽑기 실패와 같고, 실패한 순번의 원본 파일을 글 뽑기 실패로 표시한다. R-MAT-6, R-MAT-7, R-MAT-9
 - 회차 나누기 마치기 (`completeSplitting`): 자료 본문의 초안을 받은 값으로 바꾸고 처리 상태를 `DRAFT`로 바꾼다. 회차를 나누는 중이 아니면 아무것도 바꾸지 않는다. R-MAT-6
 - 회차 나누기 실패 (`failSplitting`): 앞의 초안이 없는 자료의 처리 상태를 `FAILED`로 바꾼다. 실패 이유는 `SPLIT_FAILED`다. 회차를 나누는 중이 아니면 아무것도 바꾸지 않는다. R-MAT-6, R-MAT-7
 - 다시 나누기 실패 (`failResplit`): 앞의 초안이 있는 자료의 처리 상태를 `DRAFT`로 바꾼다. 초안은 그대로다. 실패 이유는 `SPLIT_FAILED`다. R-MAT-6, R-MAT-7

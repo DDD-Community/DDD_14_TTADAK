@@ -76,9 +76,9 @@ public class MaterialManager {
 
     /** 순번의 원본 파일을 글 뽑기 실패로 표시해 저장한다 (R-MAT-9). 글을 뽑는 사이에 삭제된 자료면 결과를 무시한다. */
     @Transactional
-    public void failExtraction(Long materialId, FailureReason failureReason, int failedFileSeq) {
+    public void failExtractionOnFile(Long materialId, FailureReason failureReason, int failedFileSeq) {
         applyToActiveMaterial(materialId, material -> {
-            material.failExtraction(failureReason, failedFileSeq);
+            material.failExtractionOnFile(failureReason, failedFileSeq);
             logExtractionFailed(material, failureReason);
         });
     }

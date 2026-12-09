@@ -183,7 +183,7 @@ class MaterialTest {
             .sourceFiles(sourceFiles(2))
             .create();
 
-        material.failExtraction(FailureReason.ENCODING_FAILED, 2);
+        material.failExtractionOnFile(FailureReason.ENCODING_FAILED, 2);
 
         assertThat(material.getSourceFiles()).containsExactly(
             SourceFile.withoutPageCount(1, "1주차.txt", FileFormat.TXT),
@@ -235,7 +235,7 @@ class MaterialTest {
         Material material = extractingMaterial();
         material.completeExtraction(List.of(new FileText(1, "가".repeat(30))));
 
-        material.failExtraction(FailureReason.ENCODING_FAILED, 1);
+        material.failExtractionOnFile(FailureReason.ENCODING_FAILED, 1);
 
         assertThat(material.getProcessingStatus()).isEqualTo(ProcessingStatus.SPLITTING);
         assertThat(material.getSourceFiles()).noneMatch(SourceFile::failed);

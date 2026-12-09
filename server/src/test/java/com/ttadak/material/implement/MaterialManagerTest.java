@@ -158,7 +158,7 @@ class MaterialManagerTest {
         var files = List.of(file("1주차.txt"), file("2주차.txt"));
         Material material = materialManager.upload(MEMBER_ID, "생물", files);
 
-        materialManager.failExtraction(material.getId(), FailureReason.ENCODING_FAILED, 2);
+        materialManager.failExtractionOnFile(material.getId(), FailureReason.ENCODING_FAILED, 2);
 
         Material saved = materialRepository.findById(material.getId()).orElseThrow();
         assertThat(saved.getFailureReason()).isEqualTo(FailureReason.ENCODING_FAILED);

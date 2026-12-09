@@ -122,7 +122,7 @@ public class Material extends BaseEntity {
     }
 
     /** 파일 하나를 가리키는 실패면 그 순번의 원본 파일만 글 뽑기 실패로 표시한다 (R-MAT-9). 글을 뽑는 중이 아니면 아무것도 바꾸지 않는다 (R-MAT-6). */
-    public void failExtraction(FailureReason failureReason, int failedFileSeq) {
+    public void failExtractionOnFile(FailureReason failureReason, int failedFileSeq) {
         if (processingStatus != ProcessingStatus.EXTRACTING) {
             return;
         }
