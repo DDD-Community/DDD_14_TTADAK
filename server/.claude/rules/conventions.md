@@ -177,6 +177,23 @@ log-and-throw는 같은 예외를 로그로 남기고 다시 던지는 것이다
 
 빌더의 체이닝은 `builder`나 `newBuilder`라는 이름의 호출로 시작하고, Fixture의 체이닝은 이름이 `Fixture`로 끝나는 클래스의 호출로 시작한다. 라이브러리의 빌더도 같다. 값을 넣는 호출은 시작하는 호출 뒤의, 인자를 받는 호출이다. 시작하는 호출(예: `MemberFixture.member()`)은 나누는 대상이 아니다. 값을 넣는 호출이 없는 체이닝(예: `MemberFixture.member().create()`)은 위 요구의 대상이 아니다.
 
+- 작업하는 사람은 흐름의 핵심 호출을 다른 메서드의 인자 안에 **절대** 넣어서는 안 된다. 흐름의 핵심 호출의 결과는 지역 변수로 받아 다음 문장에서 넘긴다.
+- 작업하는 사람은 이미 있는 값(변수, 필드)을 다른 메서드의 인자로 바로 넘길 **수 있다**.
+
+| 용어 | 이 문서의 뜻 |
+|---|---|
+| 흐름의 핵심 호출 | 서비스, 구현 계층(`Reader`, `Manager` 등), 도메인 행위의 호출. 정적 팩토리 메서드(예: `Member.signUp`)와 값 객체의 생성자는 들지 않는다(2026-12-09 사용자 결정) |
+
+```java
+// 고치기 전
+return ApiResponse.success(MemberProfileResponse.from(memberService.findProfile(memberId)));
+
+// 고친 뒤
+Member member = memberService.findProfile(memberId);
+
+return ApiResponse.success(MemberProfileResponse.from(member));
+```
+
 ### 로그 형식
 - 작업하는 사람은 로그의 형식을 `[클래스명] 명사형 설명 - key=value` 하나로 **반드시** 통일해야 한다. 예: `[OrderManager] 주문 - orderId=1, productId=2`.
 

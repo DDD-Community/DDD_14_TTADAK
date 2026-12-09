@@ -7,6 +7,7 @@ import com.ttadak.shared.response.ApiResponse;
 import com.ttadak.shared.response.ErrorMessage;
 import com.ttadak.shared.response.ResultType;
 import java.util.List;
+import java.util.Locale;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.NonNull;
@@ -14,6 +15,7 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.boot.logging.LogLevel;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatusCode;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
@@ -25,6 +27,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.exc.MismatchedInputException;
@@ -61,7 +64,10 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return ResponseEntity.status(errorCode.getStatus()).body(ApiResponse.error(errorCode));
     }
 
-    /** 객체로 묶은 요청 파라미터의 검증 실패도 같은 예외로 온다. 본문이 아니면 부모의 흐름에 맡겨 형식 오류로 응답한다. */
+    /**
+     * 객체로 묶은 요청 파라미터의 검증 실패도 같은 예외로 온다. JSON 본문과 multipart 폼이 아니면 부모의 흐름에 맡겨 형식 오류로 응답한다. 폼의 값을 타입으로 바꾸지
+     * 못한 필드(enum의 상수가 아닌 값 등)는 허용하지 않는 값으로 응답한다.
+     */
     @Override
     protected ResponseEntity<Object> handleMethodArgumentNotValid(
         MethodArgumentNotValidException ex,
@@ -69,11 +75,40 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         @NonNull HttpStatusCode status,
         @NonNull WebRequest request
     ) {
-        if (!ex.getParameter().hasParameterAnnotation(RequestBody.class)) {
+        if (!ex.getParameter().hasParameterAnnotation(RequestBody.class) && !isMultipart(request)) {
             return handleExceptionInternal(ex, null, headers, status, request);
         }
 
-        return handleBodyViolations(ex, ex.getBindingResult().getFieldErrors(), headers, request);
+        List<FieldError> fieldErrors = ex.getBindingResult()
+            .getFieldErrors()
+            .stream()
+            .map(
+                error -> error.isBindingFailure()
+                    ? new FieldError(error.getObjectName(), error.getField(), ENUM_REASON)
+                    : error
+            )
+            .toList();
+
+        return handleBodyViolations(ex, fieldErrors, headers, request);
+    }
+
+    /** 서블릿 컨테이너가 업로드 한도(`spring.servlet.multipart`)를 넘은 요청을 거절하면 파일 크기 초과로 응답한다. */
+    @Override
+    protected @Nullable ResponseEntity<Object> handleMaxUploadSizeExceededException(
+        @NonNull MaxUploadSizeExceededException ex,
+        @NonNull HttpHeaders headers,
+        @NonNull HttpStatusCode status,
+        @NonNull WebRequest request
+    ) {
+        ErrorCode errorCode = ErrorCode.MATERIAL_FILE_TOO_LARGE;
+        logByLevel(
+            errorCode.getLogLevel(),
+            "[GlobalExceptionHandler] 업로드 한도 초과 - code=%s, maxUploadSize=%d"
+                .formatted(errorCode.name(), ex.getMaxUploadSize()),
+            null
+        );
+
+        return super.handleExceptionInternal(ex, ApiResponse.error(errorCode), headers, errorCode.getStatus(), request);
     }
 
     /** 요청 파라미터에도 검증 어노테이션이 있는 API는 본문의 검증 실패가 이 예외로 온다. */
@@ -189,6 +224,12 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             .map(JacksonException.Reference::getPropertyName)
             .filter(name -> name != null)
             .collect(Collectors.joining("."));
+    }
+
+    private static boolean isMultipart(WebRequest request) {
+        String contentType = request.getHeader(HttpHeaders.CONTENT_TYPE);
+        return contentType != null
+            && contentType.toLowerCase(Locale.ROOT).startsWith(MediaType.MULTIPART_FORM_DATA_VALUE);
     }
 
     private ErrorCode codeOf(HttpStatusCode status) {
