@@ -22,7 +22,7 @@ public record MaterialUploadRequest(
     @NotNull(message = "입력 방식은 필수입니다.")
     InputType inputType,
 
-    @ArraySchema(arraySchema = @Schema(description = "올릴 파일. 지금은 txt와 md(.md, .markdown)만, 최대 10개 받는다"), schema = @Schema(description = "txt나 md 파일 하나", type = "string", format = "binary", example = "1주차.txt"))
+    @ArraySchema(arraySchema = @Schema(description = "올릴 파일. 지금은 txt, md(.md, .markdown), docx만, 최대 10개 받는다"), schema = @Schema(description = "txt, md, docx 파일 하나", type = "string", format = "binary", example = "1주차.txt"))
     @NotEmpty(message = "파일은 1개 이상이어야 합니다.")
     List<MultipartFile> files
 ) {

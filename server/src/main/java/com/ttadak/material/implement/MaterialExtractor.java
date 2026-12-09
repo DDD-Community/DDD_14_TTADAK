@@ -35,8 +35,8 @@ public class MaterialExtractor {
     }
 
     /**
-     * 파일 이름의 자연 정렬 순서로 파일마다 글을 뽑아 원문을 만든다. 순번은 원본 파일의 순번과 같다. 인코딩을 판별하지 못하면 그 파일의 순번으로 글 뽑기 실패를
-     * 저장한다 (R-MAT-9).
+     * 파일 이름의 자연 정렬 순서로 파일마다 글을 뽑아 원문을 만든다. 순번은 원본 파일의 순번과 같다. 인코딩을 판별하지 못하거나, 열 수 없거나, 압축을 풀면
+     * 너무 큰 파일이면 그 파일의 순번으로 글 뽑기 실패를 저장한다 (R-MAT-9).
      */
     @Async
     public void extract(Long materialId, List<MaterialFile> files) {
@@ -52,6 +52,12 @@ public class MaterialExtractor {
             } catch (EncodingNotDetectedException ex) {
                 // 뽑지 못한 파일의 순번은 뽑은 파일의 수 + 1이다
                 materialManager.failExtractionOnFile(materialId, FailureReason.ENCODING_FAILED, content.size() + 1);
+                return;
+            } catch (FileNotReadableException ex) {
+                materialManager.failExtractionOnFile(materialId, FailureReason.EXTRACTION_FAILED, content.size() + 1);
+                return;
+            } catch (ContentTooLargeException ex) {
+                materialManager.failExtractionOnFile(materialId, FailureReason.CONTENT_TOO_LARGE, content.size() + 1);
                 return;
             } catch (RuntimeException ex) {
                 log.warn("[MaterialExtractor] 글 뽑기 오류 - materialId={}, attempt={}", materialId, attempt, ex);
