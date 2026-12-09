@@ -101,12 +101,7 @@ public class Material extends BaseEntity {
         }
 
         int count = content.stream().mapToInt(FileText::countCharacters).sum();
-        if (count < MIN_CHARACTER_COUNT) {
-            fail(FailureReason.TOO_SHORT);
-            return Optional.empty();
-        }
-        if (count > MAX_CHARACTER_COUNT) {
-            fail(FailureReason.TOO_LONG);
+        if (failIfLengthOutOfRange(count)) {
             return Optional.empty();
         }
 
@@ -169,6 +164,19 @@ public class Material extends BaseEntity {
     private void fail(FailureReason failureReason) {
         this.failureReason = requireNonNull(failureReason, "failureReason");
         this.processingStatus = ProcessingStatus.FAILED;
+    }
+
+    /** 원문의 분량이 30자보다 적거나 100,000자보다 많으면 실패하고 참을 돌려준다 (R-MAT-3). */
+    private boolean failIfLengthOutOfRange(int count) {
+        if (count < MIN_CHARACTER_COUNT) {
+            fail(FailureReason.TOO_SHORT);
+            return true;
+        }
+        if (count > MAX_CHARACTER_COUNT) {
+            fail(FailureReason.TOO_LONG);
+            return true;
+        }
+        return false;
     }
 
     /** 자료의 이름은 앞뒤 공백을 지운 뒤 1자 이상 30자 이하다 (R-MAT-1). */
