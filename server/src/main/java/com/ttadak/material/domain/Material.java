@@ -4,6 +4,7 @@ import static java.util.Objects.requireNonNull;
 
 import com.ttadak.shared.entity.BaseEntity;
 import com.ttadak.shared.error.CustomException;
+import com.ttadak.shared.error.ErrorCode;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -70,6 +71,26 @@ public class Material extends BaseEntity {
         return material;
     }
 
+    /**
+     * 붙여넣은 글로 원본 파일이 없는 TEXT 자료를 글을 뽑는 중으로 만든다 (R-MAT-2). 붙여넣은 글의 분량이 30자 이상 100,000자 이하가 아니면 자료를 만들지
+     * 않는다 (R-MAT-3).
+     */
+    public static Material paste(Long memberId, String title, FileText content) {
+        validateTitle(title);
+        validatePastedText(requireNonNull(content, "content"));
+
+        Material material = new Material();
+
+        material.memberId = requireNonNull(memberId, "memberId");
+        material.title = title.strip();
+        material.inputType = InputType.TEXT;
+        material.sourceFiles = List.of();
+        material.processingStatus = ProcessingStatus.EXTRACTING;
+        material.characterCount = 0;
+
+        return material;
+    }
+
     /** 회차를 나누는 중이 아니면 아무것도 바꾸지 않는다. 정리가 실패로 바꾼 뒤에 끝난 나누기의 결과는 버린다. */
     public void completeSplitting(MaterialContent materialContent, List<DraftSection> draft) {
         if (processingStatus != ProcessingStatus.SPLITTING) {
@@ -100,12 +121,12 @@ public class Material extends BaseEntity {
             return Optional.empty();
         }
 
-        int count = content.stream().mapToInt(FileText::countCharacters).sum();
-        if (count < MIN_CHARACTER_COUNT) {
+        int count = countCharacters(content);
+        if (isTooShort(count)) {
             fail(FailureReason.TOO_SHORT);
             return Optional.empty();
         }
-        if (count > MAX_CHARACTER_COUNT) {
+        if (isTooLong(count)) {
             fail(FailureReason.TOO_LONG);
             return Optional.empty();
         }
@@ -151,6 +172,28 @@ public class Material extends BaseEntity {
         if (title == null || title.isBlank() || title.strip().length() > MAX_TITLE_LENGTH) {
             throw CustomException.validation("title", "자료 이름은 1자 이상 30자 이하여야 합니다.");
         }
+    }
+
+    private static void validatePastedText(FileText content) {
+        int count = content.countCharacters();
+        if (isTooShort(count)) {
+            throw new CustomException(ErrorCode.MATERIAL_TEXT_TOO_SHORT);
+        }
+        if (isTooLong(count)) {
+            throw new CustomException(ErrorCode.MATERIAL_TEXT_TOO_LONG);
+        }
+    }
+
+    private static int countCharacters(List<FileText> content) {
+        return content.stream().mapToInt(FileText::countCharacters).sum();
+    }
+
+    private static boolean isTooShort(int characterCount) {
+        return characterCount < MIN_CHARACTER_COUNT;
+    }
+
+    private static boolean isTooLong(int characterCount) {
+        return characterCount > MAX_CHARACTER_COUNT;
     }
 
     /** 파일로 올린 자료의 원본 파일은 1개 이상 10개 이하다 (R-MAT-2). */
