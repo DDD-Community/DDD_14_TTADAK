@@ -158,6 +158,51 @@ class MaterialManagerTest {
         assertThat(saved.getFailureReason()).isNull();
     }
 
+    @Covers("53:AC-20")
+    @Test
+    void 삭제된_자료의_글_뽑기가_끝나면_자료는_그대로이고_자료_본문은_저장되지_않는다() {
+        Material material = deletedMaterial();
+
+        materialManager.completeExtraction(material.getId(), List.of(new FileText(1, "가".repeat(30))));
+
+        Material saved = materialRepository.findById(material.getId()).orElseThrow();
+        assertThat(saved.getProcessingStatus()).isEqualTo(ProcessingStatus.EXTRACTING);
+        assertThat(saved.getCharacterCount()).isZero();
+        assertThat(materialContentRepository.findAll()).isEmpty();
+    }
+
+    @Covers("53:AC-20")
+    @Test
+    void 삭제된_자료의_글_뽑기가_실패해도_자료는_그대로다() {
+        Material material = deletedMaterial();
+
+        materialManager.failExtraction(material.getId(), FailureReason.ENCODING_FAILED);
+
+        Material saved = materialRepository.findById(material.getId()).orElseThrow();
+        assertThat(saved.getProcessingStatus()).isEqualTo(ProcessingStatus.EXTRACTING);
+        assertThat(saved.getFailureReason()).isNull();
+    }
+
+    @Covers("53:AC-20")
+    @Test
+    void 삭제된_자료는_멈춘_글_뽑기로_정리되지_않는다() {
+        Material material = deletedMaterial();
+        LocalDateTime createdAt = material.getCreatedAt();
+
+        materialManager.failStuckExtractions(createdAt.plusMinutes(10));
+
+        Material saved = materialRepository.findById(material.getId()).orElseThrow();
+        assertThat(saved.getProcessingStatus()).isEqualTo(ProcessingStatus.EXTRACTING);
+        assertThat(saved.getFailureReason()).isNull();
+    }
+
+    private Material deletedMaterial() {
+        Material material = materialManager.upload(MEMBER_ID, "생물", List.of(file("1주차.txt")));
+        Material saved = materialRepository.findById(material.getId()).orElseThrow();
+        saved.delete(LocalDateTime.now());
+        return materialRepository.save(saved);
+    }
+
     private MaterialFile file(String fileName) {
         byte[] content = "가".repeat(30).getBytes();
         return new MaterialFile(fileName, content, content.length);

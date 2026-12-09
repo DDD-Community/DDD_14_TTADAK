@@ -9,6 +9,7 @@ import com.ttadak.material.domain.ProcessingStatus;
 import com.ttadak.material.domain.SourceFile;
 import com.ttadak.material.infrastructure.MaterialContentRepository;
 import com.ttadak.material.infrastructure.MaterialRepository;
+import com.ttadak.shared.entity.EntityStatus;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -44,37 +45,42 @@ public class MaterialManager {
         return material;
     }
 
+    /** 글을 뽑는 사이에 삭제된 자료면 결과를 무시한다. */
     @Transactional
     public void completeExtraction(Long materialId, List<FileText> content) {
-        Material material = materialRepository.findById(materialId).orElseThrow();
-        material.completeExtraction(content).ifPresent(materialContentRepository::save);
+        materialRepository.findByIdAndStatus(materialId, EntityStatus.ACTIVE).ifPresentOrElse(material -> {
+            material.completeExtraction(content).ifPresent(materialContentRepository::save);
 
-        log.info(
-            "[MaterialManager] 글 뽑기 마침 - materialId={}, processingStatus={}",
-            materialId,
-            material.getProcessingStatus()
-        );
+            log.info(
+                "[MaterialManager] 글 뽑기 마침 - materialId={}, processingStatus={}",
+                materialId,
+                material.getProcessingStatus()
+            );
+        }, () -> logDeleted(materialId));
     }
 
+    /** 글을 뽑는 사이에 삭제된 자료면 결과를 무시한다. */
     @Transactional
     public void failExtraction(Long materialId, FailureReason failureReason) {
-        Material material = materialRepository.findById(materialId).orElseThrow();
-        material.failExtraction(failureReason);
+        materialRepository.findByIdAndStatus(materialId, EntityStatus.ACTIVE).ifPresentOrElse(material -> {
+            material.failExtraction(failureReason);
 
-        log.info(
-            "[MaterialManager] 글 뽑기 실패 - materialId={}, failureReason={}, processingStatus={}",
-            materialId,
-            failureReason,
-            material.getProcessingStatus()
-        );
+            log.info(
+                "[MaterialManager] 글 뽑기 실패 - materialId={}, failureReason={}, processingStatus={}",
+                materialId,
+                failureReason,
+                material.getProcessingStatus()
+            );
+        }, () -> logDeleted(materialId));
     }
 
     /** 만든 지 3분이 지났는데 아직 글을 뽑는 중인 자료를 글 뽑기 실패로 바꾼다 (LOG-208 실패). */
     @Transactional
     public void failStuckExtractions(LocalDateTime now) {
-        List<Material> stuckMaterials = materialRepository.findAllByProcessingStatusAndCreatedAtBefore(
+        List<Material> stuckMaterials = materialRepository.findAllByProcessingStatusAndCreatedAtBeforeAndStatus(
             ProcessingStatus.EXTRACTING,
-            now.minus(EXTRACTION_TIME_LIMIT)
+            now.minus(EXTRACTION_TIME_LIMIT),
+            EntityStatus.ACTIVE
         );
         stuckMaterials.forEach(material -> material.failExtraction(FailureReason.EXTRACTION_FAILED));
 
@@ -84,6 +90,10 @@ public class MaterialManager {
                 stuckMaterials.stream().map(Material::getId).toList()
             );
         }
+    }
+
+    private void logDeleted(Long materialId) {
+        log.info("[MaterialManager] 삭제된 자료의 글 뽑기 결과 무시 - materialId={}", materialId);
     }
 
 }

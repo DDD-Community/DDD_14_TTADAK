@@ -2,15 +2,20 @@ package com.ttadak.material.infrastructure;
 
 import com.ttadak.material.domain.Material;
 import com.ttadak.material.domain.ProcessingStatus;
+import com.ttadak.shared.entity.EntityStatus;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface MaterialRepository extends JpaRepository<Material, Long> {
 
-    List<Material> findAllByProcessingStatusAndCreatedAtBefore(
+    Optional<Material> findByIdAndStatus(Long id, EntityStatus status);
+
+    List<Material> findAllByProcessingStatusAndCreatedAtBeforeAndStatus(
         ProcessingStatus processingStatus,
-        LocalDateTime createdAt
+        LocalDateTime createdAt,
+        EntityStatus status
     );
 
 }
