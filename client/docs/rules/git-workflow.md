@@ -11,6 +11,9 @@
 
 - Conventional Commits 형식: `<type>: <한국어 요약>`. 범위가 필요하면 `<type>(<scope>): <요약>`.
 - type: `feat`, `fix`, `chore`, `docs`, `refactor`, `test`, `style`, `perf`, `ci`, `build`, `revert`
+- 요약은 "~한다"로 맺지 않고, 하는 일에 맞는 명사(구현, 추가, 변경, 수정, 제거 등)로 끝맺는다. PR과 이슈의 제목도 같다.
+  - 예: `자료가 마지막 나누기 성공 여부와 실패 이유를 답한다` → `자료의 나누기 성공 여부와 실패 이유 판단 추가`
+  - 예: `자료 처리 상태 조회 API 구현`
 - commit-msg 훅이 형식을 검사한다. merge·revert 커밋은 검사하지 않는다.
 
 ## PR
