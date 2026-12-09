@@ -77,7 +77,8 @@ public class Material extends BaseEntity {
      */
     public static Material paste(Long memberId, String title, FileText content) {
         validateTitle(title);
-        validatePastedText(requireNonNull(content, "content"));
+        requireNonNull(content, "content");
+        validateTextLength(content.countCharacters());
 
         Material material = new Material();
 
@@ -207,12 +208,11 @@ public class Material extends BaseEntity {
         }
     }
 
-    private static void validatePastedText(FileText content) {
-        int count = content.countCharacters();
-        if (isTooShort(count)) {
+    private static void validateTextLength(int characterCount) {
+        if (isTooShort(characterCount)) {
             throw new CustomException(ErrorCode.MATERIAL_TEXT_TOO_SHORT);
         }
-        if (isTooLong(count)) {
+        if (isTooLong(characterCount)) {
             throw new CustomException(ErrorCode.MATERIAL_TEXT_TOO_LONG);
         }
     }
