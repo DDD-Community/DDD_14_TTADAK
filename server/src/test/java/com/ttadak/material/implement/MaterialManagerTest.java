@@ -1,0 +1,211 @@
+package com.ttadak.material.implement;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.ttadak.material.domain.FailureReason;
+import com.ttadak.material.domain.FileFormat;
+import com.ttadak.material.domain.FileText;
+import com.ttadak.material.domain.InputType;
+import com.ttadak.material.domain.Material;
+import com.ttadak.material.domain.ProcessingStatus;
+import com.ttadak.material.domain.SourceFile;
+import com.ttadak.material.infrastructure.MaterialContentRepository;
+import com.ttadak.material.infrastructure.MaterialRepository;
+import com.ttadak.shared.Covers;
+import com.ttadak.shared.IntegrationTest;
+import java.time.LocalDateTime;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+
+@RequiredArgsConstructor
+@IntegrationTest
+class MaterialManagerTest {
+
+    private static final long MEMBER_ID = 1L;
+
+    private final MaterialManager materialManager;
+    private final MaterialRepository materialRepository;
+    private final MaterialContentRepository materialContentRepository;
+
+    @Covers("53:AC-1")
+    @Test
+    void txt_파일_하나로_자료를_올리면_글을_뽑는_중인_자료가_저장된다() {
+        Material material = materialManager.upload(MEMBER_ID, "생물", List.of(file("1주차.txt")));
+
+        Material saved = materialRepository.findById(material.getId()).orElseThrow();
+        assertThat(saved.getMemberId()).isEqualTo(MEMBER_ID);
+        assertThat(saved.getTitle()).isEqualTo("생물");
+        assertThat(saved.getInputType()).isEqualTo(InputType.FILE);
+        assertThat(saved.getSourceFiles()).containsExactly(new SourceFile(1, "1주차.txt", FileFormat.TXT, null));
+        assertThat(saved.getCharacterCount()).isZero();
+        assertThat(saved.getProcessingStatus()).isEqualTo(ProcessingStatus.EXTRACTING);
+    }
+
+    @Covers("53:AC-3")
+    @Test
+    void 파일_여러_개를_올리면_원본_파일의_순번이_파일_이름의_자연_정렬_순서다() {
+        var files = List.of(file("10주차.txt"), file("2주차.txt"), file("1주차.txt"));
+
+        Material material = materialManager.upload(MEMBER_ID, "생물", files);
+
+        Material saved = materialRepository.findById(material.getId()).orElseThrow();
+        assertThat(saved.getSourceFiles()).containsExactly(
+            new SourceFile(1, "1주차.txt", FileFormat.TXT, null),
+            new SourceFile(2, "2주차.txt", FileFormat.TXT, null),
+            new SourceFile(3, "10주차.txt", FileFormat.TXT, null)
+        );
+    }
+
+    @Covers("53:AC-2")
+    @Test
+    void 분량_안의_원문으로_글_뽑기를_마치면_자료_본문이_저장되고_자료는_회차를_나누는_중이_된다() {
+        Material material = materialManager.upload(MEMBER_ID, "생물", List.of(file("1주차.txt")));
+        List<FileText> content = List.of(new FileText(1, "가".repeat(30)));
+
+        materialManager.completeExtraction(material.getId(), content);
+
+        Material saved = materialRepository.findById(material.getId()).orElseThrow();
+        assertThat(saved.getProcessingStatus()).isEqualTo(ProcessingStatus.SPLITTING);
+        assertThat(saved.getCharacterCount()).isEqualTo(30);
+        assertThat(materialContentRepository.findAll()).singleElement().satisfies(materialContent -> {
+            assertThat(materialContent.getMaterialId()).isEqualTo(material.getId());
+            assertThat(materialContent.getContent()).isEqualTo(content);
+        });
+    }
+
+    @Covers("53:AC-16")
+    @Test
+    void 분량_밖의_원문으로_글_뽑기를_마치면_자료가_실패하고_자료_본문은_저장되지_않는다() {
+        Material material = materialManager.upload(MEMBER_ID, "생물", List.of(file("1주차.txt")));
+
+        materialManager.completeExtraction(material.getId(), List.of(new FileText(1, "가".repeat(29))));
+
+        Material saved = materialRepository.findById(material.getId()).orElseThrow();
+        assertThat(saved.getProcessingStatus()).isEqualTo(ProcessingStatus.FAILED);
+        assertThat(saved.getFailureReason()).isEqualTo(FailureReason.TOO_SHORT);
+        assertThat(materialContentRepository.findAll()).isEmpty();
+    }
+
+    @Covers("53:AC-19")
+    @Test
+    void 실패한_자료의_글_뽑기가_늦게_끝나면_자료_본문은_저장되지_않는다() {
+        Material material = materialManager.upload(MEMBER_ID, "생물", List.of(file("1주차.txt")));
+        materialManager.failExtraction(material.getId(), FailureReason.EXTRACTION_FAILED);
+
+        materialManager.completeExtraction(material.getId(), List.of(new FileText(1, "가".repeat(30))));
+
+        Material saved = materialRepository.findById(material.getId()).orElseThrow();
+        assertThat(saved.getProcessingStatus()).isEqualTo(ProcessingStatus.FAILED);
+        assertThat(saved.getFailureReason()).isEqualTo(FailureReason.EXTRACTION_FAILED);
+        assertThat(materialContentRepository.findAll()).isEmpty();
+    }
+
+    @Covers("R-MAT-7")
+    @Test
+    void 글_뽑기에_실패하면_자료가_실패하고_실패_이유가_저장된다() {
+        Material material = materialManager.upload(MEMBER_ID, "생물", List.of(file("1주차.txt")));
+
+        materialManager.failExtraction(material.getId(), FailureReason.ENCODING_FAILED);
+
+        Material saved = materialRepository.findById(material.getId()).orElseThrow();
+        assertThat(saved.getProcessingStatus()).isEqualTo(ProcessingStatus.FAILED);
+        assertThat(saved.getFailureReason()).isEqualTo(FailureReason.ENCODING_FAILED);
+    }
+
+    @Covers("53:AC-18")
+    @ParameterizedTest(name = "만든 지 {0}초 → {1}")
+    @CsvSource({
+        "179, EXTRACTING",
+        "180, EXTRACTING",
+        "181, FAILED"
+    })
+    void 만든_지_3분이_지난_글을_뽑는_중인_자료만_실패로_정리된다(long seconds, ProcessingStatus expected) {
+        Material material = materialManager.upload(MEMBER_ID, "생물", List.of(file("1주차.txt")));
+        LocalDateTime createdAt = materialRepository.findById(material.getId()).orElseThrow().getCreatedAt();
+
+        materialManager.failStuckExtractions(createdAt.plusSeconds(seconds));
+
+        Material saved = materialRepository.findById(material.getId()).orElseThrow();
+        assertThat(saved.getProcessingStatus()).isEqualTo(expected);
+    }
+
+    @Covers("53:AC-18")
+    @Test
+    void 멈춘_글_뽑기로_정리된_자료의_실패_이유는_글_뽑기_실패다() {
+        Material material = materialManager.upload(MEMBER_ID, "생물", List.of(file("1주차.txt")));
+        LocalDateTime createdAt = materialRepository.findById(material.getId()).orElseThrow().getCreatedAt();
+
+        materialManager.failStuckExtractions(createdAt.plusMinutes(10));
+
+        Material saved = materialRepository.findById(material.getId()).orElseThrow();
+        assertThat(saved.getFailureReason()).isEqualTo(FailureReason.EXTRACTION_FAILED);
+    }
+
+    @Covers("53:AC-19")
+    @Test
+    void 글_뽑기를_마친_자료는_멈춘_글_뽑기로_정리되지_않는다() {
+        Material material = materialManager.upload(MEMBER_ID, "생물", List.of(file("1주차.txt")));
+        LocalDateTime createdAt = materialRepository.findById(material.getId()).orElseThrow().getCreatedAt();
+        materialManager.completeExtraction(material.getId(), List.of(new FileText(1, "가".repeat(30))));
+
+        materialManager.failStuckExtractions(createdAt.plusMinutes(10));
+
+        Material saved = materialRepository.findById(material.getId()).orElseThrow();
+        assertThat(saved.getProcessingStatus()).isEqualTo(ProcessingStatus.SPLITTING);
+        assertThat(saved.getFailureReason()).isNull();
+    }
+
+    @Covers("53:AC-20")
+    @Test
+    void 삭제된_자료의_글_뽑기가_끝나면_자료는_그대로이고_자료_본문은_저장되지_않는다() {
+        Material material = deletedMaterial();
+
+        materialManager.completeExtraction(material.getId(), List.of(new FileText(1, "가".repeat(30))));
+
+        Material saved = materialRepository.findById(material.getId()).orElseThrow();
+        assertThat(saved.getProcessingStatus()).isEqualTo(ProcessingStatus.EXTRACTING);
+        assertThat(saved.getCharacterCount()).isZero();
+        assertThat(materialContentRepository.findAll()).isEmpty();
+    }
+
+    @Covers("53:AC-20")
+    @Test
+    void 삭제된_자료의_글_뽑기가_실패해도_자료는_그대로다() {
+        Material material = deletedMaterial();
+
+        materialManager.failExtraction(material.getId(), FailureReason.ENCODING_FAILED);
+
+        Material saved = materialRepository.findById(material.getId()).orElseThrow();
+        assertThat(saved.getProcessingStatus()).isEqualTo(ProcessingStatus.EXTRACTING);
+        assertThat(saved.getFailureReason()).isNull();
+    }
+
+    @Covers("53:AC-20")
+    @Test
+    void 삭제된_자료는_멈춘_글_뽑기로_정리되지_않는다() {
+        Material material = deletedMaterial();
+        LocalDateTime createdAt = material.getCreatedAt();
+
+        materialManager.failStuckExtractions(createdAt.plusMinutes(10));
+
+        Material saved = materialRepository.findById(material.getId()).orElseThrow();
+        assertThat(saved.getProcessingStatus()).isEqualTo(ProcessingStatus.EXTRACTING);
+        assertThat(saved.getFailureReason()).isNull();
+    }
+
+    private Material deletedMaterial() {
+        Material material = materialManager.upload(MEMBER_ID, "생물", List.of(file("1주차.txt")));
+        Material saved = materialRepository.findById(material.getId()).orElseThrow();
+        saved.delete(LocalDateTime.now());
+        return materialRepository.save(saved);
+    }
+
+    private MaterialFile file(String fileName) {
+        byte[] content = "가".repeat(30).getBytes();
+        return new MaterialFile(fileName, content, content.length);
+    }
+
+}

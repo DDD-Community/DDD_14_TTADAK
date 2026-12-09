@@ -650,7 +650,7 @@ paths:
                   type: string
                   minLength: 1
                   maxLength: 30
-                  description: 자료 이름
+                  description: 자료 이름. 서버는 앞뒤 공백을 지운 뒤 1~30자인지 검사하고, 지운 값을 저장한다
                 inputType:
                   $ref: '#/components/schemas/InputType'
                 files:
