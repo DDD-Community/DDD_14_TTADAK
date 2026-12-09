@@ -13,7 +13,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestConstructor;
 
 /**
- * E2E 테스트. 실제 서버를 임의의 포트로 띄워 요청부터 DB까지 확인하고 Google은 fake로 바꾼다. 매 테스트 전에 DB를 비운다. 포트는 테스트가
+ * E2E 테스트. 실제 서버를 임의의 포트로 띄워 요청부터 DB까지 확인하고 Google과 AI는 fake로 바꾼다. 매 테스트 전에 DB를 비운다. 포트는 테스트가
  * {@code @LocalServerPort}로 받는다.
  */
 @ActiveProfiles("test")
@@ -21,7 +21,7 @@ import org.springframework.test.context.TestConstructor;
 @Retention(RetentionPolicy.RUNTIME)
 @Target(ElementType.TYPE)
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
-@Import({PostgresTestConfig.class, FakeSocialAuthConfig.class})
+@Import({PostgresTestConfig.class, FakeSocialAuthConfig.class, FakeSectionSplitterConfig.class})
 @ExtendWith(DatabaseCleaner.class)
 @TestConstructor(autowireMode = TestConstructor.AutowireMode.ALL)
 public @interface E2ETest {

@@ -70,6 +70,27 @@ public class Material extends BaseEntity {
         return material;
     }
 
+    /** 회차를 나누는 중이 아니면 아무것도 바꾸지 않는다. 정리가 실패로 바꾼 뒤에 끝난 나누기의 결과는 버린다. */
+    public void completeSplitting(MaterialContent materialContent, List<DraftSection> draft) {
+        if (processingStatus != ProcessingStatus.SPLITTING) {
+            return;
+        }
+        requireNonNull(materialContent, "materialContent");
+
+        materialContent.changeDraft(draft);
+        this.processingStatus = ProcessingStatus.DRAFT;
+        this.failureReason = null;
+    }
+
+    /** 회차를 나누는 중이 아니면 아무것도 바꾸지 않는다. */
+    public void failSplitting() {
+        if (processingStatus != ProcessingStatus.SPLITTING) {
+            return;
+        }
+        this.processingStatus = ProcessingStatus.FAILED;
+        this.failureReason = FailureReason.SPLIT_FAILED;
+    }
+
     /**
      * 원문의 분량이 30자 이상 100,000자 이하이면 글자 수를 갖고 회차를 나누는 중이 되며 자료 본문을 돌려준다 (R-MAT-3). 분량 밖이면 실패한다. 글을 뽑는 중이
      * 아니면 아무것도 바꾸지 않는다 (R-MAT-6).

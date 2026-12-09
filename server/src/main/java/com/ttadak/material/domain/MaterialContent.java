@@ -6,6 +6,7 @@ import com.ttadak.shared.entity.BaseEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import java.util.List;
+import java.util.stream.Collectors;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -16,6 +17,8 @@ import org.hibernate.type.SqlTypes;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Entity
 public class MaterialContent extends BaseEntity {
+
+    private static final String PARAGRAPH_BREAK = "\n\n";
 
     @Column(nullable = false, unique = true)
     private Long materialId;
@@ -35,6 +38,18 @@ public class MaterialContent extends BaseEntity {
         materialContent.content = List.copyOf(requireNonNull(content, "content"));
 
         return materialContent;
+    }
+
+    public String sourceText() {
+        return content.stream()
+            .map(FileText::text)
+            .collect(Collectors.joining(PARAGRAPH_BREAK));
+    }
+
+    void changeDraft(List<DraftSection> draft) {
+        requireNonNull(draft, "draft");
+
+        this.draft = List.copyOf(draft);
     }
 
 }

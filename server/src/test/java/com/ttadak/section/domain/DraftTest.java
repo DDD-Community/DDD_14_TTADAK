@@ -1,0 +1,90 @@
+package com.ttadak.section.domain;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.ttadak.shared.Covers;
+import java.util.List;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+
+class DraftTest {
+
+    private static final String SOURCE_TEXT = "구석기 시대에는 뗀석기를 썼다.\n\n신석기 시대에는 간석기를 썼다.\n\n청동기 시대에는 고인돌을 만들었다.";
+
+    @Covers({"82:AC-5", "R-SECTION-2", "R-SECTION-3", "R-SECTION-4"})
+    @Test
+    void 회차의_글을_이은_글이_공백과_줄바꿈을_빼면_원문과_같으면_결과_검사를_통과한다() {
+        Draft draft = Draft.of(
+            List.of(
+                section("구석기 시대에는 뗀석기를 썼다.\n\n신석기 시대에는"),
+                section(" 간석기를 썼다.  청동기 시대에는 고인돌을 만들었다.\n")
+            )
+        );
+
+        assertThat(draft.isSplitOf(SOURCE_TEXT)).isTrue();
+    }
+
+    @Covers({"82:AC-6", "R-SECTION-2", "R-SECTION-3", "R-SECTION-4", "R-SECTION-6"})
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("brokenDrafts")
+    void 원문과_다르거나_빈_곳이_있는_초안은_결과_검사에_걸린다(String reason, List<DraftSection> sections) {
+        Draft draft = Draft.of(sections);
+
+        assertThat(draft.isSplitOf(SOURCE_TEXT)).isFalse();
+    }
+
+    static Stream<Arguments> brokenDrafts() {
+        return Stream.of(
+            Arguments.of(
+                "빠진 글",
+                List.of(
+                    section("구석기 시대에는 뗀석기를 썼다."),
+                    section("청동기 시대에는 고인돌을 만들었다.")
+                )
+            ),
+            Arguments.of(
+                "겹친 글",
+                List.of(
+                    section("구석기 시대에는 뗀석기를 썼다.\n\n신석기 시대에는 간석기를 썼다."),
+                    section("신석기 시대에는 간석기를 썼다.\n\n청동기 시대에는 고인돌을 만들었다.")
+                )
+            ),
+            Arguments.of(
+                "순서가 바뀐 글",
+                List.of(
+                    section("신석기 시대에는 간석기를 썼다."),
+                    section("구석기 시대에는 뗀석기를 썼다."),
+                    section("청동기 시대에는 고인돌을 만들었다.")
+                )
+            ),
+            Arguments.of("회차 0개", List.of()),
+            Arguments.of(
+                "빈 제목",
+                List.of(
+                    new DraftSection(" ", List.of("뗀석기"), SOURCE_TEXT)
+                )
+            ),
+            Arguments.of(
+                "빈 글",
+                List.of(
+                    section(SOURCE_TEXT),
+                    new DraftSection("2회차", List.of("뗀석기"), "  ")
+                )
+            ),
+            Arguments.of(
+                "키워드 0개",
+                List.of(
+                    new DraftSection("1회차", List.of(), SOURCE_TEXT)
+                )
+            )
+        );
+    }
+
+    private static DraftSection section(String content) {
+        return new DraftSection("선사 시대", List.of("시대"), content);
+    }
+
+}

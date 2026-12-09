@@ -1,6 +1,7 @@
 package com.ttadak.shared.error;
 
 import com.ttadak.shared.ControllerSliceTest;
+import com.ttadak.shared.Covers;
 import com.ttadak.shared.response.ApiResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
@@ -336,6 +337,26 @@ class ErrorResponseTest {
             .doesNotContain("trace");
     }
 
+    @Covers("82:AC-16")
+    @Test
+    void 버그의_공통_예외의_응답에는_상세_메시지가_없고_오류_코드의_메시지가_있다() {
+        mvcTester.get()
+            .uri("/api/probe/bug")
+            .assertThat()
+            .hasStatus(HttpStatus.INTERNAL_SERVER_ERROR)
+            .bodyJson()
+            .hasPathSatisfying("$.error.code", v -> v.assertThat().isEqualTo("DEFAULT_INTERNAL_ERROR"))
+            .hasPathSatisfying(
+                "$.error.message",
+                v -> v.assertThat().isEqualTo(ErrorCode.DEFAULT_INTERNAL_ERROR.getMessage())
+            );
+        mvcTester.get()
+            .uri("/api/probe/bug")
+            .assertThat()
+            .bodyText()
+            .doesNotContain("materialId=3");
+    }
+
     @RestController
     static class ErrorProbeController {
 
@@ -367,6 +388,11 @@ class ErrorResponseTest {
         @GetMapping("/probe/param")
         ApiResponse<Integer> param(@RequestParam @Min(value = 1, message = "1 이상이어야 합니다.") int size) {
             return ApiResponse.success(size);
+        }
+
+        @GetMapping("/probe/bug")
+        ApiResponse<String> bug() {
+            throw new CustomException(ErrorCode.DEFAULT_INTERNAL_ERROR, "자료 본문 없음 - materialId=3");
         }
 
         @GetMapping("/probe/unexpected")

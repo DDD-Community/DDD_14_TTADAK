@@ -1,0 +1,53 @@
+package com.ttadak.section.domain;
+
+import java.text.Normalizer;
+import java.util.List;
+
+/** 초안의 회차. 글은 원문에서 그 범위를 복사한 것이다. */
+public record DraftSection(
+    String title,
+    List<String> keywords,
+    String content
+) {
+
+    private static final int MAX_TITLE_LENGTH = 30;
+    private static final int MAX_KEYWORD_LENGTH = 12;
+    private static final int MAX_KEYWORD_COUNT = 3;
+
+    public DraftSection {
+        keywords = List.copyOf(keywords);
+    }
+
+    /** AI가 붙인 제목과 키워드를 회차의 제목과 키워드의 규칙에 맞게 고친다. 고친 뒤에 제목이 비거나 키워드가 없으면 결과 검사가 거른다. */
+    public static DraftSection fromAi(String title, List<String> keywords, String content) {
+        String fixedTitle = fixTitle(title);
+        List<String> fixedKeywords = fixKeywords(keywords, content);
+
+        return new DraftSection(fixedTitle, fixedKeywords, content);
+    }
+
+    /** 제목과 글이 비어 있지 않고 키워드가 1개 이상이다. */
+    public boolean isComplete() {
+        return !title.isBlank() && !content.isBlank() && !keywords.isEmpty();
+    }
+
+    private static String fixTitle(String title) {
+        String oneLine = title.replaceAll("\\R", " ").strip();
+        return CharacterCount.keepFirst(oneLine, MAX_TITLE_LENGTH);
+    }
+
+    private static List<String> fixKeywords(List<String> keywords, String content) {
+        String normalizedContent = Normalizer.normalize(content, Normalizer.Form.NFC);
+
+        return keywords.stream()
+            .map(String::strip)
+            .map(keyword -> Normalizer.normalize(keyword, Normalizer.Form.NFC))
+            .filter(keyword -> !keyword.isEmpty())
+            .filter(keyword -> CharacterCount.of(keyword) <= MAX_KEYWORD_LENGTH)
+            .filter(normalizedContent::contains)
+            .distinct()
+            .limit(MAX_KEYWORD_COUNT)
+            .toList();
+    }
+
+}

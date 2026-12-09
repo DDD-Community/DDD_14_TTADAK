@@ -15,6 +15,13 @@ public class CustomException extends RuntimeException {
         this.errors = List.of();
     }
 
+    /** 개발자가 고칠 버그의 예외. 상세 메시지는 로그에만 남고, 응답은 오류 코드의 메시지를 쓴다. */
+    public CustomException(ErrorCode errorCode, String detail) {
+        super(detail);
+        this.errorCode = errorCode;
+        this.errors = List.of();
+    }
+
     public CustomException(ErrorCode errorCode, Throwable cause) {
         super(errorCode.getMessage(), cause);
         this.errorCode = errorCode;

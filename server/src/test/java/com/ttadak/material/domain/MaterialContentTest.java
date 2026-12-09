@@ -1,0 +1,29 @@
+package com.ttadak.material.domain;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.ttadak.material.fixture.MaterialContentFixture;
+import com.ttadak.shared.Covers;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+
+class MaterialContentTest {
+
+    @Covers("82:AC-10")
+    @Test
+    void 원문은_파일별_글을_순서대로_빈_줄로_이은_글이다() {
+        var materialContent = MaterialContentFixture.materialContent()
+            .content(
+                List.of(
+                    new FileText(1, "구석기 시대에는 뗀석기를 썼다."),
+                    new FileText(2, "신석기 시대에는 간석기를 썼다.")
+                )
+            )
+            .create();
+
+        String sourceText = materialContent.sourceText();
+
+        assertThat(sourceText).isEqualTo("구석기 시대에는 뗀석기를 썼다.\n\n신석기 시대에는 간석기를 썼다.");
+    }
+
+}
