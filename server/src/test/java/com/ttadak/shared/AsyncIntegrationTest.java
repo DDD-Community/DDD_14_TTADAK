@@ -12,7 +12,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestConstructor;
 
 /**
- * 비동기 통합 테스트. {@link IntegrationTest}와 같지만 {@code @Async} 메서드를 Spring Boot의 기본 실행기(다른 스레드)에서 실행한다. 커밋 뒤에 비동기로
+ * 비동기 통합 테스트. {@link IntegrationTest}와 같지만 {@code @Async} 메서드를 {@code AsyncConfig}의 Executor(다른 스레드)에서 실행한다. 커밋 뒤에 비동기로
  * 받는 리스너처럼 트랜잭션과 스레드가 운영과 같아야 하는 테스트에 쓰고, 결과는 Awaitility로 기다린다.
  */
 @ActiveProfiles("test")
