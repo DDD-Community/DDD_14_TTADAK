@@ -15,6 +15,7 @@ public class TxtExtractor {
 
     // 앞 8KB에 0x00이 있으면 글 파일이 아니다 (LOG-106 시그니처)
     private static final int SIGNATURE_CHECK_SIZE = 8 * 1024;
+    private static final byte NULL_BYTE = 0x00;
     private static final byte[] UTF8_BOM = {(byte) 0xEF, (byte) 0xBB, (byte) 0xBF};
     private static final Charset CP949 = Charset.forName("CP949");
 
@@ -37,7 +38,7 @@ public class TxtExtractor {
     private void validateSignature(byte[] content) {
         int checkLength = Math.min(content.length, SIGNATURE_CHECK_SIZE);
         for (int i = 0; i < checkLength; i++) {
-            if (content[i] == 0x00) {
+            if (content[i] == NULL_BYTE) {
                 throw new EncodingNotDetectedException();
             }
         }
