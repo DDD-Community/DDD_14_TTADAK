@@ -32,8 +32,9 @@ export const UploadPage = () => (
         },
       ]}
     />
-    {/* 좁은 화면에서도 좌우 20을 두려고 792 + 20×2 폭에 안쪽 여백을 준다. */}
-    <main className="mx-auto w-full max-w-[832px] px-5 pt-20 pb-24">
+    {/* 좁은 화면에서도 좌우 20을 두려고 792 + 20×2 폭에 안쪽 여백을 준다.
+        아래 여백은 1920×1080 모니터의 Chrome 창 높이(약 945)에서 스크롤이 생기지 않게 40으로 둔다. */}
+    <main className="mx-auto w-full max-w-[832px] px-5 pt-20 pb-10">
       {/* Figma: 제목 위쪽 160(헤더 80 아래 80), 탭 위쪽 280이라 제목 영역 높이를 120으로 둔다. */}
       <h1 className="h-30 text-heading-48 font-bold text-primary">자료 넣기</h1>
       <UploadMethodTabs
