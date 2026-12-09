@@ -5,7 +5,6 @@ import com.ttadak.material.domain.FileFormat;
 import com.ttadak.material.domain.FileText;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import lombok.extern.slf4j.Slf4j;
@@ -28,7 +27,8 @@ public class MaterialExtractor {
 
     public MaterialExtractor(List<FileTextExtractor> extractors, MaterialManager materialManager) {
         this.extractors = extractors.stream()
-            .collect(Collectors.toUnmodifiableMap(FileTextExtractor::format, Function.identity()));
+            .flatMap(extractor -> extractor.formats().stream().map(format -> Map.entry(format, extractor)))
+            .collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, Map.Entry::getValue));
         this.materialManager = materialManager;
     }
 

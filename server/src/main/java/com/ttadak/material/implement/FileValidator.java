@@ -13,7 +13,7 @@ public class FileValidator {
     private static final long MAX_FILE_SIZE = 20L * 1024 * 1024;
     private static final int MAX_FILE_COUNT = 10;
     // 지금 받는 형식. 형식을 더할 때 그 형식의 FileTextExtractor와 함께 더한다
-    private static final Set<FileFormat> SUPPORTED_FORMATS = Set.of(FileFormat.TXT);
+    private static final Set<FileFormat> SUPPORTED_FORMATS = Set.of(FileFormat.TXT, FileFormat.MD);
 
     /** 파일의 크기는 0 이상이라, 합계가 20MB 이하이면 파일 하나도 20MB 이하다. */
     public void validateFiles(List<MaterialFile> files) {
