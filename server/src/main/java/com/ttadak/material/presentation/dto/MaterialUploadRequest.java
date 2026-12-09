@@ -31,7 +31,9 @@ public record MaterialUploadRequest(
 
     /** 자료 이름은 도메인과 같이 앞뒤 공백을 지운 길이로 검사한다 (R-MAT-1). */
     public MaterialUploadRequest {
-        title = title == null ? null : title.strip();
+        if (title != null) {
+            title = title.strip();
+        }
     }
 
     /** 글 붙여넣기(TEXT)는 아직 받지 않는다. */
