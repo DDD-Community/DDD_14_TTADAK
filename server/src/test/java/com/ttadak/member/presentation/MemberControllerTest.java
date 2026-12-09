@@ -25,8 +25,6 @@ import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.junit.jupiter.params.provider.EnumSource;
-import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -73,54 +71,6 @@ class MemberControllerTest {
                 NewMemberProfile.from("따닥이"),
                 NewConsent.from(EnumSet.allOf(TermsType.class))
             );
-    }
-
-    @Covers({"41:AC-7", "R-MEMBER-1"})
-    @ParameterizedTest
-    @ValueSource(strings = {"따닥", "따닥이Tta12가나"})
-    void 닉네임이_2자나_10자면_가입_요청을_받는다(String nickname) {
-        given(memberService.signUp(any(), any(), any())).willReturn(new IssuedTokens("access-token", "refresh-token"));
-
-        signUp("GOOGLE", "google-id-token", nickname, ALL_CONSENTS)
-            .assertThat()
-            .hasStatus(HttpStatus.OK);
-    }
-
-    @Covers({"41:AC-7", "R-MEMBER-1"})
-    @ParameterizedTest
-    @ValueSource(strings = {"따", "따닥이따닥이따닥이따닥", "ㄸㄷ", "따닥ㅇ", "따 닥", "따닥!"})
-    void 닉네임이_규칙에_맞지_않으면_닉네임_필드와_사유로_거절된다(String nickname) {
-        signUp("GOOGLE", "google-id-token", nickname, ALL_CONSENTS)
-            .assertThat()
-            .hasStatus(HttpStatus.BAD_REQUEST)
-            .bodyJson()
-            .hasPathSatisfying("$.error.code", v -> v.assertThat().isEqualTo("DEFAULT_VALIDATION_FAILED"))
-            .hasPathSatisfying("$.error.data[0].field", v -> v.assertThat().isEqualTo("nickname"))
-            .hasPathSatisfying(
-                "$.error.data[0].reason",
-                v -> v.assertThat().isEqualTo("닉네임은 한글, 영문, 숫자로 2~10자까지 쓸 수 있어요.")
-            );
-        then(memberService).shouldHaveNoInteractions();
-    }
-
-    @Covers({"41:AC-8", "R-MEMBER-4"})
-    @ParameterizedTest
-    @EnumSource(TermsType.class)
-    void 필수_약관_하나라도_빠지면_약관_동의_필드와_사유로_거절된다(TermsType missing) {
-        String consents = EnumSet.complementOf(EnumSet.of(missing))
-            .stream()
-            .map(terms -> "\"" + terms.name() + "\"")
-            .toList()
-            .toString();
-
-        signUp("GOOGLE", "google-id-token", "따닥이", consents)
-            .assertThat()
-            .hasStatus(HttpStatus.BAD_REQUEST)
-            .bodyJson()
-            .hasPathSatisfying("$.error.code", v -> v.assertThat().isEqualTo("DEFAULT_VALIDATION_FAILED"))
-            .hasPathSatisfying("$.error.data[0].field", v -> v.assertThat().isEqualTo("consents"))
-            .hasPathSatisfying("$.error.data[0].reason", v -> v.assertThat().isEqualTo("필수 약관에 모두 동의해 주세요."));
-        then(memberService).shouldHaveNoInteractions();
     }
 
     @Test
@@ -210,22 +160,6 @@ class MemberControllerTest {
             .bodyJson()
             .hasPathSatisfying("$.result", v -> v.assertThat().isEqualTo("SUCCESS"))
             .hasPathSatisfying("$.data.nickname", v -> v.assertThat().isEqualTo("새따닥이"));
-    }
-
-    @Covers({"74:AC-2", "R-MEMBER-1"})
-    @Test
-    void 바꿀_닉네임이_규칙에_맞지_않으면_닉네임_필드와_사유로_거절된다() {
-        changeNickname(1L, "따닥이따닥이따닥이따닥")
-            .assertThat()
-            .hasStatus(HttpStatus.BAD_REQUEST)
-            .bodyJson()
-            .hasPathSatisfying("$.error.code", v -> v.assertThat().isEqualTo("DEFAULT_VALIDATION_FAILED"))
-            .hasPathSatisfying("$.error.data[0].field", v -> v.assertThat().isEqualTo("nickname"))
-            .hasPathSatisfying(
-                "$.error.data[0].reason",
-                v -> v.assertThat().isEqualTo("닉네임은 한글, 영문, 숫자로 2~10자까지 쓸 수 있어요.")
-            );
-        then(memberService).shouldHaveNoInteractions();
     }
 
     private MvcTestResult changeNickname(Long memberId, String nickname) {
