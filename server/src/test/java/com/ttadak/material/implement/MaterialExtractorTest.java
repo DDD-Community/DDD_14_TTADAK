@@ -135,6 +135,24 @@ class MaterialExtractorTest {
         assertThat(plainTextExtractor.calls).isEqualTo(1);
     }
 
+    @Covers("125:AC-1")
+    @Test
+    void 여러_파일_중_한_파일의_인코딩을_판별하지_못하면_그_파일이_실패한_파일이다() {
+        byte[] unknownEncoding = {(byte) 0xFF, (byte) 0xFF};
+        var files = List.of(
+            file("1주차.txt", TEXT),
+            new MaterialFile("2주차.txt", unknownEncoding, unknownEncoding.length)
+        );
+        Material material = materialManager.upload(MEMBER_ID, "생물", files);
+
+        extractor(new CountingExtractor(0)).extract(material.getId(), files);
+
+        Material saved = materialRepository.findById(material.getId()).orElseThrow();
+        assertThat(saved.getProcessingStatus()).isEqualTo(ProcessingStatus.FAILED);
+        assertThat(saved.getFailureReason()).isEqualTo(FailureReason.ENCODING_FAILED);
+        assertThat(saved.failedFileName()).isEqualTo("2주차.txt");
+    }
+
     @Covers("53:AC-13")
     @Test
     void 앞_8KB에_0x00이_있으면_다시_뽑지_않고_인코딩_실패로_자료가_실패한다() {
@@ -165,9 +183,9 @@ class MaterialExtractorTest {
         assertThat(plainTextExtractor.calls).isEqualTo(2);
     }
 
-    @Covers("53:AC-17")
+    @Covers({"53:AC-17", "125:AC-3"})
     @Test
-    void 다시_뽑아도_예외가_나면_글_뽑기_실패로_자료가_실패한다() {
+    void 다시_뽑아도_예외가_나면_글_뽑기_실패로_자료가_실패하고_실패한_파일이_없다() {
         var files = List.of(file("1주차.txt", TEXT));
         Material material = materialManager.upload(MEMBER_ID, "생물", files);
         var plainTextExtractor = new CountingExtractor(2);
@@ -177,6 +195,7 @@ class MaterialExtractorTest {
         Material saved = materialRepository.findById(material.getId()).orElseThrow();
         assertThat(saved.getProcessingStatus()).isEqualTo(ProcessingStatus.FAILED);
         assertThat(saved.getFailureReason()).isEqualTo(FailureReason.EXTRACTION_FAILED);
+        assertThat(saved.failedFileName()).isNull();
         assertThat(plainTextExtractor.calls).isEqualTo(2);
     }
 

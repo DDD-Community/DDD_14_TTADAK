@@ -9,12 +9,12 @@ import java.util.regex.Pattern;
 /**
  * 올린 파일을 파일 이름의 자연 정렬 순서로 놓는다. 이름의 숫자는 수의 크기로 비교해 `2주차`가 `10주차`보다 앞이다 (LOG-104 파일 순서).
  */
-public final class FileNameOrder {
+public final class FileNameSorter {
 
     private static final Pattern CHUNK = Pattern.compile("\\d+|\\D+");
-    private static final Comparator<String> NATURAL = FileNameOrder::compareNatural;
+    private static final Comparator<String> NATURAL = FileNameSorter::compareNatural;
 
-    private FileNameOrder() {
+    private FileNameSorter() {
     }
 
     public static List<MaterialFile> sort(List<MaterialFile> files) {
