@@ -60,4 +60,19 @@ public class Material extends BaseEntity {
         return material;
     }
 
+    public Boolean isSplitSucceeded() {
+        return switch (processingStatus) {
+            case EXTRACTING, SPLITTING -> null;
+            case DRAFT, CONFIRMED -> failureReason == null;
+            case FAILED -> false;
+        };
+    }
+
+    public FailureReason failureReasonIfFailed() {
+        if (processingStatus == ProcessingStatus.FAILED) {
+            return failureReason;
+        }
+        return null;
+    }
+
 }

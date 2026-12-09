@@ -1,10 +1,13 @@
 package com.ttadak.material.fixture;
 
+import com.ttadak.material.domain.FailureReason;
 import com.ttadak.material.domain.FileFormat;
 import com.ttadak.material.domain.InputType;
 import com.ttadak.material.domain.Material;
+import com.ttadak.material.domain.ProcessingStatus;
 import com.ttadak.material.domain.SourceFile;
 import java.util.List;
+import org.springframework.test.util.ReflectionTestUtils;
 
 public final class MaterialFixture {
 
@@ -12,6 +15,8 @@ public final class MaterialFixture {
     private String title = "한국사 핵심정리";
     private InputType inputType = InputType.FILE;
     private List<SourceFile> sourceFiles = List.of(new SourceFile(1, "한국사_핵심정리.pdf", FileFormat.PDF, 68));
+    private ProcessingStatus processingStatus = ProcessingStatus.EXTRACTING;
+    private FailureReason failureReason;
 
     private MaterialFixture() {
     }
@@ -40,8 +45,22 @@ public final class MaterialFixture {
         return this;
     }
 
+    public MaterialFixture processingStatus(ProcessingStatus processingStatus) {
+        this.processingStatus = processingStatus;
+        return this;
+    }
+
+    public MaterialFixture failureReason(FailureReason failureReason) {
+        this.failureReason = failureReason;
+        return this;
+    }
+
     public Material create() {
-        return Material.upload(memberId, title, inputType, sourceFiles);
+        Material material = Material.upload(memberId, title, inputType, sourceFiles);
+        ReflectionTestUtils.setField(material, "processingStatus", processingStatus);
+        ReflectionTestUtils.setField(material, "failureReason", failureReason);
+
+        return material;
     }
 
 }
