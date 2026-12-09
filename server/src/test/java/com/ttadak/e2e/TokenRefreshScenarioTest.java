@@ -103,7 +103,6 @@ class TokenRefreshScenarioTest {
                 {
                   "provider": "GOOGLE",
                   "idToken": "%s",
-                  "nickname": "따닥이",
                   "consents": ["AGE_14_OR_OVER", "TERMS_OF_SERVICE", "PRIVACY_COLLECTION"]
                 }
                 """.formatted(idToken))

@@ -3,7 +3,6 @@ package com.ttadak.member.implement;
 import com.ttadak.auth.implement.SocialIdentity;
 import com.ttadak.member.domain.Consent;
 import com.ttadak.member.domain.Member;
-import com.ttadak.member.domain.Nickname;
 import com.ttadak.member.domain.SocialAccount;
 import com.ttadak.member.domain.TermsType;
 import com.ttadak.member.infrastructure.ConsentRepository;
@@ -28,9 +27,8 @@ public class MemberManager {
     private final ConsentRepository consentRepository;
 
     @Transactional
-    public Member signUp(SocialIdentity identity, String nickname, Set<TermsType> terms) {
+    public Member signUp(SocialIdentity identity, Set<TermsType> terms) {
         SocialAccount socialAccount = new SocialAccount(identity.provider(), identity.subject());
-        Nickname memberNickname = new Nickname(nickname);
 
         Consent.validateRequired(terms);
         if (!identity.hasEmail()) {
@@ -40,21 +38,10 @@ public class MemberManager {
             throw new CustomException(ErrorCode.MEMBER_ALREADY_REGISTERED);
         }
 
-        Member member = save(Member.signUp(memberNickname, socialAccount, identity.email()));
+        Member member = save(Member.signUp(socialAccount, identity.email()));
         consentRepository.saveAll(Consent.agree(member.getId(), terms, LocalDateTime.now()));
 
         log.info("[MemberManager] 가입 - memberId={}", member.getId());
-
-        return member;
-    }
-
-    @Transactional
-    public Member changeNickname(Long memberId, String nickname) {
-        Member member = memberRepository.findByIdAndStatus(memberId, EntityStatus.ACTIVE)
-            .orElseThrow(() -> new CustomException(ErrorCode.DEFAULT_NOT_FOUND));
-        member.changeNickname(new Nickname(nickname));
-
-        log.info("[MemberManager] 닉네임 변경 - memberId={}", memberId);
 
         return member;
     }

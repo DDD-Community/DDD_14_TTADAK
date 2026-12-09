@@ -43,14 +43,4 @@ class MemberTest {
         );
     }
 
-    @Covers("74:AC-1")
-    @Test
-    void 닉네임을_바꾸면_회원의_닉네임이_받은_닉네임이_된다() {
-        Member member = MemberFixture.member().nickname("따닥이").create();
-
-        member.changeNickname(new Nickname("새따닥이"));
-
-        assertThat(member.getNickname()).isEqualTo(new Nickname("새따닥이"));
-    }
-
 }

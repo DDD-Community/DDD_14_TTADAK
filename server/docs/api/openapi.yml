@@ -18,7 +18,7 @@ tags:
   - name: Section
     description: 회차 초안·다시 나누기·확정·목록
   - name: Member
-    description: 가입·프로필·닉네임·탈퇴
+    description: 가입·프로필·탈퇴
 
 components:
   securitySchemes:
@@ -134,7 +134,7 @@ components:
 
     SignUpRequest:
       type: object
-      required: [provider, idToken, nickname, consents]
+      required: [provider, idToken, consents]
       properties:
         provider:
           $ref: '#/components/schemas/SocialProvider'
@@ -142,13 +142,6 @@ components:
           type: string
           description: 로그인 종류의 라이브러리(Google Identity Services)가 준 ID 토큰
           example: "eyJhbGciOiJSUzI1NiIs..."
-        nickname:
-          type: string
-          minLength: 2
-          maxLength: 10
-          pattern: '^[가-힣a-zA-Z0-9]+$'
-          description: 2–10자, 한글 완성형·영문·숫자만. 다른 회원과 같아도 된다
-          example: 따닥이
         consents:
           type: array
           description: 동의한 약관 종류. 필수 약관 세 종류가 모두 있어야 한다. 약관 버전은 서버가 가입 때의 현재 버전으로 기록한다
@@ -336,9 +329,6 @@ components:
         memberId:
           type: integer
           format: int64
-        nickname:
-          type: string
-          example: 홍길동
         email:
           type: string
           format: email
@@ -348,17 +338,6 @@ components:
         createdAt:
           type: string
           format: date-time
-
-    UpdateNicknameRequest:
-      type: object
-      required: [nickname]
-      properties:
-        nickname:
-          type: string
-          minLength: 2
-          maxLength: 10
-          pattern: '^[가-힣a-zA-Z0-9]+$'
-          description: 2–10자, 한글·영문·숫자만 허용
 
   responses:
     BadRequest:
@@ -1239,12 +1218,12 @@ paths:
       tags: [Member]
       summary: 가입
       description: |
-        Google 계정으로 처음 들어온 사람이 닉네임과 필수 약관 동의로 가입하고 액세스 토큰과 리프레시 토큰을 받는다. 인증 없이 부른다.
+        Google 계정으로 처음 들어온 사람이 필수 약관 동의로 가입하고 액세스 토큰과 리프레시 토큰을 받는다. 인증 없이 부른다.
         약관 버전(시행일)은 서버가 가입 때의 현재 버전으로 기록한다.
         - ID 토큰을 확인하지 못하거나 ID 토큰에 이메일이 없으면 401 `AUTH_INVALID_SOCIAL_TOKEN`이다.
         - 이미 회원인 Google 계정이면 409 `MEMBER_ALREADY_REGISTERED`다.
         - 같은 Google 계정의 가입이 거의 같은 때 저장되면 409 `DEFAULT_CONFLICT`다.
-        - 닉네임 규칙 위반, 필수 약관 누락, 필수 값 누락, 로그인 종류나 약관 종류가 아닌 값은 400 `DEFAULT_VALIDATION_FAILED`다.
+        - 필수 약관 누락, 필수 값 누락, 로그인 종류나 약관 종류가 아닌 값은 400 `DEFAULT_VALIDATION_FAILED`다.
       operationId: signUp
       requestBody:
         required: true
@@ -1318,40 +1297,6 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
-
-  /members/me/nickname:
-    patch:
-      tags: [Member]
-      summary: 닉네임 변경
-      description: 2–10자, 한글·영문·숫자만.
-      operationId: updateNickname
-      security:
-        - BearerAuth: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/UpdateNicknameRequest'
-      responses:
-        '200':
-          description: 변경 성공
-          content:
-            application/json:
-              schema:
-                allOf:
-                  - $ref: '#/components/schemas/ApiResponse'
-                  - type: object
-                    properties:
-                      data:
-                        type: object
-                        properties:
-                          nickname:
-                            type: string
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
 
   /members/me/withdraw:
     post:

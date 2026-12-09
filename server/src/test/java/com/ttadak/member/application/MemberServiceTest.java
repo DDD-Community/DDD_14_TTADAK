@@ -8,7 +8,6 @@ import com.ttadak.auth.domain.RefreshToken;
 import com.ttadak.auth.implement.IssuedTokens;
 import com.ttadak.auth.infrastructure.RefreshTokenRepository;
 import com.ttadak.member.application.dto.NewConsent;
-import com.ttadak.member.application.dto.NewMemberProfile;
 import com.ttadak.member.application.dto.NewSocialAccount;
 import com.ttadak.member.domain.Member;
 import com.ttadak.member.domain.SocialProvider;
@@ -41,15 +40,13 @@ class MemberServiceTest {
         Member other = memberRepository.save(
             MemberFixture.member()
                 .subject("google-subject-other")
-                .nickname("먼저온회원")
                 .create()
         );
         var socialAccount = NewSocialAccount
             .of(SocialProvider.GOOGLE, FakeSocialAuthClient.idToken("google-subject-1"));
-        var profile = NewMemberProfile.from("따닥이");
         var consent = NewConsent.from(EnumSet.allOf(TermsType.class));
 
-        IssuedTokens tokens = memberService.signUp(socialAccount, profile, consent);
+        IssuedTokens tokens = memberService.signUp(socialAccount, consent);
 
         Long memberId = memberRepository.findAll()
             .stream()
@@ -68,10 +65,9 @@ class MemberServiceTest {
     @Test
     void ID_토큰을_확인하지_못하면_가입이_거절되고_아무것도_저장되지_않는다() {
         var socialAccount = NewSocialAccount.of(SocialProvider.GOOGLE, "forged-id-token");
-        var profile = NewMemberProfile.from("따닥이");
         var consent = NewConsent.from(EnumSet.allOf(TermsType.class));
 
-        assertThatThrownBy(() -> memberService.signUp(socialAccount, profile, consent))
+        assertThatThrownBy(() -> memberService.signUp(socialAccount, consent))
             .isInstanceOf(CustomException.class)
             .extracting("errorCode")
             .isEqualTo(ErrorCode.AUTH_INVALID_SOCIAL_TOKEN);
