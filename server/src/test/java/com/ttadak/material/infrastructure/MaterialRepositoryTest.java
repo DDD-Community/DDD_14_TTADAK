@@ -28,7 +28,7 @@ class MaterialRepositoryTest {
                 .sourceFiles(
                     List.of(
                         new SourceFile(1, "한국사_핵심정리.pdf", FileFormat.PDF, 68),
-                        new SourceFile(2, "메모.txt", FileFormat.TXT, null)
+                        SourceFile.withoutPageCount(2, "메모.txt", FileFormat.TXT)
                     )
                 )
                 .create()

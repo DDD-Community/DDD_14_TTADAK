@@ -109,7 +109,7 @@ public class MaterialManager {
     }
 
     private SourceFile toSourceFile(int sequence, MaterialFile file) {
-        return new SourceFile(sequence, file.fileName(), file.format(), null);
+        return SourceFile.withoutPageCount(sequence, file.fileName(), file.format());
     }
 
     private void logDeleted(Long materialId) {
