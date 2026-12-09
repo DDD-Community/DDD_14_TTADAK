@@ -32,22 +32,29 @@ public class AuthManager {
                 () -> issueFirstRefreshToken(memberId, tokenHash, expiresAt)
             );
 
-        return new IssuedTokens(tokenProvider.createAccessToken(memberId), refreshToken);
+        String accessToken = tokenProvider.createAccessToken(memberId);
+
+        return new IssuedTokens(accessToken, refreshToken);
     }
 
     /** 쓸 수 있는 리프레시 토큰을 낸 회원에게 두 토큰을 다시 준다. 낸 토큰은 새 토큰으로 바뀐다. */
     @Transactional
     public IssuedTokens reissueTokens(String refreshToken) {
-        RefreshToken saved = refreshTokenRepository.findByTokenHash(tokenProvider.hashRefreshToken(refreshToken))
+        String tokenHash = tokenProvider.hashRefreshToken(refreshToken);
+        RefreshToken saved = refreshTokenRepository.findByTokenHash(tokenHash)
             .orElseThrow(() -> new CustomException(ErrorCode.AUTH_INVALID_REFRESH_TOKEN));
         saved.validateUsable(LocalDateTime.now());
 
         String newRefreshToken = tokenProvider.createRefreshToken();
-        saved.reissue(tokenProvider.hashRefreshToken(newRefreshToken), tokenProvider.refreshTokenExpiresAt());
+        String newTokenHash = tokenProvider.hashRefreshToken(newRefreshToken);
+        LocalDateTime expiresAt = tokenProvider.refreshTokenExpiresAt();
+        saved.reissue(newTokenHash, expiresAt);
 
         log.info("[AuthManager] 토큰 재발급 - memberId={}", saved.getMemberId());
 
-        return new IssuedTokens(tokenProvider.createAccessToken(saved.getMemberId()), newRefreshToken);
+        String accessToken = tokenProvider.createAccessToken(saved.getMemberId());
+
+        return new IssuedTokens(accessToken, newRefreshToken);
     }
 
     /** 회원의 리프레시 토큰을 쓸 수 없게 한다. 리프레시 토큰이 없으면 아무것도 하지 않는다. */

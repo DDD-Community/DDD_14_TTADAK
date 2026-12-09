@@ -25,60 +25,56 @@
 | 최근 학습 시각 | lastStudiedAt | 마지막으로 문장을 마친 시각. 홈 정렬에 쓴다 |
 
 ## 애그리거트
-### 자료 (루트: 자료)
-| 구분 | 이름 | 내용 |
-|---|---|---|
-| 속성 | 회원 id | 올린 회원을 가리키는 식별자 |
-| 속성 | 이름 | 자료를 가리키는 이름 (`title`) |
-| 속성 | 입력 방식 | FILE, TEXT |
-| 속성 | 처리 상태 | EXTRACTING → SPLITTING → DRAFT → CONFIRMED, 또는 FAILED. 파일의 형식, 용량, 개수 문제는 요청의 응답으로 바로 알린다. 글 뽑기나 회차 나누기가 실패해 초안이 없는 자료는 FAILED로 남긴다 |
-| 속성 | 실패 이유 | 글 뽑기나 회차 나누기가 실패한 까닭(R-MAT-7) |
-| 속성 | 원본 파일 목록 | 자료에 속한 원본 파일의 정보 |
-| 속성 | 글자 수 | 원문의 글자 합(LOG-410 글자 수). 글 뽑기를 마치기 전에는 0이다(2026-12-08 사용자 결정) |
-| 속성 | 최근 학습 시각 | 마지막으로 문장을 마친 시각 |
-| 속성 | 자료 본문 | 원문과 초안. 글 뽑기를 마치기 전에는 없다 |
-| 행위 | 올리기 (`upload`) | R-MAT-1, R-MAT-2 |
-| 행위 | 이름 바꾸기 (`rename`) | R-MAT-1 |
-| 행위 | 글 뽑기 마치기 (`completeExtraction`) | 원문으로 자료 본문을 만들고, 글자 수를 갖고, 처리 상태를 SPLITTING으로 바꾼다. R-MAT-3, R-MAT-6, R-MAT-8 |
-| 행위 | 글 뽑기 실패 (`failExtraction`) | 처리 상태를 FAILED로 바꾸고 실패 이유를 갖는다. R-MAT-6, R-MAT-7 |
-| 행위 | 회차 나누기 마치기 (`completeSplitting`) | 자료 본문의 초안을 받은 값으로 바꾸고 처리 상태를 DRAFT로 바꾼다. R-MAT-6 |
-| 행위 | 회차 나누기 실패 (`failSplitting`) | 앞의 초안이 없는 자료의 처리 상태를 FAILED로 바꾼다. 실패 이유는 SPLIT_FAILED다. R-MAT-6, R-MAT-7 |
-| 행위 | 다시 나누기 실패 (`failResplit`) | 앞의 초안이 있는 자료의 처리 상태를 DRAFT로 바꾼다. 초안은 그대로다. 실패 이유는 SPLIT_FAILED다. R-MAT-6, R-MAT-7 |
-| 행위 | 다시 나누기 (`resplit`) | 처리 상태를 SPLITTING으로 바꾸고 실패 이유를 없앤다. R-MAT-6, R-MAT-7 |
-| 행위 | 확정 (`confirm`) | 처리 상태를 CONFIRMED로 바꾸고 실패 이유를 없앤다. 초안은 남는다. R-MAT-6, R-MAT-7 |
+### 자료 (`Material`, 루트: 자료)
+#### 속성
+- 회원 id (`memberId`): 올린 회원을 가리키는 식별자
+- 이름 (`title`): 자료를 가리키는 이름
+- 입력 방식 (`inputType`): `FILE`, `TEXT`
+- 처리 상태 (`processingStatus`): `EXTRACTING` → `SPLITTING` → `DRAFT` → `CONFIRMED`, 또는 `FAILED`. 파일의 형식, 용량, 개수 문제는 요청의 응답으로 바로 알린다. 글 뽑기나 회차 나누기가 실패해 초안이 없는 자료는 `FAILED`로 남긴다
+- 실패 이유 (`failureReason`): 글 뽑기나 회차 나누기가 실패한 까닭. `TOO_SHORT`, `TOO_LONG`, `ENCODING_FAILED`, `SCANNED_PDF`, `ENCRYPTED_PDF`, `EXTRACTION_FAILED`, `SPLIT_FAILED`(R-MAT-7)
+- 원본 파일 목록 (`sourceFiles`): 자료에 속한 원본 파일의 정보
+- 글자 수 (`characterCount`): 원문의 글자 합(LOG-410 글자 수). 글 뽑기를 마치기 전에는 0이다(2026-12-08 사용자 결정)
+- 최근 학습 시각 (`lastStudiedAt`): 마지막으로 문장을 마친 시각
+- 자료 본문 (`MaterialContent`): 자료의 엔티티. 원문과 초안을 갖는다. 자료 본문이 자료를 id로 가리킨다. 글 뽑기를 마치기 전에는 없다
 
-### 원본 파일
-| 구분 | 이름 | 내용 |
-|---|---|---|
-| 속성 | 순번 | 파일의 순서. 자연 정렬(LOG-104 파일 순서) |
-| 속성 | 파일 이름 | 올린 파일의 이름 |
-| 속성 | 파일 형식 | TXT, MD, DOCX, PDF |
-| 속성 | 쪽수 | PDF의 쪽수. PDF가 아니면 없다 |
+#### 행위
+- 올리기 (`upload`): R-MAT-1, R-MAT-2
+- 이름 바꾸기 (`rename`): R-MAT-1
+- 글 뽑기 마치기 (`completeExtraction`): 원문으로 자료 본문을 만들고, 글자 수를 갖고, 처리 상태를 `SPLITTING`으로 바꾼다. R-MAT-3, R-MAT-6, R-MAT-8
+- 글 뽑기 실패 (`failExtraction`): 처리 상태를 `FAILED`로 바꾸고 실패 이유를 갖는다. R-MAT-6, R-MAT-7
+- 회차 나누기 마치기 (`completeSplitting`): 자료 본문의 초안을 받은 값으로 바꾸고 처리 상태를 `DRAFT`로 바꾼다. R-MAT-6
+- 회차 나누기 실패 (`failSplitting`): 앞의 초안이 없는 자료의 처리 상태를 `FAILED`로 바꾼다. 실패 이유는 `SPLIT_FAILED`다. R-MAT-6, R-MAT-7
+- 다시 나누기 실패 (`failResplit`): 앞의 초안이 있는 자료의 처리 상태를 `DRAFT`로 바꾼다. 초안은 그대로다. 실패 이유는 `SPLIT_FAILED`다. R-MAT-6, R-MAT-7
+- 다시 나누기 (`resplit`): 처리 상태를 `SPLITTING`으로 바꾸고 실패 이유를 없앤다. R-MAT-6, R-MAT-7
+- 확정 (`confirm`): 처리 상태를 `CONFIRMED`로 바꾸고 실패 이유를 없앤다. 초안은 남는다. R-MAT-6, R-MAT-7
 
-### 자료 본문
-| 구분 | 이름 | 내용 |
-|---|---|---|
-| 속성 | 자료 id | 본문의 자료를 가리키는 식별자 |
-| 속성 | 원문 | 파일별 글의 목록 |
-| 속성 | 초안 | 회차 나누기의 결과(`docs/domain/section.md`). 초안의 회차는 제목, 키워드 목록, 글을 갖는다. 회차 나누기에 성공하기 전에는 없다 |
+#### 규칙
+- R-MAT-1: 자료의 이름은 1자 이상 30자 이하다(LOG-107 자료 이름)
+- R-MAT-2: 입력 방식이 `FILE`인 자료의 원본 파일은 1개 이상 10개 이하다(LOG-103 파일 개수). 입력 방식이 `TEXT`인 자료는 원본 파일이 없다(팀 DB 문서)
+- R-MAT-3: 글 뽑기를 마친 자료의 글자 수는 30자 이상 100,000자 이하다(LOG-411 분량, UPL-15 분량)
+- R-MAT-6: 처리 상태는 `EXTRACTING`에서 `SPLITTING`이나 `FAILED`로, `SPLITTING`에서 `DRAFT`나 `FAILED`로, `DRAFT`나 `FAILED`에서 `SPLITTING`으로, `DRAFT`에서 `CONFIRMED`로만 바뀐다(SEC-03 확정, SEC-07 AI 제목 실패)
+- R-MAT-7: 처리 상태가 `FAILED`인 자료와, 다시 나누기가 실패한 `DRAFT`인 자료만 실패 이유를 갖는다. 다시 나누기가 실패한 `DRAFT`의 실패 이유는 `SPLIT_FAILED`다
+- R-MAT-8: 자료 하나에 자료 본문은 하나다(팀 DB 문서)
 
+### 원본 파일 (`SourceFile`, 값 객체)
+#### 속성
+- 순번 (`seq`): 파일의 순서. 자연 정렬(LOG-104 파일 순서)
+- 파일 이름 (`name`): 올린 파일의 이름
+- 파일 형식 (`type`): `TXT`, `MD`, `DOCX`, `PDF`
+- 쪽수 (`pageCount`): PDF의 쪽수. PDF가 아니면 없다
+
+### 자료 본문 (`MaterialContent`, 자료의 엔티티)
 자료 본문은 자료 애그리거트의 엔티티다. 자료 본문은 자료를 id로 가리킨다. 서버는 자료 본문을 자료와 따로 읽는다. 원문과 초안이 커서, 자료 목록을 읽을 때 함께 읽지 않기 위해서다.
 
-### 파일별 글
-| 구분 | 이름 | 내용 |
-|---|---|---|
-| 속성 | 원본 파일 순번 | 이 글을 뽑은 원본 파일의 순번. 붙여넣은 글이면 없다 |
-| 속성 | 텍스트 | 정리한 글 |
+#### 속성
+- 자료 id (`materialId`): 본문의 자료를 가리키는 식별자
+- 원문 (`content`): 파일별 글의 목록
+- 초안 (`draft`): 회차 나누기의 결과(`docs/domain/section.md`). 초안의 회차는 제목, 키워드 목록, 글을 갖는다. 회차 나누기에 성공하기 전에는 없다
 
-## 불변식
-| 번호 | 내용 |
-|---|---|
-| R-MAT-1 | 자료의 이름은 1자 이상 30자 이하다(LOG-107 자료 이름) |
-| R-MAT-2 | 입력 방식이 FILE인 자료의 원본 파일은 1개 이상 10개 이하다(LOG-103 파일 개수). 입력 방식이 TEXT인 자료는 원본 파일이 없다(팀 DB 문서) |
-| R-MAT-3 | 글 뽑기를 마친 자료의 글자 수는 30자 이상 100,000자 이하다(LOG-411 분량, UPL-15 분량) |
-| R-MAT-6 | 처리 상태는 EXTRACTING에서 SPLITTING이나 FAILED로, SPLITTING에서 DRAFT나 FAILED로, DRAFT나 FAILED에서 SPLITTING으로, DRAFT에서 CONFIRMED로만 바뀐다(SEC-03 확정, SEC-07 AI 제목 실패) |
-| R-MAT-7 | 처리 상태가 FAILED인 자료와, 다시 나누기가 실패한 DRAFT인 자료만 실패 이유를 갖는다. 다시 나누기가 실패한 DRAFT의 실패 이유는 SPLIT_FAILED다 |
-| R-MAT-8 | 자료 하나에 자료 본문은 하나다(팀 DB 문서) |
+### 파일별 글 (`FileText`, 값 객체)
+#### 속성
+- 원본 파일 순번 (`fileSeq`): 이 글을 뽑은 원본 파일의 순번. 붙여넣은 글이면 없다
+- 텍스트 (`text`): 정리한 글
 
 ## 관계
 - 자료는 회원을 id로 가리킨다. 회원 도메인은 자료를 참조하지 않는다.
