@@ -70,7 +70,11 @@ public class Material extends BaseEntity {
         return material;
     }
 
+    /** 회차를 나누는 중이 아니면 아무것도 바꾸지 않는다. 정리가 실패로 바꾼 뒤에 끝난 나누기의 결과는 버린다. */
     public void completeSplitting(MaterialContent materialContent, List<DraftSection> draft) {
+        if (processingStatus != ProcessingStatus.SPLITTING) {
+            return;
+        }
         requireNonNull(materialContent, "materialContent");
 
         materialContent.changeDraft(draft);
@@ -78,7 +82,11 @@ public class Material extends BaseEntity {
         this.failureReason = null;
     }
 
+    /** 회차를 나누는 중이 아니면 아무것도 바꾸지 않는다. */
     public void failSplitting() {
+        if (processingStatus != ProcessingStatus.SPLITTING) {
+            return;
+        }
         this.processingStatus = ProcessingStatus.FAILED;
         this.failureReason = FailureReason.SPLIT_FAILED;
     }
@@ -116,6 +124,21 @@ public class Material extends BaseEntity {
         }
 
         fail(failureReason);
+    }
+
+    public Boolean isSplitSucceeded() {
+        return switch (processingStatus) {
+            case EXTRACTING, SPLITTING -> null;
+            case DRAFT, CONFIRMED -> failureReason == null;
+            case FAILED -> false;
+        };
+    }
+
+    public FailureReason failureReasonIfFailed() {
+        if (processingStatus == ProcessingStatus.FAILED) {
+            return failureReason;
+        }
+        return null;
     }
 
     private void fail(FailureReason failureReason) {

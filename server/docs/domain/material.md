@@ -42,8 +42,8 @@
 - 이름 바꾸기 (`rename`): R-MAT-1
 - 글 뽑기 마치기 (`completeExtraction`): 원문으로 자료 본문을 만들고, 글자 수를 갖고, 처리 상태를 `SPLITTING`으로 바꾼다. R-MAT-3, R-MAT-6, R-MAT-8
 - 글 뽑기 실패 (`failExtraction`): 처리 상태를 `FAILED`로 바꾸고 실패 이유를 갖는다. R-MAT-6, R-MAT-7
-- 회차 나누기 마치기 (`completeSplitting`): 자료 본문의 초안을 받은 값으로 바꾸고 처리 상태를 `DRAFT`로 바꾼다. R-MAT-6
-- 회차 나누기 실패 (`failSplitting`): 앞의 초안이 없는 자료의 처리 상태를 `FAILED`로 바꾼다. 실패 이유는 `SPLIT_FAILED`다. R-MAT-6, R-MAT-7
+- 회차 나누기 마치기 (`completeSplitting`): 자료 본문의 초안을 받은 값으로 바꾸고 처리 상태를 `DRAFT`로 바꾼다. 회차를 나누는 중이 아니면 아무것도 바꾸지 않는다. R-MAT-6
+- 회차 나누기 실패 (`failSplitting`): 앞의 초안이 없는 자료의 처리 상태를 `FAILED`로 바꾼다. 실패 이유는 `SPLIT_FAILED`다. 회차를 나누는 중이 아니면 아무것도 바꾸지 않는다. R-MAT-6, R-MAT-7
 - 다시 나누기 실패 (`failResplit`): 앞의 초안이 있는 자료의 처리 상태를 `DRAFT`로 바꾼다. 초안은 그대로다. 실패 이유는 `SPLIT_FAILED`다. R-MAT-6, R-MAT-7
 - 다시 나누기 (`resplit`): 처리 상태를 `SPLITTING`으로 바꾸고 실패 이유를 없앤다. R-MAT-6, R-MAT-7
 - 확정 (`confirm`): 처리 상태를 `CONFIRMED`로 바꾸고 실패 이유를 없앤다. 초안은 남는다. R-MAT-6, R-MAT-7
@@ -92,5 +92,6 @@
 - 회차 도메인은 자료를 참조한다. 자료 도메인은 회차를 참조하지 않는다. 회차 도메인과 닿는 곳은 `docs/domain/section.md`의 "관계"에 있다.
 
 ## 정하지 않은 것
+- 글 뽑기에 실패한 원본 파일을 저장하는 방법은 정하지 않았다.
 - 글 뽑기의 세부 로직(인코딩 판별, 스캔 PDF 판별, 정리, 제목 알아보기)은 도메인 행위가 아니라 구현 계층의 책임이다. 세부 규칙은 위키의 LOG-201~412에 있다.
 - 자료를 지울 때 자료 본문을 지우는 방법은 정하지 않았다.
