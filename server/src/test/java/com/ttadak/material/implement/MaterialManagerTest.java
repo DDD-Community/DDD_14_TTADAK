@@ -256,6 +256,16 @@ class MaterialManagerTest {
         });
     }
 
+    @Covers("57:AC-5")
+    @Test
+    void 글을_붙여넣으면_그_자료의_원문_저장_이벤트가_한_번_나간다(ApplicationEvents events) {
+        Material material = materialManager.paste(MEMBER_ID, "붙여넣은 글", "가".repeat(30));
+
+        assertThat(events.stream(MaterialExtractedEvent.class)).containsExactly(
+            new MaterialExtractedEvent(material.getId())
+        );
+    }
+
     @Covers("57:AC-6")
     @Test
     void 풀어_쓴_자모로_붙여넣은_글은_NFC로_맞춰_저장하고_맞춘_글로_센다() {

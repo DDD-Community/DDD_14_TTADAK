@@ -11,7 +11,7 @@
 | 4 | 응용: `NewPastedMaterial(title, text)`, `MaterialService.paste(NewPastedMaterial, memberId)` | 3과 5의 테스트로 확인한다 |
 | 5 | 표현: `MaterialUploadRequest`에 `text`를 더하고 `files`의 `@NotEmpty`를 뺀다. `toNewPastedMaterial()`은 `text`가 없거나 빈 문자열이면 `validation("text")`를 던진다. 컨트롤러는 `inputType`으로 `upload`와 `paste`를 고른다. `@Schema`와 `MaterialControllerDocs`의 설명(TEXT, 오류 코드, SPLITTING) | AC-1(TEXT가 202와 SPLITTING), AC-2(400 `MATERIAL_TEXT_TOO_SHORT`), AC-7(`text` 없음, 빈 문자열), AC-8(FILE에 `files` 없음)의 컨트롤러 테스트. `toNewPastedMaterial`의 단위 테스트 |
 | 6 | 계약: `docs/api/openapi.yml`의 202 설명에 TEXT면 SPLITTING을 더한다. PR 본문에서 프론트 담당자를 언급해 이 변경을 알린다(2026-12-09 사용자 결정) | 계약과 구현이 같은지 확인 |
-| 7 | PR #130의 병합을 rebase로 반영한다 | AC-5(붙여넣기로 원문을 저장하면 이벤트가 한 번 나간다)의 통합 테스트 |
+| 7 | PR #130의 병합을 merge로 반영한다(PR을 먼저 만들어 rebase하지 않는다) | AC-5(붙여넣기로 원문을 저장하면 이벤트가 한 번 나간다)의 통합 테스트 |
 | 8 | 구조 검사와 전체 검사 | `./gradlew build` 통과 |
 
 ## 구조
