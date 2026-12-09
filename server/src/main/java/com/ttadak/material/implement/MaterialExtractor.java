@@ -3,6 +3,8 @@ package com.ttadak.material.implement;
 import com.ttadak.material.domain.FailureReason;
 import com.ttadak.material.domain.FileFormat;
 import com.ttadak.material.domain.FileText;
+import com.ttadak.shared.error.CustomException;
+import com.ttadak.shared.error.ErrorCode;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -57,10 +59,15 @@ public class MaterialExtractor {
             .toList();
     }
 
+    /** 받는 형식에는 글 뽑기를 맡을 곳이 있다. 없으면 고칠 버그라서 `DEFAULT_INTERNAL_ERROR`를 던진다. */
     private String extractText(MaterialFile file) {
-        FileTextExtractor extractor = extractors.get(file.format());
+        FileFormat format = file.format();
+        FileTextExtractor extractor = extractors.get(format);
         if (extractor == null) {
-            throw new IllegalStateException("글을 뽑을 수 없는 형식입니다. format=" + file.format());
+            throw new CustomException(
+                ErrorCode.DEFAULT_INTERNAL_ERROR,
+                "글을 뽑을 곳이 없는 형식 - fileName=" + file.fileName() + ", format=" + format
+            );
         }
         return extractor.extract(file.content());
     }

@@ -4,6 +4,7 @@ import com.ttadak.material.domain.FailureReason;
 import com.ttadak.material.domain.FileText;
 import com.ttadak.material.domain.InputType;
 import com.ttadak.material.domain.Material;
+import com.ttadak.material.domain.MaterialExtractedEvent;
 import com.ttadak.material.domain.ProcessingStatus;
 import com.ttadak.material.domain.SourceFile;
 import com.ttadak.material.infrastructure.MaterialContentRepository;
@@ -16,6 +17,7 @@ import java.util.Optional;
 import java.util.stream.IntStream;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,6 +31,7 @@ public class MaterialManager {
 
     private final MaterialRepository materialRepository;
     private final MaterialContentRepository materialContentRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     /** 올린 파일에 파일 이름의 자연 정렬 순서로 순번을 매겨, 글을 뽑는 중인 자료로 저장한다 (LOG-104 파일 순서). */
     @Transactional
@@ -45,7 +48,7 @@ public class MaterialManager {
         return material;
     }
 
-    /** 글을 뽑는 사이에 삭제된 자료면 결과를 무시한다. */
+    /** 원문을 저장하면 원문 저장 이벤트를 낸다. 글을 뽑는 사이에 삭제된 자료면 결과를 무시한다. */
     @Transactional
     public void completeExtraction(Long materialId, List<FileText> content) {
         Optional<Material> found = materialRepository.findByIdAndStatus(materialId, EntityStatus.ACTIVE);
@@ -55,7 +58,10 @@ public class MaterialManager {
         }
 
         Material material = found.get();
-        material.completeExtraction(content).ifPresent(materialContentRepository::save);
+        material.completeExtraction(content).ifPresent(materialContent -> {
+            materialContentRepository.save(materialContent);
+            eventPublisher.publishEvent(new MaterialExtractedEvent(materialContent.getMaterialId()));
+        });
 
         log.info(
             "[MaterialManager] 글 뽑기 마침 - materialId={}, processingStatus={}",
@@ -103,7 +109,7 @@ public class MaterialManager {
     }
 
     private SourceFile toSourceFile(int sequence, MaterialFile file) {
-        return new SourceFile(sequence, file.fileName(), file.format(), null);
+        return SourceFile.withoutPageCount(sequence, file.fileName(), file.format());
     }
 
     private void logDeleted(Long materialId) {

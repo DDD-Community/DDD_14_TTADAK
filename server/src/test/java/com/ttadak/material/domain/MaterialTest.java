@@ -324,7 +324,7 @@ class MaterialTest {
 
     private List<SourceFile> sourceFiles(int count) {
         return IntStream.rangeClosed(1, count)
-            .mapToObj(seq -> new SourceFile(seq, seq + "주차.txt", FileFormat.TXT, null))
+            .mapToObj(seq -> SourceFile.withoutPageCount(seq, seq + "주차.txt", FileFormat.TXT))
             .toList();
     }
 
