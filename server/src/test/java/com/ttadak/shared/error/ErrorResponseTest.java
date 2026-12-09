@@ -18,11 +18,13 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 @ControllerSliceTest(ErrorResponseTest.ErrorProbeController.class)
 @Import(ErrorResponseTest.ErrorProbeController.class)
@@ -250,6 +252,64 @@ class ErrorResponseTest {
     }
 
     @Test
+    void 폼으로_보낸_값이_검증을_통과하지_못하면_그_필드로_검증_실패를_응답한다() {
+        mvcTester.post()
+            .uri("/api/probe/form")
+            .multipart()
+            .param("title", "")
+            .param("kind", "FIRST")
+            .assertThat()
+            .hasStatus(HttpStatus.BAD_REQUEST)
+            .bodyJson()
+            .hasPathSatisfying("$.error.code", v -> v.assertThat().isEqualTo("DEFAULT_VALIDATION_FAILED"))
+            .hasPathSatisfying(
+                "$.error.data",
+                v -> v.assertThat().asList().containsExactly(Map.of("field", "title", "reason", "제목은 필수입니다."))
+            );
+    }
+
+    @Test
+    void 폼의_enum_필드에_상수가_아닌_값이_오면_그_필드로_검증_실패를_응답한다() {
+        mvcTester.post()
+            .uri("/api/probe/form")
+            .multipart()
+            .param("title", "질문")
+            .param("kind", "UNKNOWN")
+            .assertThat()
+            .hasStatus(HttpStatus.BAD_REQUEST)
+            .bodyJson()
+            .hasPathSatisfying("$.error.code", v -> v.assertThat().isEqualTo("DEFAULT_VALIDATION_FAILED"))
+            .hasPathSatisfying(
+                "$.error.data",
+                v -> v.assertThat().asList().containsExactly(Map.of("field", "kind", "reason", "허용하지 않는 값입니다."))
+            );
+    }
+
+    @Test
+    void 객체로_묶은_요청_파라미터가_검증을_통과하지_못하면_400_DEFAULT_MALFORMED_REQUEST다() {
+        mvcTester.get()
+            .uri("/api/probe/query?title=")
+            .assertThat()
+            .hasStatus(HttpStatus.BAD_REQUEST)
+            .bodyJson()
+            .hasPathSatisfying("$.error.code", v -> v.assertThat().isEqualTo("DEFAULT_MALFORMED_REQUEST"));
+    }
+
+    @Test
+    void 올린_파일이_업로드_한도를_넘으면_파일_크기_초과로_응답한다() {
+        mvcTester.post()
+            .uri("/api/probe/too-large")
+            .assertThat()
+            .hasStatus(HttpStatus.BAD_REQUEST)
+            .bodyJson()
+            .hasPathSatisfying("$.error.code", v -> v.assertThat().isEqualTo("MATERIAL_FILE_TOO_LARGE"))
+            .hasPathSatisfying(
+                "$.error.message",
+                v -> v.assertThat().isEqualTo(ErrorCode.MATERIAL_FILE_TOO_LARGE.getMessage())
+            );
+    }
+
+    @Test
     void 처리하지_못한_예외는_500_DEFAULT_INTERNAL_ERROR로_내려간다() {
         mvcTester.get()
             .uri("/api/probe/unexpected")
@@ -348,6 +408,22 @@ class ErrorResponseTest {
         @PostMapping("/probe/kinds")
         ApiResponse<Void> kinds(@Valid @RequestBody ProbeKindRequest request) {
             return ApiResponse.success();
+        }
+
+        @PostMapping(value = "/probe/form", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+        ApiResponse<Void> form(@Valid @ModelAttribute ProbeKindRequest request) {
+            return ApiResponse.success();
+        }
+
+        @GetMapping("/probe/query")
+        ApiResponse<Void> query(@Valid @ModelAttribute ProbeKindRequest request) {
+            return ApiResponse.success();
+        }
+
+        /** 서블릿 컨테이너가 업로드 한도를 넘은 요청을 거절하는 경우를 흉내 낸다. 테스트의 MockMvc는 한도를 검사하지 않는다. */
+        @PostMapping("/probe/too-large")
+        ApiResponse<Void> tooLarge() {
+            throw new MaxUploadSizeExceededException(20L * 1024 * 1024);
         }
 
     }

@@ -29,4 +29,10 @@ public interface MaterialRepository extends JpaRepository<Material, Long> {
         EntityStatus status
     );
 
+    List<Material> findAllByProcessingStatusAndCreatedAtBeforeAndStatus(
+        ProcessingStatus processingStatus,
+        LocalDateTime createdAt,
+        EntityStatus status
+    );
+
 }

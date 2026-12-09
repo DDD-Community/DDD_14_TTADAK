@@ -1,14 +1,192 @@
 package com.ttadak.material.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.ttadak.material.fixture.MaterialContentFixture;
 import com.ttadak.material.fixture.MaterialFixture;
 import com.ttadak.shared.Covers;
+import com.ttadak.shared.error.CustomException;
+import com.ttadak.shared.error.ErrorCode;
+import com.ttadak.shared.error.FieldViolation;
 import java.util.List;
+import java.util.Optional;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.test.util.ReflectionTestUtils;
 
 class MaterialTest {
+
+    @Covers({"R-MAT-1", "53:AC-4"})
+    @ParameterizedTest(name = "{0}자")
+    @ValueSource(ints = {1, 30})
+    void 이름이_1자_이상_30자_이하이면_자료가_올라간다(int length) {
+        String title = "가".repeat(length);
+
+        Material material = MaterialFixture.material()
+            .title(title)
+            .create();
+
+        assertThat(material.getTitle()).isEqualTo(title);
+    }
+
+    @Covers({"R-MAT-1", "53:AC-4"})
+    @Test
+    void 이름의_앞뒤_공백은_지우고_지운_뒤의_길이로_검사한다() {
+        String title = "가".repeat(30);
+
+        Material material = MaterialFixture.material()
+            .title(" 　" + title + " ")
+            .create();
+
+        assertThat(material.getTitle()).isEqualTo(title);
+    }
+
+    @Covers({"R-MAT-1", "53:AC-4"})
+    @ParameterizedTest(name = "\"{0}\"")
+    @ValueSource(strings = {"", "   ", "　", "가나다라마바사아자차카타파하가나다라마바사아자차카타파하가나다"})
+    void 이름이_비었거나_공백만_있거나_30자를_넘으면_자료를_올리지_못한다(String title) {
+        MaterialFixture fixture = MaterialFixture.material()
+            .title(title);
+
+        assertThatThrownBy(fixture::create)
+            .isInstanceOf(CustomException.class)
+            .satisfies(ex -> {
+                CustomException exception = (CustomException) ex;
+                assertThat(exception.getErrorCode()).isEqualTo(ErrorCode.DEFAULT_VALIDATION_FAILED);
+                assertThat(exception.getErrors()).containsExactly(
+                    new FieldViolation("title", "자료 이름은 1자 이상 30자 이하여야 합니다.")
+                );
+            });
+    }
+
+    @Covers({"R-MAT-2", "53:AC-6"})
+    @ParameterizedTest(name = "파일 {0}개")
+    @ValueSource(ints = {1, 10})
+    void 파일로_올린_자료의_원본_파일이_1개_이상_10개_이하이면_자료가_올라간다(int count) {
+        Material material = MaterialFixture.material()
+            .inputType(InputType.FILE)
+            .sourceFiles(sourceFiles(count))
+            .create();
+
+        assertThat(material.getSourceFiles()).hasSize(count);
+    }
+
+    @Covers({"R-MAT-2", "53:AC-6"})
+    @ParameterizedTest(name = "파일 {0}개")
+    @ValueSource(ints = {0, 11})
+    void 파일로_올린_자료의_원본_파일이_없거나_10개를_넘으면_자료를_올리지_못한다(int count) {
+        MaterialFixture fixture = MaterialFixture.material()
+            .inputType(InputType.FILE)
+            .sourceFiles(sourceFiles(count));
+
+        assertThatThrownBy(fixture::create)
+            .isInstanceOf(CustomException.class)
+            .satisfies(ex -> {
+                CustomException exception = (CustomException) ex;
+                assertThat(exception.getErrorCode()).isEqualTo(ErrorCode.DEFAULT_VALIDATION_FAILED);
+                assertThat(exception.getErrors()).containsExactly(
+                    new FieldViolation("files", "파일은 1개 이상 10개 이하여야 합니다.")
+                );
+            });
+    }
+
+    @Covers({"R-MAT-3", "53:AC-2", "53:AC-16"})
+    @ParameterizedTest(name = "{0}자")
+    @ValueSource(ints = {30, 100_000})
+    void 분량_안의_원문으로_글_뽑기를_마치면_글자_수를_갖고_회차를_나누는_중이_된다(int length) {
+        Material material = extractingMaterial();
+
+        material.completeExtraction(List.of(new FileText(1, "가".repeat(length))));
+
+        assertThat(material.getProcessingStatus()).isEqualTo(ProcessingStatus.SPLITTING);
+        assertThat(material.getCharacterCount()).isEqualTo(length);
+        assertThat(material.getFailureReason()).isNull();
+    }
+
+    @Covers({"53:AC-2", "R-MAT-8"})
+    @Test
+    void 글_뽑기를_마치면_원문을_가진_자료_본문을_돌려준다() {
+        Material material = extractingMaterial();
+        List<FileText> content = List.of(new FileText(1, "가".repeat(30)));
+
+        Optional<MaterialContent> materialContent = material.completeExtraction(content);
+
+        assertThat(materialContent).hasValueSatisfying(value -> {
+            assertThat(value.getMaterialId()).isEqualTo(material.getId());
+            assertThat(value.getContent()).isEqualTo(content);
+        });
+    }
+
+    @Covers("53:AC-15")
+    @Test
+    void 글자_수는_모든_파일별_글의_글자_수를_더한_값이다() {
+        Material material = extractingMaterial();
+
+        material.completeExtraction(List.of(new FileText(1, "가".repeat(20)), new FileText(2, "나".repeat(15))));
+
+        assertThat(material.getCharacterCount()).isEqualTo(35);
+    }
+
+    @Covers({"R-MAT-3", "53:AC-16"})
+    @ParameterizedTest(name = "{0}자 → {1}")
+    @CsvSource({
+        "29, TOO_SHORT",
+        "100001, TOO_LONG"
+    })
+    void 분량_밖의_원문으로_글_뽑기를_마치면_실패하고_자료_본문이_없다(int length, FailureReason expected) {
+        Material material = extractingMaterial();
+
+        Optional<MaterialContent> materialContent = material
+            .completeExtraction(List.of(new FileText(1, "가".repeat(length))));
+
+        assertThat(material.getProcessingStatus()).isEqualTo(ProcessingStatus.FAILED);
+        assertThat(material.getFailureReason()).isEqualTo(expected);
+        assertThat(material.getCharacterCount()).isZero();
+        assertThat(materialContent).isEmpty();
+    }
+
+    @Covers({"R-MAT-6", "53:AC-19"})
+    @Test
+    void 글_뽑기에_실패한_자료의_글_뽑기가_늦게_끝나도_바뀌지_않는다() {
+        Material material = extractingMaterial();
+        material.failExtraction(FailureReason.EXTRACTION_FAILED);
+
+        Optional<MaterialContent> materialContent = material
+            .completeExtraction(List.of(new FileText(1, "가".repeat(30))));
+
+        assertThat(material.getProcessingStatus()).isEqualTo(ProcessingStatus.FAILED);
+        assertThat(material.getFailureReason()).isEqualTo(FailureReason.EXTRACTION_FAILED);
+        assertThat(material.getCharacterCount()).isZero();
+        assertThat(materialContent).isEmpty();
+    }
+
+    @Covers({"R-MAT-6", "R-MAT-7"})
+    @Test
+    void 글_뽑기에_실패하면_실패하고_실패_이유를_갖는다() {
+        Material material = extractingMaterial();
+
+        material.failExtraction(FailureReason.ENCODING_FAILED);
+
+        assertThat(material.getProcessingStatus()).isEqualTo(ProcessingStatus.FAILED);
+        assertThat(material.getFailureReason()).isEqualTo(FailureReason.ENCODING_FAILED);
+    }
+
+    @Covers({"R-MAT-6", "53:AC-19"})
+    @Test
+    void 글_뽑기를_마친_자료의_글_뽑기가_늦게_실패해도_바뀌지_않는다() {
+        Material material = extractingMaterial();
+        material.completeExtraction(List.of(new FileText(1, "가".repeat(30))));
+
+        material.failExtraction(FailureReason.EXTRACTION_FAILED);
+
+        assertThat(material.getProcessingStatus()).isEqualTo(ProcessingStatus.SPLITTING);
+        assertThat(material.getFailureReason()).isNull();
+        assertThat(material.getCharacterCount()).isEqualTo(30);
+    }
 
     @Covers({"82:AC-11", "R-MAT-7"})
     @Test
@@ -35,6 +213,18 @@ class MaterialTest {
 
         assertThat(material.getProcessingStatus()).isEqualTo(ProcessingStatus.FAILED);
         assertThat(material.getFailureReason()).isEqualTo(FailureReason.SPLIT_FAILED);
+    }
+
+    private Material extractingMaterial() {
+        Material material = MaterialFixture.material().create();
+        ReflectionTestUtils.setField(material, "id", 1L);
+        return material;
+    }
+
+    private List<SourceFile> sourceFiles(int count) {
+        return IntStream.rangeClosed(1, count)
+            .mapToObj(seq -> new SourceFile(seq, seq + "주차.txt", FileFormat.TXT, null))
+            .toList();
     }
 
 }

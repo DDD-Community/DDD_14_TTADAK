@@ -14,9 +14,9 @@ import com.ttadak.material.fixture.MaterialFixture;
 import com.ttadak.material.infrastructure.MaterialContentRepository;
 import com.ttadak.material.infrastructure.MaterialRepository;
 import com.ttadak.section.implement.SplitSection;
+import com.ttadak.shared.AsyncIntegrationTest;
 import com.ttadak.shared.Covers;
 import com.ttadak.shared.FakeSectionSplitter;
-import com.ttadak.shared.IntegrationTest;
 import java.time.Duration;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -27,7 +27,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.support.TransactionTemplate;
 
 @RequiredArgsConstructor
-@IntegrationTest
+@AsyncIntegrationTest
 class MaterialExtractedListenerTest {
 
     private static final String SOURCE_TEXT = "구석기 시대에는 뗀석기를 썼다.";
