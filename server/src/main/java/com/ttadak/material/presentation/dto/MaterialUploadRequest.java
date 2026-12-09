@@ -4,13 +4,13 @@ import com.ttadak.material.application.dto.NewMaterial;
 import com.ttadak.material.application.dto.NewMaterialFile;
 import com.ttadak.material.domain.InputType;
 import com.ttadak.shared.error.CustomException;
+import com.ttadak.shared.error.ErrorCode;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.util.List;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -43,11 +43,12 @@ public record MaterialUploadRequest(
         return NewMaterial.of(title, files.stream().map(MaterialUploadRequest::toNewMaterialFile).toList());
     }
 
+    /** 서버에 받아 둔 파일을 읽지 못한 것은 클라이언트가 고칠 수 없어 서버 내부 오류다. */
     private static NewMaterialFile toNewMaterialFile(MultipartFile file) {
         try {
             return NewMaterialFile.of(file.getOriginalFilename(), file.getBytes());
         } catch (IOException ex) {
-            throw new UncheckedIOException(ex);
+            throw new CustomException(ErrorCode.DEFAULT_INTERNAL_ERROR, ex);
         }
     }
 
