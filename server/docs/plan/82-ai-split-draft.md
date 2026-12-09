@@ -17,6 +17,7 @@
 | 10 | 스케줄러 분리: `section/scheduler/SectionScheduler`가 1분마다 `DraftManager.failStuckSplits(now)`를 부른다. `SectionService`에서 `failStuckSplits`를 뺀다 | Spring의 스케줄링 기능과 위임뿐이라 테스트가 없다. 구조 검사에 `scheduler` 계층을 더한다 |
 | 11 | 원문 저장 이벤트와 리스너: `material/domain/MaterialExtractedEvent(materialId)`, `section/listener/MaterialExtractedListener`(커밋 뒤, 비동기), 비동기 설정 | 리스너 통합 테스트 (나누기는 fake): AC-15 (SPLITTING인 자료의 이벤트를 트랜잭션 안에서 내고 커밋하면, 기다린 뒤 그 자료의 초안이 저장되고 DRAFT가 된다). AC-13 (리스너를 거쳐 fake가 불릴 때 트랜잭션이 열려 있지 않다. 받는 방식이 커밋 뒤, 비동기가 아니면 실패한다). 구조 검사에 `listener` 계층을 더한다 |
 | 12 | 버그의 예외: `CustomException(errorCode, detail)` 생성자(메시지는 상세 메시지). 버그의 표준 예외 세 곳(`SourceTextReader`, `DraftManager`, `SocialIdentityReader`)을 `CustomException(DEFAULT_INTERNAL_ERROR, 상세)`로 바꾼다 | 오류 응답 테스트: AC-16 (상세 메시지를 담은 버그의 예외를 던지는 시험용 컨트롤러의 응답이 500, `DEFAULT_INTERNAL_ERROR`, 오류 코드의 메시지이고 상세 메시지가 없다). 세 곳의 예외는 지금의 코드로 만들 수 없는 상황이라 테스트하지 않는다 |
+| 13 | `Material.completeSplitting`, `Material.failSplitting`: 처리 상태가 SPLITTING이 아니면 아무것도 바꾸지 않는다(`completeExtraction`과 같은 모양) | 도메인 단위 테스트: AC-11, AC-12의 자료를 SPLITTING으로 준비한다. AC-17 (FAILED인 자료에 마치기와 실패를 부르면 처리 상태, 실패 이유, 초안이 그대로) |
 
 - 가짜 AI(`StubSectionSplitter`)는 운영 코드의 빈이다. 실제 AI 모델을 잇는 티켓이 `AiSectionSplitter`로 바꾼다. 통합 테스트는 테스트의 fake로 바꾼다.
 - 결과 검사와 고치기의 경우는 작업 1, 2의 도메인 단위 테스트에서만 전수 확인한다. 작업 4 이후는 대표 하나만 본다.
