@@ -1,6 +1,5 @@
 package com.ttadak.material.implement;
 
-import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -10,9 +9,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import org.apache.poi.xwpf.usermodel.XWPFAbstractNum;
 import org.apache.poi.xwpf.usermodel.XWPFDocument;
-import org.apache.poi.xwpf.usermodel.XWPFNum;
 import org.apache.poi.xwpf.usermodel.XWPFNumbering;
 import org.apache.poi.xwpf.usermodel.XWPFStyle;
 import org.apache.poi.xwpf.usermodel.XWPFStyles;
@@ -103,26 +100,26 @@ final class DocxNumbering {
         if (numbering == null || id.isEmpty() || id.get() == 0) {
             return Optional.empty();
         }
-        XWPFNum num = numbering.getNum(BigInteger.valueOf(id.get()));
-        if (num == null) {
-            return Optional.empty();
-        }
-        // XmlBeans의 getVal()은 숫자가 아니면 예외를 던져, 다른 값처럼 글로 읽는다
-        Optional<Integer> abstractNumId = WordXml.childValue(num.getCTNum().getDomNode(), "abstractNumId")
+        // POI의 getNum, getAbstractNum과 XmlBeans의 getVal()은 정의 하나의 번호라도 숫자가 아니면 예외를 던져, 번호를 글로 읽어 찾는다
+        List<Node> nums = numbering.getNums().stream().map(num -> num.getCTNum().getDomNode()).toList();
+        List<Node> abstractNums = numbering.getAbstractNums()
+            .stream()
+            .map(abstractNum -> abstractNum.getCTAbstractNum().getDomNode())
+            .toList();
+        Optional<Node> num = definition(nums, "numId", id.get());
+        Optional<Integer> abstractNumId = num.flatMap(node -> WordXml.childValue(node, "abstractNumId"))
             .flatMap(DocxNumbering::number);
-        if (abstractNumId.isEmpty()) {
-            return Optional.empty();
-        }
-        XWPFAbstractNum abstractNum = numbering.getAbstractNum(BigInteger.valueOf(abstractNumId.get()));
-        if (abstractNum == null) {
+        Optional<Node> abstractNum = abstractNumId
+            .flatMap(abstractId -> definition(abstractNums, "abstractNumId", abstractId));
+        if (num.isEmpty() || abstractNum.isEmpty()) {
             return Optional.empty();
         }
 
         Map<Integer, Level> levels = new HashMap<>();
-        for (Node lvl : WordXml.children(abstractNum.getCTAbstractNum().getDomNode(), "lvl")) {
+        for (Node lvl : WordXml.children(abstractNum.get(), "lvl")) {
             putLevel(levels, lvl);
         }
-        for (Node override : WordXml.children(num.getCTNum().getDomNode(), "lvlOverride")) {
+        for (Node override : WordXml.children(num.get(), "lvlOverride")) {
             WordXml.child(override, "lvl").ifPresent(lvl -> putLevel(levels, lvl));
             Optional<Integer> ilvl = ilvlAttribute(override);
             Optional<String> startOverride = WordXml.childValue(override, "startOverride");
@@ -131,6 +128,13 @@ final class DocxNumbering {
             }
         }
         return Optional.of(levels);
+    }
+
+    /** 번호 속성이 id인 첫 정의. 번호가 숫자가 아닌 정의는 건너뛴다. */
+    private static Optional<Node> definition(List<Node> definitions, String idAttribute, int id) {
+        return definitions.stream()
+            .filter(node -> WordXml.attribute(node, idAttribute).flatMap(DocxNumbering::number).equals(Optional.of(id)))
+            .findFirst();
     }
 
     /** 시작 번호를 바꾼다. 바꾼 시작 번호가 깨졌으면 그 단계의 정의를 빼, 그 단계의 문단은 번호가 없다. */

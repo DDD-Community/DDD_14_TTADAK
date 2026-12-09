@@ -511,6 +511,25 @@ class DocxExtractorTest {
         );
     }
 
+    @Covers("55:AC-5")
+    @ParameterizedTest(name = "{0}")
+    @CsvSource({
+        "다른 목록의 번호가 숫자가 아님, w:numId=\"9\", w:numId=\"x\"",
+        "다른 번호 정의의 번호가 숫자가 아님, w:abstractNumId=\"9\", w:abstractNumId=\"x\""
+    })
+    void 쓰지_않는_번호_정의의_값이_깨져도_문단의_번호를_붙인다(String name, String valid, String broken) {
+        // POI는 깨진 정의를 만들지 못해, 멀쩡한 정의 9를 만든 뒤 numbering.xml의 글을 바꾼다
+        // 깨진 정의를 문단의 정의보다 앞에 둔다
+        String numbering = abstractNum(9, lvl(0, 1, "decimal", "%1.")) + abstractNum(1, lvl(0, 1, "decimal", "%1."))
+            + num(9, 9) + num(1, 1);
+        byte[] docx = docx(numbering, numbered(1, 0, "학습은"));
+        byte[] content = replacedInEntry(docx, "word/numbering.xml", valid, broken);
+
+        String text = docxExtractor.extract(content);
+
+        assertThat(text).isEqualTo("1. 학습은");
+    }
+
     private static String paragraph(String ilvl, String numId) {
         return """
             <w:p><w:pPr><w:numPr><w:ilvl w:val="%s"/><w:numId w:val="%s"/></w:numPr></w:pPr><w:r><w:t>학습은</w:t></w:r></w:p>
@@ -766,6 +785,29 @@ class DocxExtractorTest {
                         in.transferTo(zip);
                         zip.closeEntry();
                     }
+                }
+            }
+            return out.toByteArray();
+        } catch (IOException ex) {
+            throw new UncheckedIOException(ex);
+        }
+    }
+
+    /** docx(zip)의 항목을 그대로 옮기되 이름이 entryName인 항목의 글에서 target을 모두 replacement로 바꾼다. */
+    private static byte[] replacedInEntry(byte[] docx, String entryName, String target, String replacement) {
+        try {
+            var out = new ByteArrayOutputStream();
+            try (var in = new ZipInputStream(new ByteArrayInputStream(docx)); var zip = new ZipOutputStream(out)) {
+                for (var entry = in.getNextEntry(); entry != null; entry = in.getNextEntry()) {
+                    byte[] data = in.readAllBytes();
+                    if (entry.getName().equals(entryName)) {
+                        String text = new String(data, StandardCharsets.UTF_8);
+                        assertThat(text).contains(target);
+                        data = text.replace(target, replacement).getBytes(StandardCharsets.UTF_8);
+                    }
+                    zip.putNextEntry(new ZipEntry(entry.getName()));
+                    zip.write(data);
+                    zip.closeEntry();
                 }
             }
             return out.toByteArray();
