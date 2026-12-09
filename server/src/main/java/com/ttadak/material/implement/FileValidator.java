@@ -11,13 +11,11 @@ public class FileValidator {
     private static final long MAX_FILE_SIZE = 20L * 1024 * 1024;
     private static final int MAX_FILE_COUNT = 10;
 
+    /** 파일의 크기는 0 이상이라, 합계가 20MB 이하이면 파일 하나도 20MB 이하다. */
     public void validateFiles(List<MaterialFile> files) {
         validateCount(files.size());
-        for (MaterialFile file : files) {
-            validateFormat(file.fileName());
-            validateSize(file.size());
-        }
         validateTotalSize(files);
+        files.forEach(file -> validateFormat(file.fileName()));
     }
 
     private void validateCount(int count) {
@@ -34,12 +32,6 @@ public class FileValidator {
         String extension = fileName.substring(dotIndex + 1).toLowerCase();
         if (!"txt".equals(extension)) {
             throw new CustomException(ErrorCode.MATERIAL_INVALID_FILE_TYPE);
-        }
-    }
-
-    private void validateSize(long size) {
-        if (size > MAX_FILE_SIZE) {
-            throw new CustomException(ErrorCode.MATERIAL_FILE_TOO_LARGE);
         }
     }
 
