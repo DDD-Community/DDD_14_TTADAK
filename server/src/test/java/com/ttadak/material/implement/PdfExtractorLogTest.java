@@ -219,6 +219,41 @@ class PdfExtractorLogTest {
         );
     }
 
+    @Covers({"56:AC-17", "56:AC-22"})
+    @Test
+    void 쪽_수_표시가_실제보다_크면_적힌_쪽_수와_실제로_읽은_쪽_수를_함께_남긴다() {
+        byte[] content = PdfFixture.pdf()
+            .page(page -> page.text(72, TOP, "A".repeat(80)))
+            .page(page -> page.text(72, TOP, "B".repeat(80)))
+            .page(page -> page.text(72, TOP, "C".repeat(80)))
+            .declaredPageCount(5)
+            .create();
+
+        pdfExtractor.extract(content);
+
+        assertThat(messages()).containsExactly(
+            "[PdfExtractor] PDF 쪽 판정 - pages=5, readPages=3, columnPages=[], shortColumnPages=[], emptyPages=[], "
+                + "imagePages=[]"
+        );
+    }
+
+    @Covers("56:AC-17")
+    @Test
+    void 데이터가_없는_인라인_그림은_그림_넓이로_세지_않는다() {
+        byte[] content = PdfFixture.pdf()
+            .pageSize(200, 200)
+            .page(
+                page -> page.text(10, 20, "J".repeat(30))
+                    .text(10, 32, "J".repeat(30))
+                    .emptyInlineImage(0, 100, 200, 100)
+            )
+            .create();
+
+        pdfExtractor.extract(content);
+
+        assertThat(messages()).singleElement().asString().endsWith("imagePages=[]");
+    }
+
     @Covers("56:AC-17")
     @Test
     void 인라인_그림도_그림_넓이로_센다() {

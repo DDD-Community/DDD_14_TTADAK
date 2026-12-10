@@ -497,6 +497,23 @@ public final class PdfFixture {
             }
         }
 
+        /** 데이터가 없는 인라인 그림(`BI … ID EI`)을 왼쪽 위 ({@code x}, {@code top})에서 폭 {@code width}, 높이 {@code height}로 그린다. */
+        public PageWriter emptyInlineImage(float x, float top, float width, float height) {
+            try {
+                COSStream inline = document.getDocument().createCOSStream();
+                try (OutputStream out = inline.createRawOutputStream()) {
+                    String drawing = "q %s 0 0 %s %s %s cm\nBI /W 1 /H 1 /BPC 8 /CS /G ID EI\nQ\n"
+                        .formatted(width, height, x, pageHeight - top - height);
+                    out.write(drawing.getBytes(StandardCharsets.US_ASCII));
+                }
+                COSStream drawing = (COSStream) page.getCOSObject().getDictionaryObject(COSName.CONTENTS);
+                page.getCOSObject().setItem(COSName.CONTENTS, new COSArray(List.of(drawing, inline)));
+                return this;
+            } catch (IOException ex) {
+                throw new UncheckedIOException(ex);
+            }
+        }
+
         /** 그림을 왼쪽 위 ({@code x}, {@code top})에서 폭 {@code width}, 높이 {@code height}로 그린다. */
         public PageWriter image(float x, float top, float width, float height) {
             try {
