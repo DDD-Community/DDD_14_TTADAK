@@ -31,6 +31,16 @@ public record Draft(
         return joinedWithoutWhitespace.equals(sourceWithoutWhitespace);
     }
 
+    public int characterCount() {
+        return sections.stream()
+            .mapToInt(DraftSection::characterCount)
+            .sum();
+    }
+
+    public int estimatedMinutes() {
+        return EstimatedMinutes.of(characterCount());
+    }
+
     private static String withoutWhitespace(String text) {
         return text.codePoints()
             .filter(codePoint -> !Character.isWhitespace(codePoint))

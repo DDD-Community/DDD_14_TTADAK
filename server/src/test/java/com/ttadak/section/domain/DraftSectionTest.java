@@ -133,4 +133,20 @@ class DraftSectionTest {
         assertThat(section.keywords()).containsExactlyElementsOf(keywords.subList(0, expectedCount));
     }
 
+    @Covers("85:AC-4")
+    @Test
+    void 회차_글자_수는_글의_공백을_세고_줄바꿈을_세지_않는다() {
+        DraftSection section = new DraftSection("선사 시대", List.of("구석기"), "구석기 시대\n뗀석기\r\n고인돌");
+
+        assertThat(section.characterCount()).isEqualTo(12);
+    }
+
+    @Covers("85:AC-5")
+    @Test
+    void 회차의_예상_시간은_회차_글자_수로_계산한다() {
+        DraftSection section = new DraftSection("선사 시대", List.of("가"), "가".repeat(1_243));
+
+        assertThat(section.estimatedMinutes()).isEqualTo(12);
+    }
+
 }

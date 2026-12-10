@@ -31,6 +31,14 @@ public record DraftSection(
         return !title.isBlank() && !content.isBlank() && !keywords.isEmpty();
     }
 
+    public int characterCount() {
+        return CharacterCount.of(content);
+    }
+
+    public int estimatedMinutes() {
+        return EstimatedMinutes.of(characterCount());
+    }
+
     private static String fixTitle(String title) {
         String oneLine = title.replaceAll("\\R", " ").strip();
         return CharacterCount.keepFirst(oneLine, MAX_TITLE_LENGTH);
