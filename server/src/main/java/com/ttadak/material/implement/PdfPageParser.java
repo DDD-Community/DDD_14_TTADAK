@@ -41,6 +41,12 @@ class PdfPageParser {
     private static final int MIN_COLUMN_ROWS = 25;
     // PDF의 위치는 소수라, 같은 위치를 다시 읽어도 조금 다를 수 있다
     private static final float POSITION_TOLERANCE = 0.01f;
+    // 두 단을 가로지르는 줄은 틈의 가운데에서 양쪽으로 글자 높이의 이 배수보다 멀리 뻗는다
+    private static final float SPANNING_REACH_IN_TEXT_HEIGHTS = 2;
+    // 높이 차이가 글자 높이의 이 비율 이내면 같은 줄이다
+    private static final float SAME_ROW_HEIGHT_RATIO = 0.5f;
+    // 높이가 0인 글자도 줄과 틈을 판정할 수 있게, 글자의 높이를 이 값(pt) 이상으로 본다
+    private static final float MIN_LETTER_HEIGHT = 1;
 
     /**
      * 쪽을 차례로 읽어 하나씩 {@code pages}에 넘긴다. 문서는 한 번만 훑는다. 쪽마다 문서를 다시 훑으면 걸리는 시간이 쪽 수의 제곱으로 는다. 내용이 없는 쪽은 줄이
@@ -73,12 +79,13 @@ class PdfPageParser {
         }
 
         float middle = gap.middle();
+        float spanningReach = SPANNING_REACH_IN_TEXT_HEIGHTS * textHeight;
         List<Segment> left = new ArrayList<>();
         List<Segment> right = new ArrayList<>();
         List<Segment> spanning = new ArrayList<>();
         for (Segment segment : segments) {
-            if (segment.x0() < Math.min(middle - 2 * textHeight, gap.start())
-                && segment.x1() > Math.max(middle + 2 * textHeight, gap.end())) {
+            if (segment.x0() < Math.min(middle - spanningReach, gap.start())
+                && segment.x1() > Math.max(middle + spanningReach, gap.end())) {
                 spanning.add(segment);
             } else if ((segment.x0() + segment.x1()) / 2 < middle) {
                 left.add(segment);
@@ -145,7 +152,8 @@ class PdfPageParser {
         List<PdfLine> lines = new ArrayList<>();
         List<Segment> row = new ArrayList<>();
         for (Segment segment : sorted) {
-            if (!row.isEmpty() && Math.abs(segment.y() - row.getFirst().y()) > row.getFirst().height() / 2) {
+            if (!row.isEmpty()
+                && Math.abs(segment.y() - row.getFirst().y()) > row.getFirst().height() * SAME_ROW_HEIGHT_RATIO) {
                 lines.add(join(row));
                 row.clear();
             }
@@ -299,7 +307,7 @@ class PdfPageParser {
     }
 
     private static float height(TextPosition position) {
-        return Math.max(position.getHeightDir(), 1);
+        return Math.max(position.getHeightDir(), MIN_LETTER_HEIGHT);
     }
 
     /** 줄 조각. 가로 범위는 {@code x0}~{@code x1}이고, {@code y}는 첫 글자의 기준선, {@code height}는 첫 글자의 높이다. */
@@ -347,7 +355,8 @@ class PdfPageParser {
         }
 
         private boolean continues(TextPosition position, float size) {
-            return position.getXDirAdj() - x1 <= size && Math.abs(position.getYDirAdj() - y) <= size / 2;
+            return position.getXDirAdj() - x1 <= size
+                && Math.abs(position.getYDirAdj() - y) <= size * SAME_ROW_HEIGHT_RATIO;
         }
 
         /**
@@ -359,7 +368,7 @@ class PdfPageParser {
             float letterHeight = PdfPageParser.height(position);
             return gap > -letterHeight
                 && gap < letterHeight - POSITION_TOLERANCE
-                && Math.abs(position.getYDirAdj() - y) <= size / 2;
+                && Math.abs(position.getYDirAdj() - y) <= size * SAME_ROW_HEIGHT_RATIO;
         }
 
         private void addWordBreak() {
