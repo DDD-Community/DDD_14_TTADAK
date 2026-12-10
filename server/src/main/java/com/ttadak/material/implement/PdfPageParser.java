@@ -56,6 +56,9 @@ class PdfPageParser {
         PageCollector collector = new PageCollector(pages);
         try {
             collector.writeText(document, Writer.nullWriter());
+        } catch (PageHandlingFailure ex) {
+            // 우리 코드의 버그는 파일의 문제로 바꾸지 않는다. 서버 오류로 다시 시도된다
+            throw ex.failure;
         } catch (IOException | RuntimeException ex) {
             // 깨진 쪽에서 PDFBox는 RuntimeException도 던진다. 예: 좌표가 무한대가 되면 IllegalArgumentException
             throw UnextractableFileException.notReadable(ex);
@@ -525,8 +528,13 @@ class PdfPageParser {
         protected void endPage(PDPage page) throws IOException {
             ImageAreaCounter imageAreaCounter = new ImageAreaCounter(page);
             double imageRatio = imageAreaCounter.ratio();
-            PdfPage read = readByLayout(List.copyOf(lines), List.copyOf(words), imageRatio);
-            pages.accept(read);
+            // 여기부터는 PDFBox가 아닌 우리 코드다. PDFBox가 부르는 자리라 표시해서 내보낸다
+            try {
+                PdfPage read = readByLayout(List.copyOf(lines), List.copyOf(words), imageRatio);
+                pages.accept(read);
+            } catch (RuntimeException ex) {
+                throw new PageHandlingFailure(ex);
+            }
             passedPages++;
         }
 
@@ -568,6 +576,18 @@ class PdfPageParser {
                 lines.add(new PdfLine(text, lineY));
             }
             lineWords.clear();
+        }
+
+    }
+
+    /** 읽은 쪽을 다루는 우리 코드가 PDFBox 안에서 던진 예외. {@link #parse}가 원래 예외로 되돌린다. */
+    private static final class PageHandlingFailure extends RuntimeException {
+
+        private final RuntimeException failure;
+
+        private PageHandlingFailure(RuntimeException failure) {
+            super(failure);
+            this.failure = failure;
         }
 
     }

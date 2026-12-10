@@ -3,6 +3,7 @@ package com.ttadak.material.implement;
 import static com.ttadak.material.fixture.PdfFixture.J_WIDTH;
 import static com.ttadak.material.fixture.PdfFixture.TEXT_HEIGHT;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.ttadak.material.fixture.PdfFixture;
 import com.ttadak.material.fixture.PdfFixture.PageWriter;
@@ -200,6 +201,20 @@ class PdfPageParserTest {
     }
 
     /** 단의 줄을 위에서부터 한 줄씩 왼쪽, 오른쪽 순서로 그리고, 가로지르는 줄을 그 아래에 그린다. */
+    @Test
+    void 읽은_쪽을_다루는_우리_코드의_오류는_파일의_문제로_바꾸지_않는다() throws IOException {
+        byte[] content = PdfFixture.pdf()
+            .page(page -> page.text(LEFT_X, TOP, COLUMN_LINE))
+            .create();
+        IllegalStateException bug = new IllegalStateException("우리 코드의 버그");
+
+        try (PDDocument document = Loader.loadPDF(content)) {
+            assertThatThrownBy(() -> pdfPageParser.parse(document, page -> {
+                throw bug;
+            })).isSameAs(bug);
+        }
+    }
+
     private void twoColumns(PageWriter page, int leftRows, int rightRows, float gap, int crossingLines) {
         float rightX = LEFT_X + COLUMN_WIDTH + gap;
         for (int row = 0; row < Math.max(leftRows, rightRows); row++) {
