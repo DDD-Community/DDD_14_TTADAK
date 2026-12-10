@@ -4,10 +4,10 @@ import com.ttadak.material.domain.Material;
 import com.ttadak.material.domain.ProcessingStatus;
 import com.ttadak.shared.entity.EntityStatus;
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Query;
 
 public interface MaterialRepository extends JpaRepository<Material, Long> {
 
@@ -21,19 +21,9 @@ public interface MaterialRepository extends JpaRepository<Material, Long> {
         EntityStatus status
     );
 
-    @Query("""
-        SELECT m FROM Material m
-        WHERE m.processingStatus = :processingStatus
-          AND m.updatedAt < :updatedBefore
-          AND m.status = :status
-          AND NOT EXISTS (
-            SELECT 1 FROM MaterialContent c
-            WHERE c.materialId = m.id AND c.draft IS NOT NULL
-          )
-        """)
-    List<Material> findAllWithoutDraftUpdatedBeforeAndStatus(
-        ProcessingStatus processingStatus,
-        LocalDateTime updatedBefore,
+    List<Material> findAllByProcessingStatusInAndUpdatedAtBeforeAndStatus(
+        Collection<ProcessingStatus> processingStatuses,
+        LocalDateTime updatedAt,
         EntityStatus status
     );
 

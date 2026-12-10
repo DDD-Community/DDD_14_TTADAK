@@ -8,6 +8,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
 class DraftTest {
@@ -81,6 +82,43 @@ class DraftTest {
                 )
             )
         );
+    }
+
+    @Covers("84:AC-10")
+    @Test
+    void 나누지_않은_초안은_원문이_글이고_자료의_이름이_제목이고_첫_낱말이_키워드인_회차_하나다() {
+        Draft draft = Draft.unsplit("한국사 핵심정리", SOURCE_TEXT);
+
+        assertThat(draft.sections()).containsExactly(
+            new DraftSection("한국사 핵심정리", List.of("구석기"), SOURCE_TEXT)
+        );
+    }
+
+    @Covers("84:AC-11")
+    @ParameterizedTest(name = "{2}")
+    @CsvSource({
+        "'가나다라마바사아자차카타 시대', 가나다라마바사아자차카타, 첫 낱말 12자",
+        "'가나다라마바사아자차카타파 시대', 가나다라마바사아자차카타, 첫 낱말 13자",
+        "'  구석기 시대', 구석기, 앞의 공백",
+        "'구석기\u3000시대', 구석기, 전각 공백",
+        "'\u00A0구석기 시대', 구석기, 앞의 줄바꿈 없는 공백"
+    })
+    void 나누지_않은_초안의_키워드는_앞뒤_공백을_지운_원문의_첫_낱말의_앞_12자까지다(
+        String sourceText,
+        String expectedKeyword,
+        String description
+    ) {
+        Draft draft = Draft.unsplit("한국사 핵심정리", sourceText);
+
+        assertThat(draft.sections().getFirst().keywords()).containsExactly(expectedKeyword);
+    }
+
+    @Covers({"84:AC-12", "R-SECTION-2", "R-SECTION-3", "R-SECTION-4", "R-SECTION-6"})
+    @Test
+    void 나누지_않은_초안은_결과_검사를_통과한다() {
+        Draft draft = Draft.unsplit("한국사 핵심정리", SOURCE_TEXT);
+
+        assertThat(draft.isSplitOf(SOURCE_TEXT)).isTrue();
     }
 
     @Covers("85:AC-6")

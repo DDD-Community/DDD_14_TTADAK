@@ -26,6 +26,14 @@ public record DraftSection(
         return new DraftSection(fixedTitle, fixedKeywords, content);
     }
 
+    /** 글이 원문 전체인 회차. 제목은 자료의 이름이고, 키워드는 원문의 첫 낱말 하나다. */
+    static DraftSection whole(String materialTitle, String sourceText) {
+        String firstWord = sourceText.replaceFirst("(?U)^\\s+", "").split("(?U)\\s+", 2)[0];
+        String keyword = CharacterCount.keepFirst(firstWord, MAX_KEYWORD_LENGTH);
+
+        return fromAi(materialTitle, List.of(keyword), sourceText);
+    }
+
     /** 제목과 글이 비어 있지 않고 키워드가 1개 이상이다. */
     public boolean isComplete() {
         return !title.isBlank() && !content.isBlank() && !keywords.isEmpty();

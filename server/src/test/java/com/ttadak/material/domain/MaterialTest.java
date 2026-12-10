@@ -273,20 +273,41 @@ class MaterialTest {
         assertThat(material.getFailureReason()).isNull();
     }
 
-    @Covers({"82:AC-12", "R-MAT-6", "R-MAT-7"})
+    @Covers({"82:AC-12", "84:AC-7", "R-MAT-6", "R-MAT-7"})
     @Test
-    void 회차_나누기가_실패하면_FAILED가_되고_실패_이유는_SPLIT_FAILED다() {
+    void 앞의_초안이_없는_자료의_회차_나누기가_실패하면_FAILED가_되고_실패_이유는_SPLIT_FAILED다() {
         Material material = MaterialFixture.material()
             .processingStatus(ProcessingStatus.SPLITTING)
             .create();
+        MaterialContent materialContent = MaterialContentFixture.materialContent().create();
 
-        material.failSplitting();
+        material.failSplitting(materialContent);
 
         assertThat(material.getProcessingStatus()).isEqualTo(ProcessingStatus.FAILED);
         assertThat(material.getFailureReason()).isEqualTo(FailureReason.SPLIT_FAILED);
     }
 
-    @Covers({"82:AC-17", "R-MAT-6"})
+    @Covers({"84:AC-6", "R-SECTION-7", "R-MAT-6", "R-MAT-7"})
+    @Test
+    void 앞의_초안이_있는_자료의_회차_나누기가_실패하면_초안이_그대로이고_DRAFT가_되고_실패_이유는_SPLIT_FAILED다() {
+        Material material = MaterialFixture.material()
+            .processingStatus(ProcessingStatus.SPLITTING)
+            .create();
+        List<DraftSection> draft = List.of(
+            new DraftSection("선사 시대", List.of("뗀석기"), "구석기 시대 사람들은 뗀석기를 쓰며...")
+        );
+        MaterialContent materialContent = MaterialContentFixture.materialContent()
+            .draft(draft)
+            .create();
+
+        material.failSplitting(materialContent);
+
+        assertThat(materialContent.getDraft()).isEqualTo(draft);
+        assertThat(material.getProcessingStatus()).isEqualTo(ProcessingStatus.DRAFT);
+        assertThat(material.getFailureReason()).isEqualTo(FailureReason.SPLIT_FAILED);
+    }
+
+    @Covers({"82:AC-17", "84:AC-15", "R-MAT-6"})
     @Test
     void 회차를_나누는_중이_아닌_자료는_회차_나누기를_마쳐도_처리_상태와_초안이_그대로다() {
         Material material = MaterialFixture.material()
@@ -305,6 +326,30 @@ class MaterialTest {
         assertThat(material.getFailureReason()).isEqualTo(FailureReason.SPLIT_FAILED);
     }
 
+    @Covers({"84:AC-15", "R-MAT-6"})
+    @Test
+    void 정리가_앞의_초안으로_되돌린_자료는_초안_만들기를_늦게_마쳐도_초안과_처리_상태와_실패_이유가_그대로다() {
+        Material material = MaterialFixture.material()
+            .processingStatus(ProcessingStatus.DRAFT)
+            .failureReason(FailureReason.SPLIT_FAILED)
+            .create();
+        List<DraftSection> previousDraft = List.of(
+            new DraftSection("선사 시대", List.of("뗀석기"), "구석기 시대 사람들은 뗀석기를 쓰며...")
+        );
+        MaterialContent materialContent = MaterialContentFixture.materialContent()
+            .draft(previousDraft)
+            .create();
+        List<DraftSection> lateDraft = List.of(
+            new DraftSection("한국사", List.of("구석기"), "구석기 시대 사람들은 뗀석기를 쓰며...")
+        );
+
+        material.completeSplitting(materialContent, lateDraft);
+
+        assertThat(materialContent.getDraft()).isEqualTo(previousDraft);
+        assertThat(material.getProcessingStatus()).isEqualTo(ProcessingStatus.DRAFT);
+        assertThat(material.getFailureReason()).isEqualTo(FailureReason.SPLIT_FAILED);
+    }
+
     @Covers({"82:AC-17", "R-MAT-6"})
     @Test
     void 회차를_나누는_중이_아닌_자료는_회차_나누기가_실패해도_처리_상태와_실패_이유가_그대로다() {
@@ -312,16 +357,139 @@ class MaterialTest {
             .processingStatus(ProcessingStatus.FAILED)
             .failureReason(FailureReason.TOO_SHORT)
             .create();
+        MaterialContent materialContent = MaterialContentFixture.materialContent().create();
 
-        material.failSplitting();
+        material.failSplitting(materialContent);
 
         assertThat(material.getProcessingStatus()).isEqualTo(ProcessingStatus.FAILED);
         assertThat(material.getFailureReason()).isEqualTo(FailureReason.TOO_SHORT);
     }
 
-    @Covers("92:AC-1")
+    @Covers({"84:AC-1", "R-MAT-10", "R-MAT-6", "R-MAT-7"})
+    @ParameterizedTest(name = "{0}, {1}")
+    @CsvSource(value = {
+        "DRAFT, null",
+        "DRAFT, SPLIT_FAILED",
+        "FAILED, SPLIT_FAILED"
+    }, nullValues = "null")
+    void 초안이거나_회차_나누기가_실패한_자료를_다시_나누면_회차를_나누는_중이_되고_실패_이유가_없다(
+        ProcessingStatus processingStatus,
+        FailureReason failureReason
+    ) {
+        Material material = MaterialFixture.material()
+            .processingStatus(processingStatus)
+            .failureReason(failureReason)
+            .create();
+
+        material.resplit();
+
+        assertThat(material.getProcessingStatus()).isEqualTo(ProcessingStatus.SPLITTING);
+        assertThat(material.getFailureReason()).isNull();
+    }
+
+    @Covers({"84:AC-2", "R-MAT-10"})
+    @ParameterizedTest(name = "{0}, {1}")
+    @CsvSource(value = {
+        "EXTRACTING, null",
+        "SPLITTING, null",
+        "REFINING, null",
+        "CONFIRMED, null",
+        "FAILED, TOO_SHORT"
+    }, nullValues = "null")
+    void 원문이_없거나_나누는_중이거나_확정한_자료는_다시_나누지_못하고_처리_상태와_실패_이유가_그대로다(
+        ProcessingStatus processingStatus,
+        FailureReason failureReason
+    ) {
+        Material material = MaterialFixture.material()
+            .processingStatus(processingStatus)
+            .failureReason(failureReason)
+            .create();
+
+        assertThatThrownBy(material::resplit)
+            .isInstanceOf(CustomException.class)
+            .extracting(ex -> ((CustomException) ex).getErrorCode())
+            .isEqualTo(ErrorCode.MATERIAL_NOT_SPLITTABLE);
+        assertThat(material.getProcessingStatus()).isEqualTo(processingStatus);
+        assertThat(material.getFailureReason()).isEqualTo(failureReason);
+    }
+
+    @Covers({"84:AC-1", "R-MAT-10", "R-MAT-6", "R-MAT-7"})
+    @ParameterizedTest(name = "{0}, {1}")
+    @CsvSource(value = {
+        "DRAFT, null",
+        "DRAFT, SPLIT_FAILED",
+        "FAILED, SPLIT_FAILED"
+    }, nullValues = "null")
+    void 초안이거나_회차_나누기가_실패한_자료의_정제를_시작하면_정제하는_중이_되고_실패_이유가_없다(
+        ProcessingStatus processingStatus,
+        FailureReason failureReason
+    ) {
+        Material material = MaterialFixture.material()
+            .processingStatus(processingStatus)
+            .failureReason(failureReason)
+            .create();
+
+        material.refine();
+
+        assertThat(material.getProcessingStatus()).isEqualTo(ProcessingStatus.REFINING);
+        assertThat(material.getFailureReason()).isNull();
+    }
+
+    @Covers({"84:AC-2", "R-MAT-10"})
+    @Test
+    void 정제하는_중인_자료는_정제를_다시_시작하지_못하고_처리_상태가_그대로다() {
+        Material material = MaterialFixture.material()
+            .processingStatus(ProcessingStatus.REFINING)
+            .create();
+
+        assertThatThrownBy(material::refine)
+            .isInstanceOf(CustomException.class)
+            .extracting(ex -> ((CustomException) ex).getErrorCode())
+            .isEqualTo(ErrorCode.MATERIAL_NOT_SPLITTABLE);
+        assertThat(material.getProcessingStatus()).isEqualTo(ProcessingStatus.REFINING);
+    }
+
+    @Covers({"84:AC-8", "R-MAT-6", "R-MAT-7"})
+    @Test
+    void 정제하는_중인_자료의_초안_만들기를_마치면_자료_본문에_초안이_저장되고_DRAFT가_된다() {
+        Material material = MaterialFixture.material()
+            .processingStatus(ProcessingStatus.REFINING)
+            .create();
+        MaterialContent materialContent = MaterialContentFixture.materialContent().create();
+        List<DraftSection> draft = List.of(
+            new DraftSection("한국사", List.of("구석기"), "구석기 시대 사람들은 뗀석기를 쓰며...")
+        );
+
+        material.completeSplitting(materialContent, draft);
+
+        assertThat(materialContent.getDraft()).isEqualTo(draft);
+        assertThat(material.getProcessingStatus()).isEqualTo(ProcessingStatus.DRAFT);
+        assertThat(material.getFailureReason()).isNull();
+    }
+
+    @Covers({"84:AC-13", "R-SECTION-7", "R-MAT-6", "R-MAT-7"})
+    @Test
+    void 앞의_초안이_있고_정제하는_중인_자료가_실패하면_초안이_그대로이고_DRAFT가_되고_실패_이유는_SPLIT_FAILED다() {
+        Material material = MaterialFixture.material()
+            .processingStatus(ProcessingStatus.REFINING)
+            .create();
+        List<DraftSection> draft = List.of(
+            new DraftSection("선사 시대", List.of("뗀석기"), "구석기 시대 사람들은 뗀석기를 쓰며...")
+        );
+        MaterialContent materialContent = MaterialContentFixture.materialContent()
+            .draft(draft)
+            .create();
+
+        material.failSplitting(materialContent);
+
+        assertThat(materialContent.getDraft()).isEqualTo(draft);
+        assertThat(material.getProcessingStatus()).isEqualTo(ProcessingStatus.DRAFT);
+        assertThat(material.getFailureReason()).isEqualTo(FailureReason.SPLIT_FAILED);
+    }
+
+    @Covers({"92:AC-1", "84:AC-14"})
     @ParameterizedTest
-    @EnumSource(value = ProcessingStatus.class, names = {"EXTRACTING", "SPLITTING"})
+    @EnumSource(value = ProcessingStatus.class, names = {"EXTRACTING", "SPLITTING", "REFINING"})
     void 글을_뽑거나_회차를_나누는_중인_자료는_마지막_나누기_성공_여부가_없다(ProcessingStatus processingStatus) {
         Material material = MaterialFixture.material()
             .processingStatus(processingStatus)
