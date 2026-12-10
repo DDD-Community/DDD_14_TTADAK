@@ -2,6 +2,7 @@ package com.ttadak.section.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 
 import com.ttadak.material.domain.DraftSection;
 import com.ttadak.material.domain.FailureReason;
@@ -13,11 +14,17 @@ import com.ttadak.material.fixture.MaterialContentFixture;
 import com.ttadak.material.fixture.MaterialFixture;
 import com.ttadak.material.infrastructure.MaterialContentRepository;
 import com.ttadak.material.infrastructure.MaterialRepository;
+import com.ttadak.section.application.dto.ConfirmDraft;
+import com.ttadak.section.application.dto.ConfirmDraft.ConfirmSection;
+import com.ttadak.section.application.dto.ConfirmedMaterial;
 import com.ttadak.section.application.dto.MaterialDraft;
+import com.ttadak.section.domain.Section;
 import com.ttadak.section.domain.SplitMethod;
 import com.ttadak.section.implement.SplitSection;
+import com.ttadak.section.infrastructure.SectionRepository;
 import com.ttadak.shared.Covers;
 import com.ttadak.shared.FakeSectionSplitter;
+import com.ttadak.shared.FakeSectionsConfirmedListener;
 import com.ttadak.shared.IntegrationTest;
 import com.ttadak.shared.error.CustomException;
 import com.ttadak.shared.error.ErrorCode;
@@ -25,6 +32,7 @@ import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.data.domain.Sort;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 @RequiredArgsConstructor
@@ -41,12 +49,15 @@ class SectionServiceTest {
     private final SectionService sectionService;
     private final MaterialRepository materialRepository;
     private final MaterialContentRepository materialContentRepository;
+    private final SectionRepository sectionRepository;
     private final FakeSectionSplitter sectionSplitter;
+    private final FakeSectionsConfirmedListener sectionsConfirmedListener;
     private final JdbcTemplate jdbcTemplate;
 
     @BeforeEach
-    void clearSectionSplitter() {
+    void clearFakes() {
         sectionSplitter.clear();
+        sectionsConfirmedListener.clear();
     }
 
     @Covers({"82:AC-11", "R-MAT-6", "R-MAT-7"})
@@ -239,6 +250,93 @@ class SectionServiceTest {
             .isInstanceOf(CustomException.class)
             .extracting("errorCode")
             .isEqualTo(ErrorCode.MATERIAL_DRAFT_NOT_READY);
+    }
+
+    @Covers({"86:AC-1", "R-MAT-6", "R-SECTION-1"})
+    @Test
+    void 회원이_초안인_자기_자료에_조정한_목록을_확정하면_자료가_CONFIRMED가_되고_회차가_저장되고_자료와_회차를_돌려준다() {
+        Long materialId = draftMaterial();
+        ConfirmDraft confirmDraft = ConfirmDraft.of(
+            materialId,
+            List.of(
+                ConfirmSection.of("구석기 시대", List.of("뗀석기"), FIRST_TEXT + "가".repeat(600)),
+                ConfirmSection.of("신석기 시대", List.of("간석기"), SECOND_TEXT + "나".repeat(600))
+            )
+        );
+
+        ConfirmedMaterial confirmedMaterial = sectionService.confirm(MEMBER_ID, confirmDraft);
+
+        assertThat(confirmedMaterial.material().getId()).isEqualTo(materialId);
+        assertThat(confirmedMaterial.material().getProcessingStatus()).isEqualTo(ProcessingStatus.CONFIRMED);
+        assertThat(confirmedMaterial.sections())
+            .extracting(Section::getSectionOrder, Section::getTitle)
+            .containsExactly(tuple(1, "구석기 시대"), tuple(2, "신석기 시대"));
+        assertThat(materialRepository.findById(materialId)).get()
+            .extracting(Material::getProcessingStatus)
+            .isEqualTo(ProcessingStatus.CONFIRMED);
+        assertThat(sectionRepository.findAll(Sort.by("sectionOrder")))
+            .extracting(Section::getMaterialId, Section::getSectionOrder, Section::getTitle)
+            .containsExactly(tuple(materialId, 1, "구석기 시대"), tuple(materialId, 2, "신석기 시대"));
+    }
+
+    @Covers("86:AC-10")
+    @Test
+    void 규칙을_어긴_목록을_확정하면_회차가_저장되지_않고_자료의_처리_상태와_실패_이유가_그대로다() {
+        Long materialId = draftMaterial(FailureReason.SPLIT_FAILED);
+        ConfirmDraft confirmDraft = ConfirmDraft.of(
+            materialId,
+            List.of(
+                ConfirmSection.of("구석기 시대", List.of("가"), "가".repeat(600)),
+                ConfirmSection.of("신석기 시대", List.of("나"), "나".repeat(599))
+            )
+        );
+
+        assertThatThrownBy(() -> sectionService.confirm(MEMBER_ID, confirmDraft))
+            .isInstanceOf(CustomException.class)
+            .extracting("errorCode")
+            .isEqualTo(ErrorCode.DEFAULT_VALIDATION_FAILED);
+        assertThat(sectionRepository.findAll()).isEmpty();
+        assertThat(materialRepository.findById(materialId)).get().satisfies(material -> {
+            assertThat(material.getProcessingStatus()).isEqualTo(ProcessingStatus.DRAFT);
+            assertThat(material.getFailureReason()).isEqualTo(FailureReason.SPLIT_FAILED);
+        });
+    }
+
+    @Covers("86:AC-13")
+    @Test
+    void 확정_이벤트를_받는_쪽이_실패하면_회차가_저장되지_않고_자료는_DRAFT_그대로다() {
+        Long materialId = draftMaterial(null);
+        ConfirmDraft confirmDraft = ConfirmDraft.of(
+            materialId,
+            List.of(
+                ConfirmSection.of("구석기 시대", List.of("뗀석기"), FIRST_TEXT)
+            )
+        );
+        sectionsConfirmedListener.willFailOnce();
+
+        assertThatThrownBy(() -> sectionService.confirm(MEMBER_ID, confirmDraft))
+            .isInstanceOf(IllegalStateException.class);
+        assertThat(sectionRepository.findAll()).isEmpty();
+        assertThat(materialRepository.findById(materialId)).get()
+            .extracting(Material::getProcessingStatus)
+            .isEqualTo(ProcessingStatus.DRAFT);
+    }
+
+    private Long draftMaterial() {
+        return draftMaterial(null);
+    }
+
+    private Long draftMaterial(FailureReason failureReason) {
+        Material material = materialRepository.save(
+            MaterialFixture.material()
+                .memberId(MEMBER_ID)
+                .processingStatus(ProcessingStatus.DRAFT)
+                .failureReason(failureReason)
+                .create()
+        );
+        saveDraft(material.getId());
+
+        return material.getId();
     }
 
     private void saveDraft(Long materialId) {

@@ -105,6 +105,53 @@ class DraftManagerTest {
         assertThat(events.stream(ResplitStartedEvent.class)).isEmpty();
     }
 
+    @Covers({"86:AC-1", "R-MAT-6", "R-MAT-7"})
+    @Test
+    void 회원이_다시_나누기가_실패한_초안의_자료를_확정하면_CONFIRMED가_되고_실패_이유가_없고_초안은_그대로다() {
+        Material material = materialRepository.save(
+            MaterialFixture.material()
+                .memberId(MEMBER_ID)
+                .processingStatus(ProcessingStatus.DRAFT)
+                .failureReason(FailureReason.SPLIT_FAILED)
+                .create()
+        );
+        materialContentRepository.save(
+            MaterialContentFixture.materialContent()
+                .materialId(material.getId())
+                .draft(DRAFT)
+                .create()
+        );
+
+        draftManager.confirm(MEMBER_ID, material.getId());
+
+        assertThat(materialRepository.findById(material.getId())).get().satisfies(confirmed -> {
+            assertThat(confirmed.getProcessingStatus()).isEqualTo(ProcessingStatus.CONFIRMED);
+            assertThat(confirmed.getFailureReason()).isNull();
+        });
+        assertThat(materialContentRepository.findAll()).singleElement()
+            .extracting(MaterialContent::getDraft)
+            .isEqualTo(DRAFT);
+    }
+
+    @Covers("86:AC-12")
+    @Test
+    void 다른_회원의_자료는_확정하지_못하고_처리_상태가_그대로다() {
+        Material material = materialRepository.save(
+            MaterialFixture.material()
+                .memberId(2L)
+                .processingStatus(ProcessingStatus.DRAFT)
+                .create()
+        );
+
+        assertThatThrownBy(() -> draftManager.confirm(MEMBER_ID, material.getId()))
+            .isInstanceOf(CustomException.class)
+            .extracting(ex -> ((CustomException) ex).getErrorCode())
+            .isEqualTo(ErrorCode.DEFAULT_NOT_FOUND);
+        assertThat(materialRepository.findById(material.getId())).get()
+            .extracting(Material::getProcessingStatus)
+            .isEqualTo(ProcessingStatus.DRAFT);
+    }
+
     @Covers({"84:AC-6", "R-SECTION-7"})
     @Test
     void 앞의_초안이_있는_자료의_회차_나누기가_실패하면_초안이_그대로이고_DRAFT와_SPLIT_FAILED가_된다() {

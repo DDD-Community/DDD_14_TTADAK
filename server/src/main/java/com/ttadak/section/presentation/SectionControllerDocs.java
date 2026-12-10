@@ -1,6 +1,8 @@
 package com.ttadak.section.presentation;
 
 import com.ttadak.section.presentation.dto.DraftResponse;
+import com.ttadak.section.presentation.dto.SectionConfirmRequest;
+import com.ttadak.section.presentation.dto.SectionConfirmResponse;
 import com.ttadak.section.presentation.dto.SectionResplitRequest;
 import com.ttadak.section.presentation.dto.SectionResplitResponse;
 import com.ttadak.shared.response.ApiResponse;
@@ -24,6 +26,26 @@ public abstract class SectionControllerDocs {
         Long memberId,
         Long materialId,
         SectionResplitRequest request
+    );
+
+    @Operation(summary = "회차 확정", description = """
+        로그인한 회원이 회차 확인 화면의 [이대로 시작하기]로 조정한 최종 회차 목록을 확정한다. 서버는 받은 목록을 검사하고, 보낸 순서대로 회차를 저장하고, 자료를 CONFIRMED로 바꾼다. 확정하면 서버가 회차마다 문장을 만든다. 빈칸은 1사이클에 만들지 않는다.
+
+        - sections는 최종 목록 전체다. 배열의 순서가 회차의 순서다. 서버는 받은 글을 원문이나 초안과 견주지 않는다.
+        - 서버는 제목과 키워드의 앞뒤 공백을 지운 뒤에 검사하고 저장한다. 글은 받은 그대로 저장한다.
+        - 규칙을 어긴 곳이 여럿이어도 처음 찾은 하나만 알린다.
+        - 회차가 없거나 회차 글자 수의 합이 100,000자를 넘으면 DEFAULT_VALIDATION_FAILED(400)이고 field는 sections다.
+        - 제목이 공백뿐이거나 30자를 넘거나 줄바꿈이 있으면 DEFAULT_VALIDATION_FAILED(400)이고 field는 sections[i].title이다. i는 0부터 센 회차의 자리다.
+        - 키워드가 1개 이상 3개 이하가 아니거나, 키워드 하나가 공백뿐이거나 12자를 넘거나, 한 회차에 같은 키워드가 둘이거나, 키워드가 그 회차의 글에 없으면 DEFAULT_VALIDATION_FAILED(400)이고 field는 sections[i].keywords다.
+        - 글이 공백뿐이거나, 회차가 2개 이상인데 글이 600자 이상 1,800자 이하가 아니면 DEFAULT_VALIDATION_FAILED(400)이고 field는 sections[i].content다. 회차가 1개이면 글의 길이를 검사하지 않는다.
+        - 액세스 토큰이 없거나 맞지 않으면 DEFAULT_UNAUTHENTICATED(401)다.
+        - 자료가 없거나, 삭제됐거나, 다른 회원의 자료면 DEFAULT_NOT_FOUND(404)다.
+        - 자료가 DRAFT가 아니면(EXTRACTING, SPLITTING, REFINING, FAILED, CONFIRMED) MATERIAL_NOT_DRAFT(409)다. 서버는 처리 상태를 목록의 규칙보다 먼저 본다.
+        """)
+    public abstract ApiResponse<SectionConfirmResponse> confirm(
+        Long memberId,
+        Long materialId,
+        SectionConfirmRequest request
     );
 
     @Operation(summary = "초안 조회", description = """

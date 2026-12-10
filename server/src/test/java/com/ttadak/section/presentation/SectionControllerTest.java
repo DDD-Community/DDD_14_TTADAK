@@ -11,10 +11,14 @@ import com.ttadak.material.domain.Material;
 import com.ttadak.material.domain.ProcessingStatus;
 import com.ttadak.material.fixture.MaterialFixture;
 import com.ttadak.section.application.SectionService;
+import com.ttadak.section.application.dto.ConfirmDraft;
+import com.ttadak.section.application.dto.ConfirmDraft.ConfirmSection;
+import com.ttadak.section.application.dto.ConfirmedMaterial;
 import com.ttadak.section.application.dto.MaterialDraft;
 import com.ttadak.section.application.dto.ResplitDraft;
 import com.ttadak.section.domain.Draft;
 import com.ttadak.section.domain.DraftSection;
+import com.ttadak.section.domain.Section;
 import com.ttadak.section.domain.SplitMethod;
 import com.ttadak.shared.ControllerSliceTest;
 import com.ttadak.shared.Covers;
@@ -137,6 +141,86 @@ class SectionControllerTest {
             .bodyJson()
             .hasPathSatisfying("$.error.code", v -> v.assertThat().isEqualTo("MATERIAL_DRAFT_NOT_READY"))
             .hasPathSatisfying("$.error.message", v -> v.assertThat().isEqualTo("아직 회차 초안이 만들어지지 않았습니다."));
+    }
+
+    @Covers("86:AC-1")
+    @Test
+    void 회차를_확정하면_자료의_id와_CONFIRMED와_저장한_회차_수를_받는다() {
+        given(sectionService.confirm(eq(MEMBER_ID), any())).willReturn(confirmedMaterial(12L));
+
+        confirm(12L)
+            .assertThat()
+            .hasStatus(HttpStatus.OK)
+            .bodyJson()
+            .hasPathSatisfying("$.result", v -> v.assertThat().isEqualTo("SUCCESS"))
+            .hasPathSatisfying("$.data.materialId", v -> v.assertThat().isEqualTo(12))
+            .hasPathSatisfying("$.data.status", v -> v.assertThat().isEqualTo("CONFIRMED"))
+            .hasPathSatisfying("$.data.sectionCount", v -> v.assertThat().isEqualTo(2));
+    }
+
+    @Covers("86:AC-1")
+    @Test
+    void 회차_확정에_인증한_회원의_id와_경로의_자료_id와_요청의_회차마다의_제목과_키워드와_글을_넘긴다() {
+        given(sectionService.confirm(eq(MEMBER_ID), any())).willReturn(confirmedMaterial(12L));
+
+        confirm(12L).exchange();
+
+        ArgumentCaptor<ConfirmDraft> captor = ArgumentCaptor.forClass(ConfirmDraft.class);
+        then(sectionService).should().confirm(eq(MEMBER_ID), captor.capture());
+        assertThat(captor.getValue()).isEqualTo(
+            ConfirmDraft.of(
+                12L,
+                List.of(
+                    ConfirmSection.of("선사 시대", List.of("뗀석기", "고인돌"), "구석기 시대 사람들은 뗀석기를 쓰며..."),
+                    ConfirmSection.of("고조선", List.of("8조법"), "고조선은 8조법으로...")
+                )
+            )
+        );
+    }
+
+    @Covers("86:AC-11")
+    @Test
+    void 확정할_수_없는_자료면_오류_코드의_상태와_메시지로_응답한다() {
+        given(sectionService.confirm(eq(MEMBER_ID), any()))
+            .willThrow(new CustomException(ErrorCode.MATERIAL_NOT_DRAFT));
+
+        confirm(12L)
+            .assertThat()
+            .hasStatus(HttpStatus.CONFLICT)
+            .bodyJson()
+            .hasPathSatisfying("$.error.code", v -> v.assertThat().isEqualTo("MATERIAL_NOT_DRAFT"))
+            .hasPathSatisfying("$.error.message", v -> v.assertThat().isEqualTo("확정할 수 없는 자료입니다."));
+    }
+
+    private static ConfirmedMaterial confirmedMaterial(Long materialId) {
+        Material material = MaterialFixture.material()
+            .processingStatus(ProcessingStatus.CONFIRMED)
+            .create();
+        ReflectionTestUtils.setField(material, "id", materialId);
+        Draft adjustedDraft = Draft.of(
+            List.of(
+                DraftSection.fromMember("선사 시대", List.of("뗀석기"), "뗀석기" + "가".repeat(600)),
+                DraftSection.fromMember("고조선", List.of("8조법"), "8조법" + "나".repeat(600))
+            )
+        );
+        List<Section> sections = adjustedDraft.confirm(materialId);
+
+        return ConfirmedMaterial.of(material, sections);
+    }
+
+    private MockMvcTester.MockMvcRequestBuilder confirm(Long materialId) {
+        return mvcTester.post()
+            .uri("/api/materials/{materialId}/confirmation", materialId)
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("""
+                {
+                  "sections": [
+                    {"title": "선사 시대", "keywords": ["뗀석기", "고인돌"], "content": "구석기 시대 사람들은 뗀석기를 쓰며..."},
+                    {"title": "고조선", "keywords": ["8조법"], "content": "고조선은 8조법으로..."}
+                  ]
+                }
+                """)
+            .with(jwt().jwt(token -> token.subject(String.valueOf(MEMBER_ID))));
     }
 
     private MvcTestResult findDraft() {

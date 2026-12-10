@@ -2,8 +2,11 @@ package com.ttadak.section.presentation;
 
 import com.ttadak.material.domain.Material;
 import com.ttadak.section.application.SectionService;
+import com.ttadak.section.application.dto.ConfirmedMaterial;
 import com.ttadak.section.application.dto.MaterialDraft;
 import com.ttadak.section.presentation.dto.DraftResponse;
+import com.ttadak.section.presentation.dto.SectionConfirmRequest;
+import com.ttadak.section.presentation.dto.SectionConfirmResponse;
 import com.ttadak.section.presentation.dto.SectionResplitRequest;
 import com.ttadak.section.presentation.dto.SectionResplitResponse;
 import com.ttadak.shared.response.ApiResponse;
@@ -37,6 +40,18 @@ class SectionController extends SectionControllerDocs {
         Material material = sectionService.resplit(memberId, request.toResplitDraft(materialId));
 
         return ApiResponse.success(SectionResplitResponse.from(material));
+    }
+
+    @Override
+    @PostMapping("/{materialId}/confirmation")
+    public ApiResponse<SectionConfirmResponse> confirm(
+        @AuthMember Long memberId,
+        @PathVariable Long materialId,
+        @Valid @RequestBody SectionConfirmRequest request
+    ) {
+        ConfirmedMaterial confirmedMaterial = sectionService.confirm(memberId, request.toConfirmDraft(materialId));
+
+        return ApiResponse.success(SectionConfirmResponse.from(confirmedMaterial));
     }
 
     @Override
