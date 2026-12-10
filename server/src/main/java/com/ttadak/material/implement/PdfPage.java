@@ -19,6 +19,25 @@ record PdfPage(
         return new PdfPage(lines, layout, imageRatio);
     }
 
+    /** 공백을 뺀 글자 수. 깨진 글자도 센다. */
+    long letterCount() {
+        return lines.stream().mapToLong(PdfLine::letterCount).sum();
+    }
+
+    long brokenLetterCount() {
+        return lines.stream().mapToLong(PdfLine::brokenLetterCount).sum();
+    }
+
+    /** 깨진 글자를 지운다. 지워서 빈 줄은 버린다. */
+    PdfPage withoutBrokenLetters() {
+        return withLines(lines.stream().map(PdfLine::withoutBrokenLetters).filter(line -> !line.isBlank()).toList());
+    }
+
+    /** 줄을 NFC로 맞춘다. */
+    PdfPage normalized() {
+        return withLines(lines.stream().map(PdfLine::normalized).toList());
+    }
+
     enum Layout {
         /** PDFBox가 주는 기본 순서로 읽었다. */
         DEFAULT,

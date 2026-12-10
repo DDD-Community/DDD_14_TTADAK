@@ -4,12 +4,10 @@ import com.ttadak.material.domain.FileFormat;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
-import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
-import java.util.regex.Pattern;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.pdfbox.Loader;
@@ -27,7 +25,6 @@ import org.springframework.stereotype.Component;
 public class PdfExtractor implements FileTextExtractor {
 
     private static final byte[] SIGNATURE = "%PDF-".getBytes(StandardCharsets.US_ASCII);
-    private static final Pattern BROKEN_LETTER = Pattern.compile("\uFFFD|\\(cid:\\d+\\)");
     // 깨진 글자가 공백을 뺀 글자의 이 비율(%) 이상이면 받지 않는다
     private static final int MAX_BROKEN_PERCENT = 5;
     // 공백을 뺀 글자 수가 쪽당 평균 이 값 미만이면 스캔 PDF다
@@ -109,27 +106,16 @@ public class PdfExtractor implements FileTextExtractor {
         );
     }
 
-    /** 읽은 쪽을 {@code pages}에 차례로 더한다. 줄은 NFC로 맞춘다. 풀어 쓴 자모를 여러 글자로 세지 않기 위해서다. */
+    /** 읽은 쪽을 {@code pages}에 차례로 더한다. 줄은 NFC로 맞춘다. */
     private void readPages(PDDocument document, List<PdfPage> pages) {
-        pdfPageParser.parse(document, page -> pages.add(page.withLines(normalized(page.lines()))));
-    }
-
-    private List<PdfLine> normalized(List<PdfLine> lines) {
-        return lines.stream()
-            .map(line -> line.withText(Normalizer.normalize(line.text(), Normalizer.Form.NFC)))
-            .toList();
+        pdfPageParser.parse(document, page -> pages.add(page.normalized()));
     }
 
     /** 공백을 뺀 글자 수가 쪽당 평균 50자 미만이면 스캔 PDF다. 쪽이 없는 PDF도 그렇다. */
     private void validateNotScanned(List<PdfPage> pages) {
-        long letters = pages.stream()
-            .flatMap(page -> page.lines().stream())
-            .mapToLong(line -> countLetters(line.text()))
-            .sum();
+        long letters = pages.stream().mapToLong(PdfPage::letterCount).sum();
         if (pages.isEmpty() || letters < (long) MIN_LETTERS_PER_PAGE * pages.size()) {
-            throw UnextractableFileException.scannedPdf(
-                "letters=" + letters + ", pages=" + pages.size()
-            );
+            throw UnextractableFileException.scannedPdf("letters=" + letters + ", pages=" + pages.size());
         }
     }
 
@@ -138,36 +124,12 @@ public class PdfExtractor implements FileTextExtractor {
      * 글자로 센다. 지워서 빈 줄은 버린다.
      */
     private List<PdfPage> removeBrokenLetters(List<PdfPage> pages) {
-        long broken = 0;
-        long letters = 0;
-        for (PdfPage page : pages) {
-            for (PdfLine line : page.lines()) {
-                long brokenInLine = BROKEN_LETTER.matcher(line.text()).results().count();
-                String rest = BROKEN_LETTER.matcher(line.text()).replaceAll("");
-                broken += brokenInLine;
-                letters += brokenInLine + countLetters(rest);
-            }
-        }
+        long broken = pages.stream().mapToLong(PdfPage::brokenLetterCount).sum();
+        long letters = pages.stream().mapToLong(PdfPage::letterCount).sum();
         if (broken > 0 && broken * 100 >= letters * MAX_BROKEN_PERCENT) {
-            throw UnextractableFileException.notReadable(
-                "깨진 글자 - broken=" + broken + ", letters=" + letters
-            );
+            throw UnextractableFileException.notReadable("깨진 글자 - broken=" + broken + ", letters=" + letters);
         }
-        return pages.stream().map(this::withoutBrokenLetters).toList();
-    }
-
-    private PdfPage withoutBrokenLetters(PdfPage page) {
-        List<PdfLine> lines = page.lines()
-            .stream()
-            .map(line -> line.withText(BROKEN_LETTER.matcher(line.text()).replaceAll("")))
-            .filter(line -> !line.text().isBlank())
-            .toList();
-        return page.withLines(lines);
-    }
-
-    /** 공백을 뺀 글자 수. 한 글자는 코드 포인트 하나다. */
-    private static long countLetters(String text) {
-        return text.codePoints().filter(codePoint -> !Character.isWhitespace(codePoint)).count();
+        return pages.stream().map(PdfPage::withoutBrokenLetters).toList();
     }
 
     private void validateSignature(byte[] content) {
