@@ -2,6 +2,8 @@ package com.ttadak.section.domain;
 
 import java.text.Normalizer;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /** 초안의 회차. 글은 원문에서 그 범위를 복사한 것이다. */
 public record DraftSection(
@@ -13,6 +15,7 @@ public record DraftSection(
     private static final int MAX_TITLE_LENGTH = 30;
     private static final int MAX_KEYWORD_LENGTH = 12;
     private static final int MAX_KEYWORD_COUNT = 3;
+    private static final Pattern WORD = Pattern.compile("(?U)\\S+");
 
     public DraftSection {
         keywords = List.copyOf(keywords);
@@ -26,9 +29,9 @@ public record DraftSection(
         return new DraftSection(fixedTitle, fixedKeywords, content);
     }
 
-    /** 글이 원문 전체인 회차. 제목은 자료의 이름이고, 키워드는 원문의 첫 낱말 하나다. */
-    static DraftSection whole(String materialTitle, String sourceText) {
-        String firstWord = sourceText.replaceFirst("(?U)^\\s+", "").split("(?U)\\s+", 2)[0];
+    /** AI 없이 원문으로 만든 회차. 글은 원문 전체, 제목은 자료의 이름, 키워드는 원문의 첫 낱말 하나다. */
+    static DraftSection fromSourceText(String materialTitle, String sourceText) {
+        String firstWord = firstWord(sourceText);
         String keyword = CharacterCount.keepFirst(firstWord, MAX_KEYWORD_LENGTH);
 
         return fromAi(materialTitle, List.of(keyword), sourceText);
@@ -45,6 +48,15 @@ public record DraftSection(
 
     public int estimatedMinutes() {
         return EstimatedMinutes.of(characterCount());
+    }
+
+    /** 공백(유니코드 공백 포함)이 아닌 글자가 처음으로 이어진 덩어리. 없으면 빈 값이다. */
+    private static String firstWord(String text) {
+        Matcher matcher = WORD.matcher(text);
+        if (!matcher.find()) {
+            return "";
+        }
+        return matcher.group();
     }
 
     private static String fixTitle(String title) {

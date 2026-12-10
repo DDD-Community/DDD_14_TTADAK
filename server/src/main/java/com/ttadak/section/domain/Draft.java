@@ -18,7 +18,7 @@ public record Draft(
 
     /** 원문 전체를 회차 하나로 만든 초안. NONE의 AI가 실패할 때 대신 만든다. */
     public static Draft unsplit(String materialTitle, String sourceText) {
-        DraftSection section = DraftSection.whole(materialTitle, sourceText);
+        DraftSection section = DraftSection.fromSourceText(materialTitle, sourceText);
 
         return new Draft(List.of(section));
     }
