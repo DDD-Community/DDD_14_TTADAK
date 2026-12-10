@@ -1,4 +1,4 @@
-package com.ttadak.material.application;
+package com.ttadak.material.scheduler;
 
 import com.ttadak.material.implement.MaterialManager;
 import java.time.LocalDateTime;
