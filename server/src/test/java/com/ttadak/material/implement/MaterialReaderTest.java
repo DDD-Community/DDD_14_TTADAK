@@ -84,7 +84,7 @@ class MaterialReaderTest {
                 .create()
         );
 
-        Material found = materialReader.findDraftOfMember(1L, mine.getId());
+        Material found = materialReader.findDraft(1L, mine.getId());
 
         assertThat(found.getId()).isEqualTo(mine.getId());
     }
@@ -100,7 +100,7 @@ class MaterialReaderTest {
                 .create()
         );
 
-        assertThatThrownBy(() -> materialReader.findDraftOfMember(1L, mine.getId()))
+        assertThatThrownBy(() -> materialReader.findDraft(1L, mine.getId()))
             .isInstanceOf(CustomException.class)
             .extracting("errorCode")
             .isEqualTo(ErrorCode.MATERIAL_DRAFT_NOT_READY);

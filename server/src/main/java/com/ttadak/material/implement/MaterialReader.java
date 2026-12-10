@@ -19,7 +19,7 @@ public class MaterialReader {
             .orElseThrow(() -> new CustomException(ErrorCode.DEFAULT_NOT_FOUND));
     }
 
-    public Material findDraftOfMember(Long memberId, Long materialId) {
+    public Material findDraft(Long memberId, Long materialId) {
         Material material = findOfMember(memberId, materialId);
         if (!material.isDraft()) {
             throw new CustomException(ErrorCode.MATERIAL_DRAFT_NOT_READY);

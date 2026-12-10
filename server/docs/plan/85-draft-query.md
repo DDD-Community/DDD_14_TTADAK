@@ -14,14 +14,14 @@
 | 7 | `SectionController`, `SectionControllerDocs`, 응답 DTO | 표현 계층 테스트. 200과 `materialTitle`, `sectionCount`, `charCount`, `estimatedMinutes`, 회차마다 `sectionOrder`(1부터), `title`, `keywords`, `charCount`, `estimatedMinutes`, `content`의 값(AC-1). 초안을 조회할 수 없는 자료면 409와 `MATERIAL_DRAFT_NOT_READY`, 메시지 "아직 회차 초안이 만들어지지 않았습니다."로 응답한다(AC-2) |
 | 8 | `docs/domain/section.md`의 예상 시간 용어, `docs/api/openapi.yml`의 예상 시간 설명과 예시, `getDraft`의 409, `.claude/rules/api-design.md`의 규칙 | (문서라 테스트를 두지 않는다. 승인 ①에서 확인한다) |
 
-- AC-3의 거절 조건마다의 확인은 `MaterialReaderTest`(#92)가 이미 한다. 서비스의 확인 단계는 DRAFT가 아닌 자료의 거절(`findDraftOfMember`) 하나만 확인한다(2026-12-10 담당자 결정).
+- AC-3의 거절 조건마다의 확인은 `MaterialReaderTest`(#92)가 이미 한다. 서비스의 확인 단계는 DRAFT가 아닌 자료의 거절(`MaterialReader.findDraft`) 하나만 확인한다(2026-12-10 담당자 결정).
 - AC-2의 상태마다의 판단은 자료가 혼자 하므로 도메인 단위 테스트에만 둔다. 거절은 `MaterialReader`의 테스트가 대표 상태 하나로 확인한다. 409와 메시지의 응답은 표현 계층 테스트가 서비스를 대역으로 두고 확인한다.
 - E2E 테스트는 두지 않는다(spec의 "안 할 것").
 
 ## 구조
 - 표현: `SectionController.findDraft(memberId, materialId)` → `SectionService.findDraft` → `DraftResponse.from(materialDraft)`
 - 응용: `SectionService.findDraft(memberId, materialId)`가 `MaterialDraft`를 돌려준다. 트랜잭션은 열지 않는다.
-  1. `MaterialReader.findDraftOfMember(memberId, materialId)`로 DRAFT인 자기 자료를 찾는다. 없으면 `DEFAULT_NOT_FOUND`, DRAFT가 아니면 `MATERIAL_DRAFT_NOT_READY`(409)다.
+  1. `MaterialReader.findDraft(memberId, materialId)`로 DRAFT인 자기 자료를 찾는다. 없으면 `DEFAULT_NOT_FOUND`, DRAFT가 아니면 `MATERIAL_DRAFT_NOT_READY`(409)다.
   2. `DraftReader.find(materialId)`로 초안을 읽는다.
   3. `MaterialDraft.of(material, draft)`를 돌려준다.
 - 구현: `DraftReader.find(materialId)`(회차 도메인)가 `MaterialContentRepository.findByMaterialIdAndStatus(materialId, ACTIVE)`로 자료 본문을 읽고, 자료 본문의 초안을 회차 도메인의 `Draft`로 바꿔 돌려준다. 자료 본문이 없거나 자료 본문이 초안이 없다고 답하면(`MaterialContent.hasDraft()`) 고칠 버그라서 `DEFAULT_INTERNAL_ERROR`를 던진다.
