@@ -19,7 +19,7 @@ class ConsentTest {
 
     private static final LocalDateTime AGREED_AT = LocalDateTime.of(2026, 12, 5, 10, 0);
 
-    @Covers({"41:AC-1", "R-MEMBER-4"})
+    @Covers("41:AC-1")
     @Test
     void 필수_약관_3개에_동의하면_약관마다_동의가_남는다() {
         List<Consent> consents = Consent.agree(1L, EnumSet.allOf(TermsType.class), AGREED_AT);
@@ -51,7 +51,7 @@ class ConsentTest {
             .allSatisfy(consent -> assertThat(consent.getTermsVersion()).isNotNull());
     }
 
-    @Covers({"41:AC-8", "R-MEMBER-4"})
+    @Covers("41:AC-8")
     @ParameterizedTest
     @EnumSource(TermsType.class)
     void 필수_약관_하나라도_빠지면_약관_동의_필드로_거절된다(TermsType missing) {

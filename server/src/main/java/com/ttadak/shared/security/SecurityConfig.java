@@ -28,7 +28,6 @@ class SecurityConfig {
 
     /** 인증 없이 부르는 경로. 허용 설정과 액세스 토큰 헤더 읽기가 이 목록 하나를 쓴다. */
     private static final RequestMatcher PUBLIC_PATHS = new OrRequestMatcher(
-        PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/api/members"),
         PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/api/auth/login"),
         PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/api/auth/reissue"),
         PathPatternRequestMatcher.withDefaults().matcher("/v3/api-docs"),

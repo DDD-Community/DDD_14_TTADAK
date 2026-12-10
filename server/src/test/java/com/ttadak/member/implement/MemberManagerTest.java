@@ -4,11 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.ttadak.auth.implement.SocialIdentity;
-import com.ttadak.member.domain.Consent;
 import com.ttadak.member.domain.Member;
 import com.ttadak.member.domain.SocialAccount;
 import com.ttadak.member.domain.SocialProvider;
-import com.ttadak.member.domain.TermsType;
 import com.ttadak.member.fixture.MemberFixture;
 import com.ttadak.member.infrastructure.ConsentRepository;
 import com.ttadak.member.infrastructure.MemberRepository;
@@ -17,8 +15,6 @@ import com.ttadak.shared.IntegrationTest;
 import com.ttadak.shared.error.CustomException;
 import com.ttadak.shared.error.ErrorCode;
 import java.time.LocalDateTime;
-import java.util.EnumSet;
-import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -29,135 +25,69 @@ import org.junit.jupiter.params.provider.ValueSource;
 @IntegrationTest
 class MemberManagerTest {
 
-    private static final Set<TermsType> ALL_TERMS = EnumSet.allOf(TermsType.class);
-
     private final MemberManager memberManager;
     private final MemberRepository memberRepository;
     private final ConsentRepository consentRepository;
 
-    @Covers("137:AC-1")
+    @Covers({"137:AC-1", "138:AC-1"})
     @Test
-    void 처음_온_사람이_가입하면_이메일과_로그인_계정이_저장된다() {
+    void 처음_온_신원이면_이메일과_로그인_계정으로_회원이_저장되고_약관_동의는_저장되지_않는다() {
         var identity = new SocialIdentity(SocialProvider.GOOGLE, "google-subject-1", "ttadak@gmail.com");
 
-        Member member = memberManager.signUp(identity, ALL_TERMS);
+        Member member = memberManager.findOrSignUp(identity);
 
         Member saved = memberRepository.findById(member.getId()).orElseThrow();
         assertThat(saved.getEmail()).isEqualTo("ttadak@gmail.com");
         assertThat(saved.getSocialAccount()).isEqualTo(new SocialAccount(SocialProvider.GOOGLE, "google-subject-1"));
+        assertThat(consentRepository.count()).isZero();
     }
 
-    @Covers({"41:AC-1", "R-MEMBER-4"})
+    @Covers({"138:AC-2", "R-MEMBER-3"})
     @Test
-    void 처음_온_사람이_가입하면_필수_약관_3개의_동의가_회원과_함께_저장된다() {
-        Member member = memberManager.signUp(identity("google-subject-1"), ALL_TERMS);
-
-        assertThat(consentRepository.findAll())
-            .allSatisfy(consent -> assertThat(consent.getMemberId()).isEqualTo(member.getId()))
-            .extracting(Consent::getTermsType)
-            .containsExactlyInAnyOrderElementsOf(ALL_TERMS);
-    }
-
-    @Covers({"41:AC-5", "R-MEMBER-3"})
-    @Test
-    void 이미_회원인_로그인_계정으로_가입하면_거절되고_아무것도_저장되지_않는다() {
-        memberRepository.save(
+    void 이미_회원인_신원이면_그_회원을_돌려주고_회원이_늘지_않는다() {
+        Member registered = memberRepository.save(
             MemberFixture.member()
                 .subject("google-subject-1")
                 .create()
         );
-        var identity = identity("google-subject-1");
+        var identity = new SocialIdentity(SocialProvider.GOOGLE, "google-subject-1", "ttadak@gmail.com");
 
-        assertThatThrownBy(() -> memberManager.signUp(identity, ALL_TERMS))
-            .isInstanceOf(CustomException.class)
-            .extracting("errorCode")
-            .isEqualTo(ErrorCode.MEMBER_ALREADY_REGISTERED);
+        Member member = memberManager.findOrSignUp(identity);
 
+        assertThat(member.getId()).isEqualTo(registered.getId());
         assertThat(memberRepository.count()).isEqualTo(1);
-        assertThat(consentRepository.count()).isZero();
     }
 
-    @Covers({"42:AC-10", "R-MEMBER-3"})
     @Test
-    void 삭제_상태인_회원의_로그인_계정으로_가입하면_이미_회원이라는_이유가_아닌_충돌로_거절되고_아무것도_저장되지_않는다() {
+    void 삭제_상태인_회원의_로그인_계정이면_충돌로_거절되고_회원이_늘지_않는다() {
         Member deleted = MemberFixture.member()
             .subject("google-subject-1")
             .create();
         deleted.delete(LocalDateTime.of(2026, 12, 7, 10, 0));
         memberRepository.save(deleted);
-        var identity = identity("google-subject-1");
+        var identity = new SocialIdentity(SocialProvider.GOOGLE, "google-subject-1", "ttadak@gmail.com");
 
-        assertThatThrownBy(() -> memberManager.signUp(identity, ALL_TERMS))
+        assertThatThrownBy(() -> memberManager.findOrSignUp(identity))
             .isInstanceOf(CustomException.class)
             .extracting("errorCode")
             .isEqualTo(ErrorCode.DEFAULT_CONFLICT);
 
         assertThat(memberRepository.count()).isEqualTo(1);
-        assertThat(consentRepository.count()).isZero();
     }
 
-    @Covers({"41:AC-12", "R-MEMBER-5"})
-    @Test
-    void 가입하면_약관_동의의_약관_버전이_함께_저장된다() {
-        memberManager.signUp(identity("google-subject-1"), ALL_TERMS);
-
-        assertThat(consentRepository.findAll())
-            .allSatisfy(
-                consent -> assertThat(consent.getTermsVersion())
-                    .isEqualTo(consent.getTermsType().currentVersion())
-            );
-    }
-
-    @Covers({"41:AC-8", "R-MEMBER-4"})
-    @Test
-    void 필수_약관이_빠지면_거절되고_회원도_저장되지_않는다() {
-        var identity = identity("google-subject-1");
-        var terms = EnumSet.of(TermsType.AGE_14_OR_OVER, TermsType.TERMS_OF_SERVICE);
-
-        assertThatThrownBy(() -> memberManager.signUp(identity, terms))
-            .isInstanceOf(CustomException.class)
-            .extracting("errorCode")
-            .isEqualTo(ErrorCode.DEFAULT_VALIDATION_FAILED);
-
-        assertThat(memberRepository.count()).isZero();
-        assertThat(consentRepository.count()).isZero();
-    }
-
-    @Covers({"41:AC-8", "R-MEMBER-4"})
-    @Test
-    void 이미_회원인_로그인_계정이라도_필수_약관이_빠지면_약관_동의로_거절된다() {
-        memberRepository.save(
-            MemberFixture.member()
-                .subject("google-subject-1")
-                .create()
-        );
-        var identity = identity("google-subject-1");
-        var terms = EnumSet.of(TermsType.AGE_14_OR_OVER, TermsType.TERMS_OF_SERVICE);
-
-        assertThatThrownBy(() -> memberManager.signUp(identity, terms))
-            .isInstanceOf(CustomException.class)
-            .extracting("errorCode")
-            .isEqualTo(ErrorCode.DEFAULT_VALIDATION_FAILED);
-    }
-
-    @Covers({"75:AC-1", "R-MEMBER-6"})
+    @Covers({"75:AC-1", "138:AC-5", "R-MEMBER-6"})
     @ParameterizedTest
     @NullAndEmptySource
     @ValueSource(strings = {" "})
-    void 이메일이_없거나_비어_있는_신원으로_가입하면_거절되고_아무것도_저장되지_않는다(String email) {
+    void 이메일이_없거나_비어_있는_처음_온_신원은_거절되고_회원이_저장되지_않는다(String email) {
         var identity = new SocialIdentity(SocialProvider.GOOGLE, "google-subject-1", email);
 
-        assertThatThrownBy(() -> memberManager.signUp(identity, ALL_TERMS))
+        assertThatThrownBy(() -> memberManager.findOrSignUp(identity))
             .isInstanceOf(CustomException.class)
             .extracting("errorCode")
             .isEqualTo(ErrorCode.AUTH_INVALID_SOCIAL_TOKEN);
 
         assertThat(memberRepository.count()).isZero();
-        assertThat(consentRepository.count()).isZero();
-    }
-
-    private SocialIdentity identity(String subject) {
-        return new SocialIdentity(SocialProvider.GOOGLE, subject, "ttadak@gmail.com");
     }
 
 }

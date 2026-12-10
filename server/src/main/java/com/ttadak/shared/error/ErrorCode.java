@@ -29,8 +29,6 @@ public enum ErrorCode {
     AUTH_INVALID_REFRESH_TOKEN    (HttpStatus.UNAUTHORIZED, "로그인이 만료되었습니다. 다시 로그인해 주세요.", LogLevel.WARN),
 
     // MEMBER
-    MEMBER_ALREADY_REGISTERED     (HttpStatus.CONFLICT, "이미 가입한 Google 계정입니다.", LogLevel.INFO),
-    MEMBER_NOT_REGISTERED         (HttpStatus.NOT_FOUND, "가입하지 않은 Google 계정입니다. 가입이 필요합니다.", LogLevel.INFO),
 
     // MATERIAL
     MATERIAL_INVALID_FILE_TYPE    (HttpStatus.BAD_REQUEST, "지원하지 않는 파일 형식입니다.", LogLevel.INFO),
