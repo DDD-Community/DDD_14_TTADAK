@@ -5,16 +5,13 @@ import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** 초안의 회차. 글은 원문에서 그 범위를 복사한 것이다. */
+/** 초안의 회차. 나눈 초안의 글은 원문에서 그 범위를 복사한 것이고, 회원이 조정한 초안의 글은 회원이 고친 글이다. */
 public record DraftSection(
     String title,
     List<String> keywords,
     String content
 ) {
 
-    private static final int MAX_TITLE_LENGTH = 30;
-    private static final int MAX_KEYWORD_LENGTH = 12;
-    private static final int MAX_KEYWORD_COUNT = 3;
     private static final Pattern WORD = Pattern.compile("(?U)\\S+");
 
     public DraftSection {
@@ -29,10 +26,20 @@ public record DraftSection(
         return new DraftSection(fixedTitle, fixedKeywords, content);
     }
 
+    /** 회원이 조정한 회차. 제목과 키워드의 앞뒤 공백만 지우고, 규칙은 확정할 때 검사한다. */
+    public static DraftSection fromMember(String title, List<String> keywords, String content) {
+        String strippedTitle = title.strip();
+        List<String> strippedKeywords = keywords.stream()
+            .map(String::strip)
+            .toList();
+
+        return new DraftSection(strippedTitle, strippedKeywords, content);
+    }
+
     /** AI 없이 원문으로 만든 회차. 글은 원문 전체, 제목은 자료의 이름, 키워드는 원문의 첫 낱말 하나다. */
     static DraftSection fromSourceText(String materialTitle, String sourceText) {
         String firstWord = firstWord(sourceText);
-        String keyword = CharacterCount.keepFirst(firstWord, MAX_KEYWORD_LENGTH);
+        String keyword = CharacterCount.keepFirst(firstWord, Section.MAX_KEYWORD_LENGTH);
 
         return fromAi(materialTitle, List.of(keyword), sourceText);
     }
@@ -61,7 +68,7 @@ public record DraftSection(
 
     private static String fixTitle(String title) {
         String oneLine = title.replaceAll("\\R", " ").strip();
-        return CharacterCount.keepFirst(oneLine, MAX_TITLE_LENGTH);
+        return CharacterCount.keepFirst(oneLine, Section.MAX_TITLE_LENGTH);
     }
 
     private static List<String> fixKeywords(List<String> keywords, String content) {
@@ -71,10 +78,10 @@ public record DraftSection(
             .map(String::strip)
             .map(keyword -> Normalizer.normalize(keyword, Normalizer.Form.NFC))
             .filter(keyword -> !keyword.isEmpty())
-            .filter(keyword -> CharacterCount.of(keyword) <= MAX_KEYWORD_LENGTH)
+            .filter(keyword -> CharacterCount.of(keyword) <= Section.MAX_KEYWORD_LENGTH)
             .filter(normalizedContent::contains)
             .distinct()
-            .limit(MAX_KEYWORD_COUNT)
+            .limit(Section.MAX_KEYWORD_COUNT)
             .toList();
     }
 
