@@ -70,6 +70,7 @@ public record SectionListResponse(
     ) {
 
         public static SectionSummaryResponse from(Section section) {
+            // 학습 기록이 아직 없어 임시로 모든 단계를 NOT_STARTED로 둔다. 필사 기능이 학습 기록으로 상태를 구하면 바꾼다.
             List<SectionStepResponse> steps = Arrays.stream(ActivityType.values())
                 .map(activity -> SectionStepResponse.of(activity, StepStatus.NOT_STARTED))
                 .toList();
