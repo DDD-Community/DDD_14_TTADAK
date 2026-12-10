@@ -2,7 +2,6 @@ package com.ttadak.material.implement;
 
 import com.ttadak.material.domain.FailureReason;
 import com.ttadak.material.domain.FileText;
-import com.ttadak.material.domain.InputType;
 import com.ttadak.material.domain.Material;
 import com.ttadak.material.domain.MaterialContent;
 import com.ttadak.material.domain.MaterialExtractedEvent;
@@ -45,7 +44,7 @@ public class MaterialManager {
             .mapToObj(index -> toSourceFile(index + 1, orderedFiles.get(index)))
             .toList();
 
-        Material material = materialRepository.save(Material.upload(memberId, title, InputType.FILE, sourceFiles));
+        Material material = materialRepository.save(Material.upload(memberId, title, sourceFiles));
 
         log.info("[MaterialManager] 자료 올리기 - materialId={}, memberId={}", material.getId(), memberId);
 

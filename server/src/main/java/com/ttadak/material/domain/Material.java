@@ -55,15 +55,16 @@ public class Material extends BaseEntity {
 
     private LocalDateTime lastStudiedAt;
 
-    public static Material upload(Long memberId, String title, InputType inputType, List<SourceFile> sourceFiles) {
+    /** 올린 파일로 FILE 자료를 글을 뽑는 중으로 만든다 (R-MAT-2). */
+    public static Material upload(Long memberId, String title, List<SourceFile> sourceFiles) {
         validateTitle(title);
-        validateSourceFiles(inputType, sourceFiles);
+        validateSourceFiles(sourceFiles);
 
         Material material = new Material();
 
         material.memberId = requireNonNull(memberId, "memberId");
         material.title = title.strip();
-        material.inputType = requireNonNull(inputType, "inputType");
+        material.inputType = InputType.FILE;
         material.sourceFiles = List.copyOf(requireNonNull(sourceFiles, "sourceFiles"));
         material.processingStatus = ProcessingStatus.EXTRACTING;
         material.characterCount = 0;
@@ -234,10 +235,7 @@ public class Material extends BaseEntity {
     }
 
     /** 파일로 올린 자료의 원본 파일은 1개 이상 10개 이하다 (R-MAT-2). */
-    private static void validateSourceFiles(InputType inputType, List<SourceFile> sourceFiles) {
-        if (inputType != InputType.FILE) {
-            return;
-        }
+    private static void validateSourceFiles(List<SourceFile> sourceFiles) {
         if (sourceFiles == null || sourceFiles.isEmpty() || sourceFiles.size() > MAX_FILE_COUNT) {
             throw CustomException.validation("files", "파일은 1개 이상 10개 이하여야 합니다.");
         }

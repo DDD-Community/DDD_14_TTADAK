@@ -72,7 +72,6 @@ class MaterialTest {
     @ValueSource(ints = {1, 10})
     void 파일로_올린_자료의_원본_파일이_1개_이상_10개_이하이면_자료가_올라간다(int count) {
         Material material = MaterialFixture.material()
-            .inputType(InputType.FILE)
             .sourceFiles(sourceFiles(count))
             .create();
 
@@ -84,7 +83,6 @@ class MaterialTest {
     @ValueSource(ints = {0, 11})
     void 파일로_올린_자료의_원본_파일이_없거나_10개를_넘으면_자료를_올리지_못한다(int count) {
         MaterialFixture fixture = MaterialFixture.material()
-            .inputType(InputType.FILE)
             .sourceFiles(sourceFiles(count));
 
         assertThatThrownBy(fixture::create)
