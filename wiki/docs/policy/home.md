@@ -21,7 +21,7 @@ description: "로그인한 사용자가 처음 보는 화면이자, 다시 왔�
 
 ::: figure 화면 배치는 참고용이에요. 처리 중인 자료와 나누기에 실패한 자료도 목록에 보여요.
 
-<div class="hm"><div class="hm-head"><div><b>내 자료</b><span>최근 학습 순</span></div><span class="rv-btn">자료 넣기</span></div><div class="hm-grid"><div class="hm-card "><div class="hm-top"><b>생명과학Ⅰ 중간 정리</b><span class="hm-more" aria-hidden="true">⋯</span></div><span class="hm-meta">6회차 · 6,020자</span><span class="hm-bar"><span style="width:33%"></span></span><span class="hm-sub">2 / 6회차 완료 · 어제</span><span class="rv-btn">이어서 하기</span></div><div class="hm-card "><div class="hm-top"><b>1주차 개론 외 6개</b><span class="hm-more" aria-hidden="true">⋯</span></div><span class="hm-meta">14회차 · 16,480자</span><span class="hm-bar"><span style="width:0%"></span></span><span class="hm-sub">0 / 14회차 · 오늘 올림</span><span class="rv-btn ghost">시작</span></div><div class="hm-card wait"><div class="hm-top"><b>한국사 요약노트</b><span class="hm-more" aria-hidden="true">⋯</span></div><span class="hm-meta">회차 나누는 중</span><span class="hm-sub">끝나면 바로 시작할 수 있어요</span></div><div class="hm-card fail"><div class="hm-top"><b>발표 자료 정리</b><span class="hm-more" aria-hidden="true">⋯</span></div><span class="hm-meta">나누지 못했어요</span><span class="hm-sub">눌러서 다시 나누기</span></div></div></div>
+<div class="hm"><div class="hm-head"><div><b>내 자료</b><span>최근 학습 순</span></div><span class="rv-btn">자료 넣기</span></div><div class="hm-grid"><div class="hm-card "><div class="hm-top"><b>생명과학Ⅰ 중간 정리</b><span class="hm-more" aria-hidden="true">⋯</span></div><span class="hm-meta">6회차 · 6,320자</span><span class="hm-bar"><span style="width:33%"></span></span><span class="hm-sub">0 / 6회차 · 어제</span><span class="rv-btn">이어서 하기</span></div><div class="hm-card "><div class="hm-top"><b>1주차 개론 외 6개</b><span class="hm-more" aria-hidden="true">⋯</span></div><span class="hm-meta">14회차 · 16,480자</span><span class="hm-bar"><span style="width:0%"></span></span><span class="hm-sub">0 / 14회차 · 오늘 올림</span><span class="rv-btn ghost">시작</span></div><div class="hm-card wait"><div class="hm-top"><b>한국사 요약노트</b><span class="hm-more" aria-hidden="true">⋯</span></div><span class="hm-meta">회차 나누는 중</span><span class="hm-sub">끝나면 바로 시작할 수 있어요</span></div><div class="hm-card fail"><div class="hm-top"><b>발표 자료 정리</b><span class="hm-more" aria-hidden="true">⋯</span></div><span class="hm-meta">나누지 못했어요</span><span class="hm-sub">눌러서 다시 나누기</span></div></div></div>
 
 :::
 
@@ -52,7 +52,7 @@ description: "로그인한 사용자가 처음 보는 화면이자, 다시 왔�
 ### 버튼 이름 {#s2-2}
 
 - 모든 회차가 시작 전이면 **시작하기**, 진행 중인 단계가 있으면 **이어서 하기**, 모든 회차를 마쳤으면 **다시 하기**예요(LOG-907).
-- 진행 줄은 "4회차 중 1회차 완료", 시작 전이면 "아직 시작 전", 다 마치면 "4회차 모두 완료"예요.
+- 진행은 "완료한 회차 수 / 전체 회차 수"예요. 1사이클 내 자료는 회차가 완료되지 않아 늘 "0 / n회차"예요(HOM-03, 12/10 PM 결정).
 - 카드를 누르면 회차 목록으로, 버튼을 누르면 그 단계 필사 화면으로 바로 가요.
 
 ## 3. 자료는 어떻게 관리하나요 {#s3}
@@ -126,6 +126,7 @@ description: "로그인한 사용자가 처음 보는 화면이자, 다시 왔�
 | | |
 | --- | --- |
 | 상태 | HOM-01–06 확정 (12/10), 07–10 미결정, 12는 1사이클 제외 |
+| 2026-12-10 | 독립 검수(12/10) 반영: 버튼 이름 절의 진행 줄과 1장 그림의 진행을 HOM-03 "0 / n회차"에, 글자 수를 회차 확인 그림(6,320자)에 맞춤 |
 | 2026-12-10 | Q7 결정 반영: 나누는 중 탭을 닫았다 오면 나누는 중 카드(HOM-06) |
 | 2026-12-10 | 12/10 PM 결정 반영: 카드 진행 "0 / n회차"는 그대로(HOM-03), 정렬 이름·자리는 Figma 1.1.1(최근 추가 순), 글 뽑는 중·실패 카드는 1사이클 제외(HOM-12). HOM-11·13을 지움 |
 | 2026-12-10 | 본문의 "디자인과 함께 정해요"를 미결정 HOM-11–13으로 나누고 미결정마다 담당·기한을 붙임 |

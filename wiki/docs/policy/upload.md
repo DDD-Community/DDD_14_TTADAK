@@ -12,7 +12,7 @@ description: "외울 자료를 따닥에 넣는 단계예요. 글자로 된 자�
 | 용량·개수 | 20MB까지, 파일 10개까지 한 자료로 | 받는 파일 |
 | 분량 | 정리한 글 30자 이상 100,000자 이하 | 받는 파일 |
 | 누가 | 로그인한 사용자. 로그인 전에는 샘플로 체험 | — |
-| 다음 단계 | 글을 뽑아 정리하고 문단·제목을 알아본 뒤 회차 나누기로 | 글 뽑기·정리 |
+| 다음 단계 | 글을 뽑아 NFC로 맞춘 뒤 회차 나누기로. 정리·문단·제목 알아보기는 1사이클 제외(UPL-20) | 글 뽑기·정리 |
 
 ## 1. 무엇을 넣을 수 있나요 {#s1}
 
@@ -67,13 +67,13 @@ PPT·hwp 안내는 업로드 화면에 미리 쓰지 않고, 그 파일을 올�
 
 ## 3. 넣은 뒤에는 {#s3}
 
-검사를 통과하면 서버가 글을 뽑아 정리하고, 문단과 제목을 알아본 뒤 회차 나누기로 넘겨요.
+검사를 통과하면 서버가 글을 뽑아 NFC로 맞춘 뒤 회차 나누기로 넘겨요. 정리와 문단·제목 알아보기는 1사이클 제외, 2사이클 이후 예정이에요(UPL-20).
 
 ### 흐름 {#s3-1}
 
 ::: figure 굵은 칸이 자료 넣기 단계예요. 붙여넣은 글은 형식 검사와 글 뽑기를 건너뛰어요.
 
-<div class="flow"><span class="flow-step on">선택·검사</span><span class="flow-arrow" aria-hidden="true">→</span><span class="flow-step">올리는 중</span><span class="flow-arrow" aria-hidden="true">→</span><span class="flow-step on">글 뽑기</span><span class="flow-arrow" aria-hidden="true">→</span><span class="flow-step on">정리</span><span class="flow-arrow" aria-hidden="true">→</span><span class="flow-step on">문단·제목</span><span class="flow-arrow" aria-hidden="true">→</span><span class="flow-step">회차 나누기</span></div>
+<div class="flow"><span class="flow-step on">선택·검사</span><span class="flow-arrow" aria-hidden="true">→</span><span class="flow-step">올리는 중</span><span class="flow-arrow" aria-hidden="true">→</span><span class="flow-step on">글 뽑기</span><span class="flow-arrow" aria-hidden="true">→</span><span class="flow-step on">NFC 맞추기</span><span class="flow-arrow" aria-hidden="true">→</span><span class="flow-step">회차 나누기</span></div>
 
 :::
 
@@ -101,7 +101,7 @@ PPT·hwp 안내는 업로드 화면에 미리 쓰지 않고, 그 파일을 올�
 | 자료 | 한 번에 올린 것. 파일 여러 개를 함께 올리면 자료 하나 |
 | 파일 | 자료를 이루는 파일 하나. 붙여넣은 글은 파일 1개로 봄 |
 | 글자로 된 PDF | 글자를 선택·복사할 수 있는 PDF. 스캔·사진 PDF는 아님 |
-| 원문 | 정리까지 거친 글. 필사·퀴즈는 원문만 씀 |
+| 원문 | 뽑은 글(1사이클은 NFC로 맞춘 그대로, 정리는 2사이클 이후). 필사·퀴즈는 원문만 씀 |
 
 ## 6. 정책 번호 목록 {#policy-list}
 
@@ -140,7 +140,7 @@ PPT·hwp 안내는 업로드 화면에 미리 쓰지 않고, 그 파일을 올�
 
 ::: refs
 
-- 정책: [UPL 자료 업로드 정책](#policy-list) UPL-01–20
+- 정책: [UPL 자료 업로드 정책](#policy-list) UPL-01–21
 - 화면: [2.1–2.2 자료 넣기 화면](/screens/upload#flow) 파일·텍스트 탭, 파일 선택됨, 오류
 - 다음: [회차 이해하기](/policy/session) 뽑은 글로 회차 나누기
 
@@ -151,6 +151,7 @@ PPT·hwp 안내는 업로드 화면에 미리 쓰지 않고, 그 파일을 올�
 | | |
 | --- | --- |
 | 상태 | UPL-16·21 말고는 확정 (12/10). UPL-20은 1사이클 제외 |
+| 2026-12-10 | 독립 검수(12/10) 반영: 요약·흐름·원문 뜻을 UPL-13·20(NFC만)에 맞춤. 참고 번호에 UPL-21을 더함 |
 | 2026-12-10 | 12/10 PM 결정 반영: 일부 파일 실패는 자료 전체 실패(UPL-19), 정리·문단·제목 알아보기는 1사이클 제외(UPL-13·20). 두 줄을 확정으로 옮김 |
 | 2026-12-10 | 수용 기준을 붙이며 정리: 여러 파일의 회차 문장을 UPL-10·SEC-17에 맞춤. BE와 다른 두 가지를 미결정 UPL-19·20으로 나눔 |
 | 2026-12-08 | 검토 중이던 UPL-05–15·18을 확정(6차 회의 뒤 정리) |
