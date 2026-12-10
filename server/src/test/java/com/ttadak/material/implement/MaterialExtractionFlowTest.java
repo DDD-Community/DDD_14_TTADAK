@@ -22,7 +22,7 @@ import org.junit.jupiter.api.Test;
 class MaterialExtractionFlowTest {
 
     private static final long MEMBER_ID = 1L;
-    // 30자 이상이라 분량 안이다 (LOG-411 분량)
+    // 30자 이상이라 분량 안이다
     private static final String TEXT = "광합성은 식물이 빛 에너지를 화학 에너지로 바꾸는 과정이다.";
 
     private final MaterialManager materialManager;

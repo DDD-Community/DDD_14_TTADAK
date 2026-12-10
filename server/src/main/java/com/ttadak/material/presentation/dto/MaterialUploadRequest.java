@@ -22,7 +22,7 @@ public record MaterialUploadRequest(
     @NotNull(message = "입력 방식은 필수입니다.")
     InputType inputType,
 
-    @ArraySchema(arraySchema = @Schema(description = "올릴 파일. FILE이면 필수다. 지금은 txt, md(.md, .markdown), docx만, 최대 10개 받는다. TEXT면 쓰지 않는다"), schema = @Schema(description = "txt, md, docx 파일 하나", type = "string", format = "binary", example = "1주차.txt"))
+    @ArraySchema(arraySchema = @Schema(description = "올릴 파일. FILE이면 필수다. 지금은 txt, md(.md, .markdown), docx, pdf만, 최대 10개 받는다. TEXT면 쓰지 않는다"), schema = @Schema(description = "txt, md, docx, pdf 파일 하나", type = "string", format = "binary", example = "1주차.txt"))
     List<MultipartFile> files,
 
     @Schema(description = "붙여넣은 글. TEXT면 필수다. 줄바꿈을 빼고 30자 이상 100,000자 이하. FILE이면 쓰지 않는다", example = "세포는 생물을 이루는 기본 단위다. 모든 생물은 하나 이상의 세포로 이루어져 있다.")
