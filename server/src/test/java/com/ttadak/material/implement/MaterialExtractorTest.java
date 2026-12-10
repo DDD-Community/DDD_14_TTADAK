@@ -12,6 +12,7 @@ import com.ttadak.material.domain.FileFormat;
 import com.ttadak.material.domain.FileText;
 import com.ttadak.material.domain.Material;
 import com.ttadak.material.domain.ProcessingStatus;
+import com.ttadak.material.fixture.PdfBytesFixture;
 import com.ttadak.material.fixture.PdfFixture;
 import com.ttadak.material.infrastructure.MaterialContentRepository;
 import com.ttadak.material.infrastructure.MaterialRepository;
@@ -302,6 +303,7 @@ class MaterialExtractorTest {
             List.of(
                 new PlainTextExtractor(),
                 new PdfExtractor(
+                    new PdfStructureCounter(),
                     new PdfPageCounter(),
                     new PdfSizeCounter(),
                     new PdfPageParser(),
@@ -362,6 +364,30 @@ class MaterialExtractorTest {
         Material saved = materialRepository.findById(material.getId()).orElseThrow();
         assertThat(saved.getProcessingStatus()).isEqualTo(ProcessingStatus.FAILED);
         assertThat(saved.getFailureReason()).isEqualTo(FailureReason.ENCRYPTED_PDF);
+        assertThat(saved.failedFileName()).isEqualTo("2주차.pdf");
+        assertThat(pdfExtractor.calls).isEqualTo(1);
+    }
+
+    @Covers({"159:AC-1", "R-MAT-9"})
+    @Test
+    void 구조_스트림을_풀면_너무_큰_PDF가_있으면_다시_뽑지_않고_너무_큰_파일로_자료가_실패하고_그_파일이_실패한_파일이다() {
+        byte[] bomb = PdfBytesFixture.pdf()
+            .stream(
+                1,
+                "/Type /ObjStm /N 1 /First 0 /Filter /FlateDecode",
+                PdfBytesFixture.deflated(10L * 1024 * 1024 + 1)
+            )
+            .create();
+        var files = List.of(file("1주차.txt", TEXT), new MaterialFile("2주차.pdf", bomb, bomb.length));
+        Material material = materialManager.upload(MEMBER_ID, "생물", files);
+        var pdfExtractor = new CountingPdfExtractor();
+
+        new MaterialExtractor(List.of(new PlainTextExtractor(), pdfExtractor), materialManager)
+            .extract(material.getId(), files);
+
+        Material saved = materialRepository.findById(material.getId()).orElseThrow();
+        assertThat(saved.getProcessingStatus()).isEqualTo(ProcessingStatus.FAILED);
+        assertThat(saved.getFailureReason()).isEqualTo(FailureReason.CONTENT_TOO_LARGE);
         assertThat(saved.failedFileName()).isEqualTo("2주차.pdf");
         assertThat(pdfExtractor.calls).isEqualTo(1);
     }
@@ -479,7 +505,13 @@ class MaterialExtractorTest {
         private int calls;
 
         private CountingPdfExtractor() {
-            super(new PdfPageCounter(), new PdfSizeCounter(), new PdfPageParser(), new PdfPageMarginRemover());
+            super(
+                new PdfStructureCounter(),
+                new PdfPageCounter(),
+                new PdfSizeCounter(),
+                new PdfPageParser(),
+                new PdfPageMarginRemover()
+            );
         }
 
         @Override
