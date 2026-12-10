@@ -30,9 +30,9 @@ class TokenRefreshScenarioTest {
 
     @Covers({"43:AC-1", "43:AC-2", "43:AC-3"})
     @Test
-    void 가입한_회원이_재발급하면_새_토큰으로_다시_재발급할_수_있고_이전_토큰은_거절된다() {
-        JsonNode signedUp = signUp(FakeSocialAuthClient.idToken("google-subject-1"));
-        String firstRefreshToken = signedUp.path("data").path("refreshToken").asString();
+    void 로그인한_회원이_재발급하면_새_토큰으로_다시_재발급할_수_있고_이전_토큰은_거절된다() {
+        JsonNode loggedIn = login(FakeSocialAuthClient.idToken("google-subject-1"));
+        String firstRefreshToken = loggedIn.path("data").path("refreshToken").asString();
 
         JsonNode first = reissueTokens(firstRefreshToken);
         String secondRefreshToken = first.path("data").path("refreshToken").asString();
@@ -49,12 +49,12 @@ class TokenRefreshScenarioTest {
     @Test
     void 로그아웃하면_받은_리프레시_토큰이_거절되고_다시_로그인하면_재발급할_수_있다() {
         String idToken = FakeSocialAuthClient.idToken("google-subject-1");
-        JsonNode signedUp = signUp(idToken);
+        JsonNode firstLogin = login(idToken);
 
-        JsonNode logout = logout(signedUp.path("data").path("accessToken").asString());
-        JsonNode afterLogout = reissueTokens(signedUp.path("data").path("refreshToken").asString());
-        JsonNode loggedIn = login(idToken);
-        JsonNode afterLogin = reissueTokens(loggedIn.path("data").path("refreshToken").asString());
+        JsonNode logout = logout(firstLogin.path("data").path("accessToken").asString());
+        JsonNode afterLogout = reissueTokens(firstLogin.path("data").path("refreshToken").asString());
+        JsonNode secondLogin = login(idToken);
+        JsonNode afterLogin = reissueTokens(secondLogin.path("data").path("refreshToken").asString());
 
         assertThat(logout.path("result").asString()).isEqualTo("SUCCESS");
         assertThat(afterLogout.path("error").path("code").asString()).isEqualTo("AUTH_INVALID_REFRESH_TOKEN");
@@ -65,11 +65,11 @@ class TokenRefreshScenarioTest {
     @Covers("43:AC-11")
     @Test
     void 액세스_토큰이_맞지_않는_로그아웃은_거절되고_리프레시_토큰으로_재발급할_수_있다() {
-        JsonNode signedUp = signUp(FakeSocialAuthClient.idToken("google-subject-1"));
+        JsonNode loggedIn = login(FakeSocialAuthClient.idToken("google-subject-1"));
 
         JsonNode withoutToken = rejectedLogout(null);
         JsonNode withNonToken = rejectedLogout("not-a-token");
-        JsonNode reissued = reissueTokens(signedUp.path("data").path("refreshToken").asString());
+        JsonNode reissued = reissueTokens(loggedIn.path("data").path("refreshToken").asString());
 
         assertThat(withoutToken.path("error").path("code").asString()).isEqualTo("DEFAULT_UNAUTHENTICATED");
         assertThat(withNonToken.path("error").path("code").asString()).isEqualTo("DEFAULT_UNAUTHENTICATED");
@@ -79,8 +79,8 @@ class TokenRefreshScenarioTest {
     @Covers("43:AC-12")
     @Test
     void 재발급하고_로그아웃해도_액세스_토큰과_리프레시_토큰이_로그에_남지_않는다(CapturedOutput output) {
-        JsonNode signedUp = signUp(FakeSocialAuthClient.idToken("google-subject-1"));
-        String oldRefreshToken = signedUp.path("data").path("refreshToken").asString();
+        JsonNode loggedIn = login(FakeSocialAuthClient.idToken("google-subject-1"));
+        String oldRefreshToken = loggedIn.path("data").path("refreshToken").asString();
 
         JsonNode reissued = reissueTokens(oldRefreshToken);
         String newAccessToken = reissued.path("data").path("accessToken").asString();
@@ -93,21 +93,6 @@ class TokenRefreshScenarioTest {
             .doesNotContain(oldRefreshToken)
             .doesNotContain(newAccessToken)
             .doesNotContain(newRefreshToken);
-    }
-
-    private JsonNode signUp(String idToken) {
-        return client.post()
-            .uri("/api/members")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""
-                {
-                  "provider": "GOOGLE",
-                  "idToken": "%s",
-                  "consents": ["AGE_14_OR_OVER", "TERMS_OF_SERVICE", "PRIVACY_COLLECTION"]
-                }
-                """.formatted(idToken))
-            .retrieve()
-            .body(JsonNode.class);
     }
 
     private JsonNode login(String idToken) {

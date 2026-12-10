@@ -57,19 +57,33 @@ class AuthServiceConcurrencyTest {
             .isIn(result.succeeded().stream().map(tokens -> sha256(tokens.refreshToken())).toList());
     }
 
-    @Covers({"42:AC-8", "R-AUTH-1"})
+    @Covers({"138:AC-4", "R-AUTH-1"})
     @Test
-    void 리프레시_토큰이_없는_회원이_동시에_로그인하면_저장에서_진_요청은_충돌로_거절되고_리프레시_토큰은_하나만_남는다()
-        throws InterruptedException {
+    void 리프레시_토큰이_없는_회원이_동시에_로그인하면_모두_성공하고_리프레시_토큰은_하나만_남는다() throws InterruptedException {
         saveMember();
 
         Result result = loginConcurrently();
 
         assertThat(result.unexpected()).isEmpty();
-        assertThat(result.succeeded()).isNotEmpty();
-        assertThat(List.copyOf(result.failures())).isSubsetOf(ErrorCode.DEFAULT_CONFLICT);
-        assertThat(result.succeeded().size() + result.failures().size()).isEqualTo(REQUEST_COUNT);
-        assertThat(refreshTokenRepository.count()).isEqualTo(1);
+        assertThat(result.failures()).isEmpty();
+        assertThat(result.succeeded()).hasSize(REQUEST_COUNT);
+        assertThat(refreshTokenRepository.findAll()).singleElement()
+            .extracting(RefreshToken::getTokenHash)
+            .isIn(result.succeeded().stream().map(tokens -> sha256(tokens.refreshToken())).toList());
+    }
+
+    @Covers({"138:AC-3", "R-MEMBER-3", "R-AUTH-1"})
+    @Test
+    void 처음_온_같은_Google_계정이_동시에_로그인하면_모두_성공하고_회원과_리프레시_토큰은_하나씩_남는다() throws InterruptedException {
+        Result result = loginConcurrently();
+
+        assertThat(result.unexpected()).isEmpty();
+        assertThat(result.failures()).isEmpty();
+        assertThat(result.succeeded()).hasSize(REQUEST_COUNT);
+        assertThat(memberRepository.count()).isEqualTo(1);
+        assertThat(refreshTokenRepository.findAll()).singleElement()
+            .extracting(RefreshToken::getTokenHash)
+            .isIn(result.succeeded().stream().map(tokens -> sha256(tokens.refreshToken())).toList());
     }
 
     private Member saveMember() {

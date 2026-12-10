@@ -246,7 +246,7 @@ assertThat(
     .hasPathSatisfying("$.data", v -> v.assertThat().isNull());
 ```
 
-E2E 테스트는 실제 서버에 보내므로 `.with()`와 `print()` 없이 토큰을 헤더로 보낸다. E2E 테스트의 기준 코드는 `src/test/java/com/ttadak/e2e/SignUpScenarioTest.java`다.
+E2E 테스트는 실제 서버에 보내므로 `.with()`와 `print()` 없이 토큰을 헤더로 보낸다. E2E 테스트의 기준 코드는 `src/test/java/com/ttadak/e2e/LoginScenarioTest.java`다.
 
 ### 테스트 DB
 - 로컬과 CI의 테스트는 Flyway를 끄고 JPA가 만든 스키마를 **반드시** 써야 한다.

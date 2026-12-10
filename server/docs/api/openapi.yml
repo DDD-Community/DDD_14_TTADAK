@@ -18,7 +18,7 @@ tags:
   - name: Section
     description: 회차 초안·다시 나누기·확정·목록
   - name: Member
-    description: 가입·프로필·탈퇴
+    description: 프로필
 
 components:
   securitySchemes:
@@ -113,7 +113,7 @@ components:
     ConsentType:
       type: string
       enum: [AGE_14_OR_OVER, TERMS_OF_SERVICE, PRIVACY_COLLECTION]
-      description: "AGE_14_OR_OVER: 만 14세 이상 확인 | TERMS_OF_SERVICE: 이용약관 | PRIVACY_COLLECTION: 개인정보 수집·이용. 지금은 셋 다 필수"
+      description: "AGE_14_OR_OVER: 만 14세 이상 확인 | TERMS_OF_SERVICE: 이용약관 | PRIVACY_COLLECTION: 개인정보 수집·이용. 지금은 이 값을 받는 API가 없다. 약관 동의를 받는 방법은 정하지 않았다(ACC-12)"
 
     SocialProvider:
       type: string
@@ -131,23 +131,6 @@ components:
           type: string
           description: 로그인 종류의 라이브러리(Google Identity Services)가 준 ID 토큰
           example: "eyJhbGciOiJSUzI1NiIs..."
-
-    SignUpRequest:
-      type: object
-      required: [provider, idToken, consents]
-      properties:
-        provider:
-          $ref: '#/components/schemas/SocialProvider'
-        idToken:
-          type: string
-          description: 로그인 종류의 라이브러리(Google Identity Services)가 준 ID 토큰
-          example: "eyJhbGciOiJSUzI1NiIs..."
-        consents:
-          type: array
-          description: 동의한 약관 종류. 필수 약관 세 종류가 모두 있어야 한다. 약관 버전은 서버가 가입 때의 현재 버전으로 기록한다
-          items:
-            $ref: '#/components/schemas/ConsentType'
-          example: [AGE_14_OR_OVER, TERMS_OF_SERVICE, PRIVACY_COLLECTION]
 
     ReissueRequest:
       type: object
@@ -404,12 +387,12 @@ paths:
       tags: [Auth]
       summary: 로그인
       description: |
-        가입한 회원이 Google 계정으로 로그인하고 액세스 토큰과 리프레시 토큰을 받는다. 인증 없이 부른다.
+        Google 계정으로 로그인하고 액세스 토큰과 리프레시 토큰을 받는다. 인증 없이 부른다.
+        처음 온 Google 계정이면 그 계정과 ID 토큰의 이메일로 가입한 뒤 토큰을 받는다. 가입 화면과 약관 동의는 없다.
+        클라이언트는 Google 로그인으로 받은 ID 토큰을 바로 보낸다. 발급된 지 5분이 지난 ID 토큰은 받지 않는다.
         로그인하면 그 회원의 이전 리프레시 토큰은 쓸 수 없다.
-        - 가입하지 않은 Google 계정이면 404 `MEMBER_NOT_REGISTERED`다. 클라이언트가 `code`로 가입 화면으로 보낸다.
-        - ID 토큰을 확인하지 못하면 401 `AUTH_INVALID_SOCIAL_TOKEN`이다.
-        - 같은 회원의 로그인이 거의 같은 때 저장되면 409 `DEFAULT_CONFLICT`다.
-        - 같은 회원이 거의 동시에 여러 번 로그인하면 모두 성공하지만 마지막에 저장한 요청의 리프레시 토큰만 유효하다.
+        - ID 토큰을 확인하지 못하거나, 발급된 지 5분이 지났거나, 처음 온 Google 계정의 ID 토큰에 이메일이 없으면 401 `AUTH_INVALID_SOCIAL_TOKEN`이다.
+        - 같은 Google 계정이 거의 동시에 여러 번 로그인하면 모두 성공하지만 마지막에 저장한 요청의 리프레시 토큰만 유효하다.
       operationId: login
       requestBody:
         required: true
@@ -432,7 +415,7 @@ paths:
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
-          description: ID 토큰을 확인하지 못함 (AUTH_INVALID_SOCIAL_TOKEN)
+          description: ID 토큰을 확인하지 못함, 발급된 지 5분이 지난 ID 토큰, 처음 온 Google 계정의 ID 토큰에 이메일이 없음 (AUTH_INVALID_SOCIAL_TOKEN)
           content:
             application/json:
               schema:
@@ -445,22 +428,6 @@ paths:
                   code: AUTH_INVALID_SOCIAL_TOKEN
                   message: 로그인 정보를 확인하지 못했습니다. 다시 로그인해 주세요.
                   data: null
-        '404':
-          description: 가입하지 않은 계정 (MEMBER_NOT_REGISTERED)
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiResponse'
-              example:
-                result: ERROR
-                data: null
-                error:
-                  status: 404
-                  code: MEMBER_NOT_REGISTERED
-                  message: 가입하지 않은 Google 계정입니다. 가입이 필요합니다.
-                  data: null
-        '409':
-          $ref: '#/components/responses/Conflict'
 
   /auth/reissue:
     post:
@@ -1219,67 +1186,6 @@ paths:
                 $ref: '#/components/schemas/ApiResponse'
 
   # Member
-  /members:
-    post:
-      tags: [Member]
-      summary: 가입
-      description: |
-        Google 계정으로 처음 들어온 사람이 필수 약관 동의로 가입하고 액세스 토큰과 리프레시 토큰을 받는다. 인증 없이 부른다.
-        약관 버전(시행일)은 서버가 가입 때의 현재 버전으로 기록한다.
-        - ID 토큰을 확인하지 못하거나 ID 토큰에 이메일이 없으면 401 `AUTH_INVALID_SOCIAL_TOKEN`이다.
-        - 이미 회원인 Google 계정이면 409 `MEMBER_ALREADY_REGISTERED`다.
-        - 같은 Google 계정의 가입이 거의 같은 때 저장되면 409 `DEFAULT_CONFLICT`다.
-        - 필수 약관 누락, 필수 값 누락, 로그인 종류나 약관 종류가 아닌 값은 400 `DEFAULT_VALIDATION_FAILED`다.
-      operationId: signUp
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/SignUpRequest'
-      responses:
-        '200':
-          description: 성공
-          content:
-            application/json:
-              schema:
-                allOf:
-                  - $ref: '#/components/schemas/ApiResponse'
-                  - type: object
-                    properties:
-                      data:
-                        $ref: '#/components/schemas/TokenResponse'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          description: ID 토큰을 확인하지 못하거나 ID 토큰에 이메일이 없음 (AUTH_INVALID_SOCIAL_TOKEN)
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiResponse'
-              example:
-                result: ERROR
-                data: null
-                error:
-                  status: 401
-                  code: AUTH_INVALID_SOCIAL_TOKEN
-                  message: 로그인 정보를 확인하지 못했습니다. 다시 로그인해 주세요.
-                  data: null
-        '409':
-          description: 이미 가입한 계정 (MEMBER_ALREADY_REGISTERED) 또는 동시 가입 (DEFAULT_CONFLICT)
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiResponse'
-              example:
-                result: ERROR
-                data: null
-                error:
-                  status: 409
-                  code: MEMBER_ALREADY_REGISTERED
-                  message: 이미 가입한 Google 계정입니다.
-                  data: null
-
   /members/me:
     get:
       tags: [Member]
@@ -1303,27 +1209,3 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
-
-  /members/me/withdraw:
-    post:
-      tags: [Member]
-      summary: 회원 탈퇴
-      description: 자료와 필사 기록이 모두 삭제된다. 되돌릴 수 없음.
-      operationId: withdrawMember
-      security:
-        - BearerAuth: []
-      responses:
-        '200':
-          description: 탈퇴 완료
-          content:
-            application/json:
-              schema:
-                allOf:
-                  - $ref: '#/components/schemas/ApiResponse'
-                  - type: object
-                    properties:
-                      data:
-                        nullable: true
-                        example: null
-        '401':
-          $ref: '#/components/responses/Unauthorized'

@@ -11,6 +11,8 @@ import com.ttadak.shared.error.CustomException;
 import com.ttadak.shared.error.ErrorCode;
 import java.net.MalformedURLException;
 import java.net.URI;
+import java.time.Clock;
+import java.time.Duration;
 import java.util.List;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -33,6 +35,8 @@ import org.springframework.stereotype.Component;
 @EnableConfigurationProperties(GoogleProperties.class)
 @Component
 class GoogleIdTokenClient implements SocialAuthClient {
+
+    static final Duration ID_TOKEN_MAX_AGE = Duration.ofMinutes(5);
 
     private final JwtDecoder decoder;
 
@@ -69,6 +73,7 @@ class GoogleIdTokenClient implements SocialAuthClient {
     private static OAuth2TokenValidator<Jwt> validator(String clientId, List<String> issuers) {
         return new DelegatingOAuth2TokenValidator<>(
             new JwtTimestampValidator(),
+            new IssuedAtValidator(Clock.systemUTC(), ID_TOKEN_MAX_AGE),
             new JwtClaimValidator<String>(JwtClaimNames.ISS, issuers::contains),
             new JwtClaimValidator<List<String>>(
                 JwtClaimNames.AUD,
