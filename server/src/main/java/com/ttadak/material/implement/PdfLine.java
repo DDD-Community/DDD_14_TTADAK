@@ -11,7 +11,7 @@ record PdfLine(
 ) {
 
     // 깨진 글자: 대체 문자(U+FFFD)와, 글꼴이 유니코드를 주지 않은 글자의 표시 (cid:숫자)
-    private static final Pattern BROKEN_LETTER = Pattern.compile("�|\\(cid:\\d+\\)");
+    private static final Pattern BROKEN_LETTER = Pattern.compile("\\uFFFD|\\(cid:\\d+\\)");
 
     /** 공백을 뺀 글자 수. 한 글자는 코드 포인트 하나이고, 깨진 글자 {@code (cid:숫자)} 하나도 한 글자다. */
     long letterCount() {

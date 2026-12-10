@@ -108,7 +108,7 @@ components:
     FailureReason:
       type: string
       enum: [TOO_SHORT, TOO_LONG, ENCODING_FAILED, SCANNED_PDF, ENCRYPTED_PDF, EXTRACTION_FAILED, CONTENT_TOO_LARGE, SPLIT_FAILED]
-      description: "TOO_SHORT: 30자 미만 | TOO_LONG: 100,000자 초과 | ENCODING_FAILED: 글자 인코딩 판별 실패 | SCANNED_PDF: 스캔 PDF | ENCRYPTED_PDF: 암호 걸린 PDF | EXTRACTION_FAILED: 그 밖의 글 뽑기 실패 | CONTENT_TOO_LARGE: 압축을 풀면 너무 커지는 파일(docx 하나를 푼 크기 30MB 초과, PDF 하나의 쪽 내용을 푼 크기 100MB 초과나 넣은 글꼴을 푼 크기 30MB 초과, PDF 하나의 쪽 2,000쪽 초과) | SPLIT_FAILED: 회차 나누기 실패"
+      description: "TOO_SHORT: 30자 미만 | TOO_LONG: 100,000자 초과 | ENCODING_FAILED: 글자 인코딩 판별 실패 | SCANNED_PDF: 스캔 PDF | ENCRYPTED_PDF: 암호 걸린 PDF | EXTRACTION_FAILED: 그 밖의 글 뽑기 실패 | CONTENT_TOO_LARGE: 압축을 풀면 너무 커지는 파일(docx 하나를 푼 크기 30MB 초과, PDF 하나의 쪽 내용을 푼 크기 100MB 초과나 넣은 글꼴을 푼 크기 30MB 초과)나 쪽이 2,000쪽을 넘는 PDF | SPLIT_FAILED: 회차 나누기 실패"
 
     ConsentType:
       type: string
