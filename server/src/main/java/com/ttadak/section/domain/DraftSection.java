@@ -4,8 +4,9 @@ import java.text.Normalizer;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
-/** 초안의 회차. 나눈 초안의 글은 원문에서 그 범위를 복사한 것이고, 회원이 조정한 초안의 글은 회원이 고친 글이다. */
+/** 초안의 회차. 나눈 초안의 글은 AI가 원문의 그 범위를 정제해 돌려준 것이고, 회원이 조정한 초안의 글은 회원이 고친 글이다. */
 public record DraftSection(
     String title,
     List<String> keywords,
@@ -13,17 +14,26 @@ public record DraftSection(
 ) {
 
     private static final Pattern WORD = Pattern.compile("(?U)\\S+");
+    private static final Pattern LINE_MARK = Pattern
+        .compile("(?m)^(?:#{1,6}[ \\t]+|[-*+>][ \\t]+|\\d{1,3}[.)][ \\t]+)");
+    private static final int MIN_LENGTH = 600;
+    private static final int MAX_LENGTH = 1_800;
+    private static final String PARAGRAPH_BREAK = "\n\n";
 
     public DraftSection {
         keywords = List.copyOf(keywords);
     }
 
-    /** AI가 붙인 제목과 키워드를 회차의 제목과 키워드의 규칙에 맞게 고친다. 고친 뒤에 제목이 비거나 키워드가 없으면 결과 검사가 거른다. */
+    /**
+     * AI가 돌려준 회차를 고친다. 글은 줄 맨 앞의 마크다운 표시와 번호를 지우고, 제목과 키워드는 회차의 제목과 키워드의 규칙에 맞게 고친다. 고친 뒤에 제목이 비거나 키워드가
+     * 없으면 결과 검사가 거른다.
+     */
     public static DraftSection fromAi(String title, List<String> keywords, String content) {
+        String fixedContent = LINE_MARK.matcher(content).replaceAll("");
         String fixedTitle = fixTitle(title);
-        List<String> fixedKeywords = fixKeywords(keywords, content);
+        List<String> fixedKeywords = fixKeywords(keywords, fixedContent);
 
-        return new DraftSection(fixedTitle, fixedKeywords, content);
+        return new DraftSection(fixedTitle, fixedKeywords, fixedContent);
     }
 
     /** 회원이 조정한 회차. 제목과 키워드의 앞뒤 공백만 지우고, 규칙은 확정할 때 검사한다. */
@@ -41,7 +51,7 @@ public record DraftSection(
         String firstWord = firstWord(sourceText);
         String keyword = CharacterCount.keepFirst(firstWord, Section.MAX_KEYWORD_LENGTH);
 
-        return fromAi(materialTitle, List.of(keyword), sourceText);
+        return new DraftSection(fixTitle(materialTitle), fixKeywords(List.of(keyword), sourceText), sourceText);
     }
 
     /** 제목과 글이 비어 있지 않고 키워드가 1개 이상이다. */
@@ -64,6 +74,29 @@ public record DraftSection(
             return "";
         }
         return matcher.group();
+    }
+
+    /** 알맞은 범위(600자 이상)보다 짧다. */
+    boolean isShort() {
+        return characterCount() < MIN_LENGTH;
+    }
+
+    /** 합친 글이 알맞은 범위(1,800자 이하)를 넘지 않는다. */
+    boolean canMergeWith(DraftSection other) {
+        return characterCount() + other.characterCount() <= MAX_LENGTH;
+    }
+
+    /** 이 회차 뒤에 다음 회차를 이은 회차. 제목은 글이 더 긴 회차의 것이고, 키워드는 그 회차의 것부터 3개까지다. */
+    DraftSection mergedWith(DraftSection next) {
+        boolean isNextLonger = next.characterCount() > characterCount();
+        DraftSection longer = isNextLonger ? next : this;
+        DraftSection shorter = isNextLonger ? this : next;
+        List<String> mergedKeywords = Stream.concat(longer.keywords.stream(), shorter.keywords.stream())
+            .distinct()
+            .limit(Section.MAX_KEYWORD_COUNT)
+            .toList();
+
+        return new DraftSection(longer.title, mergedKeywords, content + PARAGRAPH_BREAK + next.content);
     }
 
     private static String fixTitle(String title) {

@@ -1,7 +1,9 @@
 package com.ttadak.section.domain;
 
 import com.ttadak.shared.error.CustomException;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.OptionalInt;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
@@ -14,6 +16,7 @@ public record Draft(
     private static final int MIN_SECTION_CHARACTER_COUNT = 600;
     private static final int MAX_SECTION_CHARACTER_COUNT = 1_800;
     private static final int MAX_TOTAL_CHARACTER_COUNT = 100_000;
+    private static final int MIN_KEPT_PERCENT = 70;
 
     public Draft {
         sections = List.copyOf(sections);
@@ -30,7 +33,53 @@ public record Draft(
         return new Draft(List.of(section));
     }
 
-    /** 결과 검사. 회차가 1개 이상이고, 회차마다 제목, 글, 키워드가 있고, 회차의 글을 이은 글이 공백과 줄바꿈을 빼면 원문과 같은지 본다. */
+    /**
+     * 600자보다 짧은 회차를 이웃한 회차와 합친 초안. 앞뒤 가운데 합친 글이 1,800자 이하인 이웃과 합치고, 둘 다 되면 더 짧은 이웃과 합친다. 합칠 이웃이 없는
+     * 회차는 그대로 둔다.
+     */
+    public Draft withShortSectionsMerged() {
+        List<DraftSection> merged = new ArrayList<>(sections);
+        int index = 0;
+        while (index < merged.size()) {
+            OptionalInt neighbor = mergeableNeighbor(merged, index);
+            if (neighbor.isEmpty()) {
+                index++;
+                continue;
+            }
+            int first = Math.min(index, neighbor.getAsInt());
+            DraftSection joined = merged.get(first).mergedWith(merged.get(first + 1));
+            merged.set(first, joined);
+            merged.remove(first + 1);
+            index = first;
+        }
+        return new Draft(merged);
+    }
+
+    /** 짧은 회차가 합칠 이웃의 자리. 회차가 짧지 않거나 합칠 이웃이 없으면 비어 있다. */
+    private static OptionalInt mergeableNeighbor(List<DraftSection> sections, int index) {
+        DraftSection section = sections.get(index);
+        if (!section.isShort()) {
+            return OptionalInt.empty();
+        }
+        boolean canMergeWithPrevious = index > 0 && section.canMergeWith(sections.get(index - 1));
+        boolean canMergeWithNext = index < sections.size() - 1 && section.canMergeWith(sections.get(index + 1));
+        if (canMergeWithPrevious && canMergeWithNext) {
+            boolean isNextShorter = sections.get(index + 1).characterCount() < sections.get(index - 1).characterCount();
+            return OptionalInt.of(isNextShorter ? index + 1 : index - 1);
+        }
+        if (canMergeWithPrevious) {
+            return OptionalInt.of(index - 1);
+        }
+        if (canMergeWithNext) {
+            return OptionalInt.of(index + 1);
+        }
+        return OptionalInt.empty();
+    }
+
+    /**
+     * 결과 검사. 회차가 1개 이상이고, 회차마다 제목, 글, 키워드가 있고, 회차의 글을 이은 글의 글자와 숫자가 원문의 글자와 숫자에 같은 차례로 들어 있고,
+     * 그 수가 원문의 70% 이상인지 본다. AI가 지운 마크다운 문법은 견주지 않는다.
+     */
     public boolean isSplitOf(String sourceText) {
         if (sections.isEmpty() || !sections.stream().allMatch(DraftSection::isComplete)) {
             return false;
@@ -39,10 +88,10 @@ public record Draft(
             .map(DraftSection::content)
             .collect(Collectors.joining());
 
-        String joinedWithoutWhitespace = withoutWhitespace(joined);
-        String sourceWithoutWhitespace = withoutWhitespace(sourceText);
+        int[] joinedLetters = lettersAndDigits(joined);
+        int[] sourceLetters = lettersAndDigits(sourceText);
 
-        return joinedWithoutWhitespace.equals(sourceWithoutWhitespace);
+        return isInOrder(joinedLetters, sourceLetters) && isEnough(joinedLetters.length, sourceLetters.length);
     }
 
     /** 회원이 조정한 초안을 확정해 회차를 순서 1부터 만든다. 검사를 모두 끝낸 뒤에 회차를 돌려준다. */
@@ -89,11 +138,28 @@ public record Draft(
         return EstimatedMinutes.of(characterCount());
     }
 
-    private static String withoutWhitespace(String text) {
+    /** AI가 원문의 글을 많이 빠뜨린 초안을 거른다. */
+    private static boolean isEnough(int keptCount, int sourceCount) {
+        return keptCount * 100L >= sourceCount * (long) MIN_KEPT_PERCENT;
+    }
+
+    private static int[] lettersAndDigits(String text) {
         return text.codePoints()
-            .filter(codePoint -> !Character.isWhitespace(codePoint))
-            .collect(StringBuilder::new, StringBuilder::appendCodePoint, StringBuilder::append)
-            .toString();
+            .filter(Character::isLetterOrDigit)
+            .toArray();
+    }
+
+    private static boolean isInOrder(int[] part, int[] whole) {
+        int matched = 0;
+        for (int codePoint : whole) {
+            if (matched == part.length) {
+                break;
+            }
+            if (codePoint == part[matched]) {
+                matched++;
+            }
+        }
+        return matched == part.length;
     }
 
 }

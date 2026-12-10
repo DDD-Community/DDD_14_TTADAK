@@ -66,14 +66,15 @@ public class DraftMaker {
         return Optional.empty();
     }
 
-    /** AI가 돌려준 회차를 고쳐 초안을 만들고, 결과 검사를 통과한 때에만 돌려준다. */
+    /** AI가 돌려준 회차를 고치고 짧은 회차를 이웃과 합쳐 초안을 만들고, 결과 검사를 통과한 때에만 돌려준다. */
     private Optional<Draft> toDraftIfPassed(List<SplitSection> splitSections, String sourceText) {
         List<DraftSection> sections = splitSections.stream()
             .map(SplitSection::toDraftSection)
             .toList();
-        Draft draft = Draft.of(sections);
+        Draft split = Draft.of(sections);
+        Draft draft = split.withShortSectionsMerged();
         if (!draft.isSplitOf(sourceText)) {
-            log.warn("[DraftMaker] 결과 검사 실패 - sectionCount={}", sections.size());
+            log.warn("[DraftMaker] 결과 검사 실패 - sectionCount={}", draft.sections().size());
             return Optional.empty();
         }
 
