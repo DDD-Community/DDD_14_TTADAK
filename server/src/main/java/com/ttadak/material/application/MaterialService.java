@@ -1,6 +1,7 @@
 package com.ttadak.material.application;
 
 import com.ttadak.material.application.dto.NewMaterial;
+import com.ttadak.material.application.dto.NewPastedMaterial;
 import com.ttadak.material.domain.Material;
 import com.ttadak.material.implement.FileValidator;
 import com.ttadak.material.implement.MaterialExtractor;
@@ -31,8 +32,15 @@ public class MaterialService {
         return material;
     }
 
+    /** 붙여넣은 글은 글 뽑기를 건너뛰어, 자료를 같은 요청에서 회차를 나누는 중으로 저장해 돌려준다 (LOG-105 붙여넣기). */
+    public Material paste(NewPastedMaterial newPastedMaterial, Long memberId) {
+        Material material = materialManager.paste(memberId, newPastedMaterial.title(), newPastedMaterial.text());
+
+        return material;
+    }
+
     public Material findStatus(Long memberId, Long materialId) {
-        return materialReader.findOfMember(memberId, materialId);
+        return materialReader.find(memberId, materialId);
     }
 
 }

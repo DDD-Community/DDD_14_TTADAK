@@ -33,7 +33,10 @@ class MaterialController extends MaterialControllerDocs {
         @Valid @ModelAttribute MaterialUploadRequest request,
         @AuthMember Long memberId
     ) {
-        Material material = materialService.upload(request.toNewMaterial(), memberId);
+        Material material = switch (request.inputType()) {
+            case FILE -> materialService.upload(request.toNewMaterial(), memberId);
+            case TEXT -> materialService.paste(request.toNewPastedMaterial(), memberId);
+        };
 
         return ApiResponse.success(MaterialUploadResponse.from(material));
     }

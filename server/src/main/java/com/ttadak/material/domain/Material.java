@@ -4,6 +4,7 @@ import static java.util.Objects.requireNonNull;
 
 import com.ttadak.shared.entity.BaseEntity;
 import com.ttadak.shared.error.CustomException;
+import com.ttadak.shared.error.ErrorCode;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -54,16 +55,38 @@ public class Material extends BaseEntity {
 
     private LocalDateTime lastStudiedAt;
 
-    public static Material upload(Long memberId, String title, InputType inputType, List<SourceFile> sourceFiles) {
+    /** 올린 파일로 FILE 자료를 글을 뽑는 중으로 만든다 (R-MAT-2). */
+    public static Material upload(Long memberId, String title, List<SourceFile> sourceFiles) {
         validateTitle(title);
-        validateSourceFiles(inputType, sourceFiles);
+        validateSourceFiles(sourceFiles);
 
         Material material = new Material();
 
         material.memberId = requireNonNull(memberId, "memberId");
         material.title = title.strip();
-        material.inputType = requireNonNull(inputType, "inputType");
+        material.inputType = InputType.FILE;
         material.sourceFiles = List.copyOf(requireNonNull(sourceFiles, "sourceFiles"));
+        material.processingStatus = ProcessingStatus.EXTRACTING;
+        material.characterCount = 0;
+
+        return material;
+    }
+
+    /**
+     * 붙여넣은 글로 원본 파일이 없는 TEXT 자료를 글을 뽑는 중으로 만든다 (R-MAT-2). 붙여넣은 글의 분량이 30자 이상 100,000자 이하가 아니면 자료를 만들지
+     * 않는다 (R-MAT-3).
+     */
+    public static Material paste(Long memberId, String title, FileText content) {
+        validateTitle(title);
+        requireNonNull(content, "content");
+        validateTextLength(content.countCharacters());
+
+        Material material = new Material();
+
+        material.memberId = requireNonNull(memberId, "memberId");
+        material.title = title.strip();
+        material.inputType = InputType.TEXT;
+        material.sourceFiles = List.of();
         material.processingStatus = ProcessingStatus.EXTRACTING;
         material.characterCount = 0;
 
@@ -100,7 +123,7 @@ public class Material extends BaseEntity {
             return Optional.empty();
         }
 
-        int count = content.stream().mapToInt(FileText::countCharacters).sum();
+        int count = countCharacters(content);
         if (failIfLengthOutOfRange(count)) {
             return Optional.empty();
         }
@@ -154,6 +177,10 @@ public class Material extends BaseEntity {
         };
     }
 
+    public boolean isDraft() {
+        return processingStatus == ProcessingStatus.DRAFT;
+    }
+
     public FailureReason failureReasonIfFailed() {
         if (processingStatus == ProcessingStatus.FAILED) {
             return failureReason;
@@ -168,11 +195,11 @@ public class Material extends BaseEntity {
 
     /** 원문의 분량이 30자보다 적거나 100,000자보다 많으면 실패하고 참을 돌려준다 (R-MAT-3). */
     private boolean failIfLengthOutOfRange(int count) {
-        if (count < MIN_CHARACTER_COUNT) {
+        if (isTooShort(count)) {
             fail(FailureReason.TOO_SHORT);
             return true;
         }
-        if (count > MAX_CHARACTER_COUNT) {
+        if (isTooLong(count)) {
             fail(FailureReason.TOO_LONG);
             return true;
         }
@@ -186,11 +213,29 @@ public class Material extends BaseEntity {
         }
     }
 
-    /** 파일로 올린 자료의 원본 파일은 1개 이상 10개 이하다 (R-MAT-2). */
-    private static void validateSourceFiles(InputType inputType, List<SourceFile> sourceFiles) {
-        if (inputType != InputType.FILE) {
-            return;
+    private static void validateTextLength(int characterCount) {
+        if (isTooShort(characterCount)) {
+            throw new CustomException(ErrorCode.MATERIAL_TEXT_TOO_SHORT);
         }
+        if (isTooLong(characterCount)) {
+            throw new CustomException(ErrorCode.MATERIAL_TEXT_TOO_LONG);
+        }
+    }
+
+    private static int countCharacters(List<FileText> content) {
+        return content.stream().mapToInt(FileText::countCharacters).sum();
+    }
+
+    private static boolean isTooShort(int characterCount) {
+        return characterCount < MIN_CHARACTER_COUNT;
+    }
+
+    private static boolean isTooLong(int characterCount) {
+        return characterCount > MAX_CHARACTER_COUNT;
+    }
+
+    /** 파일로 올린 자료의 원본 파일은 1개 이상 10개 이하다 (R-MAT-2). */
+    private static void validateSourceFiles(List<SourceFile> sourceFiles) {
         if (sourceFiles == null || sourceFiles.isEmpty() || sourceFiles.size() > MAX_FILE_COUNT) {
             throw CustomException.validation("files", "파일은 1개 이상 10개 이하여야 합니다.");
         }

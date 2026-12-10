@@ -253,7 +253,7 @@ components:
           description: 회차의 글자 수
         estimatedMinutes:
           type: integer
-          description: "예상 시간(분). charCount/100 + charCount/80 + charCount/50을 서버가 반올림한 값. 60분 미만은 1분 단위(1분보다 작으면 1), 10시간 미만은 10분 단위, 10시간 이상은 60분 단위"
+          description: "예상 시간(분). 따라 쓰는 시간인 charCount/100을 서버가 한 번 반올림한 값. 60분 미만은 1분 단위(1분보다 작으면 1), 10시간 미만은 10분 단위, 10시간 이상은 60분 단위"
         steps:
           type: array
           minItems: 3
@@ -610,6 +610,7 @@ paths:
         서버가 하는 일:
         - materialId를 202로 바로 응답하고, 글 뽑기와 회차 나누기를 응답 뒤에 따로 처리한다.
         - status는 EXTRACTING → SPLITTING → DRAFT로 바뀐다. 실패하면 FAILED다.
+        - 텍스트는 글 뽑기를 건너뛰어 응답의 status가 SPLITTING이다.
         - 처음 나누기는 항상 AUTO다.
 
         받은 뒤 화면이 할 일:
@@ -649,7 +650,7 @@ paths:
                   description: 붙여넣기 텍스트 (inputType=TEXT)
       responses:
         '202':
-          description: 자료를 만들고 글 뽑기 시작. status는 EXTRACTING이다
+          description: 자료를 만들고 글 뽑기 시작. status는 EXTRACTING이다. TEXT면 글 뽑기를 건너뛰어 status는 SPLITTING이다
           content:
             application/json:
               schema:
@@ -865,7 +866,7 @@ paths:
 
         응답:
         - 초안의 회차에는 sectionId가 없다. 회차는 확정할 때 만든다. 화면은 sectionOrder로 회차를 구분한다.
-        - status가 DRAFT가 아니면 data는 null이다.
+        - status가 DRAFT가 아니면 409 MATERIAL_DRAFT_NOT_READY다. 화면은 처리 상태 조회로 status를 다시 확인한다.
         - 다시 나누기가 실패해 앞의 초안이 남은 자료는 앞의 초안을 돌려준다.
         - sectionCount, charCount, estimatedMinutes는 초안의 회차를 센 값이다.
         - 초안에는 단계(따라쓰기, 빈칸, 백지)의 상태가 없다. 확정하기 전이라 셋 다 시작 전이다.
@@ -881,7 +882,7 @@ paths:
             format: int64
       responses:
         '200':
-          description: 초안. status가 DRAFT가 아니면 data는 null
+          description: 초안
           content:
             application/json:
               schema:
@@ -891,7 +892,6 @@ paths:
                     properties:
                       data:
                         type: object
-                        nullable: true
                         properties:
                           materialTitle:
                             type: string
@@ -904,7 +904,7 @@ paths:
                             description: 총 분량. 회차 글자 수의 합
                           estimatedMinutes:
                             type: integer
-                            description: 예상 학습 시간(분). 회차 글자 수의 합으로 DraftSection의 estimatedMinutes와 같은 식을 쓴다
+                            description: 예상 시간(분). 회차 글자 수의 합으로 DraftSection의 estimatedMinutes와 같은 식을 쓴다
                           sections:
                             type: array
                             items:
@@ -915,25 +915,31 @@ paths:
                   materialTitle: 한국사 요약
                   sectionCount: 2
                   charCount: 2420
-                  estimatedMinutes: 100
+                  estimatedMinutes: 24
                   sections:
                     - sectionOrder: 1
                       title: 선사 시대부터 고조선
                       keywords: [빗살무늬토기, 고인돌, 8조법]
                       charCount: 1180
-                      estimatedMinutes: 50
+                      estimatedMinutes: 12
                       content: 구석기 시대 사람들은 뗀석기를 쓰며...
                     - sectionOrder: 2
                       title: 삼국 시대부터 남북국 시대까지
                       keywords: [광개토대왕, 통일신라, 발해]
                       charCount: 1240
-                      estimatedMinutes: 53
+                      estimatedMinutes: 12
                       content: 고구려는 광개토대왕 때...
                 error: null
         '401':
           $ref: '#/components/responses/Unauthorized'
         '404':
           description: 자료가 없거나 다른 회원의 자료 (DEFAULT_NOT_FOUND)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+        '409':
+          description: 초안이 아직 없음 (MATERIAL_DRAFT_NOT_READY). status가 DRAFT가 아닌 자료다. 글을 뽑거나 나누는 중이거나, 나누기가 실패했거나, 이미 확정한 자료다
           content:
             application/json:
               schema:
@@ -1182,7 +1188,7 @@ paths:
                             description: 총 분량. 회차 글자 수의 합
                           estimatedMinutes:
                             type: integer
-                            description: 예상 학습 시간(분). 회차 글자 수의 합으로 SectionSummary의 estimatedMinutes와 같은 식을 쓴다
+                            description: 예상 시간(분). 회차 글자 수의 합으로 SectionSummary의 estimatedMinutes와 같은 식을 쓴다
                           sections:
                             type: array
                             items:
@@ -1193,14 +1199,14 @@ paths:
                   materialTitle: 한국사 요약
                   sectionCount: 1
                   charCount: 1180
-                  estimatedMinutes: 50
+                  estimatedMinutes: 12
                   sections:
                     - sectionId: 101
                       sectionOrder: 1
                       title: 선사 시대부터 고조선
                       keywords: [빗살무늬토기, 고인돌, 8조법]
                       charCount: 1180
-                      estimatedMinutes: 50
+                      estimatedMinutes: 12
                       steps:
                         - activity: TYPING
                           status: COMPLETED
