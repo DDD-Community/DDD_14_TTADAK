@@ -107,8 +107,8 @@ components:
 
     FailureReason:
       type: string
-      enum: [TOO_SHORT, TOO_LONG, ENCODING_FAILED, SCANNED_PDF, ENCRYPTED_PDF, EXTRACTION_FAILED, SPLIT_FAILED]
-      description: "TOO_SHORT: 30자 미만 | TOO_LONG: 100,000자 초과 | ENCODING_FAILED: 글자 인코딩 판별 실패 | SCANNED_PDF: 스캔 PDF | ENCRYPTED_PDF: 암호 걸린 PDF | EXTRACTION_FAILED: 그 밖의 글 뽑기 실패 | SPLIT_FAILED: 회차 나누기 실패"
+      enum: [TOO_SHORT, TOO_LONG, ENCODING_FAILED, SCANNED_PDF, ENCRYPTED_PDF, EXTRACTION_FAILED, CONTENT_TOO_LARGE, SPLIT_FAILED]
+      description: "TOO_SHORT: 30자 미만 | TOO_LONG: 100,000자 초과 | ENCODING_FAILED: 글자 인코딩 판별 실패 | SCANNED_PDF: 스캔 PDF | ENCRYPTED_PDF: 암호 걸린 PDF | EXTRACTION_FAILED: 그 밖의 글 뽑기 실패 | CONTENT_TOO_LARGE: 압축을 풀면 너무 커지는 파일(docx 하나를 푼 크기 30MB 초과 등) | SPLIT_FAILED: 회차 나누기 실패"
 
     ConsentType:
       type: string
@@ -582,6 +582,12 @@ paths:
 
         받은 뒤 화면이 할 일:
         - 응답의 materialId로 처리 상태 조회(GET /materials/{materialId}/status)를 2초마다 부른다.
+
+        올리기 전에 화면이 거를 수 있는 것과 202 뒤에만 아는 것:
+        - 확장자, 파일 개수, 파일 크기(20 × 1,024 × 1,024바이트)는 화면이 올리기 전에 거를 수 있다. 서버도 같은 기준으로 400을 돌려준다.
+        - 파일의 내용을 읽어야 아는 실패는 202 뒤의 처리 상태 조회에서 FAILED와 failureReason으로만 알 수 있다. 화면이 미리 거르지 못한다.
+        - 예: txt·md의 글자 인코딩을 판별하지 못함(ENCODING_FAILED), docx가 손상됐거나 암호가 걸림(EXTRACTION_FAILED), docx를 풀면 30MB를 넘음(CONTENT_TOO_LARGE). 그림이 많은 docx는 20MB보다 작아도 CONTENT_TOO_LARGE가 된다.
+        - 파일 하나라도 글 뽑기에 실패하면 자료 전체가 FAILED다.
       operationId: uploadMaterial
       security:
         - BearerAuth: []
