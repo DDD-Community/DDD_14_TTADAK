@@ -79,6 +79,7 @@ public class Section extends BaseEntity {
             }
             paragraphSeq++;
             for (String text : SentenceSplitter.split(paragraph)) {
+                // 빈칸 위치는 2사이클에서 정한다. 지금은 빈 목록으로 만든다.
                 sentences.add(Sentence.confirm(getId(), sentences.size() + 1, paragraphSeq, text, List.of()));
             }
         }
