@@ -154,6 +154,10 @@ public class Material extends BaseEntity {
         };
     }
 
+    public boolean isDraft() {
+        return processingStatus == ProcessingStatus.DRAFT;
+    }
+
     public FailureReason failureReasonIfFailed() {
         if (processingStatus == ProcessingStatus.FAILED) {
             return failureReason;

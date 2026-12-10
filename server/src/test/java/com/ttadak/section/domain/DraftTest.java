@@ -83,6 +83,36 @@ class DraftTest {
         );
     }
 
+    @Covers("85:AC-6")
+    @Test
+    void 초안의_글자_수는_회차_글자_수의_합이다() {
+        Draft draft = Draft.of(
+            List.of(
+                section("가".repeat(1_243)),
+                section("가".repeat(1_156))
+            )
+        );
+
+        assertThat(draft.characterCount()).isEqualTo(2_399);
+    }
+
+    @Covers("85:AC-6")
+    @Test
+    void 초안의_예상_시간은_회차의_예상_시간을_더하지_않고_회차_글자_수의_합으로_계산한다() {
+        Draft draft = Draft.of(
+            List.of(
+                section("가".repeat(1_243)),
+                section("가".repeat(1_156)),
+                section("가".repeat(1_150)),
+                section("가".repeat(1_109)),
+                section("가".repeat(356)),
+                section("가".repeat(1_006))
+            )
+        );
+
+        assertThat(draft.estimatedMinutes()).isEqualTo(60);
+    }
+
     private static DraftSection section(String content) {
         return new DraftSection("선사 시대", List.of("시대"), content);
     }
