@@ -1,6 +1,7 @@
 package com.ttadak.material.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.ttadak.material.fixture.MaterialContentFixture;
@@ -379,6 +380,30 @@ class MaterialTest {
             .create();
 
         assertThat(material.failureReasonIfFailed()).isNull();
+    }
+
+    @Covers("85:AC-1")
+    @Test
+    void DRAFT인_자료는_초안_확인을_통과한다() {
+        Material material = MaterialFixture.material()
+            .processingStatus(ProcessingStatus.DRAFT)
+            .create();
+
+        assertThatCode(material::validateDraft).doesNotThrowAnyException();
+    }
+
+    @Covers("85:AC-2")
+    @ParameterizedTest(name = "{0}")
+    @EnumSource(value = ProcessingStatus.class, names = {"EXTRACTING", "SPLITTING", "FAILED", "CONFIRMED"})
+    void DRAFT가_아닌_자료는_초안이_아직_없다며_거절된다(ProcessingStatus processingStatus) {
+        Material material = MaterialFixture.material()
+            .processingStatus(processingStatus)
+            .create();
+
+        assertThatThrownBy(material::validateDraft)
+            .isInstanceOf(CustomException.class)
+            .extracting("errorCode")
+            .isEqualTo(ErrorCode.MATERIAL_DRAFT_NOT_READY);
     }
 
     private Material extractingMaterial() {

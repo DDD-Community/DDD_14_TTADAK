@@ -36,6 +36,7 @@ public enum ErrorCode {
     MATERIAL_INVALID_FILE_TYPE    (HttpStatus.BAD_REQUEST, "지원하지 않는 파일 형식입니다.", LogLevel.INFO),
     MATERIAL_FILE_TOO_LARGE       (HttpStatus.BAD_REQUEST, "파일 크기가 제한을 초과했습니다.", LogLevel.INFO),
     MATERIAL_TOO_MANY_FILES       (HttpStatus.BAD_REQUEST, "파일 개수가 제한을 초과했습니다.", LogLevel.INFO),
+    MATERIAL_DRAFT_NOT_READY      (HttpStatus.CONFLICT, "아직 회차 초안이 만들어지지 않았습니다.", LogLevel.INFO),
     // @formatter:on
 
     ;
