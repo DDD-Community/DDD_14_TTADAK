@@ -270,6 +270,19 @@ class PdfExtractorTest {
 
     @Covers("56:AC-7")
     @Test
+    void 내용이_없는_쪽도_쪽당_평균의_쪽_수에_센다() {
+        // 글 쪽 99자와 내용이 없는 쪽, 쪽당 평균 49.5자
+        byte[] content = PdfFixture.pdf()
+            .page(page -> page.text(72, 100, "J".repeat(99)))
+            .pageWithoutResources()
+            .create();
+
+        assertThatThrownBy(() -> pdfExtractor.extract(content)).isInstanceOf(UnextractableFileException.class)
+            .hasFieldOrPropertyWithValue("reason", FailureReason.SCANNED_PDF);
+    }
+
+    @Covers("56:AC-7")
+    @Test
     void 쪽이_아주_많은_PDF도_쪽마다_문서를_다시_훑지_않고_판정한다() {
         // 쪽마다 문서 전체를 다시 훑으면 걸리는 시간이 쪽 수의 제곱으로 늘어, 30,000쪽에 1분이 넘는다
         PdfFixture fixture = PdfFixture.pdf();

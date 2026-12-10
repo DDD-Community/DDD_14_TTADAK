@@ -26,8 +26,8 @@ import org.apache.pdfbox.util.Matrix;
 import org.springframework.stereotype.Component;
 
 /**
- * PDF 쪽 하나의 줄을 읽는 순서대로 모으고, 그림이 쪽에서 차지하는 비율을 잰다. 두 단으로 된 쪽은 위치로 다시 읽고, 아니면 PDFBox가 주는
- * 순서로 읽는다
+ * PDF의 쪽들을 차례로 읽어, 쪽마다 줄을 읽는 순서대로 모으고 그림이 쪽에서 차지하는 비율을 잰다. 두 단으로 된 쪽은 위치로 다시 읽고, 아니면
+ * PDFBox가 주는 순서로 읽는다
  */
 @Component
 class PdfPageParser {
@@ -60,7 +60,6 @@ class PdfPageParser {
             // 깨진 쪽에서 PDFBox는 RuntimeException도 던진다. 예: 좌표가 무한대가 되면 IllegalArgumentException
             throw UnextractableFileException.notReadable(ex);
         }
-        collector.passEmptyPagesUpTo(document.getNumberOfPages());
     }
 
     /**
@@ -397,6 +396,8 @@ class PdfPageParser {
         // 색은 그림 넓이와 상관없다. 색 공간을 고르면 PDFBox가 ICC 색 프로필을 통째로 메모리에 푼다
         private static final Set<String> COLOR_OPERATORS = Set
             .of("CS", "cs", "SC", "sc", "SCN", "scn", "G", "g", "RG", "rg", "K", "k", "sh");
+        // 인라인 그림. PDFBox는 그림을 만들 때 데이터를 통째로 메모리에 푼다
+        private static final String INLINE_IMAGE_OPERATOR = "BI";
 
         private double imageArea;
 
@@ -411,13 +412,10 @@ class PdfPageParser {
             return pageArea <= 0 ? 0 : Math.min(1, imageArea / pageArea);
         }
 
-        // 인라인 그림. PDFBox는 그림을 만들 때 데이터를 통째로 메모리에 푼다
-        private static final String INLINE_IMAGE_OPERATOR = "BI";
-
         @Override
         protected void processOperator(Operator operator, List<COSBase> operands) throws IOException {
             if (INLINE_IMAGE_OPERATOR.equals(operator.getName())) {
-                addImageArea();
+                addInlineImageArea(operator);
                 return;
             }
             if (!COLOR_OPERATORS.contains(operator.getName())) {
@@ -428,6 +426,14 @@ class PdfPageParser {
         @Override
         public void drawImage(PDImage image) {
             addImageArea();
+        }
+
+        /** 데이터가 없는 인라인 그림은 PDFBox처럼 그리지 않은 것으로 본다. */
+        private void addInlineImageArea(Operator operator) {
+            byte[] data = operator.getImageData();
+            if (data != null && data.length > 0) {
+                addImageArea();
+            }
         }
 
         /** 그림은 단위 정사각형을 현재 변환 행렬로 옮긴 자리에 그려지므로, 그 넓이는 행렬의 행렬식의 절댓값이다. */
@@ -522,6 +528,12 @@ class PdfPageParser {
             PdfPage read = readByLayout(List.copyOf(lines), List.copyOf(words), imageRatio);
             pages.accept(read);
             passedPages++;
+        }
+
+        /** 끝에 있는, 내용이 없어 건너뛴 쪽을 넘긴다. 쪽 수는 쪽 트리의 {@code /Count}가 아니라 실제로 돈 쪽의 수다. 손상된 PDF는 둘이 다르다. */
+        @Override
+        protected void endDocument(PDDocument document) {
+            passEmptyPagesUpTo(getCurrentPageNo() - 1);
         }
 
         private void passEmptyPagesUpTo(int pageNumber) {

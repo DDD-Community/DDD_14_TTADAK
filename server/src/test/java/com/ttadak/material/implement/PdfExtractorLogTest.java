@@ -165,6 +165,43 @@ class PdfExtractorLogTest {
 
     @Covers("56:AC-17")
     @Test
+    void 내용이_없는_쪽도_그_자리의_쪽_번호로_판정한다() {
+        // 글 쪽은 120자라, 4쪽의 평균이 50자를 넘는다
+        byte[] content = PdfFixture.pdf()
+            .page(page -> page.text(72, TOP, "J".repeat(60)).text(72, TOP + ROW_HEIGHT, "J".repeat(60)))
+            .pageWithoutResources()
+            .page(page -> page.text(72, TOP, "J".repeat(60)).text(72, TOP + ROW_HEIGHT, "J".repeat(60)))
+            .pageWithoutResources()
+            .create();
+
+        pdfExtractor.extract(content);
+
+        assertThat(messages()).containsExactly(
+            "[PdfExtractor] PDF 쪽 판정 - pages=4, readPages=4, columnPages=[], shortColumnPages=[], emptyPages=[2, 4], "
+                + "imagePages=[]"
+        );
+    }
+
+    @Covers("56:AC-17")
+    @Test
+    void 내용이_없는_쪽_다음_쪽을_읽다_실패하면_내용이_없는_쪽까지_판정한다() {
+        byte[] content = PdfFixture.pdf()
+            .pageWithoutResources()
+            .page(page -> page.overflowingTransform().text(72, 72, "J"))
+            .page(page -> page.text(72, 72, "J"))
+            .create();
+
+        assertThatThrownBy(() -> pdfExtractor.extract(content)).isInstanceOf(UnextractableFileException.class)
+            .hasFieldOrPropertyWithValue("reason", FailureReason.EXTRACTION_FAILED);
+
+        assertThat(messages()).containsExactly(
+            "[PdfExtractor] PDF 쪽 판정 - pages=3, readPages=1, columnPages=[], shortColumnPages=[], emptyPages=[1], "
+                + "imagePages=[]"
+        );
+    }
+
+    @Covers("56:AC-17")
+    @Test
     void 인라인_그림도_그림_넓이로_센다() {
         byte[] content = PdfFixture.pdf()
             .pageSize(200, 200)
