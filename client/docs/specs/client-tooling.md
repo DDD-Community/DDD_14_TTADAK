@@ -28,6 +28,7 @@
 | 라우팅          | TanStack Router v1        | 파일 기반(`src/routes/`), 인스턴스는 `@/app/router`, devtools는 개발용       |
 | 서버 상태       | TanStack Query v5         | `@/shared/lib/query-client`, devtools는 개발용                               |
 | 클라이언트 상태 | zustand                   | UI·세션 상태만. 서버 데이터는 복사 금지                                      |
+| Google 로그인   | `@react-oauth/google`     | `features/auth`에서만 사용 ([ADR 0009](../adr/0009-google-login.md))         |
 | 날짜            | date-fns                  | 한국어는 `date-fns/locale`의 `ko`                                            |
 | 글꼴            | pretendard                | Variable dynamic-subset. `src/index.css`에서 import                          |
 
@@ -73,10 +74,11 @@
 
 ### 변수
 
-| 변수                | 설명                |
-| ------------------- | ------------------- |
-| `VITE_APP_ENV`      | `'local' \| 'prod'` |
-| `VITE_API_BASE_URL` | API 서버 base URL   |
+| 변수                    | 설명                          |
+| ----------------------- | ----------------------------- |
+| `VITE_APP_ENV`          | `'local' \| 'prod'`           |
+| `VITE_API_BASE_URL`     | API 서버 base URL             |
+| `VITE_GOOGLE_CLIENT_ID` | Google OAuth 웹 클라이언트 ID |
 
 ## 스크립트
 
@@ -96,6 +98,7 @@
 
 ## 변경 이력
 
+- 2026-12-10: `@react-oauth/google`, 환경 변수 `VITE_GOOGLE_CLIENT_ID` 추가 ([ADR 0009](../adr/0009-google-login.md)).
 - 2026-12-08: Orval·faker 추가, `api:generate` 스크립트 추가(생성 코드는 커밋하지 않음), HTTP 규칙을 [client-api](client-api.md)로 옮김 ([ADR 0008](../adr/0008-api-client-orval.md)).
 - 2026-12-07: TanStack Router(파일 기반, `autoCodeSplitting`)와 router devtools 추가. 생성 파일 `src/routeTree.gen.ts`를 Prettier·oxlint에서 제외 ([ADR 0007](../adr/0007-tanstack-router-file-based.md)).
 - 2026-12-05: 디자인 토큰·Pretendard 추가, `cn()`에 토큰 이름 등록, `docs:check`에 토큰 대조 추가 ([ADR 0006](../adr/0006-design-tokens-and-font.md)).

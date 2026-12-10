@@ -21,6 +21,7 @@ client/
 │  └─ wrap-mock-envelope.ts     생성 후: MSW 핸들러 응답을 서버 봉투로 다시 감싼다
 └─ src/shared/api/
    ├─ client.ts                 axios 인스턴스(api), mutator(apiClient)
+   ├─ auth-interceptors.ts      인증 헤더·401 재발급 인터셉터 등록(registerAuthHandlers)
    ├─ error.ts                  ApiRequestError, 서버 오류·네트워크 오류 변환
    └─ generated/                자동 생성(커밋 안 함). 직접 고치지 않는다
       ├─ <tag>/<tag>.ts         API 함수, 훅, query key·options 함수
@@ -65,7 +66,7 @@ client/
 - 생성된 `get*MockHandler()`는 실제 서버처럼 봉투로 응답한다. 기본 응답은 스펙 예시와 faker로 만든 값이라 테스트 기대값으로 쓰지 않는다. 기대값이 필요하면 인자로 응답을 넘긴다.
 
 ```ts
-server.use(getGetMyProfileMockHandler({ memberId: 1, nickname: '홍길동' }));
+server.use(getGetMyProfileMockHandler({ memberId: 1, email: 'user@example.com' }));
 ```
 
 - 오류 응답은 생성 핸들러가 만들지 않는다. 테스트에서 `http.get(...)`으로 봉투를 직접 응답한다.
@@ -77,11 +78,21 @@ server.use(getGetMyProfileMockHandler({ memberId: 1, nickname: '홍길동' }));
 - Orval은 Node 22.18 이상이 필요하다.
 - 봉투 처리는 `application/json` 응답만 대상으로 한다. 서버가 다른 미디어 타입(`*/*` 등)으로 성공 응답을 적기 시작하면 `orval/unwrap-envelope.ts`를 함께 고친다.
 
-## 범위 밖 (다음 작업)
+## 인증
 
-- 인증 헤더(`Authorization: Bearer`)와 401 재발급은 아직 없다. auth store와 함께 `client.ts`의 `api` 인터셉터로 붙인다.
+결정 배경은 [ADR 0009](../adr/0009-google-login.md)에 있다.
+
+- 앱 시작 때 `features/auth`의 `setupAuthSession`이 `auth-interceptors.ts`의 `registerAuthHandlers`로 `api` 인터셉터를 붙인다(`src/app/App.tsx`). 생성된 API 함수는 모두 `api`로 요청하므로 모든 API 호출에 적용된다.
+- 액세스 토큰이 있으면 상대 경로 요청에 모두 `Authorization: Bearer <토큰>`을 붙인다. 로그인처럼 인증이 필요 없는 요청에도 붙인다. 서버가 공개 경로의 토큰은 읽지 않기 때문이다. 절대 URL(다른 호스트일 수 있는 요청)에는 붙이지 않는다.
+- 401이고 서버 code가 `DEFAULT_UNAUTHENTICATED`(액세스 토큰 없음·무효)일 때만 리프레시 토큰으로 재발급하고 원래 요청을 한 번만 다시 보낸다. 로그인 실패(`AUTH_INVALID_SOCIAL_TOKEN`)나 재발급 실패(`AUTH_INVALID_REFRESH_TOKEN`) 같은 다른 401은 그대로 던진다. 그래서 공개 API 목록을 client에서 관리하지 않는다.
+- 동시에 난 401은 재발급 한 번을 함께 기다린다.
+- 재발급 전에 localStorage를 다시 읽는다. 실패한 요청을 보낸 뒤 토큰이 이미 바뀌었으면(이 탭의 재발급이나 다른 탭) 재발급 없이 지금 토큰으로 다시 보낸다.
+- 재발급이 `AUTH_INVALID_REFRESH_TOKEN`이고 그사이 다른 탭이 토큰을 바꾸지 않았으면 토큰과 Query 캐시를 지우고 `/login`으로 보낸다. 네트워크 오류 등 다른 실패면 토큰을 남기고 원래 401을 그대로 던진다.
+- 다른 탭에서 로그아웃해 저장소의 토큰이 비었으면 재발급하지 않고 `/login`으로 보낸다.
+- 토큰은 `features/auth/store/authStore.ts`(zustand, localStorage `ttadak-auth`)에 있다.
 
 ## 변경 이력
 
+- 2026-12-10: 인증 헤더와 401 재발급 추가. 헤더는 상대 경로 요청에 모두 붙이고, 재발급은 서버 code로 판단 ([ADR 0009](../adr/0009-google-login.md)).
 - 2026-12-08: 최초 작성. Orval로 API 클라이언트 생성, `src/shared/lib/api.ts`를 `src/shared/api/client.ts`로 옮김 ([ADR 0008](../adr/0008-api-client-orval.md)).
 - 2026-12-08: 성공 응답의 예시에서도 `data`만 남기도록 함.

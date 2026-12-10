@@ -17,7 +17,7 @@ src/
 ├─ pages/             라우트 단위 화면. features를 조립한다
 │  └─ <name>/         <Name>Page.tsx + 이 페이지에서만 쓰는 하위 컴포넌트
 ├─ features/          기능 단위 UI·훅·API·상태
-│  └─ <name>/         components/ hooks/ api/ model/ index.ts
+│  └─ <name>/         components/ hooks/ api/ store/ index.ts
 ├─ shared/            도메인과 무관한 공용 코드
 │  ├─ api/            API 클라이언트(client.ts)와 openapi 생성 코드(generated/) → client-api
 │  ├─ lib/            cn, query-client 등
@@ -49,7 +49,7 @@ src/
 - 밖에서는 `@/features/<name>`(`index.ts`)으로 공개된 것만 import한다.
 - feature 안에서는 자기 내부 파일을 `@/features/<name>/...`로 import해도 된다.
 - 두 feature가 함께 쓰는 코드는 `shared/`로 옮긴다. 두 feature를 함께 보여 주는 화면은 `pages/`에서 조립한다.
-- 서버 상태는 TanStack Query(`api/`), 클라이언트 상태는 zustand(`model/`)에 둔다. 서버 데이터를 zustand에 복사하지 않는다.
+- 서버 상태는 TanStack Query(`api/`), 클라이언트 상태는 zustand(`store/`)에 둔다. 서버 데이터를 zustand에 복사하지 않는다.
 - API 호출 코드는 `shared/api/generated/`에 생성된다. feature의 `api/`는 생성 훅·옵션을 감싸 캐시 정책과 무효화를 정한다([client-api](client-api.md)).
 
 ## 강제 방식
@@ -64,6 +64,7 @@ src/
 
 ## 변경 이력
 
+- 2026-12-10: feature의 zustand store 폴더 이름을 `model/`에서 `store/`로 바꿈. 첫 feature `auth` 추가 ([ADR 0009](../adr/0009-google-login.md)).
 - 2026-12-08: `shared/api/` 추가. `shared/lib/api.ts`를 `shared/api/client.ts`로 옮김 ([ADR 0008](../adr/0008-api-client-orval.md)).
 - 2026-12-07: `routes` 레이어와 `src/routeTree.gen.ts` 추가, TanStack Router 파일 기반 라우팅 도입. ([ADR 0007](../adr/0007-tanstack-router-file-based.md))
 - 2026-11-22: 최초 작성. `src/lib/*`를 `src/shared/lib/*`로 옮겼다. ([ADR 0002](../adr/0002-client-folder-structure.md))

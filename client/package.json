@@ -24,6 +24,7 @@
     "prepare": "lefthook install || echo 'git hook 등록 실패: client/에서 pnpm exec lefthook install 을 직접 실행하세요' && orval"
   },
   "dependencies": {
+    "@react-oauth/google": "^0.13.5",
     "@tailwindcss/vite": "^4.3.5",
     "@tanstack/react-query": "^5.108.2",
     "@tanstack/react-router": "^1.171.0",
