@@ -77,6 +77,22 @@ class PdfExtractorTest {
             .hasFieldOrPropertyWithValue("reason", FailureReason.EXTRACTION_FAILED);
     }
 
+    @Covers({"56:AC-7", "56:AC-12"})
+    @Test
+    void 쪽_수_표시가_실제_쪽_수보다_커도_모든_쪽이_읽히면_글을_뽑는다() {
+        // 실제 3쪽에 80자씩. 표시된 5쪽으로 평균을 내면 48자라 스캔 PDF로 잘못 판정된다
+        byte[] content = PdfFixture.pdf()
+            .page(page -> page.text(72, 72, "A".repeat(80)))
+            .page(page -> page.text(72, 72, "B".repeat(80)))
+            .page(page -> page.text(72, 72, "C".repeat(80)))
+            .declaredPageCount(5)
+            .create();
+
+        assertThat(pdfExtractor.extract(content)).isEqualTo(
+            "A".repeat(80) + "\n" + "B".repeat(80) + "\n" + "C".repeat(80)
+        );
+    }
+
     @Covers("56:AC-18")
     @Test
     void 쪽이_쓰는_색_프로필은_풀지_않고_글을_뽑는다() {

@@ -53,6 +53,7 @@ public final class PdfFixture {
     private Long fontBytes;
     private boolean fontInGraphicsState;
     private long type3Bytes;
+    private Integer declaredPageCount;
 
     private PdfFixture() {
     }
@@ -123,6 +124,12 @@ public final class PdfFixture {
         return this;
     }
 
+    /** 쪽 트리에 적는 쪽 수({@code /Count})를 실제 쪽 수와 다른 이 값으로 적는다. 손상된 PDF의 한 꼴이다. */
+    public PdfFixture declaredPageCount(int declaredPageCount) {
+        this.declaredPageCount = declaredPageCount;
+        return this;
+    }
+
     public byte[] create() {
         try (PDDocument document = new PDDocument()) {
             PDType1Font font = new PDType1Font(Standard14Fonts.FontName.HELVETICA);
@@ -140,6 +147,9 @@ public final class PdfFixture {
             addContentPadding(document);
             addFontPadding(document);
             protect(document);
+            if (declaredPageCount != null) {
+                document.getPages().getCOSObject().setInt(COSName.COUNT, declaredPageCount);
+            }
             ByteArrayOutputStream out = new ByteArrayOutputStream();
             document.save(out);
             return out.toByteArray();
