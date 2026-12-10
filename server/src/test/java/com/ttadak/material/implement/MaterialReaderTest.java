@@ -3,7 +3,9 @@ package com.ttadak.material.implement;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.ttadak.material.domain.FailureReason;
 import com.ttadak.material.domain.Material;
+import com.ttadak.material.domain.ProcessingStatus;
 import com.ttadak.material.fixture.MaterialFixture;
 import com.ttadak.material.infrastructure.MaterialRepository;
 import com.ttadak.shared.Covers;
@@ -70,6 +72,38 @@ class MaterialReaderTest {
             .isInstanceOf(CustomException.class)
             .extracting("errorCode")
             .isEqualTo(ErrorCode.DEFAULT_NOT_FOUND);
+    }
+
+    @Covers("85:AC-1")
+    @Test
+    void 회원이_DRAFT인_자기_자료를_초안_상태로_찾으면_그_자료를_돌려준다() {
+        Material mine = materialRepository.save(
+            MaterialFixture.material()
+                .memberId(1L)
+                .processingStatus(ProcessingStatus.DRAFT)
+                .create()
+        );
+
+        Material found = materialReader.findDraftOfMember(1L, mine.getId());
+
+        assertThat(found.getId()).isEqualTo(mine.getId());
+    }
+
+    @Covers("85:AC-2")
+    @Test
+    void DRAFT가_아닌_자기_자료를_초안_상태로_찾으면_초안이_아직_없다며_거절된다() {
+        Material mine = materialRepository.save(
+            MaterialFixture.material()
+                .memberId(1L)
+                .processingStatus(ProcessingStatus.FAILED)
+                .failureReason(FailureReason.SPLIT_FAILED)
+                .create()
+        );
+
+        assertThatThrownBy(() -> materialReader.findDraftOfMember(1L, mine.getId()))
+            .isInstanceOf(CustomException.class)
+            .extracting("errorCode")
+            .isEqualTo(ErrorCode.MATERIAL_DRAFT_NOT_READY);
     }
 
 }

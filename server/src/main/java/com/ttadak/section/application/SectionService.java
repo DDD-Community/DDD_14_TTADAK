@@ -37,8 +37,7 @@ public class SectionService {
     }
 
     public MaterialDraft findDraft(Long memberId, Long materialId) {
-        Material material = materialReader.findOfMember(memberId, materialId);
-        material.validateDraft();
+        Material material = materialReader.findDraftOfMember(memberId, materialId);
 
         Draft draft = draftReader.find(materialId);
 

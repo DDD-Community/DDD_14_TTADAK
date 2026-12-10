@@ -4,7 +4,6 @@ import static java.util.Objects.requireNonNull;
 
 import com.ttadak.shared.entity.BaseEntity;
 import com.ttadak.shared.error.CustomException;
-import com.ttadak.shared.error.ErrorCode;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -155,10 +154,8 @@ public class Material extends BaseEntity {
         };
     }
 
-    public void validateDraft() {
-        if (processingStatus != ProcessingStatus.DRAFT) {
-            throw new CustomException(ErrorCode.MATERIAL_DRAFT_NOT_READY);
-        }
+    public boolean isDraft() {
+        return processingStatus == ProcessingStatus.DRAFT;
     }
 
     public FailureReason failureReasonIfFailed() {

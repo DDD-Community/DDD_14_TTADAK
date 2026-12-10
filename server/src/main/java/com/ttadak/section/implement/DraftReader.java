@@ -23,7 +23,7 @@ public class DraftReader {
             .orElseThrow(
                 () -> new CustomException(ErrorCode.DEFAULT_INTERNAL_ERROR, "자료 본문 없음 - materialId=" + materialId)
             );
-        if (content.getDraft() == null) {
+        if (!content.hasDraft()) {
             throw new CustomException(ErrorCode.DEFAULT_INTERNAL_ERROR, "초안 없음 - materialId=" + materialId);
         }
 
