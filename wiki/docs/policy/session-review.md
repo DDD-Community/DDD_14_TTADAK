@@ -11,26 +11,26 @@ description: "나눈 회차를 확인하고, 필요하면 순서·제목·범위
 | 조정 화면 | 목록에서 고치기(카드 끌기 + ⋯ 메뉴) | SEC-04 |
 | 고칠 수 있는 것 | 순서, 제목, 키워드, 합치기, 나누기, 빼기, 글 | LOG-509 |
 | 저장 | 조정은 화면에서만. 확정할 때 목록 전체를 한 번에 보냄 | LOG-509 |
-| 다시 나누기 | 전체만. AI로 다시 나눔. 한 회차만은 정하지 않음 | SEC-14 |
+| 다시 나누기 | 전체만. AI로 다시 나눔. 한 회차만은 1사이클에 없음 | SEC-14·30 |
 | 확정 | "이대로 시작하기"를 누를 때. 회차 2개 이상이면 회차마다 600–1,800자 | SEC-03·20 |
 | 확정 뒤 | 회차를 바꾸지 않음 | SEC-15 |
 
 ## 1. 무엇을 보여 주나요 {#s1}
 
-나눈 회차가 맞는지 한눈에 판단하도록 회차마다 제목·분량·첫 문장을 보여 줘요. 따로 요약 단계는 두지 않아요.
+나눈 회차가 맞는지 한눈에 판단하도록 회차마다 제목·분량과 함께 첫 문장 또는 키워드를 보여 줘요 [결정 대기 Q3]. 따로 요약 단계는 두지 않아요.
 
 ### 회차 확인 화면 {#s1-1}
 
 ::: figure 옛 시안이에요. 최종 화면은 Figma "화면 취합_12.04"의 3.2를 따라요(첫 문장 대신 키워드). 12/08부터 PDF 쪽 범위는 보여 주지 않아요.
 
-<div class="rv"><div class="rv-head"><div><b>회차 6개로 나눴어요</b><span>강의 정리.pdf · 6,020자 · 약 1시간</span></div><span class="rv-btn ghost">전체 다시 나누기</span><span class="rv-btn">이대로 시작하기</span></div><div class="rv-list"><div class="rv-card"><span class="rv-no">1</span><div class="rv-main"><b>3주차 광합성</b><span class="rv-first">광합성은 빛 에너지를 이용해 이산화 탄소와 물로 포도당을 만드는 과정이다.</span></div><span class="rv-meta">1,243자 · 약 12분</span><span class="rv-more" aria-hidden="true">⋯</span></div><div class="rv-card"><span class="rv-no">2</span><div class="rv-main"><b>2. 암반응 (1)</b><span class="rv-first">암반응은 스트로마에서 일어나며 빛이 직접 필요하지 않다.</span></div><span class="rv-meta">1,156자 · 약 12분</span><span class="rv-more" aria-hidden="true">⋯</span></div><div class="rv-card"><span class="rv-no">3</span><div class="rv-main"><b>2. 암반응 (2)</b><span class="rv-first">캘빈 회로에서 만든 G3P 일부는 포도당 합성에 쓰인다.</span></div><span class="rv-meta">1,150자 · 약 12분</span><span class="rv-more" aria-hidden="true">⋯</span></div><div class="rv-card"><span class="rv-no">4</span><div class="rv-main"><b>4주차 세포 호흡</b><span class="rv-first">세포 호흡은 포도당을 분해해 ATP를 만드는 과정이다.</span></div><span class="rv-meta">1,109자 · 약 11분</span><span class="rv-more" aria-hidden="true">⋯</span></div><div class="rv-card"><span class="rv-no">5</span><div class="rv-main"><b>5주차 효소</b><span class="rv-first">효소는 활성화 에너지를 낮춰 반응 속도를 높인다.</span></div><span class="rv-meta">356자 · 약 4분</span><span class="rv-more" aria-hidden="true">⋯</span></div><div class="rv-card"><span class="rv-no">6</span><div class="rv-main"><b>6주차 유전</b><span class="rv-first">멘델은 완두 교배 실험으로 유전 법칙을 밝혔다.</span></div><span class="rv-meta">1,006자 · 약 10분</span><span class="rv-more" aria-hidden="true">⋯</span></div></div></div>
+<div class="rv"><div class="rv-head"><div><b>회차 6개로 나눴어요</b><span>강의 정리.pdf · 6,320자 · 약 1시간</span></div><span class="rv-btn ghost">전체 다시 나누기</span><span class="rv-btn">이대로 시작하기</span></div><div class="rv-list"><div class="rv-card"><span class="rv-no">1</span><div class="rv-main"><b>3주차 광합성</b><span class="rv-first">광합성은 빛 에너지를 이용해 이산화 탄소와 물로 포도당을 만드는 과정이다.</span></div><span class="rv-meta">1,243자 · 약 12분</span><span class="rv-more" aria-hidden="true">⋯</span></div><div class="rv-card"><span class="rv-no">2</span><div class="rv-main"><b>2. 암반응 (1)</b><span class="rv-first">암반응은 스트로마에서 일어나며 빛이 직접 필요하지 않다.</span></div><span class="rv-meta">1,156자 · 약 12분</span><span class="rv-more" aria-hidden="true">⋯</span></div><div class="rv-card"><span class="rv-no">3</span><div class="rv-main"><b>2. 암반응 (2)</b><span class="rv-first">캘빈 회로에서 만든 G3P 일부는 포도당 합성에 쓰인다.</span></div><span class="rv-meta">1,150자 · 약 12분</span><span class="rv-more" aria-hidden="true">⋯</span></div><div class="rv-card"><span class="rv-no">4</span><div class="rv-main"><b>4주차 세포 호흡</b><span class="rv-first">세포 호흡은 포도당을 분해해 ATP를 만드는 과정이다.</span></div><span class="rv-meta">1,109자 · 약 11분</span><span class="rv-more" aria-hidden="true">⋯</span></div><div class="rv-card"><span class="rv-no">5</span><div class="rv-main"><b>5주차 효소</b><span class="rv-first">효소는 활성화 에너지를 낮춰 반응 속도를 높인다.</span></div><span class="rv-meta">656자 · 약 7분</span><span class="rv-more" aria-hidden="true">⋯</span></div><div class="rv-card"><span class="rv-no">6</span><div class="rv-main"><b>6주차 유전</b><span class="rv-first">멘델은 완두 교배 실험으로 유전 법칙을 밝혔다.</span></div><span class="rv-meta">1,006자 · 약 10분</span><span class="rv-more" aria-hidden="true">⋯</span></div></div></div>
 
 :::
 
 - 맨 위: 자료 파일, "회차를 확인하고 조정해 주세요", 안내 "카드를 끌어 순서를 바꾸고, 제목을 눌러 수정할 수 있어요. ⋯에서 합치기·나누기·빼기를 해요.", 전체 회차·총 분량(글자 수)·예상 학습 시간.
 - 버튼: [전체 다시 나누기] [이대로 시작하기]
 - 회차 카드마다 번호, 제목, 키워드(`#키워드`, SEC-22), 단계 칩(따라쓰기·빈칸·백지, 1사이클은 보여 주기만 하고 눌러도 반응 없음), 예상 시간(따라 쓰기 시간, LOG-1102), ⋯ 메뉴를 보여 줘요.
-- 최종 화면의 카드별 [다시 나누기](한 회차만)는 BE 설계에 없어 정하지 않았어요(SEC-14). 정할 때까지 만들지 않아요.
+- 최종 화면의 카드별 [다시 나누기](한 회차만)는 BE 설계에 없어 1사이클에는 만들지 않아요(SEC-30).
 - 회차가 1개면 "자료가 짧아 1회차로 만들었어요. 필요하면 직접 나눌 수 있어요."
 
 ## 2. 무엇을 고칠 수 있나요 {#s2}
@@ -45,18 +45,18 @@ description: "나눈 회차를 확인하고, 필요하면 순서·제목·범위
 | --- | --- | --- |
 | 순서 바꾸기 | 카드 끌기 | 회차 글은 그대로, 순서만 바뀜 |
 | 제목 바꾸기 | 제목 누르기 | 1–30자, 줄바꿈 없음. 비우면 "제목을 1글자 이상 입력해주세요" |
-| 키워드 바꾸기 | 디자인에서 정함 | 1–3개, 하나는 1–12자(SEC-22) |
+| 키워드 바꾸기 | SEC-28 [결정 대기 Q12] | 1–3개, 하나는 1–12자(SEC-22) |
 | 다음 회차와 합치기 | ⋯ 메뉴 | 앞 회차의 제목을 씀. "1회차와 2회차를 합쳤어요 [되돌리기]" |
-| 이 회차 나누기 | ⋯ 메뉴 | 문단 사이에서 둘로 나눔. 새로 생긴 회차의 제목과 키워드는 사용자가 넣음. "1회차를 2개로 나눴어요 [되돌리기]" |
+| 이 회차 나누기 | ⋯ 메뉴 | 문단 사이에서 둘로 나눔. 나눌 자리를 고르는 방법은 SEC-23 [결정 대기 Q4]. 새로 생긴 회차의 제목과 키워드는 사용자가 넣음. "1회차를 2개로 나눴어요 [되돌리기]" |
 | 이 회차 빼기 | ⋯ 메뉴 | 확인 뒤 필사 목록에서 빠지고 뒤 회차 번호가 하나씩 앞당겨짐 |
-| 이 회차 다시 나누기 | 정하지 않음 | BE 설계에 없음(SEC-14) |
+| 이 회차 다시 나누기 | 1사이클에 없음 | BE 설계에 없음(SEC-30) |
 
 - 제목을 고치는 동안에는 다른 버튼을 누를 수 없어요.
 - "되돌리기"는 토스트가 떠 있는 동안 한 번 누를 수 있어요.
 
 ::: warning 조정한 것은 화면을 떠나면 사라져요
 
-임시 저장이 없어요. 확정하기 전에 화면을 떠나면 조정한 순서·제목·키워드·글이 모두 사라지고, 다시 들어오면 AI가 나눈 목록(초안)부터 보여요. 떠날 때 물어볼지는 디자인에서 정해요.
+임시 저장이 없어요. 확정하기 전에 화면을 떠나면 조정한 순서·제목·키워드·글이 모두 사라지고, 다시 들어오면 AI가 나눈 목록(초안)부터 보여요. 떠날 때 물어볼지는 SEC-28 [결정 대기 Q12].
 
 :::
 
@@ -75,14 +75,15 @@ description: "나눈 회차를 확인하고, 필요하면 순서·제목·범위
 
 ### 글자 직접 고치기 {#s2-2}
 
-- 뽑을 때 잘못 들어간 글자를 문단에서 직접 고칠 수 있어요. 고친 글자가 필사 원문이 돼요.
+- 뽑을 때 잘못 들어간 글자를 문단에서 직접 고칠 수 있어요. 고친 글자가 필사 원문이 돼요(SEC-18).
+- 고치는 범위·상한, 서버가 초안과 대조하는지, 고치는 자리는 SEC-26 [결정 대기 Q6].
 - 글을 고쳐도 회차 경계는 그대로이고 글자 수만 다시 세요.
 
 ### 처음부터 다시 나누기 {#s2-3}
 
 - "전체 다시 나누기"를 누르면 AI가 원문을 처음부터 다시 나눠요. 나누는 동안은 회차 나누는 중(3.1)처럼 처리 상태를 기다려요.
 - 조정한 것은 저장돼 있지 않아 모두 사라져요. 다시 나누기는 원문을 다시 읽으므로 고친 글자도 남지 않아요.
-- 다시 나누기가 실패하면 앞의 회차 목록이 그대로 남아요(LOG-508). 이때의 안내 문구는 디자인에 아직 없어요.
+- 다시 나누기가 실패하면 앞의 회차 목록이 그대로 남아요(LOG-508). 이때의 안내 문구는 SEC-28 [결정 대기 Q12].
 
 ::: warning 먼저 물어봐요
 
@@ -98,12 +99,12 @@ Figma 시안의 "AI가 자료 전체를 새로 나눠요. 약 30초 걸려요"�
 
 - 확정할 때 회차마다 문장을 나눠요(LOG-601).
 - 회차가 2개 이상이면 회차마다 600–1,800자여야 확정돼요. 회차가 1개면 글자 수를 따지지 않아요(SEC-20). 제목이나 키워드가 빈 회차가 있으면 확정되지 않아요.
-- 규칙을 어기면 서버가 확정을 거절해요(400). 자료가 확정 전 상태가 아니면(이미 확정했거나 나누는 중) 거절해요(409). 거절할 때 보여 줄 문구는 디자인에서 정해요.
+- 규칙을 어기면 서버가 확정을 거절해요(400). 자료가 확정 전 상태가 아니면(이미 확정했거나 나누는 중) 거절해요(409). 확정 전에 어긴 카드를 알리는 방법과 거절 문구는 SEC-25 [결정 대기 Q5].
 - 확정한 회차는 바꾸지 않아요(SEC-15). 확정 뒤에 회차를 고치는 방법은 1사이클에 없어요.
 
 ## 4. 조정 화면은 어떻게 정했나요 {#s4}
 
-12/04 디자인 확인에서 A안(목록에서 고치기)으로 정했어요(SEC-04). 문단 글자를 고치는 자리(SEC-18)는 최종 화면에 아직 없어요.
+12/04 디자인 확인에서 A안(목록에서 고치기)으로 정했어요(SEC-04). 문단 글자를 고치는 자리(SEC-18)는 최종 화면에 없어 SEC-26 [결정 대기 Q6]에서 정해요.
 
 | 시안 | 방식 | 결과 |
 | --- | --- | --- |
@@ -129,7 +130,8 @@ Figma 시안의 "AI가 자료 전체를 새로 나눠요. 약 30초 걸려요"�
 
 | | |
 | --- | --- |
-| 상태 | 확정 (12/08). 한 회차만 다시 나누기는 미결정(SEC-14) |
+| 상태 | 확정 (12/08). 남은 것은 [회차 나누기 미결정](/policy/session-split#policy-open) SEC-23–30 |
+| 2026-12-10 | 수용 기준을 붙이며 정리: "디자인에서 정해요"·"정하지 않았어요"를 SEC-23·25·26·28·30으로 나눔. 그림의 356자 회차를 SEC-20 범위(656자)로 고침. 첫 문장·키워드는 결정 대기(Q3) |
 | 2026-12-08 | 1사이클 범위만 남김: AI 없이 나누는 방법의 조정 규칙과 12/04까지의 확정 뒤 고치기 규칙을 "2사이클 이후"로 옮김. 확정할 때 빈칸을 만들지 않음, 예상 시간은 따라 쓰기 시간만, 단계 칩은 보이되 반응 없음(PM 결정) |
 | 2026-12-08 | 6차 회의 반영: PDF 전체 쪽 수·회차 쪽 범위를 뺌(SEC-19). 분량은 글자 수만 |
 | 2026-12-08 | BE 설계를 따름: 조정은 화면에서만 하고 확정 때 한 번에 보냄, 새 회차의 제목·키워드는 사용자가 넣음(LOG-509), 전체 다시 나누기는 AI로, 한 회차 다시 나누기는 미결정, 확정 회차 600–1,800자·1회차 예외(SEC-20), 확정 뒤 안 바꿈(SEC-15). 12/04 규칙은 지우지 않고 "AI 없이 나누는 방법으로 바꾸면"·"12/04까지의 규칙"으로 남김 |
