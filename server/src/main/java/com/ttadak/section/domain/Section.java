@@ -66,6 +66,10 @@ public class Section extends BaseEntity {
         return section;
     }
 
+    public int estimatedMinutes() {
+        return EstimatedMinutes.of(characterCount);
+    }
+
     /** 회차의 제목은 1자 이상 30자 이하이고 줄바꿈이 없다 (R-SECTION-4, R-SECTION-5). */
     private static void validateTitle(String title, String field) {
         boolean hasLineBreak = LINE_BREAK.matcher(title).find();
