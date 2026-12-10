@@ -24,6 +24,7 @@ class PdfExtractorTest {
     private static final long MB = 1024L * 1024;
 
     private final PdfExtractor pdfExtractor = new PdfExtractor(
+        new PdfPageCounter(),
         new PdfSizeCounter(),
         new PdfPageParser(),
         new PdfPageMarginRemover()

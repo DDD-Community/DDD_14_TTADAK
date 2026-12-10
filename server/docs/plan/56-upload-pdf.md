@@ -36,7 +36,7 @@ MaterialExtractor.extract(materialId, files)          -- @Async
   파일마다 (순번 순서):
     text = PdfExtractor.extract(bytes)                -- PDF일 때
       시그니처 확인 → 열기 (암호, 손상)
-      쪽 수 세기: 실제로 달린 쪽 2,000쪽 (넘으면 CONTENT_TOO_LARGE)
+      PdfPageCounter.validate: 실제로 달린 쪽 2,000쪽 (넘으면 CONTENT_TOO_LARGE)  -- 쪽 트리의 /Kids를 직접 따라가 2,001쪽째에서 멈춘다
       풀어 읽는 양 세기: 쪽 내용·폼·Type3 글자 100MB, 글꼴 30MB (넘으면 CONTENT_TOO_LARGE)
       PdfPageParser.parse(document, 쪽마다 받기)        -- 문서를 한 번 훑는다. 쪽마다 단 판정, 줄과 위치, 그림 넓이
       깨진 글자 판별과 지우기 → 스캔 PDF 판별
@@ -63,6 +63,7 @@ MaterialExtractor.extract(materialId, files)          -- @Async
 MaterialExtractor
   ├── PlainTextExtractor  (FileTextExtractor, formats: TXT, MD)
   ├── PdfExtractor        (FileTextExtractor, formats: PDF)
+  │     ├── PdfPageCounter
   │     ├── PdfSizeCounter
   │     ├── PdfPageParser
   │     └── PdfPageMarginRemover

@@ -301,7 +301,12 @@ class MaterialExtractorTest {
         var extractor = new MaterialExtractor(
             List.of(
                 new PlainTextExtractor(),
-                new PdfExtractor(new PdfSizeCounter(), new PdfPageParser(), new PdfPageMarginRemover())
+                new PdfExtractor(
+                    new PdfPageCounter(),
+                    new PdfSizeCounter(),
+                    new PdfPageParser(),
+                    new PdfPageMarginRemover()
+                )
             ),
             materialManager
         );
@@ -474,7 +479,7 @@ class MaterialExtractorTest {
         private int calls;
 
         private CountingPdfExtractor() {
-            super(new PdfSizeCounter(), new PdfPageParser(), new PdfPageMarginRemover());
+            super(new PdfPageCounter(), new PdfSizeCounter(), new PdfPageParser(), new PdfPageMarginRemover());
         }
 
         @Override

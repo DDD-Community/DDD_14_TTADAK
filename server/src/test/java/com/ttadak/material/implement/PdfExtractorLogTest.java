@@ -25,6 +25,7 @@ class PdfExtractorLogTest {
     private static final float RIGHT_X = 152;
 
     private final PdfExtractor pdfExtractor = new PdfExtractor(
+        new PdfPageCounter(),
         new PdfSizeCounter(),
         new PdfPageParser(),
         new PdfPageMarginRemover()

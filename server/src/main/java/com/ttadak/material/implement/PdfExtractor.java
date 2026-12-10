@@ -12,7 +12,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
-import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.encryption.InvalidPasswordException;
 import org.springframework.stereotype.Component;
 
@@ -32,9 +31,8 @@ public class PdfExtractor implements FileTextExtractor {
     private static final int MIN_LETTERS_PER_PAGE = 50;
     // 그림이 쪽 넓이의 이 비율(%) 이상인 쪽을 로그에 남긴다 (56 AC-17)
     private static final int MIN_LOGGED_IMAGE_PERCENT = 30;
-    // 쪽 수의 한도. 이보다 많으면 쪽당 평균 50자를 채워도 원문이 100,000자를 넘는다 (56 AC-20)
-    private static final int MAX_PAGES = 2_000;
 
+    private final PdfPageCounter pdfPageCounter;
     private final PdfSizeCounter pdfSizeCounter;
     private final PdfPageParser pdfPageParser;
     private final PdfPageMarginRemover pdfPageMarginRemover;
@@ -46,9 +44,8 @@ public class PdfExtractor implements FileTextExtractor {
 
     /**
      * 파일의 문제로 글을 뽑지 못하면 {@link UnextractableFileException}을 던진다. 실패 이유는 열지 못하거나 쪽이 깨졌거나 글자가 깨졌으면
-     * {@code EXTRACTION_FAILED}, 여는 데 암호가 필요하면 {@code ENCRYPTED_PDF}, 쪽 수나 풀어 읽는 양이 한도를 넘으면 {@code CONTENT_TOO_LARGE},
-     * 스캔
-     * PDF면 {@code SCANNED_PDF}다
+     * {@code EXTRACTION_FAILED}, 여는 데 암호가 필요하면 {@code ENCRYPTED_PDF}, 쪽 수나 풀어 읽는 양이 한도를 넘으면
+     * {@code CONTENT_TOO_LARGE}, 스캔 PDF면 {@code SCANNED_PDF}다
      */
     @Override
     public String extract(byte[] content) {
@@ -57,7 +54,7 @@ public class PdfExtractor implements FileTextExtractor {
             // 쪽을 읽다 실패해도 읽은 쪽까지의 판정을 남긴다 (56 AC-17)
             List<PdfPage> pages = new ArrayList<>();
             try {
-                validatePageCount(document);
+                pdfPageCounter.validate(document);
                 pdfSizeCounter.validate(document);
                 readPages(document, pages);
                 return extractText(pages);
@@ -66,19 +63,6 @@ public class PdfExtractor implements FileTextExtractor {
             }
         } catch (IOException ex) {
             throw new UncheckedIOException(ex);
-        }
-    }
-
-    /**
-     * 실제로 달린 쪽이 2,000쪽을 넘으면 너무 큰 파일이다. 쪽 트리에 적힌 쪽 수는 틀린 경우가 있어 쓰지 않는다. 2,001쪽째에서 세기를 멈춘다 (56 AC-21, AC-22).
-     */
-    private void validatePageCount(PDDocument document) {
-        int pageCount = 0;
-        for (PDPage ignored : document.getPages()) {
-            pageCount++;
-            if (pageCount > MAX_PAGES) {
-                throw UnextractableFileException.contentTooLarge("PDF 쪽 수 초과 - limit=" + MAX_PAGES);
-            }
         }
     }
 
