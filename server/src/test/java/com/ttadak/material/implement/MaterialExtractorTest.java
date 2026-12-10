@@ -146,6 +146,35 @@ class MaterialExtractorTest {
             );
     }
 
+    @Covers({"150:AC-1", "R-MAT-3"})
+    @Test
+    void 공백뿐인_파일을_올리면_자료가_분량_밖으로_실패하고_원문이_저장되지_않는다() {
+        var files = List.of(file("빈칸.txt", " \t\n".repeat(15)));
+        Material material = materialManager.upload(MEMBER_ID, "생물", files);
+
+        extractor(new CountingExtractor(0)).extract(material.getId(), files);
+
+        Material saved = materialRepository.findById(material.getId()).orElseThrow();
+        assertThat(saved.getProcessingStatus()).isEqualTo(ProcessingStatus.FAILED);
+        assertThat(saved.getFailureReason()).isEqualTo(FailureReason.TOO_SHORT);
+        assertThat(materialContentRepository.findAll()).isEmpty();
+    }
+
+    @Covers("150:AC-2")
+    @Test
+    void 공백뿐이_아닌_파일을_올리면_앞뒤_공백과_겹친_공백이_원문에_그대로_남는다() {
+        String text = "  광합성은   식물이 빛 에너지를\n\n 화학 에너지로 바꾸는 과정이다.  ";
+        var files = List.of(file("1주차.txt", text));
+        Material material = materialManager.upload(MEMBER_ID, "생물", files);
+
+        extractor(new CountingExtractor(0)).extract(material.getId(), files);
+
+        assertThat(materialContentRepository.findAll()).singleElement()
+            .satisfies(
+                materialContent -> assertThat(materialContent.getContent()).containsExactly(new FileText(1, text))
+            );
+    }
+
     @Covers("53:AC-12")
     @Test
     void 인코딩을_판별하지_못하면_다시_뽑지_않고_인코딩_실패로_자료가_실패한다() {

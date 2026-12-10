@@ -66,7 +66,10 @@ public class MaterialExtractor {
         materialManager.failExtraction(materialId, FailureReason.EXTRACTION_FAILED);
     }
 
-    /** 받는 형식에는 글 뽑기를 맡을 곳이 있다. 없으면 고칠 버그라서 `DEFAULT_INTERNAL_ERROR`를 던진다. */
+    /**
+     * 뽑은 글을 {@link TextCleaner}로 정리해 돌려준다. 받는 형식에는 글 뽑기를 맡을 곳이 있다. 없으면 고칠 버그라서 `DEFAULT_INTERNAL_ERROR`를
+     * 던진다.
+     */
     private String extractText(MaterialFile file) {
         FileFormat format = file.format();
         FileTextExtractor extractor = extractors.get(format);
@@ -76,7 +79,8 @@ public class MaterialExtractor {
                 "글을 뽑을 곳이 없는 형식 - fileName=" + file.fileName() + ", format=" + format
             );
         }
-        return extractor.extract(file.content());
+        String text = extractor.extract(file.content());
+        return TextCleaner.clean(text);
     }
 
 }
