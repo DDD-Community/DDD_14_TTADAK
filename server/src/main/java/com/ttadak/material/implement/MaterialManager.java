@@ -4,12 +4,15 @@ import com.ttadak.material.domain.FailureReason;
 import com.ttadak.material.domain.FileText;
 import com.ttadak.material.domain.InputType;
 import com.ttadak.material.domain.Material;
+import com.ttadak.material.domain.MaterialContent;
 import com.ttadak.material.domain.MaterialExtractedEvent;
 import com.ttadak.material.domain.ProcessingStatus;
 import com.ttadak.material.domain.SourceFile;
 import com.ttadak.material.infrastructure.MaterialContentRepository;
 import com.ttadak.material.infrastructure.MaterialRepository;
 import com.ttadak.shared.entity.EntityStatus;
+import com.ttadak.shared.error.CustomException;
+import com.ttadak.shared.error.ErrorCode;
 import java.text.Normalizer;
 import java.time.Duration;
 import java.time.LocalDateTime;
@@ -50,17 +53,25 @@ public class MaterialManager {
     }
 
     /**
-     * 붙여넣은 글을 NFC로 맞춰(LOG-301 문자 정리) 원본 파일 순번이 없는 파일별 글 하나로 만들고, 자료를 저장한 뒤 같은 트랜잭션에서 글 뽑기를 마친다 (LOG-105
-     * 붙여넣기).
+     * 붙여넣은 글을 NFC로 맞춰(LOG-301 문자 정리) 원본 파일 순번이 없는 파일별 글 하나로 만들고, 자료와 자료 본문을 한 트랜잭션에서 저장한 뒤 원문 저장 이벤트를
+     * 낸다 (LOG-105 붙여넣기).
      */
     @Transactional
     public Material paste(Long memberId, String title, String text) {
         FileText content = new FileText(null, Normalizer.normalize(text, Normalizer.Form.NFC));
         Material material = materialRepository.save(Material.paste(memberId, title, content));
 
-        log.info("[MaterialManager] 자료 붙여넣기 - materialId={}, memberId={}", material.getId(), memberId);
+        MaterialContent materialContent = material.completeExtraction(List.of(content))
+            .orElseThrow(
+                () -> new CustomException(
+                    ErrorCode.DEFAULT_INTERNAL_ERROR,
+                    "붙여넣은 자료의 자료 본문 없음 - materialId=" + material.getId()
+                )
+            );
+        materialContentRepository.save(materialContent);
+        eventPublisher.publishEvent(new MaterialExtractedEvent(material.getId()));
 
-        completeExtraction(material.getId(), List.of(content));
+        log.info("[MaterialManager] 자료 붙여넣기 - materialId={}, memberId={}", material.getId(), memberId);
 
         return material;
     }
