@@ -87,6 +87,17 @@ class PdfExtractorTest {
 
     @Covers("56:AC-18")
     @Test
+    void 쪽에_그린_인라인_그림은_풀지_않고_글을_뽑는다() {
+        // 풀면 테스트 JVM의 힙(512MB)보다 크다. 그림을 풀면 메모리가 바닥난다
+        byte[] content = PdfFixture.pdf()
+            .page(page -> page.text(72, 72, LINE).inlineImage(0, 0, 612, 792, 1024 * MB))
+            .create();
+
+        assertThat(pdfExtractor.extract(content)).isEqualTo(LINE);
+    }
+
+    @Covers("56:AC-18")
+    @Test
     void 폼을_아주_깊게_겹쳐도_크기를_세고_글을_뽑는다() {
         byte[] content = PdfFixture.pdf()
             .page(page -> page.text(72, 72, LINE).nestedForms(100_000))

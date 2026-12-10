@@ -8,6 +8,7 @@ import java.io.OutputStream;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.zip.DeflaterOutputStream;
@@ -446,6 +447,40 @@ public final class PdfFixture {
                 form.setItem(COSName.SUBTYPE, COSName.FORM);
                 form.setItem(COSName.BBOX, new PDRectangle(1, 1).getCOSArray());
                 resources(page, COSName.XOBJECT).setItem(COSName.getPDFName("Broken"), form);
+                return this;
+            } catch (IOException ex) {
+                throw new UncheckedIOException(ex);
+            }
+        }
+
+        /**
+         * 인라인 그림(`BI … ID … EI`)을 왼쪽 위 ({@code x}, {@code top})에서 폭 {@code width}, 높이 {@code height}로 그린다. 그림의 데이터는 풀면
+         * {@code decodedSize}바이트(0)다. Flate로 압축한 뒤 ASCIIHex로 적어, 데이터에 `EI`가 끼지 않는다. 이 쪽의 내용 스트림 뒤에 스트림 하나로 붙인다.
+         */
+        public PageWriter inlineImage(float x, float top, float width, float height, long decodedSize) {
+            try {
+                ByteArrayOutputStream deflated = new ByteArrayOutputStream();
+                byte[] chunk = new byte[1024 * 1024];
+                try (OutputStream out = new DeflaterOutputStream(deflated)) {
+                    for (long written = 0; written < decodedSize; written += chunk.length) {
+                        out.write(chunk, 0, (int) Math.min(chunk.length, decodedSize - written));
+                    }
+                }
+                COSStream inline = document.getDocument().createCOSStream();
+                try (OutputStream out = inline.createRawOutputStream()) {
+                    String head = "q %s 0 0 %s %s %s cm\nBI /W %d /H 1 /BPC 8 /CS /G /F [/AHx /Fl] ID\n"
+                        .formatted(width, height, x, pageHeight - top - height, decodedSize);
+                    out.write(head.getBytes(StandardCharsets.US_ASCII));
+                    out.write(
+                        HexFormat.of()
+                            .withUpperCase()
+                            .formatHex(deflated.toByteArray())
+                            .getBytes(StandardCharsets.US_ASCII)
+                    );
+                    out.write(">\nEI\nQ\n".getBytes(StandardCharsets.US_ASCII));
+                }
+                COSStream drawing = (COSStream) page.getCOSObject().getDictionaryObject(COSName.CONTENTS);
+                page.getCOSObject().setItem(COSName.CONTENTS, new COSArray(List.of(drawing, inline)));
                 return this;
             } catch (IOException ex) {
                 throw new UncheckedIOException(ex);

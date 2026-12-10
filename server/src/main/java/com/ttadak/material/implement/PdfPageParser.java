@@ -402,16 +402,27 @@ class PdfPageParser {
             return pageArea <= 0 ? 0 : Math.min(1, imageArea / pageArea);
         }
 
+        // 인라인 그림. PDFBox는 그림을 만들 때 데이터를 통째로 메모리에 푼다
+        private static final String INLINE_IMAGE_OPERATOR = "BI";
+
         @Override
         protected void processOperator(Operator operator, List<COSBase> operands) throws IOException {
+            if (INLINE_IMAGE_OPERATOR.equals(operator.getName())) {
+                addImageArea();
+                return;
+            }
             if (!COLOR_OPERATORS.contains(operator.getName())) {
                 super.processOperator(operator, operands);
             }
         }
 
-        /** 그림은 단위 정사각형을 현재 변환 행렬로 옮긴 자리에 그려지므로, 그 넓이는 행렬의 행렬식의 절댓값이다. */
         @Override
         public void drawImage(PDImage image) {
+            addImageArea();
+        }
+
+        /** 그림은 단위 정사각형을 현재 변환 행렬로 옮긴 자리에 그려지므로, 그 넓이는 행렬의 행렬식의 절댓값이다. */
+        private void addImageArea() {
             Matrix matrix = getGraphicsState().getCurrentTransformationMatrix();
             imageArea += Math.abs(
                 (double) matrix.getScaleX() * matrix.getScaleY() - (double) matrix.getShearX() * matrix.getShearY()

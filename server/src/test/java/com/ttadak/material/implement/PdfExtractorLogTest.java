@@ -163,6 +163,23 @@ class PdfExtractorLogTest {
         assertThat(messages()).singleElement().asString().endsWith(expected);
     }
 
+    @Covers("56:AC-17")
+    @Test
+    void 인라인_그림도_그림_넓이로_센다() {
+        byte[] content = PdfFixture.pdf()
+            .pageSize(200, 200)
+            .page(
+                page -> page.text(10, 20, "J".repeat(30))
+                    .text(10, 32, "J".repeat(30))
+                    .inlineImage(0, 100, 200, 100, 4)
+            )
+            .create();
+
+        pdfExtractor.extract(content);
+
+        assertThat(messages()).singleElement().asString().endsWith("imagePages=[1(50%)]");
+    }
+
     private List<String> messages() {
         return extractorLogs.list.stream().map(ILoggingEvent::getFormattedMessage).toList();
     }
