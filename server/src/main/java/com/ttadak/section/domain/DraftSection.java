@@ -27,7 +27,7 @@ public record DraftSection(
     }
 
     /** 회원이 조정한 회차. 제목과 키워드의 앞뒤 공백만 지우고, 규칙은 확정할 때 검사한다. */
-    public static DraftSection fromMember(String title, List<String> keywords, String content) {
+    public static DraftSection adjusted(String title, List<String> keywords, String content) {
         String strippedTitle = title.strip();
         List<String> strippedKeywords = keywords.stream()
             .map(String::strip)

@@ -138,7 +138,7 @@ class DraftSectionTest {
     void 회원이_조정한_회차는_제목과_키워드의_앞뒤_공백이_지워지고_글은_그대로다() {
         String content = "  구석기 시대 사람들은 뗀석기를 썼다.\n";
 
-        DraftSection section = DraftSection.fromMember("  선사 시대 ", List.of(" 구석기", "뗀석기  "), content);
+        DraftSection section = DraftSection.adjusted("  선사 시대 ", List.of(" 구석기", "뗀석기  "), content);
 
         assertThat(section.title()).isEqualTo("선사 시대");
         assertThat(section.keywords()).containsExactly("구석기", "뗀석기");

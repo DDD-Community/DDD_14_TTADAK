@@ -6,7 +6,7 @@
 | # | 작업 | 검증할 내용 |
 |---|---|---|
 | 1 | 자료: `Material.confirm()`(DRAFT이면 CONFIRMED, 실패 이유 없앰. 아니면 `MATERIAL_NOT_DRAFT`), 오류 코드 `MATERIAL_NOT_DRAFT`(409, "확정할 수 없는 자료입니다.") | 도메인 단위 테스트: AC-1 (실패 이유 없는 DRAFT와 `SPLIT_FAILED`인 DRAFT가 CONFIRMED가 되고 실패 이유가 없다). AC-11 (EXTRACTING, SPLITTING, REFINING, FAILED, CONFIRMED가 저마다 `MATERIAL_NOT_DRAFT`로 거절되고 처리 상태와 실패 이유가 그대로다) |
-| 2 | 회차: `DraftSection.fromMember(title, keywords, content)`(제목과 키워드의 앞뒤 공백을 지운다. 글은 그대로) | 도메인 단위 테스트: AC-2 (앞뒤 공백이 있는 제목과 키워드가 공백 없는 값이 되고, 앞뒤 공백이 있는 글은 그대로다) |
+| 2 | 회차: `DraftSection.adjusted(title, keywords, content)`(제목과 키워드의 앞뒤 공백을 지운다. 글은 그대로) | 도메인 단위 테스트: AC-2 (앞뒤 공백이 있는 제목과 키워드가 공백 없는 값이 되고, 앞뒤 공백이 있는 글은 그대로다) |
 | 3 | 회차: `Section.confirm(materialId, sectionOrder, draftSection)`이 회차 하나의 규칙을 검사하고 글자 수를 센다. field의 자리는 순서 - 1이다 | 도메인 단위 테스트: AC-4 (제목 공백뿐, 31자, 줄바꿈은 `sections[i].title`로 거절. 1자와 30자는 통과). AC-5 (키워드 0개와 4개, 공백뿐인 키워드와 13자, 같은 키워드 둘, 글에 없는 키워드는 `sections[i].keywords`로 거절. 1개와 3개, 1자와 12자는 통과). AC-6 (공백뿐인 글은 `sections[i].content`로 거절). field의 자리는 대표로 순서 2의 회차가 `sections[1]`인 것 하나 |
 | 4 | 회차: `Draft.confirm(materialId)`가 목록의 규칙을 검사하고 회차를 순서 1부터 만든다 | 도메인 단위 테스트: AC-1 (회차 셋이 보낸 순서대로 순서 1, 2, 3이고 제목, 키워드, 글, 글자 수가 받은 값이다). AC-3 (빈 목록은 `sections`로 거절). AC-7 (회차 둘 중 하나가 599자, 1,801자이면 `sections[i].content`로 거절. 600자와 1,800자는 통과. 줄바꿈은 세지 않는다). AC-8 (회차 하나는 599자와 1,801자도 통과). AC-9 (합이 100,001자이면 `sections`로 거절, 100,000자는 통과) |
 | 5 | `MaterialRepository`의 잠그는 조회, `DraftManager.confirm(memberId, materialId)`. `DraftManager.startResplit`도 잠그는 조회로 바꾼다 | 구현 계층 테스트: AC-1 (DB의 자료가 CONFIRMED이고 실패 이유가 없고 `ai_split`이 그대로다). AC-12 (다른 회원의 자료는 `DEFAULT_NOT_FOUND`. 없는 자료와 지워진 자료는 같은 조회 조건이라 대표 하나). 거절(AC-11)의 전수는 작업 1이 맡는다. #84의 `startResplit` 테스트가 계속 통과한다 |
@@ -33,7 +33,7 @@ SectionService.confirm(Long memberId, ConfirmDraft confirmDraft)          쓰기
        material.confirm()                       (DRAFT가 아니면 MATERIAL_NOT_DRAFT)
   2. List<AdjustedSection> adjustedSections = confirmDraft.toAdjustedSections()
   3. List<Section> sections = sectionManager.confirm(materialId, adjustedSections)
-       Draft adjustedDraft = Draft.of(조정한 회차마다 DraftSection.fromMember)
+       Draft adjustedDraft = Draft.of(조정한 회차마다 DraftSection.adjusted)
        adjustedDraft.confirm(materialId)        (규칙을 어기면 DEFAULT_VALIDATION_FAILED)
        sectionRepository.saveAll(sections)
        publishEvent(SectionsConfirmedEvent(materialId))   받는 쪽은 같은 트랜잭션에서 받는다
@@ -46,12 +46,12 @@ DraftManager.startResplit(memberId, materialId, splitMethod)              쓰기
 | 계층 | 클래스 | 맡는 일 |
 |---|---|---|
 | 도메인 (`material/domain`) | `Material.confirm()` | DRAFT이면 CONFIRMED로 바꾸고 실패 이유를 없앤다. 아니면 `CustomException(MATERIAL_NOT_DRAFT)` |
-| 도메인 (`section/domain`) | `DraftSection.fromMember(title, keywords, content)` | 회원이 조정한 회차. 제목과 키워드의 앞뒤 공백을 지운다. 규칙은 검사하지 않는다 |
+| 도메인 (`section/domain`) | `DraftSection.adjusted(title, keywords, content)` | 회원이 조정한 회차. 제목과 키워드의 앞뒤 공백을 지운다. 규칙은 검사하지 않는다 |
 | 도메인 (`section/domain`) | `Draft.confirm(materialId)` | 목록의 규칙(R-SECTION-3, R-SECTION-8, R-SECTION-12)을 검사하고 회차를 순서 1부터 만든다(R-SECTION-1). 검사를 모두 끝낸 뒤에 만든다 |
 | 도메인 (`section/domain`) | `Section.confirm(materialId, sectionOrder, draftSection)` | 회차 하나의 규칙(R-SECTION-4, R-SECTION-5, R-SECTION-6)을 검사하고 글자 수를 센다. 글은 `SectionText` 하나로 갖는다. #95의 `confirm`(글자 수를 받는 시그니처)을 바꾼다 |
 | 도메인 (`section/domain`) | `SectionsConfirmedEvent(materialId)` record | 확정 이벤트 (ADR-0008) |
 | 구현 (`section/implement`) | `DraftManager.confirm(memberId, materialId)` | 회원의 자료를 잠가 읽고 `material.confirm()`을 부른다. 쓰기 트랜잭션 |
-| 구현 (`section/implement`) | `AdjustedSection(title, keywords, content)` record | 회원이 조정한 회차 하나. `toDraftSection()`이 `DraftSection.fromMember`로 초안의 회차를 만든다 |
+| 구현 (`section/implement`) | `AdjustedSection(title, keywords, content)` record | 회원이 조정한 회차 하나. `toDraftSection()`이 `DraftSection.adjusted`로 초안의 회차를 만든다 |
 | 구현 (`section/implement`) | `SectionManager.confirm(materialId, adjustedSections)` | 조정한 회차로 초안을 만들어 확정하고, 회차를 저장하고 확정 이벤트를 낸다. 쓰기 트랜잭션. 초안은 구현 계층이 만든다(2026-12-10 사용자 결정) |
 | 인프라 (`material/infrastructure`) | `MaterialRepository.findWithLockByIdAndMemberIdAndStatus` | `@Lock(PESSIMISTIC_WRITE)`로 그 행을 잠가 읽는다 |
 | 응용 (`section/application`) | `SectionService.confirm` | 구현 계층의 호출 둘을 함께 저장하므로 `@Transactional`을 선언한다 |

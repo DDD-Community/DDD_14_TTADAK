@@ -167,9 +167,9 @@ class DraftTest {
         String thirdContent = "청동기 시대 " + "다".repeat(800);
         Draft adjustedDraft = Draft.of(
             List.of(
-                DraftSection.fromMember("구석기", List.of("구석기", "시대"), firstContent),
-                DraftSection.fromMember("신석기", List.of("신석기"), secondContent),
-                DraftSection.fromMember("청동기", List.of("청동기"), thirdContent)
+                DraftSection.adjusted("구석기", List.of("구석기", "시대"), firstContent),
+                DraftSection.adjusted("신석기", List.of("신석기"), secondContent),
+                DraftSection.adjusted("청동기", List.of("청동기"), thirdContent)
             )
         );
 
@@ -213,8 +213,8 @@ class DraftTest {
     void 회차가_둘인_초안은_회차마다_600자_이상_1800자_이하이면_확정된다(int length) {
         Draft adjustedDraft = Draft.of(
             List.of(
-                DraftSection.fromMember("선사 시대", List.of("가"), "가".repeat(1_200)),
-                DraftSection.fromMember("선사 시대", List.of("나"), "나".repeat(length))
+                DraftSection.adjusted("선사 시대", List.of("가"), "가".repeat(1_200)),
+                DraftSection.adjusted("선사 시대", List.of("나"), "나".repeat(length))
             )
         );
 
@@ -231,8 +231,8 @@ class DraftTest {
     void 회차가_둘인_초안은_한_회차가_599자이거나_1801자이면_확정하지_못한다(int length) {
         Draft adjustedDraft = Draft.of(
             List.of(
-                DraftSection.fromMember("선사 시대", List.of("가"), "가".repeat(1_200)),
-                DraftSection.fromMember("선사 시대", List.of("나"), "나".repeat(length))
+                DraftSection.adjusted("선사 시대", List.of("가"), "가".repeat(1_200)),
+                DraftSection.adjusted("선사 시대", List.of("나"), "나".repeat(length))
             )
         );
 
@@ -253,8 +253,8 @@ class DraftTest {
         String content = "나".repeat(900) + "\n\r\n" + "나".repeat(900);
         Draft adjustedDraft = Draft.of(
             List.of(
-                DraftSection.fromMember("선사 시대", List.of("가"), "가".repeat(1_200)),
-                DraftSection.fromMember("선사 시대", List.of("나"), content)
+                DraftSection.adjusted("선사 시대", List.of("가"), "가".repeat(1_200)),
+                DraftSection.adjusted("선사 시대", List.of("나"), content)
             )
         );
 
@@ -269,7 +269,7 @@ class DraftTest {
     void 회차가_하나인_초안은_599자이거나_1801자여도_확정된다(int length) {
         Draft adjustedDraft = Draft.of(
             List.of(
-                DraftSection.fromMember("선사 시대", List.of("가"), "가".repeat(length))
+                DraftSection.adjusted("선사 시대", List.of("가"), "가".repeat(length))
             )
         );
 
@@ -309,9 +309,9 @@ class DraftTest {
     /** 같은 글자 수의 회차 {@code count}개와 마지막 회차 하나. */
     private static List<DraftSection> sectionsOf(int count, int length, int lastLength) {
         List<DraftSection> sections = new ArrayList<>(
-            Collections.nCopies(count, DraftSection.fromMember("선사 시대", List.of("가"), "가".repeat(length)))
+            Collections.nCopies(count, DraftSection.adjusted("선사 시대", List.of("가"), "가".repeat(length)))
         );
-        sections.add(DraftSection.fromMember("선사 시대", List.of("가"), "가".repeat(lastLength)));
+        sections.add(DraftSection.adjusted("선사 시대", List.of("가"), "가".repeat(lastLength)));
 
         return sections;
     }

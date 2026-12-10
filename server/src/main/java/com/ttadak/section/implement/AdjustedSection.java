@@ -11,7 +11,7 @@ public record AdjustedSection(
 ) {
 
     public DraftSection toDraftSection() {
-        return DraftSection.fromMember(title, keywords, content);
+        return DraftSection.adjusted(title, keywords, content);
     }
 
 }

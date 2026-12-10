@@ -199,8 +199,8 @@ class SectionControllerTest {
         ReflectionTestUtils.setField(material, "id", materialId);
         Draft adjustedDraft = Draft.of(
             List.of(
-                DraftSection.fromMember("선사 시대", List.of("뗀석기"), "뗀석기" + "가".repeat(600)),
-                DraftSection.fromMember("고조선", List.of("8조법"), "8조법" + "나".repeat(600))
+                DraftSection.adjusted("선사 시대", List.of("뗀석기"), "뗀석기" + "가".repeat(600)),
+                DraftSection.adjusted("고조선", List.of("8조법"), "8조법" + "나".repeat(600))
             )
         );
         List<Section> sections = adjustedDraft.confirm(materialId);
