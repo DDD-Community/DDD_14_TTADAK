@@ -20,7 +20,10 @@
 | 13 | API 문서(`MaterialControllerDocs`, `MaterialUploadRequest`)와 `FileValidator`의 받는 형식 설명 | AC-1의 컨트롤러 테스트(`.pdf` 업로드가 202) |
 | 14 | 풀어 읽는 양의 한도 | AC-18, AC-19의 단위 테스트. 임계값: ① 쪽 내용의 합계가 100MB − 1바이트·정확히 100MB·100MB + 1바이트, ② 글꼴의 합계가 30MB − 1바이트·정확히 30MB·30MB + 1바이트. ①에 폼 XObject와 Type3 글꼴의 글자 그리기가, ②에 ToUnicode·Encoding CMap·CIDToGIDMap이 들어감. 같은 스트림을 여러 쪽이 써도 한 번만 셈. `MaterialExtractor`의 `CONTENT_TOO_LARGE` 처리는 #55의 테스트가 확인한다 |
 | 15 | `FailureReason`의 `CONTENT_TOO_LARGE` 설명과 처리 상태 조회의 실패 예시(`openapi.yml`), 업로드의 실패 설명(`MaterialControllerDocs`)에 PDF의 한도를 더함 | 문서 |
-| 16 | 구조 검사와 전체 검사 | `./gradlew build` 통과 |
+| 16 | 쪽 수의 한도. 쪽을 읽기 전에 쪽 트리를 돌며 실제로 달린 쪽을 세고, 2,001쪽째에서 멈춘다 | AC-20, AC-21의 단위 테스트. 임계값: 1,999쪽·2,000쪽·2,001쪽. 쪽 트리에 적힌 쪽 수(`/Count`)가 작아도 실제 쪽으로 센다 |
+| 17 | 쪽 트리에 적힌 쪽 수가 틀린 PDF | AC-22의 단위 테스트(적힌 수가 실제보다 커도 글을 뽑음, 쪽당 평균을 실제 쪽으로 셈, 로그의 읽은 쪽수) |
+| 18 | `FailureReason`의 `CONTENT_TOO_LARGE` 설명, 처리 상태 조회의 실패 예시(`openapi.yml`), 업로드의 실패 설명(`MaterialControllerDocs`)에 쪽 수의 한도를 더함 | 문서 |
+| 19 | 구조 검사와 전체 검사 | `./gradlew build` 통과 |
 
 테스트의 PDF는 테스트 안에서 PDFBox의 기본 글꼴(Helvetica)로 만든다. 줄은 위치를 정해 그린다. NFD 한글이 필요한 AC-13은 한글 몇 글자만 든 작은 PDF(약 4KB)를 테스트 자원에 둔다. 한글 규칙(쪽 번호 꼴 `3쪽` 등)은 PDF 없이 줄 값으로 확인한다. 암호 PDF는 PDFBox의 보호 정책으로 만든다.
 
@@ -33,6 +36,7 @@ MaterialExtractor.extract(materialId, files)          -- @Async
   파일마다 (순번 순서):
     text = PdfExtractor.extract(bytes)                -- PDF일 때
       시그니처 확인 → 열기 (암호, 손상)
+      쪽 수 세기: 실제로 달린 쪽 2,000쪽 (넘으면 CONTENT_TOO_LARGE)
       풀어 읽는 양 세기: 쪽 내용·폼·Type3 글자 100MB, 글꼴 30MB (넘으면 CONTENT_TOO_LARGE)
       PdfPageParser.parse(document, 쪽마다 받기)        -- 문서를 한 번 훑는다. 쪽마다 단 판정, 줄과 위치, 그림 넓이
       깨진 글자 판별과 지우기 → 스캔 PDF 판별
