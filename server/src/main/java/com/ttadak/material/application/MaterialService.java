@@ -40,7 +40,7 @@ public class MaterialService {
     }
 
     public Material findStatus(Long memberId, Long materialId) {
-        return materialReader.findOfMember(memberId, materialId);
+        return materialReader.find(memberId, materialId);
     }
 
 }

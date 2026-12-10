@@ -23,12 +23,10 @@ class MemberRepositoryTest {
         memberRepository.save(
             MemberFixture.member()
                 .subject("google-subject-1")
-                .nickname("따닥이")
                 .create()
         );
         var sameAccount = MemberFixture.member()
             .subject("google-subject-1")
-            .nickname("다른닉네임")
             .create();
 
         assertThatThrownBy(() -> memberRepository.save(sameAccount))

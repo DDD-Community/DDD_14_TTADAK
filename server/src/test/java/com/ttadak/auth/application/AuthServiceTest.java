@@ -35,13 +35,11 @@ class AuthServiceTest {
         memberRepository.save(
             MemberFixture.member()
                 .subject("google-subject-other")
-                .nickname("먼저온회원")
                 .create()
         );
         Member member = memberRepository.save(
             MemberFixture.member()
                 .subject("google-subject-1")
-                .nickname("따닥이")
                 .create()
         );
         var socialAccount = LoginSocialAccount
@@ -63,7 +61,6 @@ class AuthServiceTest {
         memberRepository.save(
             MemberFixture.member()
                 .subject("google-subject-1")
-                .nickname("따닥이")
                 .create()
         );
         var socialAccount = LoginSocialAccount.of(SocialProvider.GOOGLE, "forged-id-token");

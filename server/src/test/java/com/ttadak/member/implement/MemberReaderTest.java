@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.ttadak.auth.implement.SocialIdentity;
 import com.ttadak.member.domain.Member;
+import com.ttadak.member.domain.SocialAccount;
 import com.ttadak.member.domain.SocialProvider;
 import com.ttadak.member.fixture.MemberFixture;
 import com.ttadak.member.infrastructure.MemberRepository;
@@ -29,13 +30,11 @@ class MemberReaderTest {
         memberRepository.save(
             MemberFixture.member()
                 .subject("google-subject-other")
-                .nickname("먼저온회원")
                 .create()
         );
         Member registered = memberRepository.save(
             MemberFixture.member()
                 .subject("google-subject-1")
-                .nickname("따닥이")
                 .create()
         );
         var identity = new SocialIdentity(SocialProvider.GOOGLE, "google-subject-1", "ttadak@gmail.com");
@@ -51,7 +50,6 @@ class MemberReaderTest {
         memberRepository.save(
             MemberFixture.member()
                 .subject("google-subject-other")
-                .nickname("먼저온회원")
                 .create()
         );
         var identity = new SocialIdentity(SocialProvider.GOOGLE, "google-subject-1", "ttadak@gmail.com");
@@ -67,7 +65,6 @@ class MemberReaderTest {
     void 삭제_상태인_회원의_로그인_계정으로_찾으면_가입하지_않은_계정처럼_가입이_필요하다는_이유로_거절된다() {
         Member deleted = MemberFixture.member()
             .subject("google-subject-1")
-            .nickname("탈퇴한회원")
             .create();
         deleted.delete(LocalDateTime.of(2026, 12, 7, 10, 0));
         memberRepository.save(deleted);
@@ -85,28 +82,24 @@ class MemberReaderTest {
         memberRepository.save(
             MemberFixture.member()
                 .subject("google-subject-other")
-                .nickname("먼저온회원")
                 .create()
         );
         Member registered = memberRepository.save(
             MemberFixture.member()
                 .subject("google-subject-1")
-                .nickname("따닥이")
                 .create()
         );
 
         Member found = memberReader.find(registered.getId());
 
         assertThat(found.getId()).isEqualTo(registered.getId());
-        assertThat(found.getNickname().value()).isEqualTo("따닥이");
+        assertThat(found.getSocialAccount()).isEqualTo(new SocialAccount(SocialProvider.GOOGLE, "google-subject-1"));
     }
 
     @Covers("73:AC-4")
     @Test
     void 삭제_상태인_회원의_id로_찾으면_회원이_없는_것으로_거절된다() {
-        Member deleted = MemberFixture.member()
-            .nickname("탈퇴한회원")
-            .create();
+        Member deleted = MemberFixture.member().create();
         deleted.delete(LocalDateTime.of(2026, 12, 7, 10, 0));
         memberRepository.save(deleted);
 

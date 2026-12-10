@@ -1,6 +1,7 @@
 package com.ttadak.section.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.ttadak.material.domain.DraftSection;
 import com.ttadak.material.domain.FailureReason;
@@ -12,10 +13,13 @@ import com.ttadak.material.fixture.MaterialContentFixture;
 import com.ttadak.material.fixture.MaterialFixture;
 import com.ttadak.material.infrastructure.MaterialContentRepository;
 import com.ttadak.material.infrastructure.MaterialRepository;
+import com.ttadak.section.application.dto.MaterialDraft;
 import com.ttadak.section.implement.SplitSection;
 import com.ttadak.shared.Covers;
 import com.ttadak.shared.FakeSectionSplitter;
 import com.ttadak.shared.IntegrationTest;
+import com.ttadak.shared.error.CustomException;
+import com.ttadak.shared.error.ErrorCode;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.BeforeEach;
@@ -28,6 +32,7 @@ class SectionServiceTest {
 
     private static final String FIRST_TEXT = "구석기 시대에는 뗀석기를 썼다.";
     private static final String SECOND_TEXT = "신석기 시대에는 간석기를 썼다.";
+    private static final Long MEMBER_ID = 1L;
 
     private final SectionService sectionService;
     private final MaterialRepository materialRepository;
@@ -98,6 +103,84 @@ class SectionServiceTest {
         sectionService.splitDraft(materialId);
 
         assertThat(sectionSplitter.transactionActives()).containsExactly(false);
+    }
+
+    @Covers("85:AC-1")
+    @Test
+    void DRAFT인_자기_자료의_초안을_조회하면_자료_이름과_초안을_돌려준다() {
+        Material material = materialRepository.save(
+            MaterialFixture.material()
+                .memberId(MEMBER_ID)
+                .title("한국사 요약")
+                .processingStatus(ProcessingStatus.DRAFT)
+                .create()
+        );
+        saveDraft(material.getId());
+
+        MaterialDraft materialDraft = sectionService.findDraft(MEMBER_ID, material.getId());
+
+        assertThat(materialDraft.materialTitle()).isEqualTo("한국사 요약");
+        assertThat(materialDraft.draft().sections()).containsExactly(
+            new com.ttadak.section.domain.DraftSection("구석기 시대", List.of("뗀석기"), FIRST_TEXT),
+            new com.ttadak.section.domain.DraftSection("신석기 시대", List.of("간석기"), SECOND_TEXT)
+        );
+    }
+
+    @Covers("85:AC-1")
+    @Test
+    void 다시_나누기가_실패한_DRAFT인_자기_자료의_초안을_조회하면_앞의_초안을_돌려준다() {
+        Material material = materialRepository.save(
+            MaterialFixture.material()
+                .memberId(MEMBER_ID)
+                .processingStatus(ProcessingStatus.DRAFT)
+                .failureReason(FailureReason.SPLIT_FAILED)
+                .create()
+        );
+        saveDraft(material.getId());
+
+        MaterialDraft materialDraft = sectionService.findDraft(MEMBER_ID, material.getId());
+
+        assertThat(materialDraft.draft().sections()).containsExactly(
+            new com.ttadak.section.domain.DraftSection("구석기 시대", List.of("뗀석기"), FIRST_TEXT),
+            new com.ttadak.section.domain.DraftSection("신석기 시대", List.of("간석기"), SECOND_TEXT)
+        );
+    }
+
+    @Covers("85:AC-2")
+    @Test
+    void FAILED인_자기_자료의_초안을_조회하면_초안이_아직_없다며_거절된다() {
+        Material material = materialRepository.save(
+            MaterialFixture.material()
+                .memberId(MEMBER_ID)
+                .processingStatus(ProcessingStatus.FAILED)
+                .failureReason(FailureReason.SPLIT_FAILED)
+                .create()
+        );
+        materialContentRepository.save(
+            MaterialContentFixture.materialContent()
+                .materialId(material.getId())
+                .create()
+        );
+
+        assertThatThrownBy(() -> sectionService.findDraft(MEMBER_ID, material.getId()))
+            .isInstanceOf(CustomException.class)
+            .extracting("errorCode")
+            .isEqualTo(ErrorCode.MATERIAL_DRAFT_NOT_READY);
+    }
+
+    private void saveDraft(Long materialId) {
+        materialContentRepository.save(
+            MaterialContentFixture.materialContent()
+                .materialId(materialId)
+                .content(List.of(new FileText(1, FIRST_TEXT), new FileText(2, SECOND_TEXT)))
+                .draft(
+                    List.of(
+                        new DraftSection("구석기 시대", List.of("뗀석기"), FIRST_TEXT),
+                        new DraftSection("신석기 시대", List.of("간석기"), SECOND_TEXT)
+                    )
+                )
+                .create()
+        );
     }
 
     private Long splittingMaterial() {

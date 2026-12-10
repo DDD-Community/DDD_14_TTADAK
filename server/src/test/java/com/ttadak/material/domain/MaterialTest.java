@@ -416,6 +416,27 @@ class MaterialTest {
         );
     }
 
+    @Covers("85:AC-1")
+    @Test
+    void DRAFT인_자료는_초안_상태다() {
+        Material material = MaterialFixture.material()
+            .processingStatus(ProcessingStatus.DRAFT)
+            .create();
+
+        assertThat(material.isDraft()).isTrue();
+    }
+
+    @Covers("85:AC-2")
+    @ParameterizedTest(name = "{0}")
+    @EnumSource(value = ProcessingStatus.class, names = {"EXTRACTING", "SPLITTING", "FAILED", "CONFIRMED"})
+    void DRAFT가_아닌_자료는_초안_상태가_아니다(ProcessingStatus processingStatus) {
+        Material material = MaterialFixture.material()
+            .processingStatus(processingStatus)
+            .create();
+
+        assertThat(material.isDraft()).isFalse();
+    }
+
     private Material extractingMaterial() {
         Material material = MaterialFixture.material().create();
         ReflectionTestUtils.setField(material, "id", 1L);
