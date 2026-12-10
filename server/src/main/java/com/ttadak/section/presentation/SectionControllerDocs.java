@@ -41,6 +41,7 @@ public abstract class SectionControllerDocs {
         - 액세스 토큰이 없거나 맞지 않으면 DEFAULT_UNAUTHENTICATED(401)다.
         - 자료가 없거나, 삭제됐거나, 다른 회원의 자료면 DEFAULT_NOT_FOUND(404)다.
         - 자료가 DRAFT가 아니면(EXTRACTING, SPLITTING, REFINING, FAILED, CONFIRMED) MATERIAL_NOT_DRAFT(409)다. 서버는 처리 상태를 목록의 규칙보다 먼저 본다.
+        - 문장을 만들지 못하면 DEFAULT_INTERNAL_ERROR(500)다. 회차와 문장은 저장되지 않고 자료는 DRAFT 그대로라 다시 확정할 수 있다.
         """)
     public abstract ApiResponse<SectionConfirmResponse> confirm(
         Long memberId,
