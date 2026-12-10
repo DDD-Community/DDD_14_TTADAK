@@ -266,8 +266,8 @@ class MaterialControllerTest {
         Material material = MaterialFixture.material()
             .sourceFiles(
                 List.of(
-                    SourceFile.withoutPageCount(1, "1주차.txt", FileFormat.TXT),
-                    new SourceFile(2, "2주차.txt", FileFormat.TXT, null, true)
+                    new SourceFile(1, "1주차.txt", FileFormat.TXT),
+                    new SourceFile(2, "2주차.txt", FileFormat.TXT, true)
                 )
             )
             .processingStatus(ProcessingStatus.FAILED)
