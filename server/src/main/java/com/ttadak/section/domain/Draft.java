@@ -16,6 +16,13 @@ public record Draft(
         return new Draft(sections);
     }
 
+    /** 원문 전체를 회차 하나로 만든 초안. NONE의 AI가 실패할 때 대신 만든다. */
+    public static Draft unsplit(String materialTitle, String sourceText) {
+        DraftSection section = DraftSection.fromSourceText(materialTitle, sourceText);
+
+        return new Draft(List.of(section));
+    }
+
     /** 결과 검사. 회차가 1개 이상이고, 회차마다 제목, 글, 키워드가 있고, 회차의 글을 이은 글이 공백과 줄바꿈을 빼면 원문과 같은지 본다. */
     public boolean isSplitOf(String sourceText) {
         if (sections.isEmpty() || !sections.stream().allMatch(DraftSection::isComplete)) {

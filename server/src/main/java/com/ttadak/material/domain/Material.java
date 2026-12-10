@@ -93,9 +93,9 @@ public class Material extends BaseEntity {
         return material;
     }
 
-    /** 회차를 나누는 중이 아니면 아무것도 바꾸지 않는다. 정리가 실패로 바꾼 뒤에 끝난 나누기의 결과는 버린다. */
+    /** 회차를 나누거나 정제하는 중이 아니면 아무것도 바꾸지 않는다. 정리가 실패로 바꾼 뒤에 끝난 초안 만들기의 결과는 버린다. */
     public void completeSplitting(MaterialContent materialContent, List<DraftSection> draft) {
-        if (processingStatus != ProcessingStatus.SPLITTING) {
+        if (!isMakingDraft()) {
             return;
         }
         requireNonNull(materialContent, "materialContent");
@@ -105,13 +105,25 @@ public class Material extends BaseEntity {
         this.failureReason = null;
     }
 
-    /** 회차를 나누는 중이 아니면 아무것도 바꾸지 않는다. */
-    public void failSplitting() {
-        if (processingStatus != ProcessingStatus.SPLITTING) {
+    /** 앞의 초안이 있으면 초안을 그대로 두고 DRAFT가 된다 (R-SECTION-7). 회차를 나누거나 정제하는 중이 아니면 아무것도 바꾸지 않는다. */
+    public void failSplitting(MaterialContent materialContent) {
+        if (!isMakingDraft()) {
             return;
         }
-        this.processingStatus = ProcessingStatus.FAILED;
+        requireNonNull(materialContent, "materialContent");
+
+        this.processingStatus = materialContent.hasDraft() ? ProcessingStatus.DRAFT : ProcessingStatus.FAILED;
         this.failureReason = FailureReason.SPLIT_FAILED;
+    }
+
+    /** 초안이 있거나 회차 나누기가 실패한 자료만 다시 나눈다 (R-MAT-10). */
+    public void resplit() {
+        startMakingDraft(ProcessingStatus.SPLITTING);
+    }
+
+    /** 나누기 방식이 NONE인 다시 나누기다. 조건은 다시 나누기와 같다 (R-MAT-10). */
+    public void refine() {
+        startMakingDraft(ProcessingStatus.REFINING);
     }
 
     /**
@@ -171,7 +183,7 @@ public class Material extends BaseEntity {
 
     public Boolean isSplitSucceeded() {
         return switch (processingStatus) {
-            case EXTRACTING, SPLITTING -> null;
+            case EXTRACTING, SPLITTING, REFINING -> null;
             case DRAFT, CONFIRMED -> failureReason == null;
             case FAILED -> false;
         };
@@ -186,6 +198,25 @@ public class Material extends BaseEntity {
             return failureReason;
         }
         return null;
+    }
+
+    private void startMakingDraft(ProcessingStatus makingStatus) {
+        if (!isSplittable()) {
+            throw new CustomException(ErrorCode.MATERIAL_NOT_SPLITTABLE);
+        }
+        this.processingStatus = makingStatus;
+        this.failureReason = null;
+    }
+
+    private boolean isSplittable() {
+        if (processingStatus == ProcessingStatus.DRAFT) {
+            return true;
+        }
+        return processingStatus == ProcessingStatus.FAILED && failureReason == FailureReason.SPLIT_FAILED;
+    }
+
+    private boolean isMakingDraft() {
+        return processingStatus == ProcessingStatus.SPLITTING || processingStatus == ProcessingStatus.REFINING;
     }
 
     private void fail(FailureReason failureReason) {
