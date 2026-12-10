@@ -62,8 +62,8 @@ class PdfSizeCounter {
         // 폼과 글꼴은 서로를 아주 깊게 품을 수 있어, 재귀하지 않고 목록에 쌓아 하나씩 센다
         private final Deque<COSDictionary> resourcesToCount = new ArrayDeque<>();
         private final Deque<COSDictionary> fontsToCount = new ArrayDeque<>();
-        private long contentSize;
-        private long fontSize;
+        private final SizeBudget contentBudget = new SizeBudget("쪽 내용", MAX_CONTENT_SIZE);
+        private final SizeBudget fontBudget = new SizeBudget("글꼴", MAX_FONT_SIZE);
 
         /** 쪽 내용은 스트림 하나이거나 스트림의 배열이다. PDFBox처럼 배열은 한 단계만 본다. */
         private void addContents(COSBase contents) {
@@ -81,7 +81,7 @@ class PdfSizeCounter {
 
         private void addContentStream(COSStream stream) {
             if (visited.add(stream)) {
-                contentSize += decodedSize(stream, MAX_CONTENT_SIZE - contentSize, "쪽 내용");
+                contentBudget.add(stream);
             }
         }
 
@@ -184,8 +184,26 @@ class PdfSizeCounter {
 
         private void addFontStream(COSBase stream) {
             if (stream instanceof COSStream fontStream && visited.add(fontStream)) {
-                fontSize += decodedSize(fontStream, MAX_FONT_SIZE - fontSize, "글꼴");
+                fontBudget.add(fontStream);
             }
+        }
+
+    }
+
+    /** 풀린 크기의 합계 하나와 그 한도. 한도를 넘는 순간 {@code CONTENT_TOO_LARGE}로 실패한다. */
+    private static final class SizeBudget {
+
+        private final String kind;
+        private final long limit;
+        private long used;
+
+        private SizeBudget(String kind, long limit) {
+            this.kind = kind;
+            this.limit = limit;
+        }
+
+        private void add(COSStream stream) {
+            used += decodedSize(stream, limit - used);
         }
 
         /**
@@ -194,7 +212,7 @@ class PdfSizeCounter {
          * 스트림은 다 푼 크기가 한도 안이어도 너무 크다. 중간 결과를 메모리에 담아야 다음 필터로 풀 수 있기 때문이다. 중간 결과는 조각으로 나눠 담아, 커질 때
          * 배열을 늘려 옮기거나 읽을 때 복사하지 않는다.
          */
-        private long decodedSize(COSStream stream, long remaining, String kind) {
+        private long decodedSize(COSStream stream, long remaining) {
             List<COSName> filters = filters(stream);
             LimitedOutputStream counted = new LimitedOutputStream(remaining, kind, OutputStream.nullOutputStream());
             try (InputStream raw = stream.createRawInputStream()) {
