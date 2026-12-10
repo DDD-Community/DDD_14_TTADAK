@@ -200,6 +200,24 @@ class PdfExtractorLogTest {
         );
     }
 
+    @Covers({"56:AC-17", "56:AC-21"})
+    @Test
+    void 쪽이_한도를_넘으면_쪽을_하나도_읽지_않고_실패한다() {
+        PdfFixture fixture = PdfFixture.pdf();
+        for (int page = 0; page < 2001; page++) {
+            fixture.pageWithoutResources();
+        }
+        byte[] content = fixture.create();
+
+        assertThatThrownBy(() -> pdfExtractor.extract(content)).isInstanceOf(UnextractableFileException.class)
+            .hasFieldOrPropertyWithValue("reason", FailureReason.CONTENT_TOO_LARGE);
+
+        assertThat(messages()).containsExactly(
+            "[PdfExtractor] PDF 쪽 판정 - pages=2001, readPages=0, columnPages=[], shortColumnPages=[], emptyPages=[], "
+                + "imagePages=[]"
+        );
+    }
+
     @Covers("56:AC-17")
     @Test
     void 인라인_그림도_그림_넓이로_센다() {

@@ -2,7 +2,6 @@ package com.ttadak.material.implement;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 import com.ttadak.material.domain.FailureReason;
 import com.ttadak.material.domain.FileFormat;
@@ -10,11 +9,11 @@ import com.ttadak.material.fixture.PdfFixture;
 import com.ttadak.shared.Covers;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.time.Duration;
 import java.util.Arrays;
 import org.apache.pdfbox.cos.COSName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.core.io.ClassPathResource;
 
@@ -77,7 +76,39 @@ class PdfExtractorTest {
             .hasFieldOrPropertyWithValue("reason", FailureReason.EXTRACTION_FAILED);
     }
 
-    @Covers({"56:AC-7", "56:AC-12"})
+    /** 쪽은 모두 비어 있다. 쪽 수의 한도를 지나면 다음 판정인 스캔 PDF로 실패한다. */
+    @Covers({"56:AC-20", "56:AC-21"})
+    @ParameterizedTest(name = "{0}쪽 → {1}")
+    @CsvSource(delimiter = '|', value = {
+        "1999 | SCANNED_PDF",
+        "2000 | SCANNED_PDF",
+        "2001 | CONTENT_TOO_LARGE"
+    })
+    void 쪽이_2000쪽을_넘으면_쪽을_읽기_전에_너무_큰_파일이다(int pageCount, FailureReason expected) {
+        PdfFixture fixture = PdfFixture.pdf();
+        for (int page = 0; page < pageCount; page++) {
+            fixture.pageWithoutResources();
+        }
+        byte[] content = fixture.create();
+
+        assertThatThrownBy(() -> pdfExtractor.extract(content)).isInstanceOf(UnextractableFileException.class)
+            .hasFieldOrPropertyWithValue("reason", expected);
+    }
+
+    @Covers({"56:AC-21", "56:AC-22"})
+    @Test
+    void 쪽_수_표시가_작아도_실제로_달린_쪽이_2000쪽을_넘으면_너무_큰_파일이다() {
+        PdfFixture fixture = PdfFixture.pdf();
+        for (int page = 0; page < 2001; page++) {
+            fixture.pageWithoutResources();
+        }
+        byte[] content = fixture.declaredPageCount(10).create();
+
+        assertThatThrownBy(() -> pdfExtractor.extract(content)).isInstanceOf(UnextractableFileException.class)
+            .hasFieldOrPropertyWithValue("reason", FailureReason.CONTENT_TOO_LARGE);
+    }
+
+    @Covers({"56:AC-7", "56:AC-22"})
     @Test
     void 쪽_수_표시가_실제_쪽_수보다_커도_모든_쪽이_읽히면_글을_뽑는다() {
         // 실제 3쪽에 80자씩. 표시된 5쪽으로 평균을 내면 48자라 스캔 PDF로 잘못 판정된다
@@ -295,24 +326,6 @@ class PdfExtractorTest {
 
         assertThatThrownBy(() -> pdfExtractor.extract(content)).isInstanceOf(UnextractableFileException.class)
             .hasFieldOrPropertyWithValue("reason", FailureReason.SCANNED_PDF);
-    }
-
-    @Covers("56:AC-7")
-    @Test
-    void 쪽이_아주_많은_PDF도_쪽마다_문서를_다시_훑지_않고_판정한다() {
-        // 쪽마다 문서 전체를 다시 훑으면 걸리는 시간이 쪽 수의 제곱으로 늘어, 30,000쪽에 1분이 넘는다
-        PdfFixture fixture = PdfFixture.pdf();
-        for (int page = 0; page < 30_000; page++) {
-            fixture.pageWithoutResources();
-        }
-        byte[] content = fixture.create();
-
-        assertTimeoutPreemptively(
-            Duration.ofSeconds(10),
-            () -> assertThatThrownBy(() -> pdfExtractor.extract(content))
-                .isInstanceOf(UnextractableFileException.class)
-                .hasFieldOrPropertyWithValue("reason", FailureReason.SCANNED_PDF)
-        );
     }
 
     @Covers("56:AC-7")
