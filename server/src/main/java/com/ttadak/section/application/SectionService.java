@@ -2,18 +2,25 @@ package com.ttadak.section.application;
 
 import com.ttadak.material.domain.Material;
 import com.ttadak.material.implement.MaterialReader;
+import com.ttadak.section.application.dto.ConfirmDraft;
+import com.ttadak.section.application.dto.ConfirmedMaterial;
 import com.ttadak.section.application.dto.MaterialDraft;
 import com.ttadak.section.application.dto.ResplitDraft;
 import com.ttadak.section.domain.Draft;
+import com.ttadak.section.domain.Section;
 import com.ttadak.section.domain.SplitMethod;
+import com.ttadak.section.implement.AdjustedSection;
 import com.ttadak.section.implement.DraftMaker;
 import com.ttadak.section.implement.DraftManager;
 import com.ttadak.section.implement.DraftReader;
+import com.ttadak.section.implement.SectionManager;
 import com.ttadak.section.implement.SplitSource;
 import com.ttadak.section.implement.SplitSourceReader;
+import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @RequiredArgsConstructor
 @Service
@@ -22,6 +29,7 @@ public class SectionService {
     private final SplitSourceReader splitSourceReader;
     private final DraftMaker draftMaker;
     private final DraftManager draftManager;
+    private final SectionManager sectionManager;
     private final MaterialReader materialReader;
     private final DraftReader draftReader;
 
@@ -50,6 +58,18 @@ public class SectionService {
         }
         // 결과 검사를 통과한 초안이다.
         draftManager.complete(materialId, draft.get());
+    }
+
+    /** 자료의 확정과 회차의 저장을 함께 한다. 확정 이벤트를 받는 쪽이 실패해도 함께 되돌린다. */
+    @Transactional
+    public ConfirmedMaterial confirm(Long memberId, ConfirmDraft confirmDraft) {
+        Long materialId = confirmDraft.materialId();
+        Material material = draftManager.confirm(memberId, materialId);
+
+        List<AdjustedSection> adjustedSections = confirmDraft.toAdjustedSections();
+        List<Section> sections = sectionManager.confirm(materialId, adjustedSections);
+
+        return ConfirmedMaterial.of(material, sections);
     }
 
     public MaterialDraft findDraft(Long memberId, Long materialId) {

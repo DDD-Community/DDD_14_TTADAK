@@ -487,6 +487,47 @@ class MaterialTest {
         assertThat(material.getFailureReason()).isEqualTo(FailureReason.SPLIT_FAILED);
     }
 
+    @Covers({"86:AC-1", "R-MAT-6", "R-MAT-7"})
+    @ParameterizedTest(name = "실패 이유 {0}")
+    @CsvSource(value = {"null", "SPLIT_FAILED"}, nullValues = "null")
+    void 초안인_자료를_확정하면_CONFIRMED가_되고_실패_이유가_없다(FailureReason failureReason) {
+        Material material = MaterialFixture.material()
+            .processingStatus(ProcessingStatus.DRAFT)
+            .failureReason(failureReason)
+            .create();
+
+        material.confirm();
+
+        assertThat(material.getProcessingStatus()).isEqualTo(ProcessingStatus.CONFIRMED);
+        assertThat(material.getFailureReason()).isNull();
+    }
+
+    @Covers({"86:AC-11", "R-MAT-6"})
+    @ParameterizedTest(name = "{0}, {1}")
+    @CsvSource(value = {
+        "EXTRACTING, null",
+        "SPLITTING, null",
+        "REFINING, null",
+        "FAILED, SPLIT_FAILED",
+        "CONFIRMED, null"
+    }, nullValues = "null")
+    void 초안이_아닌_자료는_확정하지_못하고_처리_상태와_실패_이유가_그대로다(
+        ProcessingStatus processingStatus,
+        FailureReason failureReason
+    ) {
+        Material material = MaterialFixture.material()
+            .processingStatus(processingStatus)
+            .failureReason(failureReason)
+            .create();
+
+        assertThatThrownBy(material::confirm)
+            .isInstanceOf(CustomException.class)
+            .extracting(ex -> ((CustomException) ex).getErrorCode())
+            .isEqualTo(ErrorCode.MATERIAL_NOT_DRAFT);
+        assertThat(material.getProcessingStatus()).isEqualTo(processingStatus);
+        assertThat(material.getFailureReason()).isEqualTo(failureReason);
+    }
+
     @Covers({"92:AC-1", "84:AC-14"})
     @ParameterizedTest
     @EnumSource(value = ProcessingStatus.class, names = {"EXTRACTING", "SPLITTING", "REFINING"})

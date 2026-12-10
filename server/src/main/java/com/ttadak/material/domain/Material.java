@@ -126,6 +126,15 @@ public class Material extends BaseEntity {
         startMakingDraft(ProcessingStatus.REFINING);
     }
 
+    /** 초안인 자료만 확정한다. 초안은 남는다 (R-MAT-6). */
+    public void confirm() {
+        if (!isDraft()) {
+            throw new CustomException(ErrorCode.MATERIAL_NOT_DRAFT);
+        }
+        this.processingStatus = ProcessingStatus.CONFIRMED;
+        this.failureReason = null;
+    }
+
     /**
      * 원문의 분량이 30자 이상 100,000자 이하이면 글자 수를 갖고 회차를 나누는 중이 되며 자료 본문을 돌려준다 (R-MAT-3). 분량 밖이면 실패한다. 글을 뽑는 중이
      * 아니면 아무것도 바꾸지 않는다 (R-MAT-6).

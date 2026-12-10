@@ -22,7 +22,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 다시 나누기를 시작하고, 회차 나누기의 결과를 자료에 남긴다. 나누기는 글 뽑기가 커밋된 뒤에 시작하므로 자료와 자료 본문은 언제나 있다. 없으면 고칠 버그라서
+ * 다시 나누기를 시작하고, 회차 나누기의 결과를 자료에 남기고, 자료를 확정한다. 같은 자료의 확정과 다시 나누기는 자료를 잠가 읽어 차례로 처리한다. 나누기는 글 뽑기가 커밋된 뒤에 시작하므로 자료와 자료
+ * 본문은 언제나 있다. 없으면 고칠 버그라서
  * `DEFAULT_INTERNAL_ERROR`를 던진다.
  */
 @Slf4j
@@ -43,7 +44,8 @@ public class DraftManager {
     /** 회원의 자료를 AUTO이면 SPLITTING, NONE이면 REFINING으로 바꾸고 다시 나누기 이벤트를 낸다. 회원의 자료가 아니면 `DEFAULT_NOT_FOUND`다. */
     @Transactional
     public Material startResplit(Long memberId, Long materialId, SplitMethod splitMethod) {
-        Material material = materialRepository.findByIdAndMemberIdAndStatus(materialId, memberId, EntityStatus.ACTIVE)
+        Material material = materialRepository
+            .findWithLockByIdAndMemberIdAndStatus(materialId, memberId, EntityStatus.ACTIVE)
             .orElseThrow(() -> new CustomException(ErrorCode.DEFAULT_NOT_FOUND));
 
         switch (splitMethod) {
@@ -52,6 +54,18 @@ public class DraftManager {
         }
         eventPublisher.publishEvent(new ResplitStartedEvent(materialId, splitMethod));
         log.info("[DraftManager] 다시 나누기 시작 - materialId={}, splitMethod={}", materialId, splitMethod);
+
+        return material;
+    }
+
+    /** 회원의 자료를 CONFIRMED로 바꾼다. 초안은 그대로 둔다. 회원의 자료가 아니면 `DEFAULT_NOT_FOUND`다. */
+    @Transactional
+    public Material confirm(Long memberId, Long materialId) {
+        Material material = materialRepository
+            .findWithLockByIdAndMemberIdAndStatus(materialId, memberId, EntityStatus.ACTIVE)
+            .orElseThrow(() -> new CustomException(ErrorCode.DEFAULT_NOT_FOUND));
+
+        material.confirm();
 
         return material;
     }
