@@ -87,6 +87,10 @@ export const tabs: Tab[] = [
           { text: '계정·설정', link: '/policy/account' },
         ],
       },
+      {
+        text: '6 확인 (QA)',
+        items: [{ text: '수용 기준 · 주 경로', link: '/policy/acceptance' }],
+      },
     ],
   },
   {
