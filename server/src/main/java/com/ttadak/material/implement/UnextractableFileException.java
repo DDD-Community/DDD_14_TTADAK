@@ -10,6 +10,11 @@ public class UnextractableFileException extends RuntimeException {
 
     private final FailureReason reason;
 
+    private UnextractableFileException(FailureReason reason, String detail) {
+        super(reason + " - " + detail);
+        this.reason = reason;
+    }
+
     private UnextractableFileException(FailureReason reason, String detail, Throwable cause) {
         super(reason + " - " + detail, cause);
         this.reason = reason;
@@ -17,12 +22,12 @@ public class UnextractableFileException extends RuntimeException {
 
     /** 글 파일이 아니거나 글자 인코딩을 판별하지 못했다. */
     public static UnextractableFileException encodingNotDetected(String detail) {
-        return new UnextractableFileException(FailureReason.ENCODING_FAILED, detail, null);
+        return new UnextractableFileException(FailureReason.ENCODING_FAILED, detail);
     }
 
     /** 그 형식이 아니거나, 손상됐거나, 암호가 걸렸거나(docx), 글자가 깨졌다(PDF). */
     public static UnextractableFileException notReadable(String detail) {
-        return new UnextractableFileException(FailureReason.EXTRACTION_FAILED, detail, null);
+        return new UnextractableFileException(FailureReason.EXTRACTION_FAILED, detail);
     }
 
     public static UnextractableFileException notReadable(Throwable cause) {
@@ -31,12 +36,12 @@ public class UnextractableFileException extends RuntimeException {
 
     /** 압축을 풀면 너무 커진다. */
     public static UnextractableFileException contentTooLarge(String detail) {
-        return new UnextractableFileException(FailureReason.CONTENT_TOO_LARGE, detail, null);
+        return new UnextractableFileException(FailureReason.CONTENT_TOO_LARGE, detail);
     }
 
     /** 글자가 너무 적어 스캔 PDF로 본다. */
     public static UnextractableFileException scannedPdf(String detail) {
-        return new UnextractableFileException(FailureReason.SCANNED_PDF, detail, null);
+        return new UnextractableFileException(FailureReason.SCANNED_PDF, detail);
     }
 
     /** PDF를 여는 데 암호가 필요하다. */
