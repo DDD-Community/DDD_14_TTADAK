@@ -34,7 +34,7 @@ MaterialExtractor.extract(materialId, files)          -- @Async
     text = PdfExtractor.extract(bytes)                -- PDF일 때
       시그니처 확인 → 열기 (암호, 손상)
       풀어 읽는 양 세기: 쪽 내용·폼·Type3 글자 100MB, 글꼴 30MB (넘으면 CONTENT_TOO_LARGE)
-      쪽마다 PdfPageParser.parse(page)                 -- 단 판정, 줄과 위치, 그림 넓이
+      PdfPageParser.parse(document, 쪽마다 받기)        -- 문서를 한 번 훑는다. 쪽마다 단 판정, 줄과 위치, 그림 넓이
       깨진 글자 판별과 지우기 → 스캔 PDF 판별
       글자가 없는 쪽 빼기 → PdfPageMarginRemover.remove(쪽들)
       줄을 \n으로 잇기 → NFC → 쪽 판정 로그
@@ -44,12 +44,13 @@ MaterialExtractor.extract(materialId, files)          -- @Async
 
 ### 클래스
 - `PdfExtractor`(implement, 새로 만듦): `FileTextExtractor`를 구현하고 `PDF`를 맡는다. 위 흐름을 가지고, 판정의 결과로 예외를 던지고, 쪽 판정을 로그 한 줄로 남긴다. 쪽을 읽기 전에 쪽마다 쪽 내용과, 자원(폼 XObject, 글꼴)을 따라가며 풀어 크기를 더하고 한도를 넘는 순간 멈춘다. 같은 스트림은 한 번만 센다. `DocxExtractor.validateUnpackedSize`와 같은 모양이다. 세는 일이 커서 `PdfExtractor`의 흐름이 묻히면 패키지 안의 클래스(`PdfSizeCounter`)로 뺀다.
-- `PdfPageParser`(implement, 새로 만듦, 패키지 안에서만 씀): 쪽 하나에서 글자의 위치를 모아 줄 조각을 만들고, 단을 판정하고(AC-3, AC-4), 읽는 순서대로 줄과 그 줄의 위치를 돌려준다. 그림을 그리는 위치로 그림 넓이의 비율도 센다. 단 판정이 커서 `PdfExtractor`의 흐름이 묻히지 않게 뺀다.
+- `PdfPageParser`(implement, 새로 만듦, 패키지 안에서만 씀): 쪽들을 차례로 읽어, 쪽마다 글자의 위치를 모아 줄 조각을 만들고, 단을 판정하고(AC-3, AC-4), 읽는 순서대로 줄과 그 줄의 위치를 넘긴다. 그림을 그리는 위치로 그림 넓이의 비율도 센다. 문서는 한 번만 훑는다. 쪽마다 문서를 다시 훑으면 걸리는 시간이 쪽 수의 제곱으로 늘어서다(PR #160 리뷰). 내용이 없는 쪽은 줄이 없는 쪽으로 넘긴다. 단 판정이 커서 `PdfExtractor`의 흐름이 묻히지 않게 뺀다.
 - `PdfPageMarginRemover`(implement, 새로 만듦, 패키지 안에서만 씀): 쪽들의 줄에서 LOG-302의 조건을 채우는 줄을 지운다. 후보는 쪽마다 위치로 맨 위 2줄과 맨 아래 2줄이다.
-- `PdfPage`, `PdfLine`(implement, 새로 만듦, record, 패키지 안에서만 씀): 쪽의 줄 목록, 단 판정, 그림 넓이의 비율과, 줄의 글과 위치.
+- `PdfPage`, `PdfLine`(implement, 새로 만듦, record, 패키지 안에서만 씀): 쪽의 줄 목록, 단 판정, 그림 넓이의 비율과, 줄의 글과 위치. 공백을 뺀 글자 수와 깨진 글자 수를 스스로 세고, 깨진 글자를 지우고, NFC로 맞춘다.
 - `UnextractableFileException`(implement, 리뷰 뒤 바꿈 2026-12-10 사용자 결정): 파일의 문제로 글을 뽑지 못했다. 실패 이유(`FailureReason`)를 담는다. #55가 만든 `EncodingNotDetectedException`, `FileNotReadableException`, `ContentTooLargeException`과 이 티켓의 스캔·암호 PDF 예외를 하나로 합쳤다. 실패 이유만 다르고 `MaterialExtractor`의 처리는 같아서다
 - `MaterialExtractor`(implement): 예외를 잡는 줄을 `UnextractableFileException`을 잡는 줄 하나로 바꾸고, 실패 이유를 예외에서 꺼내 넘긴다. `MaterialManager.failExtractionOnFile`에 실패한 파일의 순번을 넘긴다. 트랜잭션은 그대로 `MaterialManager`의 메서드가 연다.
 - `FileValidator`(implement): 받는 형식에 `PDF`를 더한다.
+- `MaterialExtractionScheduler`: `material/application`에서 `material/scheduler`로 옮긴다. 동작은 그대로다. #129의 spec이 스케줄러를 고치는 다음 티켓에 넘긴 일이다(2026-12-11 사용자 결정).
 - `SourceFile`(domain): 쪽수를 지운다.
 - 입력·응답 DTO는 바뀌지 않는다.
 
@@ -58,6 +59,7 @@ MaterialExtractor.extract(materialId, files)          -- @Async
 MaterialExtractor
   ├── PlainTextExtractor  (FileTextExtractor, formats: TXT, MD)
   ├── PdfExtractor        (FileTextExtractor, formats: PDF)
+  │     ├── PdfSizeCounter
   │     ├── PdfPageParser
   │     └── PdfPageMarginRemover
   └── MaterialManager
