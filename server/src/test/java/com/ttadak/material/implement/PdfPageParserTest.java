@@ -227,7 +227,9 @@ class PdfPageParserTest {
 
     private PdfPage read(byte[] content) throws IOException {
         try (PDDocument document = Loader.loadPDF(content)) {
-            return pdfPageParser.parse(document, 1);
+            List<PdfPage> pages = new ArrayList<>();
+            pdfPageParser.parse(document, pages::add);
+            return pages.getFirst();
         }
     }
 

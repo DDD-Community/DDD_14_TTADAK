@@ -2,6 +2,7 @@ package com.ttadak.material.implement;
 
 import java.awt.geom.Point2D;
 import java.io.IOException;
+import java.io.Writer;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -10,6 +11,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.function.Consumer;
 import org.apache.pdfbox.contentstream.PDFGraphicsStreamEngine;
 import org.apache.pdfbox.contentstream.operator.Operator;
 import org.apache.pdfbox.cos.COSBase;
@@ -40,36 +42,34 @@ class PdfPageParser {
     // PDF의 위치는 소수라, 같은 위치를 다시 읽어도 조금 다를 수 있다
     private static final float POSITION_TOLERANCE = 0.01f;
 
-    /** {@code pageNumber}는 1부터 센다. 쪽의 내용이 깨져 읽지 못하면 {@code EXTRACTION_FAILED}로 실패한다 (56 AC-12). */
-    PdfPage parse(PDDocument document, int pageNumber) {
-        LineCollector collector = new LineCollector();
-        double imageRatio;
+    /**
+     * 쪽을 차례로 읽어 하나씩 {@code pages}에 넘긴다. 문서는 한 번만 훑는다. 쪽마다 문서를 다시 훑으면 걸리는 시간이 쪽 수의 제곱으로 는다. 내용이 없는 쪽은 줄이
+     * 없는 쪽으로 넘긴다. 쪽의 내용이 깨져 읽지 못하면 앞 쪽까지 넘긴 뒤 {@code EXTRACTION_FAILED}로 실패한다 (56 AC-12).
+     */
+    void parse(PDDocument document, Consumer<PdfPage> pages) {
+        PageCollector collector = new PageCollector(pages);
         try {
-            collector.setStartPage(pageNumber);
-            collector.setEndPage(pageNumber);
-            collector.getText(document);
-            ImageAreaCounter imageAreaCounter = new ImageAreaCounter(document.getPage(pageNumber - 1));
-            imageRatio = imageAreaCounter.ratio();
+            collector.writeText(document, Writer.nullWriter());
         } catch (IOException | RuntimeException ex) {
             // 깨진 쪽에서 PDFBox는 RuntimeException도 던진다. 예: 좌표가 무한대가 되면 IllegalArgumentException
             throw UnextractableFileException.notReadable(ex);
         }
-        return readByLayout(collector, imageRatio);
+        collector.passEmptyPagesUpTo(document.getNumberOfPages());
     }
 
     /**
      * 줄 조각 사이의 세로 틈으로 두 단인지 판정한다. 단마다 25줄 이상이어야 단 나눠 읽는다. 틈의 양쪽 끝을 모두 넘는 조각만 두 단을 가로지르는 줄이다. 틈의 가운데를
      * 넘어도 오른쪽 단에 닿지 않는 긴 줄은 왼쪽 단의 줄이다.
      */
-    private PdfPage readByLayout(LineCollector collector, double imageRatio) {
-        List<Segment> segments = segments(collector.words);
+    private PdfPage readByLayout(List<PdfLine> lines, List<List<TextPosition>> words, double imageRatio) {
+        List<Segment> segments = segments(words);
         if (segments.isEmpty()) {
-            return new PdfPage(collector.lines, PdfPage.Layout.DEFAULT, imageRatio);
+            return new PdfPage(lines, PdfPage.Layout.DEFAULT, imageRatio);
         }
         float textHeight = medianHeight(segments);
         Gap gap = findGap(segments);
         if (gap == null || gap.width() < textHeight - POSITION_TOLERANCE) {
-            return new PdfPage(collector.lines, PdfPage.Layout.DEFAULT, imageRatio);
+            return new PdfPage(lines, PdfPage.Layout.DEFAULT, imageRatio);
         }
 
         float middle = gap.middle();
@@ -87,7 +87,7 @@ class PdfPageParser {
             }
         }
         if (rows(left).size() < MIN_COLUMN_ROWS || rows(right).size() < MIN_COLUMN_ROWS) {
-            return new PdfPage(collector.lines, PdfPage.Layout.SHORT_COLUMNS, imageRatio);
+            return new PdfPage(lines, PdfPage.Layout.SHORT_COLUMNS, imageRatio);
         }
         return new PdfPage(readColumns(left, right, spanning), PdfPage.Layout.COLUMNS, imageRatio);
     }
@@ -481,15 +481,46 @@ class PdfPageParser {
     }
 
     /**
-     * PDFBox가 주는 순서대로 줄을 모은다. PDFBox는 낱말마다 {@code writeString}을 부르고, 줄이 끝나면 줄 구분이나 문단 끝을 쓴다. 글자가 없는 줄은
-     * 버린다. 단을 판정하려고 글자의 위치도 모은다.
+     * 쪽마다 PDFBox가 주는 순서대로 줄을 모으고, 쪽이 끝나면 쪽 하나로 만들어 넘긴다. PDFBox는 낱말마다 {@code writeString}을 부르고, 줄이 끝나면 줄 구분이나
+     * 문단 끝을 쓴다. 글자가 없는 줄은 버린다. 단을 판정하려고 글자의 위치도 모은다. PDFBox는 내용이 없는 쪽에서 쪽의 시작과 끝을 부르지 않는다.
      */
-    private static final class LineCollector extends PDFTextStripper {
+    private final class PageCollector extends PDFTextStripper {
 
+        private final Consumer<PdfPage> pages;
         private final List<PdfLine> lines = new ArrayList<>();
         private final List<List<TextPosition>> words = new ArrayList<>();
         private final List<String> lineWords = new ArrayList<>();
         private float lineY;
+        private int passedPages;
+
+        private PageCollector(Consumer<PdfPage> pages) {
+            this.pages = pages;
+        }
+
+        /** 이 쪽 앞의, 내용이 없어 건너뛴 쪽을 먼저 넘긴다. 쪽 번호는 1부터 센다. */
+        @Override
+        protected void startPage(PDPage page) {
+            passEmptyPagesUpTo(getCurrentPageNo() - 1);
+            lines.clear();
+            words.clear();
+            lineWords.clear();
+        }
+
+        @Override
+        protected void endPage(PDPage page) throws IOException {
+            ImageAreaCounter imageAreaCounter = new ImageAreaCounter(page);
+            double imageRatio = imageAreaCounter.ratio();
+            PdfPage read = readByLayout(List.copyOf(lines), List.copyOf(words), imageRatio);
+            pages.accept(read);
+            passedPages++;
+        }
+
+        private void passEmptyPagesUpTo(int pageNumber) {
+            while (passedPages < pageNumber) {
+                pages.accept(new PdfPage(List.of(), PdfPage.Layout.DEFAULT, 0));
+                passedPages++;
+            }
+        }
 
         @Override
         protected void writeString(String text, List<TextPosition> textPositions) {

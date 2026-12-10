@@ -2,6 +2,7 @@ package com.ttadak.material.implement;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 import com.ttadak.material.domain.FailureReason;
 import com.ttadak.material.domain.FileFormat;
@@ -9,6 +10,7 @@ import com.ttadak.material.fixture.PdfFixture;
 import com.ttadak.shared.Covers;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.Arrays;
 import org.apache.pdfbox.cos.COSName;
 import org.junit.jupiter.api.Test;
@@ -264,6 +266,24 @@ class PdfExtractorTest {
         String text = pdfExtractor.extract(content);
 
         assertThat(text).isEqualTo("J".repeat(lettersPerPage) + "\n" + "J".repeat(lettersPerPage));
+    }
+
+    @Covers("56:AC-7")
+    @Test
+    void 쪽이_아주_많은_PDF도_쪽마다_문서를_다시_훑지_않고_판정한다() {
+        // 쪽마다 문서 전체를 다시 훑으면 걸리는 시간이 쪽 수의 제곱으로 늘어, 30,000쪽에 1분이 넘는다
+        PdfFixture fixture = PdfFixture.pdf();
+        for (int page = 0; page < 30_000; page++) {
+            fixture.pageWithoutResources();
+        }
+        byte[] content = fixture.create();
+
+        assertTimeoutPreemptively(
+            Duration.ofSeconds(10),
+            () -> assertThatThrownBy(() -> pdfExtractor.extract(content))
+                .isInstanceOf(UnextractableFileException.class)
+                .hasFieldOrPropertyWithValue("reason", FailureReason.SCANNED_PDF)
+        );
     }
 
     @Covers("56:AC-7")

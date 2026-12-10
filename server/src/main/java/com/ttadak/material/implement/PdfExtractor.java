@@ -111,14 +111,13 @@ public class PdfExtractor implements FileTextExtractor {
 
     /** 읽은 쪽을 {@code pages}에 차례로 더한다. 줄은 NFC로 맞춘다. 풀어 쓴 자모를 여러 글자로 세지 않기 위해서다. */
     private void readPages(PDDocument document, List<PdfPage> pages) {
-        for (int pageNumber = 1; pageNumber <= document.getNumberOfPages(); pageNumber++) {
-            PdfPage page = pdfPageParser.parse(document, pageNumber);
-            List<PdfLine> lines = page.lines()
-                .stream()
-                .map(line -> line.withText(Normalizer.normalize(line.text(), Normalizer.Form.NFC)))
-                .toList();
-            pages.add(page.withLines(lines));
-        }
+        pdfPageParser.parse(document, page -> pages.add(page.withLines(normalized(page.lines()))));
+    }
+
+    private List<PdfLine> normalized(List<PdfLine> lines) {
+        return lines.stream()
+            .map(line -> line.withText(Normalizer.normalize(line.text(), Normalizer.Form.NFC)))
+            .toList();
     }
 
     /** 공백을 뺀 글자 수가 쪽당 평균 50자 미만이면 스캔 PDF다. 쪽이 없는 PDF도 그렇다. */
