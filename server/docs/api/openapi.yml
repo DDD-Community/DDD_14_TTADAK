@@ -610,6 +610,7 @@ paths:
         서버가 하는 일:
         - materialId를 202로 바로 응답하고, 글 뽑기와 회차 나누기를 응답 뒤에 따로 처리한다.
         - status는 EXTRACTING → SPLITTING → DRAFT로 바뀐다. 실패하면 FAILED다.
+        - 텍스트는 글 뽑기를 건너뛰어 응답의 status가 SPLITTING이다.
         - 처음 나누기는 항상 AUTO다.
 
         받은 뒤 화면이 할 일:
@@ -643,7 +644,7 @@ paths:
                   description: 붙여넣기 텍스트 (inputType=TEXT)
       responses:
         '202':
-          description: 자료를 만들고 글 뽑기 시작. status는 EXTRACTING이다
+          description: 자료를 만들고 글 뽑기 시작. status는 EXTRACTING이다. TEXT면 글 뽑기를 건너뛰어 status는 SPLITTING이다
           content:
             application/json:
               schema:

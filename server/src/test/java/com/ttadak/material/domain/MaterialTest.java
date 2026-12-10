@@ -12,10 +12,13 @@ import com.ttadak.shared.error.FieldViolation;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -69,7 +72,6 @@ class MaterialTest {
     @ValueSource(ints = {1, 10})
     void 파일로_올린_자료의_원본_파일이_1개_이상_10개_이하이면_자료가_올라간다(int count) {
         Material material = MaterialFixture.material()
-            .inputType(InputType.FILE)
             .sourceFiles(sourceFiles(count))
             .create();
 
@@ -81,7 +83,6 @@ class MaterialTest {
     @ValueSource(ints = {0, 11})
     void 파일로_올린_자료의_원본_파일이_없거나_10개를_넘으면_자료를_올리지_못한다(int count) {
         MaterialFixture fixture = MaterialFixture.material()
-            .inputType(InputType.FILE)
             .sourceFiles(sourceFiles(count));
 
         assertThatThrownBy(fixture::create)
@@ -379,6 +380,38 @@ class MaterialTest {
             .create();
 
         assertThat(material.failureReasonIfFailed()).isNull();
+    }
+
+    @Covers({"R-MAT-2", "R-MAT-3", "57:AC-1", "57:AC-4"})
+    @ParameterizedTest(name = "{0}자")
+    @ValueSource(ints = {30, 100_000})
+    void 분량_안의_글을_붙여넣으면_원본_파일_없이_글을_뽑는_중인_TEXT_자료가_만들어진다(int length) {
+        Material material = Material.paste(1L, "붙여넣은 글", new FileText(null, "가".repeat(length)));
+
+        assertThat(material.getInputType()).isEqualTo(InputType.TEXT);
+        assertThat(material.getSourceFiles()).isEmpty();
+        assertThat(material.getProcessingStatus()).isEqualTo(ProcessingStatus.EXTRACTING);
+        assertThat(material.getTitle()).isEqualTo("붙여넣은 글");
+    }
+
+    @Covers({"R-MAT-3", "57:AC-2", "57:AC-3"})
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("outOfRangePastedTexts")
+    void 분량_밖의_글을_붙여넣으면_자료를_만들지_못한다(String description, String text, ErrorCode expected) {
+        FileText content = new FileText(null, text);
+
+        assertThatThrownBy(() -> Material.paste(1L, "붙여넣은 글", content))
+            .isInstanceOf(CustomException.class)
+            .extracting(ex -> ((CustomException) ex).getErrorCode())
+            .isEqualTo(expected);
+    }
+
+    static Stream<Arguments> outOfRangePastedTexts() {
+        return Stream.of(
+            Arguments.of("29자", "가".repeat(29), ErrorCode.MATERIAL_TEXT_TOO_SHORT),
+            Arguments.of("29자와 줄바꿈", "가".repeat(29) + "\n", ErrorCode.MATERIAL_TEXT_TOO_SHORT),
+            Arguments.of("100,001자", "가".repeat(100_001), ErrorCode.MATERIAL_TEXT_TOO_LONG)
+        );
     }
 
     @Covers("85:AC-1")
