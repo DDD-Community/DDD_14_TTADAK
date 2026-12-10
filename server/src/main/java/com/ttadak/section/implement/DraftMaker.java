@@ -4,6 +4,7 @@ import com.ttadak.section.domain.Draft;
 import com.ttadak.section.domain.DraftSection;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Supplier;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -20,37 +21,64 @@ public class DraftMaker {
 
     /** 나누기 요청이 두 번 실패하거나 결과 검사에 걸리면 비어 있다. */
     public Optional<Draft> make(String sourceText) {
-        Optional<List<SplitSection>> splitSections = requestSplit(sourceText);
-        if (splitSections.isEmpty()) {
+        Optional<List<SplitSection>> answer = request(() -> sectionSplitter.split(sourceText), "나누기 요청");
+        if (answer.isEmpty()) {
             return Optional.empty();
         }
 
-        return toDraft(splitSections.get(), sourceText);
+        return checked(answer.get(), sourceText);
     }
 
-    private Optional<List<SplitSection>> requestSplit(String sourceText) {
+    /** 정제 요청이 두 번 실패하거나 결과 검사에 걸리면 정제하지 않은 원문과 자료의 이름으로 1회차를 대신 만들어, 언제나 초안을 돌려준다. */
+    public Draft makeRefined(SplitSource splitSource) {
+        String sourceText = splitSource.sourceText();
+        Optional<SplitSection> answer = request(() -> sectionSplitter.refine(sourceText), "정제 요청");
+        if (answer.isEmpty()) {
+            return unsplit(splitSource, "요청 실패");
+        }
+
+        Optional<Draft> draft = checked(List.of(answer.get()), sourceText);
+        if (draft.isEmpty()) {
+            return unsplit(splitSource, "결과 검사 실패");
+        }
+
+        return draft.get();
+    }
+
+    private <T> Optional<T> request(Supplier<T> call, String requestName) {
         for (int attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
             try {
-                List<SplitSection> splitSections = sectionSplitter.split(sourceText);
-                return Optional.of(splitSections);
+                T answer = call.get();
+                return Optional.of(answer);
             } catch (RuntimeException ex) {
-                log.warn("[DraftMaker] 나누기 요청 실패 - attempt={}, error={}", attempt, ex.getClass().getSimpleName());
+                log.warn(
+                    "[DraftMaker] {} 실패 - attempt={}, error={}",
+                    requestName,
+                    attempt,
+                    ex.getClass().getSimpleName()
+                );
             }
         }
         return Optional.empty();
     }
 
-    private Optional<Draft> toDraft(List<SplitSection> splitSections, String sourceText) {
-        List<DraftSection> sections = splitSections.stream()
-            .map(section -> DraftSection.fromAi(section.title(), section.keywords(), section.content()))
+    /** AI가 나눈 회차를 고치고 결과 검사를 통과하면 초안이 된다. */
+    private Optional<Draft> checked(List<SplitSection> answer, String sourceText) {
+        List<DraftSection> sections = answer.stream()
+            .map(SplitSection::toDraftSection)
             .toList();
         Draft draft = Draft.of(sections);
         if (!draft.isSplitOf(sourceText)) {
-            log.warn("[DraftMaker] 결과 검사 실패 - sectionCount={}", splitSections.size());
+            log.warn("[DraftMaker] 결과 검사 실패 - sectionCount={}", sections.size());
             return Optional.empty();
         }
 
         return Optional.of(draft);
+    }
+
+    private Draft unsplit(SplitSource splitSource, String reason) {
+        log.warn("[DraftMaker] 1회차를 대신 만듦 - reason={}", reason);
+        return Draft.unsplit(splitSource.materialTitle(), splitSource.sourceText());
     }
 
 }

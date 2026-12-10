@@ -1,14 +1,21 @@
 package com.ttadak.section.presentation;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.BDDMockito.then;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 
 import com.ttadak.material.domain.Material;
+import com.ttadak.material.domain.ProcessingStatus;
 import com.ttadak.material.fixture.MaterialFixture;
 import com.ttadak.section.application.SectionService;
 import com.ttadak.section.application.dto.MaterialDraft;
+import com.ttadak.section.application.dto.ResplitDraft;
 import com.ttadak.section.domain.Draft;
 import com.ttadak.section.domain.DraftSection;
+import com.ttadak.section.domain.SplitMethod;
 import com.ttadak.shared.ControllerSliceTest;
 import com.ttadak.shared.Covers;
 import com.ttadak.shared.error.CustomException;
@@ -16,8 +23,11 @@ import com.ttadak.shared.error.ErrorCode;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
@@ -32,6 +42,50 @@ class SectionControllerTest {
 
     @MockitoBean
     private SectionService sectionService;
+
+    @Covers("84:AC-1")
+    @Test
+    void 자료를_다시_나누면_자료의_id와_회차를_나누는_중이라는_응답을_받는다() {
+        given(sectionService.resplit(eq(MEMBER_ID), any())).willReturn(splittingMaterial(12L));
+
+        resplit(12L, "NONE")
+            .assertThat()
+            .hasStatus(HttpStatus.ACCEPTED)
+            .bodyJson()
+            .hasPathSatisfying("$.result", v -> v.assertThat().isEqualTo("SUCCESS"))
+            .hasPathSatisfying("$.data.materialId", v -> v.assertThat().isEqualTo(12))
+            .hasPathSatisfying("$.data.status", v -> v.assertThat().isEqualTo("SPLITTING"));
+    }
+
+    @Covers("84:AC-1")
+    @Test
+    void 다시_나누기에_경로의_자료_id와_요청의_나누기_방식과_인증한_회원의_id를_넘긴다() {
+        given(sectionService.resplit(eq(MEMBER_ID), any())).willReturn(splittingMaterial(12L));
+
+        resplit(12L, "NONE").exchange();
+
+        ArgumentCaptor<ResplitDraft> captor = ArgumentCaptor.forClass(ResplitDraft.class);
+        then(sectionService).should().resplit(eq(MEMBER_ID), captor.capture());
+        assertThat(captor.getValue()).isEqualTo(ResplitDraft.of(12L, SplitMethod.NONE));
+    }
+
+    private MockMvcTester.MockMvcRequestBuilder resplit(Long materialId, String splitMethod) {
+        return mvcTester.post()
+            .uri("/api/materials/{materialId}/splits", materialId)
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("""
+                {"splitMethod": "%s"}
+                """.formatted(splitMethod))
+            .with(jwt().jwt(token -> token.subject(String.valueOf(MEMBER_ID))));
+    }
+
+    private static Material splittingMaterial(Long id) {
+        Material material = MaterialFixture.material()
+            .processingStatus(ProcessingStatus.SPLITTING)
+            .create();
+        ReflectionTestUtils.setField(material, "id", id);
+        return material;
+    }
 
     @Covers("85:AC-1")
     @Test

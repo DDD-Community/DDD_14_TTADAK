@@ -14,6 +14,7 @@ import com.ttadak.material.fixture.MaterialFixture;
 import com.ttadak.material.infrastructure.MaterialContentRepository;
 import com.ttadak.material.infrastructure.MaterialRepository;
 import com.ttadak.section.application.dto.MaterialDraft;
+import com.ttadak.section.domain.SplitMethod;
 import com.ttadak.section.implement.SplitSection;
 import com.ttadak.shared.Covers;
 import com.ttadak.shared.FakeSectionSplitter;
@@ -32,6 +33,9 @@ class SectionServiceTest {
 
     private static final String FIRST_TEXT = "구석기 시대에는 뗀석기를 썼다.";
     private static final String SECOND_TEXT = "신석기 시대에는 간석기를 썼다.";
+    private static final List<DraftSection> PREVIOUS_DRAFT = List.of(
+        new DraftSection("선사 시대", List.of("뗀석기"), FIRST_TEXT + "\n\n" + SECOND_TEXT)
+    );
     private static final Long MEMBER_ID = 1L;
 
     private final SectionService sectionService;
@@ -56,7 +60,7 @@ class SectionServiceTest {
             )
         );
 
-        sectionService.splitDraft(materialId);
+        sectionService.splitDraft(materialId, SplitMethod.AUTO);
 
         assertThat(materialContentRepository.findAll()).singleElement()
             .extracting(MaterialContent::getDraft)
@@ -79,7 +83,7 @@ class SectionServiceTest {
         sectionSplitter.willFail();
         sectionSplitter.willFail();
 
-        sectionService.splitDraft(materialId);
+        sectionService.splitDraft(materialId, SplitMethod.AUTO);
 
         assertThat(materialContentRepository.findAll()).singleElement()
             .extracting(MaterialContent::getDraft)
@@ -100,9 +104,78 @@ class SectionServiceTest {
             )
         );
 
-        sectionService.splitDraft(materialId);
+        sectionService.splitDraft(materialId, SplitMethod.AUTO);
 
         assertThat(sectionSplitter.transactionActives()).containsExactly(false);
+    }
+
+    @Covers({"84:AC-5", "R-SECTION-7"})
+    @Test
+    void 앞의_초안이_있는_자료를_AI로_다시_나눠_결과_검사를_통과하면_새_초안으로_바뀌고_DRAFT가_된다() {
+        Long materialId = splittingMaterialWithDraft(PREVIOUS_DRAFT);
+        sectionSplitter.willAnswer(
+            List.of(
+                new SplitSection("구석기 시대", List.of("뗀석기"), FIRST_TEXT),
+                new SplitSection("신석기 시대", List.of("간석기"), SECOND_TEXT)
+            )
+        );
+
+        sectionService.splitDraft(materialId, SplitMethod.AUTO);
+
+        assertThat(materialContentRepository.findAll()).singleElement()
+            .extracting(MaterialContent::getDraft)
+            .isEqualTo(
+                List.of(
+                    new DraftSection("구석기 시대", List.of("뗀석기"), FIRST_TEXT),
+                    new DraftSection("신석기 시대", List.of("간석기"), SECOND_TEXT)
+                )
+            );
+        assertThat(materialRepository.findById(materialId)).get().satisfies(material -> {
+            assertThat(material.getProcessingStatus()).isEqualTo(ProcessingStatus.DRAFT);
+            assertThat(material.getFailureReason()).isNull();
+        });
+    }
+
+    @Covers({"84:AC-6", "R-SECTION-7"})
+    @Test
+    void 앞의_초안이_있는_자료를_AI로_다시_나누다_요청이_두_번_실패하면_앞의_초안이_그대로이고_DRAFT와_SPLIT_FAILED가_된다() {
+        Long materialId = splittingMaterialWithDraft(PREVIOUS_DRAFT);
+        sectionSplitter.willFail();
+        sectionSplitter.willFail();
+
+        sectionService.splitDraft(materialId, SplitMethod.AUTO);
+
+        assertThat(materialContentRepository.findAll()).singleElement()
+            .extracting(MaterialContent::getDraft)
+            .isEqualTo(PREVIOUS_DRAFT);
+        assertThat(materialRepository.findById(materialId)).get().satisfies(material -> {
+            assertThat(material.getProcessingStatus()).isEqualTo(ProcessingStatus.DRAFT);
+            assertThat(material.getFailureReason()).isEqualTo(FailureReason.SPLIT_FAILED);
+        });
+    }
+
+    @Covers("84:AC-8")
+    @Test
+    void 정제하는_중인_자료를_나누지_않고_만들면_AI가_정제한_회차_하나가_초안이_되고_DRAFT가_된다() {
+        Long materialId = refiningMaterialWithDraft(PREVIOUS_DRAFT);
+        String sourceText = FIRST_TEXT + "\n\n" + SECOND_TEXT;
+        sectionSplitter.willAnswerRefine(
+            new SplitSection("선사 시대", List.of("뗀석기"), sourceText)
+        );
+
+        sectionService.splitDraft(materialId, SplitMethod.NONE);
+
+        assertThat(materialContentRepository.findAll()).singleElement()
+            .extracting(MaterialContent::getDraft)
+            .isEqualTo(
+                List.of(
+                    new DraftSection("선사 시대", List.of("뗀석기"), sourceText)
+                )
+            );
+        assertThat(materialRepository.findById(materialId)).get().satisfies(material -> {
+            assertThat(material.getProcessingStatus()).isEqualTo(ProcessingStatus.DRAFT);
+            assertThat(material.getFailureReason()).isNull();
+        });
     }
 
     @Covers("85:AC-1")
@@ -184,14 +257,31 @@ class SectionServiceTest {
     }
 
     private Long splittingMaterial() {
+        return splittingMaterialWithDraft(null);
+    }
+
+    private Long splittingMaterialWithDraft(List<DraftSection> draft) {
+        return materialWithDraft(ProcessingStatus.SPLITTING, draft);
+    }
+
+    private Long refiningMaterialWithDraft(List<DraftSection> draft) {
+        return materialWithDraft(ProcessingStatus.REFINING, draft);
+    }
+
+    private Long materialWithDraft(ProcessingStatus processingStatus, List<DraftSection> draft) {
         Material material = materialRepository.save(MaterialFixture.material().create());
         materialContentRepository.save(
             MaterialContentFixture.materialContent()
                 .materialId(material.getId())
                 .content(List.of(new FileText(1, FIRST_TEXT), new FileText(2, SECOND_TEXT)))
+                .draft(draft)
                 .create()
         );
-        jdbcTemplate.update("UPDATE material SET processing_status = 'SPLITTING' WHERE id = ?", material.getId());
+        jdbcTemplate.update(
+            "UPDATE material SET processing_status = ? WHERE id = ?",
+            processingStatus.name(),
+            material.getId()
+        );
 
         return material.getId();
     }
