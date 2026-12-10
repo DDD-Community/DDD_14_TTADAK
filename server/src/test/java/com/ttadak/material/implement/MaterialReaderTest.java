@@ -38,7 +38,7 @@ class MaterialReaderTest {
                 .create()
         );
 
-        Material found = materialReader.findOfMember(1L, mine.getId());
+        Material found = materialReader.find(1L, mine.getId());
 
         assertThat(found.getId()).isEqualTo(mine.getId());
         assertThat(found.getTitle()).isEqualTo("한국사 핵심정리");
@@ -53,7 +53,7 @@ class MaterialReaderTest {
                 .create()
         );
 
-        assertThatThrownBy(() -> materialReader.findOfMember(1L, others.getId()))
+        assertThatThrownBy(() -> materialReader.find(1L, others.getId()))
             .isInstanceOf(CustomException.class)
             .extracting("errorCode")
             .isEqualTo(ErrorCode.DEFAULT_NOT_FOUND);
@@ -68,7 +68,7 @@ class MaterialReaderTest {
         deleted.delete(LocalDateTime.of(2026, 12, 9, 10, 0));
         materialRepository.save(deleted);
 
-        assertThatThrownBy(() -> materialReader.findOfMember(1L, deleted.getId()))
+        assertThatThrownBy(() -> materialReader.find(1L, deleted.getId()))
             .isInstanceOf(CustomException.class)
             .extracting("errorCode")
             .isEqualTo(ErrorCode.DEFAULT_NOT_FOUND);
