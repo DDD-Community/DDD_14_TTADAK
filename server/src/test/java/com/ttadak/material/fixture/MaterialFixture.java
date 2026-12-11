@@ -2,7 +2,6 @@ package com.ttadak.material.fixture;
 
 import com.ttadak.material.domain.FailureReason;
 import com.ttadak.material.domain.FileFormat;
-import com.ttadak.material.domain.InputType;
 import com.ttadak.material.domain.Material;
 import com.ttadak.material.domain.ProcessingStatus;
 import com.ttadak.material.domain.SourceFile;
@@ -13,8 +12,7 @@ public final class MaterialFixture {
 
     private Long memberId = 1L;
     private String title = "한국사 핵심정리";
-    private InputType inputType = InputType.FILE;
-    private List<SourceFile> sourceFiles = List.of(new SourceFile(1, "한국사_핵심정리.pdf", FileFormat.PDF, 68));
+    private List<SourceFile> sourceFiles = List.of(new SourceFile(1, "한국사_핵심정리.pdf", FileFormat.PDF, 68, false));
     private ProcessingStatus processingStatus = ProcessingStatus.EXTRACTING;
     private FailureReason failureReason;
 
@@ -35,11 +33,6 @@ public final class MaterialFixture {
         return this;
     }
 
-    public MaterialFixture inputType(InputType inputType) {
-        this.inputType = inputType;
-        return this;
-    }
-
     public MaterialFixture sourceFiles(List<SourceFile> sourceFiles) {
         this.sourceFiles = sourceFiles;
         return this;
@@ -56,7 +49,7 @@ public final class MaterialFixture {
     }
 
     public Material create() {
-        Material material = Material.upload(memberId, title, inputType, sourceFiles);
+        Material material = Material.upload(memberId, title, sourceFiles);
         ReflectionTestUtils.setField(material, "processingStatus", processingStatus);
         ReflectionTestUtils.setField(material, "failureReason", failureReason);
 

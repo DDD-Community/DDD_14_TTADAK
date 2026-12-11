@@ -3,10 +3,12 @@ package com.ttadak.material.implement;
 import com.ttadak.material.domain.FailureReason;
 import com.ttadak.material.domain.FileFormat;
 import com.ttadak.material.domain.FileText;
+import com.ttadak.shared.error.CustomException;
+import com.ttadak.shared.error.ErrorCode;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
-import java.util.stream.IntStream;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
@@ -32,15 +34,30 @@ public class MaterialExtractor {
         this.materialManager = materialManager;
     }
 
+    /**
+     * 파일 이름의 자연 정렬 순서로 파일마다 글을 뽑아 원문을 만든다. 순번은 원본 파일의 순번과 같다. 인코딩을 판별하지 못하거나, 열 수 없거나, 압축을 풀면
+     * 너무 큰 파일이면 그 파일의 순번으로 글 뽑기 실패를 저장한다 (R-MAT-9).
+     */
     @Async
     public void extract(Long materialId, List<MaterialFile> files) {
+        List<MaterialFile> orderedFiles = FileNameSorter.sort(files);
         for (int attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+            List<FileText> content = new ArrayList<>();
             try {
-                List<FileText> content = extractContent(files);
+                for (MaterialFile file : orderedFiles) {
+                    content.add(new FileText(content.size() + 1, extractText(file)));
+                }
                 materialManager.completeExtraction(materialId, content);
                 return;
             } catch (EncodingNotDetectedException ex) {
-                materialManager.failExtraction(materialId, FailureReason.ENCODING_FAILED);
+                // 뽑지 못한 파일의 순번은 뽑은 파일의 수 + 1이다
+                materialManager.failExtractionOnFile(materialId, FailureReason.ENCODING_FAILED, content.size() + 1);
+                return;
+            } catch (FileNotReadableException ex) {
+                materialManager.failExtractionOnFile(materialId, FailureReason.EXTRACTION_FAILED, content.size() + 1);
+                return;
+            } catch (ContentTooLargeException ex) {
+                materialManager.failExtractionOnFile(materialId, FailureReason.CONTENT_TOO_LARGE, content.size() + 1);
                 return;
             } catch (RuntimeException ex) {
                 log.warn("[MaterialExtractor] 글 뽑기 오류 - materialId={}, attempt={}", materialId, attempt, ex);
@@ -49,18 +66,15 @@ public class MaterialExtractor {
         materialManager.failExtraction(materialId, FailureReason.EXTRACTION_FAILED);
     }
 
-    /** 파일 이름의 자연 정렬 순서로 파일마다 글을 뽑아 원문을 만든다. 순번은 원본 파일의 순번과 같다. */
-    private List<FileText> extractContent(List<MaterialFile> files) {
-        List<MaterialFile> orderedFiles = FileNameOrder.sort(files);
-        return IntStream.range(0, orderedFiles.size())
-            .mapToObj(index -> new FileText(index + 1, extractText(orderedFiles.get(index))))
-            .toList();
-    }
-
+    /** 받는 형식에는 글 뽑기를 맡을 곳이 있다. 없으면 고칠 버그라서 `DEFAULT_INTERNAL_ERROR`를 던진다. */
     private String extractText(MaterialFile file) {
-        FileTextExtractor extractor = extractors.get(file.format());
+        FileFormat format = file.format();
+        FileTextExtractor extractor = extractors.get(format);
         if (extractor == null) {
-            throw new IllegalStateException("글을 뽑을 수 없는 형식입니다. format=" + file.format());
+            throw new CustomException(
+                ErrorCode.DEFAULT_INTERNAL_ERROR,
+                "글을 뽑을 곳이 없는 형식 - fileName=" + file.fileName() + ", format=" + format
+            );
         }
         return extractor.extract(file.content());
     }

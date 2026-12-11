@@ -14,9 +14,18 @@ public class MaterialReader {
 
     private final MaterialRepository materialRepository;
 
-    public Material findOfMember(Long memberId, Long materialId) {
+    public Material find(Long memberId, Long materialId) {
         return materialRepository.findByIdAndMemberIdAndStatus(materialId, memberId, EntityStatus.ACTIVE)
             .orElseThrow(() -> new CustomException(ErrorCode.DEFAULT_NOT_FOUND));
+    }
+
+    public Material findDraft(Long memberId, Long materialId) {
+        Material material = find(memberId, materialId);
+        if (!material.isDraft()) {
+            throw new CustomException(ErrorCode.MATERIAL_DRAFT_NOT_READY);
+        }
+
+        return material;
     }
 
 }

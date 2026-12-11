@@ -14,6 +14,11 @@ spring:
       max-file-size: 20MB
       max-request-size: 25MB
 
+logging:
+  pattern:
+    # 로그 줄마다 요청 식별자를 붙인다. 요청 밖의 로그는 SYSTEM으로 남는다.
+    correlation: "[%X{traceId:-SYSTEM}] "
+
 ttadak:
   auth:
     google:

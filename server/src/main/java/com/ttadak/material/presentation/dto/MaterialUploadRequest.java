@@ -2,12 +2,12 @@ package com.ttadak.material.presentation.dto;
 
 import com.ttadak.material.application.dto.NewMaterial;
 import com.ttadak.material.application.dto.NewMaterialFile;
+import com.ttadak.material.application.dto.NewPastedMaterial;
 import com.ttadak.material.domain.InputType;
 import com.ttadak.shared.error.CustomException;
 import com.ttadak.shared.error.ErrorCode;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Schema;
-import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import java.io.IOException;
 import java.util.List;
@@ -18,22 +18,31 @@ public record MaterialUploadRequest(
     @NotNull(message = "자료 이름은 필수입니다.")
     String title,
 
-    @Schema(description = "입력 방식. 지금은 FILE만 받는다", example = "FILE")
+    @Schema(description = "입력 방식. FILE은 파일 올리기, TEXT는 텍스트 붙여넣기다", example = "FILE")
     @NotNull(message = "입력 방식은 필수입니다.")
     InputType inputType,
 
-    @ArraySchema(arraySchema = @Schema(description = "올릴 파일. 지금은 txt와 md(.md, .markdown)만, 최대 10개 받는다"), schema = @Schema(description = "txt나 md 파일 하나", type = "string", format = "binary", example = "1주차.txt"))
-    @NotEmpty(message = "파일은 1개 이상이어야 합니다.")
-    List<MultipartFile> files
+    @ArraySchema(arraySchema = @Schema(description = "올릴 파일. FILE이면 필수다. 지금은 txt, md(.md, .markdown), docx만, 최대 10개 받는다. TEXT면 쓰지 않는다"), schema = @Schema(description = "txt, md, docx 파일 하나", type = "string", format = "binary", example = "1주차.txt"))
+    List<MultipartFile> files,
+
+    @Schema(description = "붙여넣은 글. TEXT면 필수다. 줄바꿈을 빼고 30자 이상 100,000자 이하. FILE이면 쓰지 않는다", example = "세포는 생물을 이루는 기본 단위다. 모든 생물은 하나 이상의 세포로 이루어져 있다.")
+    String text
 ) {
 
-    /** 글 붙여넣기(TEXT)는 아직 받지 않는다. */
     public NewMaterial toNewMaterial() {
-        if (inputType != InputType.FILE) {
-            throw CustomException.validation("inputType", "지금은 파일만 올릴 수 있습니다.");
+        if (files == null || files.isEmpty()) {
+            throw CustomException.validation("files", "파일은 1개 이상이어야 합니다.");
         }
 
         return NewMaterial.of(title, files.stream().map(MaterialUploadRequest::toNewMaterialFile).toList());
+    }
+
+    public NewPastedMaterial toNewPastedMaterial() {
+        if (text == null || text.isEmpty()) {
+            throw CustomException.validation("text", "붙여넣을 글은 필수입니다.");
+        }
+
+        return NewPastedMaterial.of(title, text);
     }
 
     /** 서버에 받아 둔 파일을 읽지 못한 것은 클라이언트가 고칠 수 없어 서버 내부 오류다. */
