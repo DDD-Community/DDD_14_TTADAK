@@ -20,8 +20,9 @@ src/
 │  └─ <name>/         components/ hooks/ api/ model/ index.ts
 ├─ shared/            도메인과 무관한 공용 코드
 │  ├─ api/            API 클라이언트(client.ts)와 openapi 생성 코드(generated/) → client-api
+│  ├─ assets/         Figma·디자이너 정리본의 공용 SVG (로고, 아이콘)
 │  ├─ lib/            cn, query-client 등
-│  └─ ui/             공용 UI 컴포넌트
+│  └─ ui/             공용 UI 컴포넌트 (Button, Input, Dialog, Toast 등)
 └─ test/              테스트 공용 설정 (레이어 밖)
 ```
 
