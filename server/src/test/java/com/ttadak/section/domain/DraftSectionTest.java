@@ -74,6 +74,24 @@ class DraftSectionTest {
         assertThat(section.keywords()).containsExactly("구석기");
     }
 
+    @Covers({"145:AC-17", "R-SECTION-6"})
+    @ParameterizedTest(name = "{2}")
+    @CsvSource({
+        "'Spring Boot의 자동 설정은 조건에 맞는 Bean을 등록한다.', Spring, 첫 낱말 6자",
+        "'SecurityFilterChain은 요청을 거르는 필터의 묶음이다.', SecurityFilt, 첫 낱말 20자는 앞의 12자"
+    })
+    void AI가_붙인_키워드가_모두_빠지면_글의_첫_낱말의_앞_12자까지가_키워드다(
+        String content,
+        String expectedKeyword,
+        String description
+    ) {
+        List<String> keywords = List.of("Auto Configuration", "SecurityFilterChain", "트랜잭션");
+
+        DraftSection section = DraftSection.fromAi("Spring Boot", keywords, content);
+
+        assertThat(section.keywords()).containsExactly(expectedKeyword);
+    }
+
     @Covers({"82:AC-3", "R-SECTION-6"})
     @Test
     void 글에_있는_11자의_키워드는_남는다() {

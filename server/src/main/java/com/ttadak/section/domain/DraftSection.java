@@ -25,13 +25,16 @@ public record DraftSection(
     }
 
     /**
-     * AI가 돌려준 회차를 고친다. 글은 줄 맨 앞의 마크다운 표시와 번호를 지우고, 제목과 키워드는 회차의 제목과 키워드의 규칙에 맞게 고친다. 고친 뒤에 제목이 비거나 키워드가
-     * 없으면 결과 검사가 거른다.
+     * AI가 돌려준 회차를 고친다. 글은 줄 맨 앞의 마크다운 표시와 번호를 지우고, 제목과 키워드는 회차의 제목과 키워드의 규칙에 맞게 고친다. 키워드가 모두 빠지면 글의 첫 낱말을
+     * 키워드로 한다. 고친 뒤에 제목이 비거나 키워드가 없으면 결과 검사가 거른다.
      */
     public static DraftSection fromAi(String title, List<String> keywords, String content) {
         String fixedContent = LINE_MARK.matcher(content).replaceAll("");
         String fixedTitle = fixTitle(title);
         List<String> fixedKeywords = fixKeywords(keywords, fixedContent);
+        if (fixedKeywords.isEmpty()) {
+            fixedKeywords = fixKeywords(List.of(firstWordKeyword(fixedContent)), fixedContent);
+        }
 
         return new DraftSection(fixedTitle, fixedKeywords, fixedContent);
     }
@@ -48,8 +51,7 @@ public record DraftSection(
 
     /** AI 없이 원문으로 만든 회차. 글은 원문 전체, 제목은 자료의 이름, 키워드는 원문의 첫 낱말 하나다. */
     static DraftSection fromSourceText(String materialTitle, String sourceText) {
-        String firstWord = firstWord(sourceText);
-        String keyword = CharacterCount.keepFirst(firstWord, Section.MAX_KEYWORD_LENGTH);
+        String keyword = firstWordKeyword(sourceText);
 
         return new DraftSection(fixTitle(materialTitle), fixKeywords(List.of(keyword), sourceText), sourceText);
     }
@@ -65,6 +67,13 @@ public record DraftSection(
 
     public int estimatedMinutes() {
         return EstimatedMinutes.of(characterCount());
+    }
+
+    /** 글의 첫 낱말의 앞 12자. 첫 낱말이 없으면 빈 값이다. */
+    private static String firstWordKeyword(String text) {
+        String firstWord = firstWord(text);
+
+        return CharacterCount.keepFirst(firstWord, Section.MAX_KEYWORD_LENGTH);
     }
 
     /** 공백(유니코드 공백 포함)이 아닌 글자가 처음으로 이어진 덩어리. 없으면 빈 값이다. */

@@ -70,6 +70,18 @@ class AiSectionSplitterTest {
 
     @Covers("145:AC-6")
     @Test
+    void 나누기의_지시에는_키워드의_글자_수를_띄어쓰기와_기호까지_세고_긴_영어_용어를_고르지_않는다는_규칙이_있다() {
+        aiServer.willAnswer(Map.of("sections", List.of(section("람다식", List.of("람다식"), "람다식은 쓴다."))));
+
+        splitter.split(SOURCE_TEXT);
+
+        FakeClaudeServer.Request request = aiServer.onlyRequest();
+        assertThat(request.systemText())
+            .contains("띄어쓰기와 기호도 한 자로 센다", "SecurityFilterChain", "키워드의 앞뒤에 문장 부호를 붙이지 않는다");
+    }
+
+    @Covers("145:AC-6")
+    @Test
     void 나누기의_응답_형식은_회차마다_제목_키워드_글의_순서로_보낸다() {
         aiServer.willAnswer(Map.of("sections", List.of(section("람다식", List.of("람다식"), "람다식은 쓴다."))));
 
