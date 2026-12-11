@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { Navigate, useNavigate, useRouterState } from '@tanstack/react-router';
+import { Link, Navigate, useNavigate, useRouterState } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 
 import {
@@ -9,15 +9,19 @@ import {
   SectionCardSkeleton,
   skeletonCount,
   SplitHeading,
+  SplitFailed,
+  splitErrorMessage,
   SplitProgress,
   toConfirmBody,
   useConfirmDraftMutation,
   useDraftQuery,
   useMaterialStatusPolling,
+  useSplitAgainMutation,
   useSplitWait,
 } from '@/features/section-split';
 import { AppHeader } from '@/pages/app-header/AppHeader';
 import type { SplitEntry } from '@/pages/section-split/splitEntry';
+import type { SplitMethod } from '@/shared/api/generated/model/splitMethod';
 import { getGetMaterialStatusQueryKey } from '@/shared/api/generated/material/material';
 import { Button, toast } from '@/shared/ui';
 
@@ -50,12 +54,36 @@ export const SectionSplitPage = ({ materialId }: SectionSplitPageProps) => {
   const statusQuery = useMaterialStatusPolling(materialId);
   const status = statusQuery.data?.status;
   const processing = isProcessing(status) && !statusQuery.isError;
-  const { slow, timedOut } = useSplitWait(processing);
+  const { slow, timedOut, restart: restartWait } = useSplitWait(processing);
   const draftQuery = useDraftQuery(materialId, status === 'DRAFT');
   const draft = draftQuery.data;
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const confirm = useConfirmDraftMutation();
+  const splitAgain = useSplitAgainMutation();
+  const statusKey = getGetMaterialStatusQueryKey(materialId);
+
+  const requestSplit = (splitMethod: SplitMethod) => {
+    splitAgain.mutate(
+      { materialId, data: { splitMethod } },
+      {
+        onSuccess: () => {
+          // 202 뒤에는 서버가 나누는 중이다. 바로 나누는 중 화면으로 바꾸고 2초마다 다시 묻는다.
+          queryClient.setQueryData(statusKey, (old) =>
+            old ? { ...old, status: 'SPLITTING' as const } : old,
+          );
+          void queryClient.invalidateQueries({ queryKey: statusKey });
+        },
+        onError: (error) => toast({ message: splitErrorMessage(error), warning: true }),
+      },
+    );
+  };
+
+  const handleRetry = () => {
+    if (status === 'FAILED') requestSplit('AUTO');
+    // 2분을 넘겨 실패를 보였는데 서버가 아직 나누는 중이면 다시 요청하지 않고 기다리기를 처음부터 한다(SEC-27).
+    else restartWait();
+  };
 
   const handleConfirm = (items: Parameters<typeof toConfirmBody>[0]) => {
     confirm.mutate(
@@ -68,9 +96,7 @@ export const SectionSplitPage = ({ materialId }: SectionSplitPageProps) => {
         onError: (error) => {
           toast({ message: confirmErrorMessage(error), warning: true });
           // 이미 확정했거나 다시 나누는 중이면(409) 처리 상태를 다시 물어 화면을 맞춘다.
-          void queryClient.invalidateQueries({
-            queryKey: getGetMaterialStatusQueryKey(materialId),
-          });
+          void queryClient.invalidateQueries({ queryKey: statusKey });
         },
       },
     );
@@ -95,16 +121,27 @@ export const SectionSplitPage = ({ materialId }: SectionSplitPageProps) => {
     );
   }
 
-  // TODO(#108): 회차 나누기 실패(3.3). 2분이 넘으면 서버가 아직 나누는 중이어도 실패 화면을 보여 준다(SEC-07·27).
+  // 나누기 실패(3.3). 2분이 넘으면 서버가 아직 나누는 중이어도 실패 화면을 보여 준다(SEC-07·27).
   if (status === 'FAILED' || timedOut) {
+    const pendingMethod = splitAgain.isPending ? splitAgain.variables.data.splitMethod : undefined;
     return (
       <>
         <AppHeader />
         <Body>
-          <SplitHeading
-            title="회차를 나누지 못했어요"
-            description="원문은 그대로 있어요."
-            source={entry?.source}
+          <SplitFailed
+            onRetry={handleRetry}
+            onStartWhole={() => requestSplit('NONE')}
+            pending={
+              pendingMethod === 'NONE' ? 'whole' : pendingMethod === 'AUTO' ? 'retry' : undefined
+            }
+            backLink={
+              <Link
+                to="/"
+                className="text-caption-14 font-semibold text-tertiary underline underline-offset-2 outline-none focus-visible:rounded-4 focus-visible:ring-3 focus-visible:ring-accent"
+              >
+                내 자료로 돌아가기
+              </Link>
+            }
           />
         </Body>
       </>

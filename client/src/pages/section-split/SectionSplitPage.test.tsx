@@ -370,4 +370,103 @@ describe('SectionSplitPage', () => {
       expect(router.state.location.pathname).toBe('/');
     });
   });
+
+  describe('나누기 실패', () => {
+    const answerSplits = () => {
+      const methods: unknown[] = [];
+      server.use(
+        http.post('*/materials/:materialId/splits', async ({ request }) => {
+          methods.push(await request.json());
+          return HttpResponse.json(
+            { result: 'SUCCESS', data: { materialId: 12, status: 'SPLITTING' }, error: null },
+            { status: 202 },
+          );
+        }),
+      );
+      return methods;
+    };
+
+    const setup = () => userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) });
+
+    it('실패 화면의 문구와 이럴 때 생기는 까닭을 보여 준다', async () => {
+      answerStatuses('FAILED');
+      await renderSplitPage();
+
+      expect(await screen.findByRole('heading', { name: '회차를 나누지 못했어요' })).toBeVisible();
+      expect(
+        screen.getByText('원문은 그대로 있어요. 다시 나누거나, 나누지 않고 시작할 수 있어요.'),
+      ).toBeVisible();
+      expect(screen.getByText('이럴 때 자주 생겨요')).toBeVisible();
+      expect(screen.getByRole('link', { name: '내 자료로 돌아가기' })).toHaveAttribute('href', '/');
+    });
+
+    it('다시 나누기는 AI로 다시 나누고 나누는 중 화면으로 돌아간다', async () => {
+      answerStatuses('FAILED', 'SPLITTING');
+      const methods = answerSplits();
+      await renderSplitPage();
+      const user = setup();
+
+      await user.click(await screen.findByRole('button', { name: '다시 나누기' }));
+
+      expect(
+        await screen.findByRole('heading', { name: '자료를 회차로 나누는 중이에요' }),
+      ).toBeVisible();
+      expect(methods).toEqual([{ splitMethod: 'AUTO' }]);
+    });
+
+    it('나누지 않고 시작은 자료 전체를 1회차로 만들도록 보낸다', async () => {
+      answerStatuses('FAILED', 'SPLITTING');
+      const methods = answerSplits();
+      await renderSplitPage();
+      const user = setup();
+
+      await user.click(await screen.findByRole('button', { name: '나누지 않고 시작' }));
+
+      expect(
+        await screen.findByRole('heading', { name: '자료를 회차로 나누는 중이에요' }),
+      ).toBeVisible();
+      expect(methods).toEqual([{ splitMethod: 'NONE' }]);
+    });
+
+    it('2분을 넘겨 실패를 보였는데 서버가 아직 나누는 중이면 다시 요청하지 않고 다시 기다린다', async () => {
+      answerStatuses('SPLITTING');
+      const methods = answerSplits();
+      await renderSplitPage();
+      await screen.findByText('회차 나누는 중...');
+      await advance(120_000);
+      const user = setup();
+
+      await user.click(screen.getByRole('button', { name: '다시 나누기' }));
+
+      expect(screen.getByRole('heading', { name: '자료를 회차로 나누는 중이에요' })).toBeVisible();
+      expect(methods).toEqual([]);
+      await advance(119_000);
+      expect(screen.getByRole('heading', { name: '자료를 회차로 나누는 중이에요' })).toBeVisible();
+    });
+
+    it('다시 나누기가 거절되면 알리고 실패 화면에 남는다', async () => {
+      answerStatuses('FAILED');
+      server.use(
+        http.post('*/materials/:materialId/splits', () =>
+          HttpResponse.json(
+            {
+              result: 'ERROR',
+              data: null,
+              error: { status: 409, code: 'MATERIAL_NOT_SPLITTABLE', message: 'x', data: null },
+            },
+            { status: 409 },
+          ),
+        ),
+      );
+      await renderSplitPage();
+      const user = setup();
+
+      await user.click(await screen.findByRole('button', { name: '다시 나누기' }));
+
+      expect(
+        await screen.findByText('아직 나누고 있어요. 잠시 뒤 다시 시도해 주세요.'),
+      ).toBeVisible();
+      expect(screen.getByRole('heading', { name: '회차를 나누지 못했어요' })).toBeVisible();
+    });
+  });
 });

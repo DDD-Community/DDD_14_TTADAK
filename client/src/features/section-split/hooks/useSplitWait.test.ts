@@ -9,17 +9,17 @@ describe('useSplitWait', () => {
 
   it('10초가 지나면 slow, 2분이 지나면 timedOut이 된다', () => {
     const { result } = renderHook(() => useSplitWait(true));
-    expect(result.current).toEqual({ slow: false, timedOut: false });
+    expect(result.current).toMatchObject({ slow: false, timedOut: false });
 
     act(() => {
       vi.advanceTimersByTime(10_000);
     });
-    expect(result.current).toEqual({ slow: true, timedOut: false });
+    expect(result.current).toMatchObject({ slow: true, timedOut: false });
 
     act(() => {
       vi.advanceTimersByTime(110_000);
     });
-    expect(result.current).toEqual({ slow: true, timedOut: true });
+    expect(result.current).toMatchObject({ slow: true, timedOut: true });
   });
 
   it('멈췄다 다시 켜지면 처음부터 잰다', () => {
@@ -39,5 +39,20 @@ describe('useSplitWait', () => {
       vi.advanceTimersByTime(10_000);
     });
     expect(result.current.slow).toBe(true);
+  });
+
+  it('restart를 부르면 2분을 처음부터 다시 잰다', () => {
+    const { result } = renderHook(() => useSplitWait(true));
+    act(() => {
+      vi.advanceTimersByTime(120_000);
+    });
+    expect(result.current.timedOut).toBe(true);
+
+    act(() => result.current.restart());
+    expect(result.current).toMatchObject({ slow: false, timedOut: false });
+    act(() => {
+      vi.advanceTimersByTime(119_000);
+    });
+    expect(result.current.timedOut).toBe(false);
   });
 });
