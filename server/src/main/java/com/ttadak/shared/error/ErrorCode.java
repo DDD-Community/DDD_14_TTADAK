@@ -22,6 +22,7 @@ public enum ErrorCode {
     DEFAULT_METHOD_NOT_ALLOWED    (HttpStatus.METHOD_NOT_ALLOWED, "지원하지 않는 요청 방식입니다.", LogLevel.INFO),
     DEFAULT_CONFLICT              (HttpStatus.CONFLICT, "요청이 현재 상태와 충돌합니다.", LogLevel.INFO),
     DEFAULT_UNSUPPORTED_MEDIA_TYPE(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "지원하지 않는 요청 본문 형식입니다.", LogLevel.INFO),
+    DEFAULT_PAYLOAD_TOO_LARGE     (HttpStatus.CONTENT_TOO_LARGE, "요청 본문이 너무 큽니다.", LogLevel.INFO),
     DEFAULT_INTERNAL_ERROR        (HttpStatus.INTERNAL_SERVER_ERROR, "서버 내부 오류가 발생했습니다.", LogLevel.ERROR),
 
     // AUTH
@@ -40,6 +41,7 @@ public enum ErrorCode {
     MATERIAL_NOT_SPLITTABLE       (HttpStatus.CONFLICT, "다시 나눌 수 없는 자료입니다.", LogLevel.INFO),
     MATERIAL_NOT_DRAFT            (HttpStatus.CONFLICT, "확정할 수 없는 자료입니다.", LogLevel.INFO),
     MATERIAL_NOT_CONFIRMED        (HttpStatus.CONFLICT, "아직 회차를 확정하지 않은 자료입니다.", LogLevel.INFO),
+    MATERIAL_PROCESSING           (HttpStatus.CONFLICT, "처리 중인 자료입니다.", LogLevel.INFO),
     // @formatter:on
 
     ;
