@@ -49,3 +49,4 @@
 - 2026-12-10: 1~6단계 구현. `validateSearch`가 키를 빼면 라우터가 원래 search를 남겨 `//evil.example`이 그대로 통과하던 것을 라우터 테스트로 발견, `redirect: undefined`로 덮게 고침. `pnpm verify` 통과(테스트 63개).
 - 2026-12-10: 독립 리뷰 [필수] 0, [권장] 4. 테스트 보강 2건 반영(검증한 search의 redirect 제거 확인, 가드 서버 오류 시 에러 화면). 남긴 것: 다른 탭이 다른 계정으로 로그인했을 때 me 캐시가 남는 문제(ADR 0009 결과에 이미 적힌 한계), 탈퇴·삭제 회원이 /members/me에서 받는 code 처리(서버 code 확인 후 결정), onSessionExpired 연결 통합 테스트(App.tsx가 전역 router를 써서 테스트에서 주입할 수 없음).
 - 2026-12-11: main 병합. 서버가 첫 로그인 때 바로 가입시키게 바뀌어(#143) `MEMBER_NOT_REGISTERED` 흔적(주석·테스트·ADR 0009·client-api)을 `AUTH_INVALID_SOCIAL_TOKEN` 기준으로 정리. 가입 화면이 없으므로 신규 회원의 redirect 전달도 필요 없다.
+- 2026-12-11: 홈(`/`)에 임시 로그아웃 버튼 추가(UI는 정하지 않음). 서버 요청 결과와 상관없이 토큰을 지우고 `/login`으로 간다. 개발 서버 프록시가 `/api`를 떼고 넘기던 버그 수정(서버 경로도 `/api`로 시작). `pnpm dev:all` 추가.
