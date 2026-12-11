@@ -122,6 +122,9 @@
 
   /* 애니메이션: Figma 로딩 인디케이터의 키캡 눌림. 2초에 세 번 눌리는 동작을 한 번(2/3초)으로 줄였다. */
   --animate-keypress: keypress 0.667s ease-in-out infinite;
+  /* Figma 3.1 회차 나누는 중(1198:46764) 모션. 스켈레톤은 3.6초에 세 번 깜빡이는 동작을 한 번(1.2초)으로 줄였다. */
+  --animate-skeleton-pulse: skeleton-pulse 1.2s ease-in-out infinite;
+  --animate-split-progress: split-progress 3.6s ease-in-out infinite;
 
   @keyframes keypress {
     0%,
@@ -138,6 +141,36 @@
     100% {
       opacity: 1;
       transform: translateY(0) scale(1);
+    }
+  }
+
+  @keyframes skeleton-pulse {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.45;
+    }
+  }
+
+  /* 진행 채움 너비 112 → 150 → 176 → 256 → 320 (트랙 320 기준) */
+  @keyframes split-progress {
+    0% {
+      width: 35%;
+    }
+    22.22% {
+      width: 46.875%;
+    }
+    38.89% {
+      width: 55%;
+    }
+    66.67% {
+      width: 80%;
+    }
+    94.44%,
+    100% {
+      width: 100%;
     }
   }
 }

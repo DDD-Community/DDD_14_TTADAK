@@ -1,0 +1,8 @@
+export { useSplitProgress } from '@/features/section-split/api/useSplitProgress';
+export { SplittingView } from '@/features/section-split/components/SplittingView';
+export { type SplitPhase } from '@/features/section-split/lib/splitPhase';
+export {
+  POLL_INTERVAL_MS,
+  SLOW_NOTICE_MS,
+  SPLIT_TIMEOUT_MS,
+} from '@/features/section-split/api/useSplitProgress';

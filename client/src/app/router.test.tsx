@@ -67,4 +67,16 @@ describe('router', () => {
 
     expect(await screen.findByRole('heading', { name: '타닥' })).toBeInTheDocument();
   });
+
+  it.each(['abc', '0', '1.5'])(
+    '회차 나누기 경로의 자료 id가 1 이상의 정수가 아니면(%s) 404 화면을 보여 준다',
+    async (id) => {
+      homeState.shouldThrow = false;
+      renderAt(`/materials/${id}/split`);
+
+      expect(
+        await screen.findByRole('heading', { name: '페이지를 찾을 수 없어요' }),
+      ).toBeInTheDocument();
+    },
+  );
 });
