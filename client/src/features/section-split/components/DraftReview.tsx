@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { type KeyboardEvent, useId, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 
 import { ContentEditor } from '@/features/section-split/components/ContentEditor';
 import { SectionCard } from '@/features/section-split/components/SectionCard';
@@ -19,6 +20,14 @@ import iconTrash from '@/shared/assets/icon-trash.svg';
 import { cn } from '@/shared/lib/cn';
 import { objectParticle } from '@/shared/lib/korean';
 import { Button, dialog, DropdownMenu, Icon, MoreButton, toast } from '@/shared/ui';
+
+/** Alt+위 화살표는 -1, Alt+아래 화살표는 +1, 그 밖은 0. */
+const moveStep = (event: KeyboardEvent) => {
+  if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return 0;
+  if (event.key === 'ArrowUp') return -1;
+  if (event.key === 'ArrowDown') return 1;
+  return 0;
+};
 
 export type DraftReviewProps = {
   draft: NonNullable<GetDraft200>;
@@ -51,6 +60,10 @@ export const DraftReview = ({
   // 짧은 자료 안내는 처음 받은 초안으로 정한다. 빼서 1회차가 남은 것과는 다르다.
   const single = draft.sections?.length === 1;
   const busy = editingKey !== undefined || confirming;
+  const moveHintId = useId();
+  const moreButtons = useRef(new Map<string, HTMLButtonElement>());
+  const [announcement, setAnnouncement] = useState('');
+
   const reorder = useDragReorder({
     onMove: (from, to) => setItems((current) => moveItem(current, from, to)),
     disabled: busy,
@@ -73,8 +86,14 @@ export const DraftReview = ({
     );
   }
 
-  // 키보드·터치로 순서를 바꾸는 길. 끌기와 같은 결과다.
-  const move = (from: number, to: number) => setItems((current) => moveItem(current, from, to));
+  // 키보드로 순서를 바꾸는 길. Figma에 없는 메뉴 항목 대신 ⋯ 버튼에서 Alt+위·아래 화살표를 받는다.
+  const moveByKeyboard = (key: string, from: number, to: number) => {
+    if (to < 0 || to >= items.length) return;
+    // 목록 순서가 바뀌며 포커스를 잃을 수 있어, 바로 그린 뒤 같은 회차의 ⋯ 버튼에 포커스를 둔다.
+    flushSync(() => setItems((current) => moveItem(current, from, to)));
+    moreButtons.current.get(key)?.focus();
+    setAnnouncement(`${to + 1}회차로 옮겼어요`);
+  };
 
   const openContentEditor = (key: string) => {
     setContentKey(key);
@@ -107,6 +126,12 @@ export const DraftReview = ({
         }
       />
       <SplitSummary {...summary} />
+      <p id={moveHintId} hidden>
+        Alt와 위아래 화살표로 회차 순서를 바꿀 수 있어요.
+      </p>
+      <p aria-live="polite" className="sr-only">
+        {announcement}
+      </p>
       <ol ref={reorder.listRef} aria-label="회차 목록" className="flex flex-col gap-2">
         {items.map((item, index) => {
           const order = index + 1;
@@ -176,19 +201,28 @@ export const DraftReview = ({
                         label: '직접 내용 수정하기',
                         onSelect: () => openContentEditor(item.key),
                       },
-                      ...(index > 0
-                        ? [{ label: '위로 옮기기', onSelect: () => move(index, index - 1) }]
-                        : []),
-                      ...(index < items.length - 1
-                        ? [{ label: '아래로 옮기기', onSelect: () => move(index, index + 1) }]
-                        : []),
                       { label: '이 회차 빼기', onSelect: askRemove, destructive: true },
                     ]}
                     renderTrigger={(trigger) => (
                       <MoreButton
                         {...trigger}
+                        ref={(element) => {
+                          if (element) moreButtons.current.set(item.key, element);
+                          else moreButtons.current.delete(item.key);
+                        }}
                         aria-label={`${order}회차 더보기`}
+                        aria-describedby={moveHintId}
+                        aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
                         disabled={locked}
+                        onKeyDown={(event) => {
+                          const step = moveStep(event);
+                          if (step === 0) {
+                            trigger.onKeyDown(event);
+                            return;
+                          }
+                          event.preventDefault();
+                          moveByKeyboard(item.key, index, index + step);
+                        }}
                       />
                     )}
                   />
