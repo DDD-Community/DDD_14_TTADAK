@@ -11,6 +11,7 @@ import {
   summarize,
 } from '@/features/section-split/model/draftSections';
 import type { GetDraft200 } from '@/shared/api/generated/model/getDraft200';
+import iconPencil from '@/shared/assets/icon-pencil.svg';
 import { Button, DropdownMenu, MoreButton } from '@/shared/ui';
 
 export type DraftReviewProps = {
@@ -96,7 +97,7 @@ export const DraftReview = ({
                 actions={
                   <DropdownMenu
                     label={`${order}회차 더보기`}
-                    items={[{ label: '제목 수정', onSelect: startEditing }]}
+                    items={[{ label: '제목 수정', icon: iconPencil, onSelect: startEditing }]}
                     renderTrigger={(trigger) => (
                       <MoreButton
                         {...trigger}
