@@ -23,6 +23,7 @@ repositories {
 val archunitVersion = "1.5.1"
 val poiVersion = "5.4.1"
 val pdfboxVersion = "3.0.8"
+val querydslVersion = "7.8"
 val lombok = "org.projectlombok:lombok"
 
 dependencies {
@@ -38,6 +39,9 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-flyway")
     implementation("org.flywaydb:flyway-database-postgresql")
     runtimeOnly("org.postgresql:postgresql")
+    // QueryDSL. 원조(com.querydsl)는 5.1.0 뒤로 릴리스가 없어 OpenFeign이 이어받은 판을 쓴다
+    implementation("io.github.openfeign.querydsl:querydsl-jpa:$querydslVersion")
+    annotationProcessor("io.github.openfeign.querydsl:querydsl-apt:$querydslVersion:jpa")
 
     // docx 글 뽑기
     implementation("org.apache.poi:poi-ooxml:$poiVersion")
