@@ -64,6 +64,7 @@
 - `.env`는 모든 환경 공통값, `.env.local`·`.env.[mode].local`은 개인 덮어쓰기(git 무시)다.
 - local의 mode 이름이 `local`이 아닌 이유: `.env.local`은 Vite가 모든 mode에 적용하는 개인 덮어쓰기 파일로 예약해 두었다.
 - 코드에서 환경 분기는 `import.meta.env.VITE_APP_ENV`로 한다. `import.meta.env.MODE`나 `PROD`는 쓰지 않는다(나중에 dev 환경을 `vite build --mode dev`로 추가하면 `PROD`가 `true`라 prod와 구분되지 않는다). lint(`ttadak/no-env-mode`)가 강제한다.
+- local 환경의 `VITE_API_BASE_URL`은 `/api`다. 로컬 서버가 CORS를 열지 않아서, 개발 서버 프록시(`vite.config.ts`의 `server.proxy`)가 `/api`를 떼고 `http://localhost:8080`으로 넘긴다. 서버 주소가 다르면 프록시 `target`을 고친다.
 - test 환경의 `VITE_API_BASE_URL`은 jsdom 기본 origin(`http://localhost:3000`)과 같게 둔다. jsdom의 XHR이 cross-origin 요청에 CORS 검사를 적용하기 때문이다.
 
 ### 규칙
@@ -74,11 +75,11 @@
 
 ### 변수
 
-| 변수                    | 설명                          |
-| ----------------------- | ----------------------------- |
-| `VITE_APP_ENV`          | `'local' \| 'prod'`           |
-| `VITE_API_BASE_URL`     | API 서버 base URL             |
-| `VITE_GOOGLE_CLIENT_ID` | Google OAuth 웹 클라이언트 ID |
+| 변수                    | 설명                                                       |
+| ----------------------- | ---------------------------------------------------------- |
+| `VITE_APP_ENV`          | `'local' \| 'prod'`                                        |
+| `VITE_API_BASE_URL`     | API base URL. 절대 URL 또는 같은 출처 경로(local은 `/api`) |
+| `VITE_GOOGLE_CLIENT_ID` | Google OAuth 웹 클라이언트 ID                              |
 
 ## 스크립트
 
@@ -98,6 +99,7 @@
 
 ## 변경 이력
 
+- 2026-12-11: local의 `VITE_API_BASE_URL`을 `/api`로 바꾸고 개발 서버 프록시를 추가. 로컬 서버가 CORS를 열지 않기 때문이다.
 - 2026-12-10: `@react-oauth/google`, 환경 변수 `VITE_GOOGLE_CLIENT_ID` 추가 ([ADR 0009](../adr/0009-google-login.md)).
 - 2026-12-08: Orval·faker 추가, `api:generate` 스크립트 추가(생성 코드는 커밋하지 않음), HTTP 규칙을 [client-api](client-api.md)로 옮김 ([ADR 0008](../adr/0008-api-client-orval.md)).
 - 2026-12-07: TanStack Router(파일 기반, `autoCodeSplitting`)와 router devtools 추가. 생성 파일 `src/routeTree.gen.ts`를 Prettier·oxlint에서 제외 ([ADR 0007](../adr/0007-tanstack-router-file-based.md)).
