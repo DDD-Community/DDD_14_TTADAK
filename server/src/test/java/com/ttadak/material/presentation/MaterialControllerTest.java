@@ -283,6 +283,22 @@ class MaterialControllerTest {
             .hasPathSatisfying("$.data.failedFileName", v -> v.assertThat().isEqualTo("2주차.txt"));
     }
 
+    @Covers("174:AC-1")
+    @Test
+    void 자료를_지우면_data가_없는_성공_응답을_받고_인증한_회원의_id와_자료의_id를_넘긴다() {
+        assertThat(
+            mvcTester.delete()
+                .uri("/api/materials/{materialId}", 3L)
+                .with(jwt().jwt(token -> token.subject(String.valueOf(MEMBER_ID))))
+        )
+            .hasStatus(HttpStatus.OK)
+            .bodyJson()
+            .hasPathSatisfying("$.result", v -> v.assertThat().isEqualTo("SUCCESS"))
+            .hasPathSatisfying("$.data", v -> v.assertThat().isNull());
+
+        then(materialService).should().delete(MEMBER_ID, 3L);
+    }
+
     private MvcTestResult findStatus(Long memberId, Long materialId) {
         return mvcTester.get()
             .uri("/api/materials/{materialId}/status", materialId)

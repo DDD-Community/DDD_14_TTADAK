@@ -8,6 +8,7 @@ import com.ttadak.material.implement.MaterialExtractor;
 import com.ttadak.material.implement.MaterialFile;
 import com.ttadak.material.implement.MaterialManager;
 import com.ttadak.material.implement.MaterialReader;
+import java.time.LocalDateTime;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -41,6 +42,13 @@ public class MaterialService {
 
     public Material findStatus(Long memberId, Long materialId) {
         return materialReader.find(memberId, materialId);
+    }
+
+    /** 자료와 그 자료에 딸린 기록이 같은 지운 시각을 갖도록 시각 하나를 넘긴다. */
+    public void delete(Long memberId, Long materialId) {
+        LocalDateTime now = LocalDateTime.now();
+
+        materialManager.delete(memberId, materialId, now);
     }
 
 }

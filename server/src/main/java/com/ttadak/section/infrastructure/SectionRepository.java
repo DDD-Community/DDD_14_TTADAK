@@ -2,11 +2,30 @@ package com.ttadak.section.infrastructure;
 
 import com.ttadak.section.domain.Section;
 import com.ttadak.shared.entity.EntityStatus;
+import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
 
 public interface SectionRepository extends JpaRepository<Section, Long> {
 
     List<Section> findAllByMaterialIdAndStatus(Long materialId, EntityStatus status);
+
+    @Query("select s.id from Section s where s.materialId = :materialId and s.status = :status")
+    List<Long> findIdsByMaterialIdAndStatus(Long materialId, EntityStatus status);
+
+    /** 회차의 글이 커서 엔티티로 읽지 않고 삭제 상태로 바꾼다. */
+    @Modifying
+    @Query("""
+        update Section s
+        set s.status = com.ttadak.shared.entity.EntityStatus.DELETED,
+            s.deletedAt = :deletedAt,
+            s.updatedAt = :deletedAt
+        where s.id in :ids
+            and s.status = :status
+        """)
+    int softDeleteByIdInAndStatus(Collection<Long> ids, EntityStatus status, LocalDateTime deletedAt);
 
 }

@@ -4,6 +4,7 @@ import com.ttadak.material.domain.FailureReason;
 import com.ttadak.material.domain.FileText;
 import com.ttadak.material.domain.Material;
 import com.ttadak.material.domain.MaterialContent;
+import com.ttadak.material.domain.MaterialDeletedEvent;
 import com.ttadak.material.domain.MaterialExtractedEvent;
 import com.ttadak.material.domain.ProcessingStatus;
 import com.ttadak.material.domain.SourceFile;
@@ -126,6 +127,23 @@ public class MaterialManager {
                 stuckMaterials.stream().map(Material::getId).toList()
             );
         }
+    }
+
+    /**
+     * 처리 상태와 관계없이 자료와 자료 본문을 삭제 상태로 바꾸고 삭제 이벤트를 낸다 (HOM-05 삭제). 같은 자료의 확정, 다시 나누기와 차례로 처리하려고 자료를 잠가 읽는다. 회원의 자료가
+     * 아니면 `DEFAULT_NOT_FOUND`다.
+     */
+    @Transactional
+    public void delete(Long memberId, Long materialId, LocalDateTime now) {
+        Material material = materialRepository
+            .findWithLockByIdAndMemberIdAndStatus(materialId, memberId, EntityStatus.ACTIVE)
+            .orElseThrow(() -> new CustomException(ErrorCode.DEFAULT_NOT_FOUND));
+
+        material.delete(now);
+        materialContentRepository.softDeleteByMaterialIdAndStatus(materialId, EntityStatus.ACTIVE, now);
+        eventPublisher.publishEvent(new MaterialDeletedEvent(materialId, now));
+
+        log.info("[MaterialManager] 자료 삭제 - materialId={}, memberId={}", materialId, memberId);
     }
 
     private SourceFile toSourceFile(int sequence, MaterialFile file) {

@@ -17,9 +17,13 @@ public interface MaterialRepository extends JpaRepository<Material, Long> {
 
     Optional<Material> findByIdAndMemberIdAndStatus(Long id, Long memberId, EntityStatus status);
 
-    /** 같은 자료의 확정과 다시 나누기를 차례로 처리하려고 그 행을 잠가 읽는다. */
+    /** 같은 자료의 확정, 다시 나누기, 삭제를 차례로 처리하려고 그 행을 잠가 읽는다. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<Material> findWithLockByIdAndMemberIdAndStatus(Long id, Long memberId, EntityStatus status);
+
+    /** 회차 나누기의 결과 저장을 같은 자료의 삭제와 차례로 처리하려고 그 행을 잠가 읽는다. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<Material> findWithLockByIdAndStatus(Long id, EntityStatus status);
 
     List<Material> findAllByProcessingStatusAndCreatedAtBeforeAndStatus(
         ProcessingStatus processingStatus,

@@ -35,4 +35,13 @@ public abstract class MaterialControllerDocs {
         """)
     public abstract ApiResponse<MaterialStatusResponse> findStatus(Long memberId, Long materialId);
 
+    @Operation(summary = "자료 삭제", description = """
+        로그인한 회원이 자기 자료와 그 자료의 회차, 필사 기록을 모두 지운다. 되돌릴 수 없다. 자료 카드의 더보기 메뉴와 회차 나누는 중 화면의 [취소]가 부른다.
+
+        - 자료의 처리 상태와 관계없이 지울 수 있다. 회차를 나누는 중인 자료도 지운다.
+        - 액세스 토큰이 없거나 맞지 않으면 DEFAULT_UNAUTHENTICATED(401)다.
+        - 자료가 없거나, 삭제됐거나, 다른 회원의 자료면 DEFAULT_NOT_FOUND(404)다.
+        """)
+    public abstract ApiResponse<Void> delete(Long memberId, Long materialId);
+
 }
