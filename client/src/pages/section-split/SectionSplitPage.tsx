@@ -43,7 +43,7 @@ export const SectionSplitPage = () => {
   const navigate = useNavigate();
   const confirm = useConfirmDraft(materialId);
   const handleConfirm = () => {
-    if (!draft.data || confirm.isPending) return;
+    if (!draft.data || draft.isFetching || confirm.isPending) return;
     confirm.mutate(
       { materialId, data: { sections: toConfirmSections(draft.data) } },
       {
@@ -128,7 +128,11 @@ export const SectionSplitPage = () => {
                   <Button variant="secondary" disabled>
                     전체 다시 나누기
                   </Button>
-                  <Button loading={confirm.isPending} onClick={handleConfirm}>
+                  <Button
+                    disabled={draft.isFetching}
+                    loading={confirm.isPending}
+                    onClick={handleConfirm}
+                  >
                     이대로 시작하기
                   </Button>
                 </>
