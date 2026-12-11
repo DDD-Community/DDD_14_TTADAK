@@ -668,12 +668,16 @@ paths:
       tags: [Material]
       summary: 자료 이름 변경
       description: |
-        자료의 이름을 바꾼다. 자료의 처리 상태와 관계없이 바꿀 수 있다.
+        자료의 이름을 바꾼다.
 
         이름(title):
         - 앞뒤 공백을 지운 뒤 1~30자여야 한다. 응답의 title은 공백을 지운 값이다.
         - 보내지 않았거나 null이거나 규칙을 어기면 400 DEFAULT_VALIDATION_FAILED(field title)다.
         - 다른 자료와 이름이 같아도 된다.
+
+        자료의 처리 상태(status):
+        - DRAFT, CONFIRMED, FAILED인 자료의 이름을 바꾼다.
+        - EXTRACTING, SPLITTING, REFINING인 자료는 이름을 바꾸지 않고 409 MATERIAL_PROCESSING이다.
       operationId: updateMaterial
       security:
         - BearerAuth: []
@@ -741,6 +745,20 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          description: 처리 중인 자료 (MATERIAL_PROCESSING). status가 EXTRACTING, SPLITTING, REFINING인 자료다
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+              example:
+                result: ERROR
+                data: null
+                error:
+                  status: 409
+                  code: MATERIAL_PROCESSING
+                  message: 처리 중인 자료입니다.
+                  data: null
 
     delete:
       tags: [Material]
