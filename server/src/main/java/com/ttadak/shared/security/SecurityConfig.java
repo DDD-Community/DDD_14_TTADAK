@@ -2,11 +2,15 @@ package com.ttadak.shared.security;
 
 import com.ttadak.shared.error.ErrorCode;
 import com.ttadak.shared.response.ApiResponse;
+import java.util.List;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
+import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -19,11 +23,15 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.security.web.util.matcher.OrRequestMatcher;
 import org.springframework.security.web.util.matcher.RequestMatcher;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import tools.jackson.databind.json.JsonMapper;
 
 @Slf4j
 @Configuration
 @EnableWebSecurity
+@EnableConfigurationProperties(CorsProperties.class)
 class SecurityConfig {
 
     /** 인증 없이 부르는 경로. 허용 설정과 액세스 토큰 헤더 읽기가 이 목록 하나를 쓴다. */
@@ -38,7 +46,8 @@ class SecurityConfig {
     SecurityFilterChain securityFilterChain(HttpSecurity http, JsonMapper jsonMapper, JwtDecoder accessTokenDecoder) {
         AuthenticationEntryPoint unauthenticated = unauthenticated(jsonMapper);
 
-        http.csrf(AbstractHttpConfigurer::disable)
+        http.cors(Customizer.withDefaults())
+            .csrf(AbstractHttpConfigurer::disable)
             .formLogin(AbstractHttpConfigurer::disable)
             .httpBasic(AbstractHttpConfigurer::disable)
             .logout(AbstractHttpConfigurer::disable)
@@ -58,6 +67,21 @@ class SecurityConfig {
             .exceptionHandling(exceptions -> exceptions.authenticationEntryPoint(unauthenticated));
 
         return http.build();
+    }
+
+    /** 자격 증명(쿠키)은 허용하지 않는다. 리프레시 토큰을 응답 본문으로 내려서 필요 없다. */
+    @Bean
+    CorsConfigurationSource corsConfigurationSource(CorsProperties properties) {
+        CorsConfiguration configuration = new CorsConfiguration();
+        configuration.setAllowedOrigins(properties.allowedOrigins());
+        configuration.setAllowedMethods(List.of("GET", "POST", "PATCH", "DELETE"));
+        configuration.setAllowedHeaders(List.of(HttpHeaders.AUTHORIZATION, HttpHeaders.CONTENT_TYPE));
+        configuration.setAllowCredentials(false);
+
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration("/**", configuration);
+
+        return source;
     }
 
     /** 공개 경로는 헤더에 맞지 않는 토큰이 있어도 읽지 않아, 토큰의 확인에 걸리지 않는다. */
