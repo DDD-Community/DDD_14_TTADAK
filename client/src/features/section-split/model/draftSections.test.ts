@@ -1,0 +1,49 @@
+import { describe, expect, it } from 'vitest';
+
+import {
+  displayTitle,
+  fromDraft,
+  makeItem,
+  summarize,
+} from '@/features/section-split/model/draftSections';
+
+describe('fromDraft', () => {
+  it('sectionOrder 순서로 두고 회차마다 다른 key를 붙인다', () => {
+    const items = fromDraft({
+      sections: [
+        { sectionOrder: 2, title: '고려', keywords: ['왕건'], content: '나', charCount: 1240 },
+        { sectionOrder: 1, title: '고조선', keywords: ['8조법'], content: '가', charCount: 912 },
+      ],
+    });
+
+    expect(items.map((item) => item.title)).toEqual(['고조선', '고려']);
+    expect(items[0]?.charCount).toBe(912);
+    expect(new Set(items.map((item) => item.key)).size).toBe(2);
+  });
+
+  it('서버 값이 없으면 글로 글자 수와 예상 시간을 계산한다', () => {
+    const [item] = fromDraft({ sections: [{ sectionOrder: 1, content: '가'.repeat(1243) }] });
+
+    expect(item).toMatchObject({ title: '', keywords: [], charCount: 1243, estimatedMinutes: 12 });
+  });
+});
+
+describe('displayTitle', () => {
+  it('AI 제목이 비면 n회차로 보여 준다', () => {
+    expect(displayTitle({ title: '' }, 2)).toBe('3회차');
+    expect(displayTitle({ title: '  ' }, 0)).toBe('1회차');
+    expect(displayTitle({ title: '고려' }, 0)).toBe('고려');
+  });
+});
+
+describe('summarize', () => {
+  it('회차 수, 글자 수의 합, 합으로 계산한 예상 시간을 낸다', () => {
+    const items = [
+      makeItem({ title: 'a', keywords: [], content: '가'.repeat(649) }),
+      makeItem({ title: 'b', keywords: [], content: '가'.repeat(649) }),
+    ];
+
+    // 회차마다 6분씩이지만 합 1,298자로 계산하면 13분이다.
+    expect(summarize(items)).toEqual({ sectionCount: 2, charCount: 1298, estimatedMinutes: 13 });
+  });
+});

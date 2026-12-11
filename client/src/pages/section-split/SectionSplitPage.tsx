@@ -2,11 +2,13 @@ import { useRouterState } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 
 import {
+  DraftReview,
   isProcessing,
   SectionCardSkeleton,
   skeletonCount,
   SplitHeading,
   SplitProgress,
+  useDraftQuery,
   useMaterialStatusPolling,
   useSplitWait,
 } from '@/features/section-split';
@@ -38,6 +40,8 @@ export const SectionSplitPage = ({ materialId }: SectionSplitPageProps) => {
   const status = statusQuery.data?.status;
   const processing = isProcessing(status) && !statusQuery.isError;
   const { slow, timedOut } = useSplitWait(processing);
+  const draftQuery = useDraftQuery(materialId, status === 'DRAFT');
+  const draft = draftQuery.data;
 
   if (statusQuery.isError) {
     return (
@@ -74,13 +78,44 @@ export const SectionSplitPage = ({ materialId }: SectionSplitPageProps) => {
     );
   }
 
-  // TODO(#106): 회차 확인(3.2). 초안 조회로 회차 카드를 그린다.
-  if (status === 'DRAFT' || status === 'CONFIRMED') {
+  // TODO(#107): 확정(CONFIRMED)한 자료는 회차 목록으로 보낸다.
+  if (status === 'CONFIRMED') {
     return (
       <>
         <AppHeader />
         <Body>
-          <SplitHeading title="회차를 나눴어요" description="" source={entry?.source} />
+          <SplitHeading title="이미 회차를 확정했어요" description="" source={entry?.source} />
+        </Body>
+      </>
+    );
+  }
+
+  if (status === 'DRAFT' && draftQuery.isError) {
+    return (
+      <>
+        <AppHeader />
+        <Body>
+          <SplitHeading
+            title="회차를 불러오지 못했어요"
+            description="잠시 뒤 다시 시도해 주세요."
+            source={entry?.source}
+            actions={
+              <Button variant="secondary" onClick={() => void draftQuery.refetch()}>
+                다시 시도
+              </Button>
+            }
+          />
+        </Body>
+      </>
+    );
+  }
+
+  if (status === 'DRAFT' && draft) {
+    return (
+      <>
+        <AppHeader />
+        <Body>
+          <DraftReview key={draftQuery.dataUpdatedAt} draft={draft} source={entry?.source} />
         </Body>
       </>
     );

@@ -11,7 +11,9 @@ import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { SectionSplitPage } from '@/pages/section-split/SectionSplitPage';
+import type { GetDraft200 } from '@/shared/api/generated/model/getDraft200';
 import type { MaterialStatus } from '@/shared/api/generated/model/materialStatus';
+import { getGetDraftMockHandler } from '@/shared/api/generated/section/section.msw';
 import { server } from '@/test/server';
 
 const statusBody = (status: MaterialStatus) => ({
@@ -37,6 +39,24 @@ const answerStatuses = (...statuses: MaterialStatus[]) => {
   );
   return calls;
 };
+
+const section = (sectionOrder: number, title: string, content: string, keywords: string[]) => ({
+  sectionOrder,
+  title,
+  keywords,
+  charCount: content.length,
+  // 6,000자 미만은 서버도 글자 수 ÷ 100을 반올림한다.
+  estimatedMinutes: Math.max(Math.round(content.length / 100), 1),
+  content,
+});
+
+const draftOf = (...sections: ReturnType<typeof section>[]): NonNullable<GetDraft200> => ({
+  materialTitle: '한국사 핵심정리',
+  sectionCount: sections.length,
+  charCount: sections.reduce((sum, item) => sum + (item.charCount ?? 0), 0),
+  estimatedMinutes: 1,
+  sections,
+});
 
 const renderSplitPage = async () => {
   const rootRoute = createRootRoute();
@@ -94,6 +114,14 @@ describe('SectionSplitPage', () => {
 
   it('2초마다 다시 묻다가 초안이 나오면 회차 확인으로 바꾸고 더 묻지 않는다', async () => {
     const calls = answerStatuses('EXTRACTING', 'SPLITTING', 'DRAFT');
+    server.use(
+      getGetDraftMockHandler(
+        draftOf(
+          section(1, '고려시대', '가'.repeat(900), []),
+          section(2, '조선시대', '나'.repeat(900), []),
+        ),
+      ),
+    );
     await renderSplitPage();
     await screen.findByText('문서 읽는 중...');
 
@@ -101,7 +129,9 @@ describe('SectionSplitPage', () => {
     expect(await screen.findByText('회차 나누는 중...')).toBeVisible();
     await advance(2000);
 
-    expect(await screen.findByRole('heading', { name: '회차를 나눴어요' })).toBeVisible();
+    expect(
+      await screen.findByRole('heading', { name: '회차를 확인하고 조정해 주세요' }),
+    ).toBeVisible();
     await advance(6000);
     expect(calls.count).toBe(3);
   });
@@ -147,5 +177,71 @@ describe('SectionSplitPage', () => {
       await screen.findByRole('heading', { name: '처리 상태를 불러오지 못했어요' }),
     ).toBeVisible();
     expect(screen.getByRole('button', { name: '다시 시도' })).toBeEnabled();
+  });
+
+  describe('회차 확인', () => {
+    it('초안의 회차를 순서대로 카드로 보여 주고 합계를 보여 준다', async () => {
+      answerStatuses('DRAFT');
+      server.use(
+        getGetDraftMockHandler(
+          draftOf(
+            section(2, '고려시대', '가'.repeat(1240), ['왕건', '광종']),
+            section(1, '선사 시대부터 남북국 시대까지', '나'.repeat(912), ['고인돌']),
+            section(3, '', '다'.repeat(1642), []),
+          ),
+        ),
+      );
+      await renderSplitPage();
+
+      const list = await screen.findByRole('list', { name: '회차 목록' });
+      const cards = within(list).getAllByRole('article');
+      expect(cards.map((card) => card.getAttribute('aria-label'))).toEqual([
+        '1회차 선사 시대부터 남북국 시대까지',
+        '2회차 고려시대',
+        '3회차 3회차',
+      ]);
+      expect(within(cards[1]).getByText('1,240자')).toBeVisible();
+      expect(within(cards[1]).getByText('#왕건 #광종')).toBeVisible();
+      expect(within(cards[1]).getByText('약 12분')).toBeVisible();
+      expect(within(cards[2]).queryByText(/#/)).not.toBeInTheDocument();
+
+      const summary = screen.getByText('전체 회차').parentElement!.parentElement!;
+      expect(within(summary).getByText('3회차')).toBeVisible();
+      expect(within(summary).getByText('3,794자')).toBeVisible();
+      expect(within(summary).getByText('약 38분')).toBeVisible();
+    });
+
+    it('회차가 하나면 자료가 짧아 1회차로 만들었다고 알린다', async () => {
+      answerStatuses('DRAFT');
+      server.use(getGetDraftMockHandler(draftOf(section(1, '고려시대', '가'.repeat(400), []))));
+      await renderSplitPage();
+
+      expect(
+        await screen.findByRole('heading', { name: '자료가 짧아 1회차로 만들었어요' }),
+      ).toBeVisible();
+      expect(screen.getAllByRole('article')).toHaveLength(1);
+    });
+
+    it('초안을 못 불러오면 다시 시도하게 한다', async () => {
+      answerStatuses('DRAFT');
+      server.use(
+        http.get('*/materials/:materialId/draft', () =>
+          HttpResponse.json(
+            {
+              result: 'ERROR',
+              data: null,
+              error: { status: 500, code: 'DEFAULT_INTERNAL_ERROR', message: 'x', data: null },
+            },
+            { status: 500 },
+          ),
+        ),
+      );
+      await renderSplitPage();
+
+      expect(
+        await screen.findByRole('heading', { name: '회차를 불러오지 못했어요' }),
+      ).toBeVisible();
+      expect(screen.getByRole('button', { name: '다시 시도' })).toBeEnabled();
+    });
   });
 });
