@@ -108,7 +108,7 @@ components:
     FailureReason:
       type: string
       enum: [TOO_SHORT, TOO_LONG, ENCODING_FAILED, SCANNED_PDF, ENCRYPTED_PDF, EXTRACTION_FAILED, CONTENT_TOO_LARGE, SPLIT_FAILED]
-      description: "TOO_SHORT: 30자 미만 | TOO_LONG: 100,000자 초과 | ENCODING_FAILED: 글자 인코딩 판별 실패 | SCANNED_PDF: 스캔 PDF | ENCRYPTED_PDF: 암호 걸린 PDF | EXTRACTION_FAILED: 그 밖의 글 뽑기 실패 | CONTENT_TOO_LARGE: 압축을 풀면 너무 커지는 파일(docx 하나를 푼 크기 30MB 초과 등) | SPLIT_FAILED: 회차 나누기 실패"
+      description: "TOO_SHORT: 30자 미만 | TOO_LONG: 100,000자 초과 | ENCODING_FAILED: 글자 인코딩 판별 실패 | SCANNED_PDF: 스캔 PDF | ENCRYPTED_PDF: 암호 걸린 PDF | EXTRACTION_FAILED: 그 밖의 글 뽑기 실패 | CONTENT_TOO_LARGE: 압축을 풀면 너무 커지는 파일(docx 하나를 푼 크기 30MB 초과, PDF 하나의 쪽 내용을 푼 크기 100MB 초과나 넣은 글꼴을 푼 크기 30MB 초과나 객체 스트림과 xref 스트림을 푼 크기의 합계 10MB 초과)나 쪽이 2,000쪽을 넘는 PDF | SPLIT_FAILED: 회차 나누기 실패"
 
     ConsentType:
       type: string
@@ -597,7 +597,7 @@ paths:
         올리기 전에 화면이 거를 수 있는 것과 202 뒤에만 아는 것:
         - 확장자, 파일 개수, 파일 크기(20 × 1,024 × 1,024바이트)는 화면이 올리기 전에 거를 수 있다. 서버도 같은 기준으로 400을 돌려준다.
         - 파일의 내용을 읽어야 아는 실패는 202 뒤의 처리 상태 조회에서 FAILED와 failureReason으로만 알 수 있다. 화면이 미리 거르지 못한다.
-        - 예: txt·md의 글자 인코딩을 판별하지 못함(ENCODING_FAILED), docx가 손상됐거나 암호가 걸림(EXTRACTION_FAILED), docx를 풀면 30MB를 넘음(CONTENT_TOO_LARGE). 그림이 많은 docx는 20MB보다 작아도 CONTENT_TOO_LARGE가 된다.
+        - 예: txt·md의 글자 인코딩을 판별하지 못함(ENCODING_FAILED), docx가 손상됐거나 암호가 걸림(EXTRACTION_FAILED), docx를 풀면 30MB를 넘음(CONTENT_TOO_LARGE), PDF의 쪽 내용을 풀면 100MB를 넘거나 넣은 글꼴을 풀면 30MB를 넘거나 객체 스트림과 xref 스트림을 풀면 합계가 10MB를 넘거나 쪽이 2,000쪽을 넘음(CONTENT_TOO_LARGE). 그림이 많은 docx는 20MB보다 작아도 CONTENT_TOO_LARGE가 된다.
         - 파일 하나라도 글 뽑기에 실패하면 자료 전체가 FAILED다.
       operationId: uploadMaterial
       security:
@@ -1192,10 +1192,10 @@ paths:
         - 확정하기 전의 회차 확인 화면은 이 API가 아니라 초안 조회(GET /materials/{materialId}/draft)를 부른다.
 
         응답:
-        - CONFIRMED: 모든 회차를 돌려준다.
-        - 그 밖의 status: sections는 빈 배열이고 sectionCount, charCount, estimatedMinutes는 0이다. materialTitle은 그대로 준다.
+        - CONFIRMED: 모든 회차를 순서대로 돌려준다.
+        - 그 밖의 status(EXTRACTING, SPLITTING, REFINING, DRAFT, FAILED): 409 MATERIAL_NOT_CONFIRMED로 거절한다.
         - 회차의 항목은 초안 조회의 항목과 이름이 같다. sectionId와 steps가 더 있고 content가 없다.
-        - steps는 회차 카드의 단계 칩(따라쓰기, 빈칸, 백지)에 쓴다. 회차마다 TYPING, BLANKS, RECALL의 순서로 셋을 준다.
+        - steps는 회차 카드의 단계 칩(따라쓰기, 빈칸, 백지)에 쓴다. 회차마다 TYPING, BLANKS, RECALL의 순서로 셋을 준다. 학습 기록을 아직 반영하지 않아, 지금은 모든 단계가 NOT_STARTED다.
       operationId: getSections
       security:
         - BearerAuth: []
@@ -1261,6 +1261,12 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           description: 자료가 없거나 다른 회원의 자료 (DEFAULT_NOT_FOUND)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+        '409':
+          description: 아직 회차를 확정하지 않은 자료 (MATERIAL_NOT_CONFIRMED). 글을 뽑거나 나누거나 정제하는 중이거나, 초안이거나, 실패한 자료다
           content:
             application/json:
               schema:

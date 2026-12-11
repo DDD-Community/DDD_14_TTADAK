@@ -52,7 +52,7 @@ class MaterialManagerTest {
         assertThat(saved.getMemberId()).isEqualTo(MEMBER_ID);
         assertThat(saved.getTitle()).isEqualTo("생물");
         assertThat(saved.getInputType()).isEqualTo(InputType.FILE);
-        assertThat(saved.getSourceFiles()).containsExactly(SourceFile.withoutPageCount(1, "1주차.txt", FileFormat.TXT));
+        assertThat(saved.getSourceFiles()).containsExactly(new SourceFile(1, "1주차.txt", FileFormat.TXT));
         assertThat(saved.getCharacterCount()).isZero();
         assertThat(saved.getProcessingStatus()).isEqualTo(ProcessingStatus.EXTRACTING);
     }
@@ -66,9 +66,9 @@ class MaterialManagerTest {
 
         Material saved = materialRepository.findById(material.getId()).orElseThrow();
         assertThat(saved.getSourceFiles()).containsExactly(
-            SourceFile.withoutPageCount(1, "1주차.txt", FileFormat.TXT),
-            SourceFile.withoutPageCount(2, "2주차.txt", FileFormat.TXT),
-            SourceFile.withoutPageCount(3, "10주차.txt", FileFormat.TXT)
+            new SourceFile(1, "1주차.txt", FileFormat.TXT),
+            new SourceFile(2, "2주차.txt", FileFormat.TXT),
+            new SourceFile(3, "10주차.txt", FileFormat.TXT)
         );
     }
 
@@ -436,6 +436,20 @@ class MaterialManagerTest {
 
         assertThat(materialRepository.findById(material.getId()).orElseThrow().isDeleted()).isFalse();
         assertThat(events.stream(MaterialDeletedEvent.class)).isEmpty();
+    @Covers({"150:AC-3", "R-MAT-3"})
+    @Test
+    void 공백뿐인_글을_붙여넣으면_분량_밖으로_거절되고_자료가_저장되지_않는다() {
+        // 줄바꿈을 빼고 세어도 40자라 정리하지 않으면 분량 안이다
+        String blank = " \t".repeat(20) + "\n";
+
+        assertThatThrownBy(() -> materialManager.paste(MEMBER_ID, "붙여넣은 글", blank))
+            .isInstanceOfSatisfying(
+                CustomException.class,
+                exception -> assertThat(exception.getErrorCode()).isEqualTo(ErrorCode.MATERIAL_TEXT_TOO_SHORT)
+            );
+
+        assertThat(materialRepository.findAll()).isEmpty();
+        assertThat(materialContentRepository.findAll()).isEmpty();
     }
 
     @Covers("173:AC-1")
