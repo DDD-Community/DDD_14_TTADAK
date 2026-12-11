@@ -16,6 +16,15 @@ public interface SectionRepository extends JpaRepository<Section, Long> {
     @Query("select s.id from Section s where s.materialId = :materialId and s.status = :status")
     List<Long> findIdsByMaterialIdAndStatus(Long materialId, EntityStatus status);
 
+    /** 삭제 상태인지 보지 않고 자료들의 회차 id를 읽는다. */
+    @Query("select s.id from Section s where s.materialId in :materialIds")
+    List<Long> findIdsByMaterialIdIn(Collection<Long> materialIds);
+
+    /** 회차의 행을 DB에서 지운다. 삭제 상태인지 보지 않는다. */
+    @Modifying
+    @Query("delete from Section s where s.id in :ids")
+    int deleteByIdIn(Collection<Long> ids);
+
     /** 회차의 글이 커서 엔티티로 읽지 않고 삭제 상태로 바꾼다. */
     @Modifying
     @Query("""

@@ -98,4 +98,65 @@ class StudyRecordManagerTest {
         assertThat(sentenceRecordRepository.findById(otherSentenceRecord.getId()).orElseThrow().isDeleted()).isFalse();
     }
 
+    @Covers("184:AC-1")
+    @Test
+    void 회차의_학습_기록을_정리하면_그_회차의_학습_기록과_문장_기록의_행이_없다() {
+        StudyRecord trace = deletedStudyRecord(SECTION_ID, Activity.TRACE);
+        StudyRecord recall = deletedStudyRecord(SECTION_ID, Activity.RECALL);
+        sentenceRecordRepository.save(
+            SentenceRecordFixture.sentenceRecord()
+                .studyRecordId(trace.getId())
+                .create()
+        );
+        sentenceRecordRepository.save(
+            SentenceRecordFixture.sentenceRecord()
+                .studyRecordId(recall.getId())
+                .create()
+        );
+
+        studyRecordManager.purge(List.of(SECTION_ID));
+
+        assertThat(studyRecordRepository.findAll()).isEmpty();
+        assertThat(sentenceRecordRepository.findAll()).isEmpty();
+    }
+
+    @Covers("184:AC-4")
+    @Test
+    void 회차의_학습_기록을_정리해도_다른_회차의_학습_기록과_문장_기록의_행은_그대로다() {
+        Long otherSectionId = 2L;
+        StudyRecord studyRecord = deletedStudyRecord(SECTION_ID, Activity.TRACE);
+        StudyRecord otherStudyRecord = studyRecordRepository.save(
+            StudyRecordFixture.studyRecord()
+                .sectionId(otherSectionId)
+                .create()
+        );
+        sentenceRecordRepository.save(
+            SentenceRecordFixture.sentenceRecord()
+                .studyRecordId(studyRecord.getId())
+                .create()
+        );
+        SentenceRecord otherSentenceRecord = sentenceRecordRepository.save(
+            SentenceRecordFixture.sentenceRecord()
+                .studyRecordId(otherStudyRecord.getId())
+                .create()
+        );
+
+        studyRecordManager.purge(List.of(SECTION_ID));
+
+        assertThat(studyRecordRepository.findAll()).extracting(StudyRecord::getId)
+            .containsExactly(otherStudyRecord.getId());
+        assertThat(sentenceRecordRepository.findAll()).extracting(SentenceRecord::getId)
+            .containsExactly(otherSentenceRecord.getId());
+    }
+
+    private StudyRecord deletedStudyRecord(Long sectionId, Activity activity) {
+        StudyRecord studyRecord = StudyRecordFixture.studyRecord()
+            .sectionId(sectionId)
+            .activity(activity)
+            .create();
+        studyRecord.delete(DELETED_AT);
+
+        return studyRecordRepository.save(studyRecord);
+    }
+
 }

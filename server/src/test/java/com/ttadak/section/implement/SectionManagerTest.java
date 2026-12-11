@@ -7,6 +7,7 @@ import com.ttadak.section.domain.Section;
 import com.ttadak.section.domain.SectionText;
 import com.ttadak.section.domain.SectionsConfirmedEvent;
 import com.ttadak.section.domain.SectionsDeletedEvent;
+import com.ttadak.section.domain.SectionsPurgedEvent;
 import com.ttadak.section.domain.Sentence;
 import com.ttadak.section.infrastructure.SectionRepository;
 import com.ttadak.section.infrastructure.SentenceRepository;
@@ -156,6 +157,68 @@ class SectionManagerTest {
         sectionManager.delete(MATERIAL_ID, DELETED_AT);
 
         assertThat(events.stream(SectionsDeletedEvent.class)).isEmpty();
+    }
+
+    @Covers("184:AC-1")
+    @Test
+    void 자료의_회차를_정리하면_그_자료들의_회차와_문장의_행이_없다() {
+        Long otherMaterialId = 2L;
+        List<AdjustedSection> adjustedSections = List.of(
+            new AdjustedSection("구석기", List.of("구석기"), "구석기 시대 " + "가".repeat(600)),
+            new AdjustedSection("신석기", List.of("신석기"), "신석기 시대 " + "나".repeat(700))
+        );
+        sectionManager.confirm(MATERIAL_ID, adjustedSections);
+        sectionManager.confirm(otherMaterialId, adjustedSections);
+
+        sectionManager.purge(List.of(MATERIAL_ID, otherMaterialId));
+
+        assertThat(sectionRepository.findAll()).isEmpty();
+        assertThat(sentenceRepository.findAll()).isEmpty();
+    }
+
+    @Covers("184:AC-1")
+    @Test
+    void 자료의_회차를_정리하면_그_회차의_식별자_전부를_담은_회차_정리_이벤트가_한_번_나간다(ApplicationEvents events) {
+        List<AdjustedSection> adjustedSections = List.of(
+            new AdjustedSection("구석기", List.of("구석기"), "구석기 시대 " + "가".repeat(600)),
+            new AdjustedSection("신석기", List.of("신석기"), "신석기 시대 " + "나".repeat(700))
+        );
+        List<Section> sections = sectionManager.confirm(MATERIAL_ID, adjustedSections);
+
+        sectionManager.purge(List.of(MATERIAL_ID));
+
+        assertThat(events.stream(SectionsPurgedEvent.class)).singleElement()
+            .satisfies(
+                event -> assertThat(event.sectionIds()).containsExactlyInAnyOrderElementsOf(
+                    sections.stream().map(Section::getId).toList()
+                )
+            );
+    }
+
+    @Covers("184:AC-4")
+    @Test
+    void 자료의_회차를_정리해도_다른_자료의_회차와_문장의_행은_그대로다() {
+        Long otherMaterialId = 2L;
+        List<AdjustedSection> adjustedSections = List.of(
+            new AdjustedSection("구석기", List.of("구석기"), "구석기 시대에는 뗀석기를 썼다.")
+        );
+        sectionManager.confirm(MATERIAL_ID, adjustedSections);
+        List<Section> otherSections = sectionManager.confirm(otherMaterialId, adjustedSections);
+        Long otherSectionId = otherSections.getFirst().getId();
+
+        sectionManager.purge(List.of(MATERIAL_ID));
+
+        assertThat(sectionRepository.findAll()).extracting(Section::getId).containsExactly(otherSectionId);
+        assertThat(sentenceRepository.findAll()).isNotEmpty()
+            .allMatch(sentence -> sentence.getSectionId().equals(otherSectionId));
+    }
+
+    @Covers("184:AC-5")
+    @Test
+    void 회차가_없는_자료의_회차를_정리하면_회차_정리_이벤트가_나가지_않는다(ApplicationEvents events) {
+        sectionManager.purge(List.of(MATERIAL_ID));
+
+        assertThat(events.stream(SectionsPurgedEvent.class)).isEmpty();
     }
 
 }

@@ -21,4 +21,9 @@ public interface StudyRecordRepository extends JpaRepository<StudyRecord, Long> 
         """)
     int softDeleteBySectionIdInAndStatus(Collection<Long> sectionIds, EntityStatus status, LocalDateTime deletedAt);
 
+    /** 회차의 학습 기록 행을 DB에서 지운다. 삭제 상태인지 보지 않는다. */
+    @Modifying
+    @Query("delete from StudyRecord sr where sr.sectionId in :sectionIds")
+    int deleteBySectionIdIn(Collection<Long> sectionIds);
+
 }

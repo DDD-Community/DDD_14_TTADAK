@@ -31,4 +31,13 @@ public class StudyRecordManager {
         log.info("[StudyRecordManager] 학습 기록 삭제 - sectionCount={}", sectionIds.size());
     }
 
+    /** 회차의 학습 기록과 그 학습 기록의 문장 기록의 행을 DB에서 지운다. */
+    @Transactional
+    public void purge(List<Long> sectionIds) {
+        sentenceRecordRepository.deleteByStudyRecordSectionIdIn(sectionIds);
+        studyRecordRepository.deleteBySectionIdIn(sectionIds);
+
+        log.info("[StudyRecordManager] 학습 기록 정리 - sectionCount={}", sectionIds.size());
+    }
+
 }
