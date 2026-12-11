@@ -1,4 +1,4 @@
-import { Link } from '@tanstack/react-router';
+import { Link, useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 
 import {
@@ -12,8 +12,10 @@ import {
   MAX_NAME_LENGTH,
   PasteTextField,
   UploadBottomBar,
+  uploadErrorMessage,
   useFileCheck,
   useScrolledOrFits,
+  useUploadMaterialMutation,
   useWindowFileDrop,
 } from '@/features/upload';
 import { type UploadMethod, UploadMethodTabs } from '@/pages/upload/UploadMethodTabs';
@@ -59,6 +61,29 @@ export const UploadPage = () => {
       message: `${file.name}를 뺐어요`,
       action: { label: '되돌리기', onClick: () => restore(file) },
     });
+  };
+
+  const navigate = useNavigate();
+  const upload = useUploadMaterialMutation();
+  const uploading = upload.isPending;
+
+  // 받으면 바로 202라 회차 나누는 중(3.1)으로 넘어가 처리 상태를 조회한다. 실패하면 입력을 그대로 두고 다시 누르게 한다.
+  const submit = () => {
+    if (uploading) return;
+    const data =
+      method === 'file'
+        ? { title: materialName.trim(), inputType: 'FILE' as const, files }
+        : { title: pasteName.trim(), inputType: 'TEXT' as const, text: pasteText };
+    upload.mutate(
+      { data },
+      {
+        onSuccess: ({ materialId }) => {
+          if (materialId === undefined) return;
+          void navigate({ to: '/materials/$materialId/split', params: { materialId } });
+        },
+        onError: (error) => toast({ message: uploadErrorMessage(error), warning: true }),
+      },
+    );
   };
 
   const handlePasteChange = (text: string) => {
@@ -164,8 +189,12 @@ export const UploadPage = () => {
               (method === 'file' ? hasFiles : hasPasteText) ? 'mt-11' : 'mt-12',
             )}
           >
-            {/* TODO(#104): 자료 업로드 API를 부르고 3.1 회차 나누는 중으로 넘어간다. */}
-            <Button disabled={method === 'file' || !canSplitPaste} className="w-40">
+            <Button
+              disabled={method === 'file' || !canSplitPaste}
+              loading={uploading}
+              className="w-40"
+              onClick={submit}
+            >
               회차 나누기
             </Button>
           </div>
@@ -176,8 +205,13 @@ export const UploadPage = () => {
           visible={scrolledOrFits}
           message={`파일 ${files.length}개를 넣었어요`}
           action={
-            // TODO(#104): 자료 업로드 API를 부르고 3.1 회차 나누는 중으로 넘어간다.
-            <Button disabled={checking || materialName.trim() === ''}>회차 나누기</Button>
+            <Button
+              disabled={checking || materialName.trim() === ''}
+              loading={uploading}
+              onClick={submit}
+            >
+              회차 나누기
+            </Button>
           }
         />
       )}
