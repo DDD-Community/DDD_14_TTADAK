@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import {
   isProcessing,
   SectionCardSkeleton,
-  skeletonCount,
+  SKELETON_COUNT,
   SplitHeading,
   SplitProgress,
   useMaterialStatusPolling,
@@ -37,12 +37,12 @@ export const SectionSplitPage = ({ materialId }: SectionSplitPageProps) => {
   const statusQuery = useMaterialStatusPolling(materialId);
   const status = statusQuery.data?.status;
   const processing = isProcessing(status) && !statusQuery.isError;
-  const { slow, timedOut } = useSplitWait(processing);
+  const { timedOut } = useSplitWait(processing);
 
   if (statusQuery.isError) {
     return (
       <>
-        <AppHeader />
+        <AppHeader showSteps />
         <Body>
           <SplitHeading
             title="처리 상태를 불러오지 못했어요"
@@ -62,7 +62,7 @@ export const SectionSplitPage = ({ materialId }: SectionSplitPageProps) => {
   if (status === 'FAILED' || timedOut) {
     return (
       <>
-        <AppHeader />
+        <AppHeader showSteps />
         <Body>
           <SplitHeading
             title="회차를 나누지 못했어요"
@@ -78,7 +78,7 @@ export const SectionSplitPage = ({ materialId }: SectionSplitPageProps) => {
   if (status === 'DRAFT' || status === 'CONFIRMED') {
     return (
       <>
-        <AppHeader />
+        <AppHeader showSteps />
         <Body>
           <SplitHeading title="회차를 나눴어요" description="" source={entry?.source} />
         </Body>
@@ -86,16 +86,15 @@ export const SectionSplitPage = ({ materialId }: SectionSplitPageProps) => {
     );
   }
 
-  const count = skeletonCount(entry?.charCount);
   const label = status === 'EXTRACTING' ? '문서 읽는 중...' : '회차 나누는 중...';
 
   return (
     <>
-      <AppHeader />
+      <AppHeader showSteps />
       <Body>
         <SplitHeading
           title="자료를 회차로 나누는 중이에요"
-          description="타닥이 자료를 읽고 흐름에 맞춰 회차를 나누고 있어요."
+          description="타닥이 자료를 읽고 시대 흐름에 맞춰 회차를 나누고 있어요."
           source={entry?.source}
           actions={
             // 나누는 동안에는 누를 수 없다(Figma 3.1: 회색 글자와 스피너).
@@ -109,9 +108,9 @@ export const SectionSplitPage = ({ materialId }: SectionSplitPageProps) => {
             </>
           }
         />
-        <SplitProgress label={label} notice={slow ? '보통 1~2분 걸려요' : undefined} />
+        <SplitProgress label={label} />
         <ul aria-label="나눌 회차 자리" className="flex flex-col gap-5">
-          {Array.from({ length: count }, (_, index) => (
+          {Array.from({ length: SKELETON_COUNT }, (_, index) => (
             <SectionCardSkeleton key={index} index={index} first={index === 0} />
           ))}
         </ul>
