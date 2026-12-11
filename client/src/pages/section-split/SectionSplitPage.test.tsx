@@ -125,8 +125,36 @@ describe('SectionSplitPage', () => {
     ).toBeInTheDocument();
   });
 
-  it('10초가 지나면 걸리는 시간을 알리고, 2분이 넘으면 3.3으로 바꾸고 묻기를 멈춘다', async () => {
-    const calls = respondInOrder(SPLITTING);
+  it('폴링 중 한 번 실패해도 에러 화면으로 가지 않고 다음 주기에 다시 묻는다', async () => {
+    let count = 0;
+    server.use(
+      http.get('*/materials/:materialId/status', () => {
+        count += 1;
+        if (count === 2) return HttpResponse.error();
+        return HttpResponse.json({
+          result: 'SUCCESS',
+          data: count >= 3 ? DRAFT : SPLITTING,
+          error: null,
+        });
+      }),
+    );
+    renderAt('/materials/12/split');
+    await screen.findByRole('heading', { name: '자료를 회차로 나누는 중이에요' });
+
+    await advance(POLL_INTERVAL_MS);
+    await vi.waitFor(() => expect(count).toBe(2));
+    expect(
+      screen.getByRole('heading', { name: '자료를 회차로 나누는 중이에요' }),
+    ).toBeInTheDocument();
+    await advance(POLL_INTERVAL_MS);
+
+    expect(
+      await screen.findByRole('heading', { name: '회차를 확인하고 조정해 주세요' }),
+    ).toBeInTheDocument();
+  });
+
+  it('10초가 지나면 걸리는 시간을 알리고, 2분이 넘으면 3.3으로 바꾼다', async () => {
+    respondInOrder(SPLITTING);
     renderAt('/materials/12/split');
     await screen.findByRole('heading', { name: '자료를 회차로 나누는 중이에요' });
     expect(screen.queryByText('보통 1~2분 걸려요')).not.toBeInTheDocument();
@@ -138,9 +166,24 @@ describe('SectionSplitPage', () => {
     expect(
       await screen.findByRole('heading', { name: '회차를 나누지 못했어요' }),
     ).toBeInTheDocument();
-    const countAtTimeout = calls.count;
-    await advance(POLL_INTERVAL_MS * 3);
-    expect(calls.count).toBe(countAtTimeout);
+  });
+
+  it('2분이 넘어 3.3을 보이는 동안에도 묻고, 서버가 늦게 끝내면 3.2로 간다', async () => {
+    let done = false;
+    server.use(getGetMaterialStatusMockHandler(() => (done ? DRAFT : SPLITTING)));
+    renderAt('/materials/12/split');
+    await screen.findByRole('heading', { name: '자료를 회차로 나누는 중이에요' });
+    await advance(SPLIT_TIMEOUT_MS);
+    expect(
+      await screen.findByRole('heading', { name: '회차를 나누지 못했어요' }),
+    ).toBeInTheDocument();
+
+    done = true;
+    await advance(POLL_INTERVAL_MS);
+
+    expect(
+      await screen.findByRole('heading', { name: '회차를 확인하고 조정해 주세요' }),
+    ).toBeInTheDocument();
   });
 
   it('확정한 자료면 홈으로 보낸다', async () => {

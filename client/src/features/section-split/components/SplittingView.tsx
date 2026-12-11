@@ -100,11 +100,10 @@ export const SplittingView = ({ status, slow }: SplittingViewProps) => {
         <p aria-live="polite" className="text-caption-16 font-semibold text-brand">
           {label}
         </p>
-        {slow && (
-          <p aria-live="polite" className="text-caption-16 font-semibold text-tertiary">
-            보통 1~2분 걸려요
-          </p>
-        )}
+        {/* live 영역은 처음부터 두고 문구만 바꿔야 스크린리더가 읽는다. */}
+        <p aria-live="polite" className="text-caption-16 font-semibold text-tertiary">
+          {slow && '보통 1~2분 걸려요'}
+        </p>
       </div>
       <ul aria-label="회차를 찾는 중" className="flex flex-col gap-5">
         {Array.from({ length: SKELETON_COUNT }, (_, i) => (
