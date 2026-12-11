@@ -74,6 +74,24 @@ class DraftSectionTest {
         assertThat(section.keywords()).containsExactly("구석기");
     }
 
+    @Covers({"145:AC-17", "R-SECTION-6"})
+    @ParameterizedTest(name = "{2}")
+    @CsvSource({
+        "'Spring Boot의 자동 설정은 조건에 맞는 Bean을 등록한다.', Spring, 첫 낱말 6자",
+        "'SecurityFilterChain은 요청을 거르는 필터의 묶음이다.', SecurityFilt, 첫 낱말 20자는 앞의 12자"
+    })
+    void AI가_붙인_키워드가_모두_빠지면_글의_첫_낱말의_앞_12자까지가_키워드다(
+        String content,
+        String expectedKeyword,
+        String description
+    ) {
+        List<String> keywords = List.of("Auto Configuration", "SecurityFilterChain", "트랜잭션");
+
+        DraftSection section = DraftSection.fromAi("Spring Boot", keywords, content);
+
+        assertThat(section.keywords()).containsExactly(expectedKeyword);
+    }
+
     @Covers({"82:AC-3", "R-SECTION-6"})
     @Test
     void 글에_있는_11자의_키워드는_남는다() {
@@ -159,6 +177,69 @@ class DraftSectionTest {
         DraftSection section = new DraftSection("선사 시대", List.of("가"), "가".repeat(1_243));
 
         assertThat(section.estimatedMinutes()).isEqualTo(12);
+    }
+
+    @Covers("145:AC-16")
+    @ParameterizedTest(name = "\"{0}\"는 \"{1}\"가 된다")
+    @CsvSource(delimiter = '|', value = {
+        "# 개요|개요",
+        "### 소제목|소제목",
+        "- 항목|항목",
+        "* 항목|항목",
+        "+ 항목|항목",
+        "> 인용|인용",
+        "1. 첫째|첫째",
+        "12) 열두째|열두째"
+    })
+    void AI가_돌려준_글의_줄_맨_앞의_표시와_번호는_지워진다(String line, String expected) {
+        DraftSection section = DraftSection.fromAi("선사 시대", List.of("고인돌"), line + "\n고인돌을 남겼다.");
+
+        assertThat(section.content()).isEqualTo(expected + "\n고인돌을 남겼다.");
+    }
+
+    @Covers("145:AC-16")
+    @Test
+    void 모든_줄의_맨_앞의_표시와_번호가_지워진다() {
+        String content = "# 개요\n- 하나\n1. 첫째\n2) 둘째\n\n> 인용\n일반 문장 20MB";
+
+        DraftSection section = DraftSection.fromAi("선사 시대", List.of("개요"), content);
+
+        assertThat(section.content()).isEqualTo("개요\n하나\n첫째\n둘째\n\n인용\n일반 문장 20MB");
+    }
+
+    @Covers("145:AC-16")
+    @ParameterizedTest(name = "\"{0}\"는 그대로다")
+    @ValueSource(strings = {
+        "-5도까지 내려갔다",
+        "#해시태그는 표시가 아니다",
+        "1.5배로 늘었다",
+        "2026. 12. 10.에 정했다",
+        "문장 안의 2. 숫자와 - 기호",
+        "    # 들여쓴 줄은 코드의 주석일 수 있다",
+        "---"
+    })
+    void 표시가_아닌_줄과_들여쓴_줄은_그대로다(String line) {
+        DraftSection section = DraftSection.fromAi("선사 시대", List.of("고인돌"), line + "\n고인돌을 남겼다.");
+
+        assertThat(section.content()).isEqualTo(line + "\n고인돌을 남겼다.");
+    }
+
+    @Covers("145:AC-16")
+    @Test
+    void 키워드는_표시를_지운_글에서_찾는다() {
+        DraftSection section = DraftSection.fromAi("선사 시대", List.of("고인돌", "1. 고인돌"), "1. 고인돌을 남겼다.");
+
+        assertThat(section.keywords()).containsExactly("고인돌");
+    }
+
+    @Covers("145:AC-16")
+    @Test
+    void AI_없이_원문으로_만든_회차의_글은_표시를_지우지_않는다() {
+        String sourceText = "# 개요\n- 항목\n1. 첫째";
+
+        Draft draft = Draft.unsplit("자료", sourceText);
+
+        assertThat(draft.sections().getFirst().content()).isEqualTo(sourceText);
     }
 
 }

@@ -14,9 +14,8 @@ ttadak:
     jwt:
       secret: test-only-jwt-secret-at-least-32-bytes
   ai:
-    stub:
-      # 가짜 AI의 빈을 끄고 테스트의 fake를 쓴다(FakeSectionSplitterConfig).
-      enabled: false
+    # 실제 AI의 빈을 끄고 테스트의 fake를 쓴다(FakeSectionSplitterConfig).
+    enabled: false
   scheduling:
     # 스케줄러가 테스트가 만든 데이터를 바꾸지 않게 끈다.
     enabled: false

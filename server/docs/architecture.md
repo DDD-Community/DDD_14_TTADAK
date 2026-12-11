@@ -15,6 +15,7 @@
 | 스키마 변경 | 첫 배포 전에는 JPA가 만든다. 첫 배포부터 Flyway를 쓰고, 버전은 만든 일시다 (2026-11-23 사용자 결정) |
 | 인증과 인가 | Spring Security. 서버가 발급하는 JWT와 DB에 저장하는 리프레시 토큰. JWT와 Google ID 토큰은 Spring Security OAuth2 리소스 서버(Nimbus)로 다룬다 |
 | API 문서 | springdoc. OpenAPI 문서(`/v3/api-docs`)만 만들고 문서 화면은 없다 |
+| AI 연동 | Spring AI. 1사이클은 Claude API의 Haiku(ADR-0013) |
 
 ## 구조
 서버는 하나의 애플리케이션이다. 패키지를 도메인으로 먼저 나누고, 도메인 안을 계층으로 나눈다.
@@ -96,7 +97,7 @@ study (아래)
 | 대상 | 방식 |
 |---|---|
 | Google | 로그인에서 프론트가 보낸 ID 토큰을 Google의 공개 키로 확인한다(ADR-0009) |
-| AI | 자료의 회차를 AUTO로 나눌 때와, NONE으로 원문을 정제할 때 AI API를 부른다(ADR-0011) |
+| AI | 자료의 회차를 AUTO로 나눌 때와, NONE으로 원문을 정제할 때 AI API를 부른다(ADR-0011). AI는 회차마다 제목, 키워드, 정제한 글을 돌려준다(ADR-0013) |
 
 그 밖의 외부 연동은 정하지 않았다.
 

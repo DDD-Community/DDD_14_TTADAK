@@ -42,8 +42,9 @@ import org.springframework.jdbc.core.JdbcTemplate;
 @IntegrationTest
 class SectionServiceTest {
 
-    private static final String FIRST_TEXT = "구석기 시대에는 뗀석기를 썼다.";
-    private static final String SECOND_TEXT = "신석기 시대에는 간석기를 썼다.";
+    /** 회차 하나가 600자보다 짧으면 이웃한 회차와 합쳐지므로, 회차 하나의 글을 600자보다 길게 둔다. */
+    private static final String FIRST_TEXT = "구석기 시대에는 뗀석기를 썼다. ".repeat(40).strip();
+    private static final String SECOND_TEXT = "신석기 시대에는 간석기를 썼다. ".repeat(40).strip();
     private static final String THIRD_TEXT = "청동기 시대에는 청동기를 썼다.";
     private static final List<DraftSection> PREVIOUS_DRAFT = List.of(
         new DraftSection("선사 시대", List.of("뗀석기"), FIRST_TEXT + "\n\n" + SECOND_TEXT)
@@ -334,8 +335,8 @@ class SectionServiceTest {
         ConfirmDraft confirmDraft = ConfirmDraft.of(
             materialId,
             List.of(
-                ConfirmSection.of("구석기 시대", List.of("뗀석기"), (FIRST_TEXT + " ").repeat(40)),
-                ConfirmSection.of("신석기 시대", List.of("간석기"), (SECOND_TEXT + " ").repeat(40)),
+                ConfirmSection.of("구석기 시대", List.of("뗀석기"), FIRST_TEXT),
+                ConfirmSection.of("신석기 시대", List.of("간석기"), SECOND_TEXT),
                 ConfirmSection.of("청동기 시대", List.of("청동기"), (THIRD_TEXT + " ").repeat(40))
             )
         );

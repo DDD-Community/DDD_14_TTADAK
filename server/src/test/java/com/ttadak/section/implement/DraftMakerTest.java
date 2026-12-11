@@ -19,18 +19,20 @@ class DraftMakerTest {
 
     @Test
     void AI가_나눈_결과가_결과_검사를_통과하면_제목을_고친_초안이_된다() {
+        String paleolithic = "구석기 시대에는 뗀석기를 썼다. ".repeat(40).strip();
+        String neolithic = "신석기 시대에는 간석기를 썼다. ".repeat(40).strip();
         sectionSplitter.willAnswer(
             List.of(
-                new SplitSection(" 구석기\n시대 ", List.of("뗀석기"), "구석기 시대에는 뗀석기를 썼다."),
-                new SplitSection("신석기 시대", List.of("간석기"), "신석기 시대에는 간석기를 썼다.")
+                new SplitSection(" 구석기\n시대 ", List.of("뗀석기"), paleolithic),
+                new SplitSection("신석기 시대", List.of("간석기"), neolithic)
             )
         );
 
-        Draft draft = draftMaker.make(SOURCE_TEXT).orElseThrow();
+        Draft draft = draftMaker.make(paleolithic + "\n\n" + neolithic).orElseThrow();
 
         assertThat(draft.sections()).containsExactly(
-            new DraftSection("구석기 시대", List.of("뗀석기"), "구석기 시대에는 뗀석기를 썼다."),
-            new DraftSection("신석기 시대", List.of("간석기"), "신석기 시대에는 간석기를 썼다.")
+            new DraftSection("구석기 시대", List.of("뗀석기"), paleolithic),
+            new DraftSection("신석기 시대", List.of("간석기"), neolithic)
         );
     }
 
@@ -74,13 +76,33 @@ class DraftMakerTest {
     void AI가_나눈_결과가_결과_검사에_걸리면_회차_나누기가_실패한다() {
         sectionSplitter.willAnswer(
             List.of(
-                new SplitSection("구석기 시대", List.of("뗀석기"), "구석기 시대에는 뗀석기를 썼다.")
+                new SplitSection("구석기 시대", List.of("뗀석기"), "구석기 시대에는 뗀석기와 비파형 동검을 썼다.")
             )
         );
 
         var draft = draftMaker.make(SOURCE_TEXT);
 
         assertThat(draft).isEmpty();
+    }
+
+    @Covers({"145:AC-13", "R-SECTION-15"})
+    @Test
+    void AI가_나눈_회차_가운데_600자보다_짧은_회차는_이웃한_회차와_합쳐진_초안이_된다() {
+        String paleolithic = "구석기 시대에는 뗀석기를 썼다. ".repeat(60).strip();
+        String neolithic = "신석기 시대에는 간석기를 썼다. ".repeat(20).strip();
+        sectionSplitter.willAnswer(
+            List.of(
+                new SplitSection("구석기 시대", List.of("뗀석기"), paleolithic),
+                new SplitSection("신석기 시대", List.of("간석기"), neolithic)
+            )
+        );
+
+        var draft = draftMaker.make(paleolithic + "\n\n" + neolithic);
+
+        assertThat(draft).isPresent();
+        assertThat(draft.get().sections()).containsExactly(
+            new DraftSection("구석기 시대", List.of("뗀석기", "간석기"), paleolithic + "\n\n" + neolithic)
+        );
     }
 
     @Covers("84:AC-8")
@@ -133,7 +155,7 @@ class DraftMakerTest {
     @Test
     void 정제한_1회차가_결과_검사에_걸리면_정제하지_않은_원문과_자료의_이름으로_1회차를_만든다() {
         sectionSplitter.willAnswerRefine(
-            new SplitSection("선사 시대", List.of("구석기"), "구석기 시대에는 뗀석기를 썼다.")
+            new SplitSection("선사 시대", List.of("구석기"), "구석기 시대에는 뗀석기와 비파형 동검을 썼다.")
         );
 
         Draft draft = draftMaker.makeRefined(new SplitSource(MATERIAL_TITLE, SOURCE_TEXT));

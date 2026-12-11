@@ -1,7 +1,9 @@
 package com.ttadak.section.implement;
 
+import com.ttadak.section.domain.CharacterCount;
 import com.ttadak.section.domain.Draft;
 import com.ttadak.section.domain.DraftSection;
+import com.ttadak.section.domain.SplitCheck;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Supplier;
@@ -56,28 +58,47 @@ public class DraftMaker {
                 return Optional.of(answer);
             } catch (RuntimeException ex) {
                 log.warn(
-                    "[DraftMaker] {} 실패 - attempt={}, error={}",
+                    "[DraftMaker] {} 실패 - attempt={}, error={}, rootCause={}",
                     requestName,
                     attempt,
-                    ex.getClass().getSimpleName()
+                    ex.getClass().getSimpleName(),
+                    rootCauseName(ex)
                 );
             }
         }
         return Optional.empty();
     }
 
-    /** AI가 돌려준 회차를 고쳐 초안을 만들고, 결과 검사를 통과한 때에만 돌려준다. */
+    /** AI가 돌려준 회차를 고치고 짧은 회차를 이웃과 합쳐 초안을 만들고, 결과 검사를 통과한 때에만 돌려준다. */
     private Optional<Draft> toDraftIfPassed(List<SplitSection> splitSections, String sourceText) {
         List<DraftSection> sections = splitSections.stream()
             .map(SplitSection::toDraftSection)
             .toList();
-        Draft draft = Draft.of(sections);
-        if (!draft.isSplitOf(sourceText)) {
-            log.warn("[DraftMaker] 결과 검사 실패 - sectionCount={}", sections.size());
+        Draft split = Draft.of(sections);
+        Draft draft = split.withShortSectionsMerged();
+        SplitCheck check = draft.checkSplitOf(sourceText);
+        if (!check.isPassed()) {
+            log.warn(
+                "[DraftMaker] 결과 검사 실패 - reason={}, splitSectionCount={}, sectionCount={}, characterCount={}, sourceLength={}",
+                check,
+                split.sections().size(),
+                draft.sections().size(),
+                draft.characterCount(),
+                CharacterCount.of(sourceText)
+            );
             return Optional.empty();
         }
 
         return Optional.of(draft);
+    }
+
+    /** 예외 메시지는 남기지 않는다. 응답을 읽지 못한 예외의 메시지에는 자료의 글이 들어 있는 경우가 있다. */
+    private static String rootCauseName(Throwable ex) {
+        Throwable cause = ex;
+        while (cause.getCause() != null) {
+            cause = cause.getCause();
+        }
+        return cause.getClass().getSimpleName();
     }
 
     private Draft makeUnsplit(SplitSource splitSource, String reason) {
