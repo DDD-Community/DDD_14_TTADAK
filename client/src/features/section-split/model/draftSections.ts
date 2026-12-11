@@ -85,3 +85,41 @@ export const renameItem = (items: DraftItem[], key: string, title: string) =>
 /** key인 회차를 뺀다. 뒤 회차 번호는 화면 순서라 하나씩 앞당겨진다. */
 export const removeItem = (items: DraftItem[], key: string) =>
   items.filter((item) => item.key !== key);
+
+/** 회차 한 개의 권장 최대 글자 수(SEC-20). 넘으면 알리지만 막지는 않는다(SEC-25 미정). */
+export const SECTION_MAX_CHARS = 1800;
+
+/** 원문의 문단 하나. start·end는 회차 글(content) 안의 위치다. */
+export type Paragraph = { text: string; start: number; end: number };
+
+/** 회차 글을 문단으로 나눈다. 줄바꿈으로 끊고, 빈 줄은 문단이 아니다. */
+export const toParagraphs = (content: string): Paragraph[] =>
+  [...content.matchAll(/[^\n]+/g)]
+    .filter((match) => match[0].trim() !== '')
+    .map((match) => ({ text: match[0], start: match.index, end: match.index + match[0].length }));
+
+/**
+ * key인 회차를 index번째 문단 앞에서 둘로 나눈다(SEC-11). 문단 사이에서만 나누므로 두 회차 모두
+ * 문단이 하나 이상 남는다. 앞 회차는 제목·키워드를 그대로 두고, 새 회차는 제목을 비워 "n회차"로
+ * 보이며 키워드는 앞 회차 것을 물려받는다(SEC-28 미정, 확정에 키워드가 1개 이상 필요하다).
+ */
+export const splitItem = (items: DraftItem[], key: string, index: number) =>
+  items.flatMap((item) => {
+    if (item.key !== key) return [item];
+    const paragraphs = toParagraphs(item.content);
+    const before = paragraphs[index - 1];
+    const after = paragraphs[index];
+    if (!before || !after) return [item];
+    return [
+      // 앞 회차는 같은 회차로 남아 key를 그대로 둔다.
+      {
+        ...makeItem({
+          title: item.title,
+          keywords: item.keywords,
+          content: item.content.slice(0, before.end),
+        }),
+        key: item.key,
+      },
+      makeItem({ title: '', keywords: item.keywords, content: item.content.slice(after.start) }),
+    ];
+  });

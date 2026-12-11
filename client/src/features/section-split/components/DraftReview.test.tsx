@@ -174,3 +174,102 @@ describe('DraftReview 회차 빼기', () => {
     expect(cardTitles()).toEqual(['1회차 고려시대']);
   });
 });
+
+describe('DraftReview 직접 내용 수정하기', () => {
+  const paragraphDraft = {
+    ...draft,
+    sections: [
+      { ...draft.sections[0], content: '첫 문단\n\n둘째 문단\n\n셋째 문단', charCount: 13 },
+      draft.sections[1],
+    ],
+  };
+
+  const openEditor = async (user: ReturnType<typeof userEvent.setup>) => {
+    const onConfirm = vi.fn();
+    render(
+      <>
+        <DraftReview draft={paragraphDraft} onConfirm={onConfirm} />
+        <Toaster />
+      </>,
+    );
+    await user.click(screen.getByRole('button', { name: '1회차 더보기' }));
+    await user.click(screen.getByRole('menuitem', { name: '직접 내용 수정하기' }));
+    return { onConfirm };
+  };
+
+  const editorItems = () =>
+    within(screen.getByRole('list', { name: '수정할 회차' }))
+      .getAllByRole('button')
+      .map((button) => button.textContent);
+
+  it('문단 사이에서 나누고 저장하면 회차 목록과 확정에 나눈 회차가 들어간다', async () => {
+    const user = userEvent.setup();
+    const { onConfirm } = await openEditor(user);
+
+    expect(screen.getByRole('heading', { name: '직접 내용 수정하기' })).toBeVisible();
+    expect(screen.getByRole('button', { name: /1회차고려시대/ })).toHaveAttribute(
+      'aria-current',
+      'true',
+    );
+    // 회차의 첫 문단 앞에는 나누는 자리가 없다.
+    expect(screen.queryByRole('button', { name: '1회차 0번째 문단 뒤에서 나누기' })).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: '1회차 2번째 문단 뒤에서 나누기' }));
+
+    expect(await screen.findByText('1회차를 2개로 나눴어요')).toBeVisible();
+    expect(editorItems()).toEqual([
+      expect.stringContaining('1회차고려시대'),
+      expect.stringContaining('2회차2회차'),
+      expect.stringContaining('3회차조선시대'),
+    ]);
+
+    await user.click(screen.getByRole('button', { name: '저장하기' }));
+    expect(cardTitles()).toEqual(['1회차 고려시대', '2회차 2회차', '3회차 조선시대']);
+
+    await user.click(screen.getByRole('button', { name: '이대로 시작하기' }));
+    expect(onConfirm.mock.calls[0]?.[0]).toMatchObject([
+      { title: '고려시대', content: '첫 문단\n\n둘째 문단' },
+      { title: '', keywords: ['왕건'], content: '셋째 문단' },
+      { title: '조선시대' },
+    ]);
+  });
+
+  it('토스트의 되돌리기로 나누기 전으로 돌린다', async () => {
+    const user = userEvent.setup();
+    await openEditor(user);
+
+    await user.click(screen.getByRole('button', { name: '1회차 1번째 문단 뒤에서 나누기' }));
+    // 앞 테스트의 토스트가 남아 있을 수 있어 마지막 것을 누른다.
+    const undo = (await screen.findAllByRole('button', { name: '되돌리기' })).at(-1);
+    if (undo) await user.click(undo);
+
+    expect(editorItems()).toHaveLength(2);
+  });
+
+  it('취소하면 나눈 것을 버리고 회차 목록으로 돌아간다', async () => {
+    const user = userEvent.setup();
+    await openEditor(user);
+
+    await user.click(screen.getByRole('button', { name: '1회차 1번째 문단 뒤에서 나누기' }));
+    await user.click(screen.getByRole('button', { name: '취소하기' }));
+
+    expect(cardTitles()).toEqual(['1회차 고려시대', '2회차 조선시대']);
+  });
+
+  it('1,800자를 넘는 회차는 빨갛게 알린다', async () => {
+    const user = userEvent.setup();
+    render(
+      <DraftReview
+        draft={{
+          ...draft,
+          sections: [{ ...draft.sections[0], content: '가'.repeat(1820), charCount: 1820 }],
+        }}
+      />,
+    );
+    await user.click(screen.getByRole('button', { name: '1회차 더보기' }));
+    await user.click(screen.getByRole('menuitem', { name: '직접 내용 수정하기' }));
+
+    expect(screen.getByText(/1,800자까지만 나눌 수 있어요\./)).toHaveTextContent('1,820 / 1,800자');
+    expect(screen.getByRole('button', { name: '저장하기' })).toBeEnabled();
+  });
+});

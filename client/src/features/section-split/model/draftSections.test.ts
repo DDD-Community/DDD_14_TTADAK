@@ -8,6 +8,8 @@ import {
   isTitleValid,
   removeItem,
   renameItem,
+  splitItem,
+  toParagraphs,
   summarize,
   toConfirmBody,
 } from '@/features/section-split/model/draftSections';
@@ -102,5 +104,40 @@ describe('removeItem', () => {
       makeItem({ title, keywords: [title], content: title }),
     );
     expect(removeItem(items, items[1].key).map((item) => item.title)).toEqual(['가', '다']);
+  });
+});
+
+describe('toParagraphs', () => {
+  it('줄바꿈으로 끊고 빈 줄은 문단으로 치지 않는다', () => {
+    const content = '첫 문단\n\n둘째 문단\n   \n셋째';
+    expect(toParagraphs(content)).toEqual([
+      { text: '첫 문단', start: 0, end: 4 },
+      { text: '둘째 문단', start: 6, end: 11 },
+      { text: '셋째', start: 16, end: 18 },
+    ]);
+  });
+});
+
+describe('splitItem', () => {
+  const source = makeItem({ title: '고려', keywords: ['왕건'], content: '가나\n\n다라\n마' });
+  const other = makeItem({ title: '조선', keywords: ['세종'], content: '바' });
+
+  it('고른 문단 앞에서 둘로 나누고 새 회차는 제목을 비우고 키워드를 물려받는다', () => {
+    const [front, back, rest] = splitItem([source, other], source.key, 1);
+
+    expect(front).toMatchObject({ key: source.key, title: '고려', content: '가나', charCount: 2 });
+    expect(back).toMatchObject({
+      title: '',
+      keywords: ['왕건'],
+      content: '다라\n마',
+      charCount: 3,
+    });
+    expect(back?.key).not.toBe(source.key);
+    expect(rest).toBe(other);
+  });
+
+  it('첫 문단 앞이나 마지막 문단 뒤에서는 나누지 않는다', () => {
+    expect(splitItem([source], source.key, 0)).toEqual([source]);
+    expect(splitItem([source], source.key, 3)).toEqual([source]);
   });
 });
