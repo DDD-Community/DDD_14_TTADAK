@@ -43,7 +43,7 @@ client/
 | 응답 없음                            | `ApiRequestError`, `status: 0`, `code: 'NETWORK_ERROR'` 또는 `'TIMEOUT'` |
 | 요청 취소(`AbortSignal`)             | `ApiRequestError`, `status: 0`, `code: 'CANCELED'`                       |
 
-- 오류 분기는 서버 `code`로 한다. 예: `error.code === 'MEMBER_NOT_REGISTERED'`이면 가입 화면으로 보낸다.
+- 오류 분기는 서버 `code`로 한다. 예: `error.code === 'AUTH_INVALID_SOCIAL_TOKEN'`이면 로그인 실패를 안내한다.
 - 생성된 훅의 `error` 타입은 `ApiRequestError`다. 밖에서 받은 값은 `isApiRequestError()`로 좁힌다. 둘 다 `@/shared/api/error`에 있다.
 
 ## 쓰는 법
@@ -94,6 +94,7 @@ server.use(getGetMyProfileMockHandler({ memberId: 1, email: 'user@example.com' }
 
 ## 변경 이력
 
+- 2026-12-11: 오류 분기 예시를 `AUTH_INVALID_SOCIAL_TOKEN`으로 바꿈. 서버가 첫 로그인 때 바로 가입시켜 `MEMBER_NOT_REGISTERED`가 없어짐.
 - 2026-12-10: 세션 만료 때 `/login`으로 바로 보내지 않고 라우트 가드를 다시 돌려 `redirect`와 함께 보내도록 바꿈.
 - 2026-12-10: 인증 헤더와 401 재발급 추가. 헤더는 상대 경로 요청에 모두 붙이고, 재발급은 서버 code로 판단 ([ADR 0009](../adr/0009-google-login.md)).
 - 2026-12-08: 최초 작성. Orval로 API 클라이언트 생성, `src/shared/lib/api.ts`를 `src/shared/api/client.ts`로 옮김 ([ADR 0008](../adr/0008-api-client-orval.md)).

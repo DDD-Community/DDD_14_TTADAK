@@ -25,7 +25,6 @@
 ## 범위 밖
 
 - 로그인한 사용자가 `/login`에 들어왔을 때 돌려보내기
-- 신규 회원(`MEMBER_NOT_REGISTERED`) 가입 화면 이동과 그때의 `redirect` 전달 (이슈 #64의 다른 항목)
 - 로그아웃 버튼 뒤의 화면 이동 (로그아웃 버튼을 둘 화면에서 정한다)
 - me 정보 전역 상태(foundation plan 4단계). 서버 데이터는 Query 캐시에 둔다.
 
@@ -49,3 +48,4 @@
 - 2026-12-10: 가드는 pathless 레이아웃 `beforeLoad` + `/members/me`, 세션 만료는 `router.invalidate()`로 가드를 다시 돌리는 방식으로 결정.
 - 2026-12-10: 1~6단계 구현. `validateSearch`가 키를 빼면 라우터가 원래 search를 남겨 `//evil.example`이 그대로 통과하던 것을 라우터 테스트로 발견, `redirect: undefined`로 덮게 고침. `pnpm verify` 통과(테스트 63개).
 - 2026-12-10: 독립 리뷰 [필수] 0, [권장] 4. 테스트 보강 2건 반영(검증한 search의 redirect 제거 확인, 가드 서버 오류 시 에러 화면). 남긴 것: 다른 탭이 다른 계정으로 로그인했을 때 me 캐시가 남는 문제(ADR 0009 결과에 이미 적힌 한계), 탈퇴·삭제 회원이 /members/me에서 받는 code 처리(서버 code 확인 후 결정), onSessionExpired 연결 통합 테스트(App.tsx가 전역 router를 써서 테스트에서 주입할 수 없음).
+- 2026-12-11: main 병합. 서버가 첫 로그인 때 바로 가입시키게 바뀌어(#143) `MEMBER_NOT_REGISTERED` 흔적(주석·테스트·ADR 0009·client-api)을 `AUTH_INVALID_SOCIAL_TOKEN` 기준으로 정리. 가입 화면이 없으므로 신규 회원의 redirect 전달도 필요 없다.

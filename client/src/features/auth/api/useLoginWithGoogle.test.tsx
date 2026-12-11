@@ -45,16 +45,20 @@ describe('useLoginWithGoogle', () => {
     expect(queryClient.getQueryData(['previous-user'])).toBeUndefined();
   });
 
-  it('가입하지 않은 계정이면 토큰을 저장하지 않고 MEMBER_NOT_REGISTERED 오류를 준다', async () => {
+  it('ID 토큰을 확인하지 못하면 토큰을 저장하지 않고 AUTH_INVALID_SOCIAL_TOKEN 오류를 준다', async () => {
     server.use(
       http.post(url('/auth/login'), () =>
         HttpResponse.json(
           {
             result: 'ERROR',
             data: null,
-            error: { status: 404, code: 'MEMBER_NOT_REGISTERED', message: '가입하지 않은 회원' },
+            error: {
+              status: 401,
+              code: 'AUTH_INVALID_SOCIAL_TOKEN',
+              message: '로그인 정보를 확인하지 못했습니다.',
+            },
           },
-          { status: 404 },
+          { status: 401 },
         ),
       ),
     );
@@ -63,7 +67,7 @@ describe('useLoginWithGoogle', () => {
     act(() => result.current.loginWithIdToken('id-token'));
 
     await waitFor(() => expect(result.current.isError).toBe(true));
-    expect(result.current.error).toMatchObject({ code: 'MEMBER_NOT_REGISTERED' });
+    expect(result.current.error).toMatchObject({ code: 'AUTH_INVALID_SOCIAL_TOKEN' });
     expect(useAuthStore.getState().accessToken).toBeNull();
   });
 });

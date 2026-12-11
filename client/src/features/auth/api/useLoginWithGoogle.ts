@@ -7,7 +7,7 @@ import { login } from '@/shared/api/generated/auth/auth';
 
 /**
  * Google ID 토큰으로 로그인하고 받은 토큰을 저장한다. 이전 Query 캐시는 비운다.
- * 가입하지 않은 계정이면 `error.code`가 `MEMBER_NOT_REGISTERED`다.
+ * 처음 온 Google 계정은 서버가 바로 가입시킨다. ID 토큰을 확인하지 못하면 `error.code`가 `AUTH_INVALID_SOCIAL_TOKEN`이다.
  */
 export const useLoginWithGoogle = () => {
   const queryClient = useQueryClient();
