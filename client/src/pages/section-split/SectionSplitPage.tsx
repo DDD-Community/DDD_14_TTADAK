@@ -7,7 +7,7 @@ import {
   DraftReview,
   isProcessing,
   SectionCardSkeleton,
-  skeletonCount,
+  SKELETON_COUNT,
   SplitHeading,
   SplitFailed,
   splitErrorMessage,
@@ -56,7 +56,7 @@ export const SectionSplitPage = ({ materialId }: SectionSplitPageProps) => {
   const statusQuery = useMaterialStatusPolling(materialId);
   const status = statusQuery.data?.status;
   const processing = isProcessing(status) && !statusQuery.isError;
-  const { slow, timedOut, restart: restartWait } = useSplitWait(processing);
+  const { timedOut, restart: restartWait } = useSplitWait(processing);
   const draftQuery = useDraftQuery(materialId, status === 'DRAFT');
   const draft = draftQuery.data;
   const navigate = useNavigate();
@@ -107,7 +107,14 @@ export const SectionSplitPage = ({ materialId }: SectionSplitPageProps) => {
           <Icon src={iconCircleAlert} className="text-brand" />
         </span>
       ),
-      description: '바꾼 순서와 수정한 제목이 모두 사라져요.',
+      // Figma 3.2.1 두 줄(둘째 줄 끝의 마침표 두 개는 오타로 보고 하나만 쓴다).
+      description: (
+        <>
+          바꾼 순서와 수정한 제목이 모두 사라져요.
+          <br />
+          고친 글자는 남아요.
+        </>
+      ),
       cancelLabel: '취소',
       confirmLabel: '전체 다시 나누기',
       onConfirm: async () => {
@@ -149,7 +156,7 @@ export const SectionSplitPage = ({ materialId }: SectionSplitPageProps) => {
   if (statusQuery.isError) {
     return (
       <>
-        <AppHeader />
+        <AppHeader showSteps />
         <Body>
           <SplitHeading
             title="처리 상태를 불러오지 못했어요"
@@ -170,7 +177,7 @@ export const SectionSplitPage = ({ materialId }: SectionSplitPageProps) => {
     const pendingMethod = splitAgain.isPending ? splitAgain.variables.data.splitMethod : undefined;
     return (
       <>
-        <AppHeader />
+        <AppHeader showSteps />
         <Body>
           <SplitFailed
             onRetry={handleRetry}
@@ -200,7 +207,7 @@ export const SectionSplitPage = ({ materialId }: SectionSplitPageProps) => {
   if (status === 'DRAFT' && draftQuery.isError) {
     return (
       <>
-        <AppHeader />
+        <AppHeader showSteps />
         <Body>
           <SplitHeading
             title="회차를 불러오지 못했어요"
@@ -220,7 +227,7 @@ export const SectionSplitPage = ({ materialId }: SectionSplitPageProps) => {
   if (status === 'DRAFT' && draft) {
     return (
       <>
-        <AppHeader />
+        <AppHeader showSteps />
         <Body>
           <DraftReview
             key={draftQuery.dataUpdatedAt}
@@ -235,16 +242,15 @@ export const SectionSplitPage = ({ materialId }: SectionSplitPageProps) => {
     );
   }
 
-  const count = skeletonCount(entry?.charCount);
   const label = status === 'EXTRACTING' ? '문서 읽는 중...' : '회차 나누는 중...';
 
   return (
     <>
-      <AppHeader />
+      <AppHeader showSteps />
       <Body>
         <SplitHeading
           title="자료를 회차로 나누는 중이에요"
-          description="타닥이 자료를 읽고 흐름에 맞춰 회차를 나누고 있어요."
+          description="타닥이 자료를 읽고 시대 흐름에 맞춰 회차를 나누고 있어요."
           source={entry?.source}
           actions={
             // 나누는 동안에는 누를 수 없다(Figma 3.1: 회색 글자와 스피너).
@@ -258,9 +264,9 @@ export const SectionSplitPage = ({ materialId }: SectionSplitPageProps) => {
             </>
           }
         />
-        <SplitProgress label={label} notice={slow ? '보통 1~2분 걸려요' : undefined} />
+        <SplitProgress label={label} />
         <ul aria-label="나눌 회차 자리" className="flex flex-col gap-5">
-          {Array.from({ length: count }, (_, index) => (
+          {Array.from({ length: SKELETON_COUNT }, (_, index) => (
             <SectionCardSkeleton key={index} index={index} first={index === 0} />
           ))}
         </ul>

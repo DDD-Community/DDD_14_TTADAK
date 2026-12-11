@@ -131,36 +131,37 @@
    * Figma 3.3 회차 나누기 실패(1198:46689): X 그림이 튀어 오르며 좌우로 흔들리고, 글·버튼이 차례로 올라온다.
    * Figma는 2초 반복이지만 들어올 때 한 번만 움직인다. 차례는 쓰는 곳에서 animation-delay로 준다.
    */
-  --animate-pop-shake: pop-shake 0.8s both;
+  --animate-pop-shake: pop-shake 2s infinite both;
   --animate-rise: rise 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
 
+  /* Figma 3.3 "img-x-3d" 프로토타입 그대로: 2초마다 튀어 오른 뒤 흔들리고 남은 시간은 멈춰 있다. */
   @keyframes pop-shake {
     0% {
       opacity: 0;
       transform: translate(0, 14px) scale(0.78);
       animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
     }
-    25% {
+    10% {
       opacity: 1;
     }
-    33.75% {
+    13.5% {
       transform: translate(0, -3px) scale(1.075);
       animation-timing-function: ease-in-out;
     }
-    58.75% {
+    23.5% {
       transform: translate(0, 0) scale(1);
       animation-timing-function: ease-in-out;
     }
-    68.75% {
+    27.5% {
       transform: translate(-6px, 0);
     }
-    78.75% {
+    31.5% {
       transform: translate(5px, 0);
     }
-    88.75% {
+    35.5% {
       transform: translate(-3px, 0);
     }
-    98.75%,
+    39.5%,
     100% {
       opacity: 1;
       transform: translate(0, 0) scale(1);
