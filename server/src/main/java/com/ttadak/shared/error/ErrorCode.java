@@ -40,6 +40,7 @@ public enum ErrorCode {
     MATERIAL_DRAFT_NOT_READY      (HttpStatus.CONFLICT, "아직 회차 초안이 만들어지지 않았습니다.", LogLevel.INFO),
     MATERIAL_NOT_SPLITTABLE       (HttpStatus.CONFLICT, "다시 나눌 수 없는 자료입니다.", LogLevel.INFO),
     MATERIAL_NOT_DRAFT            (HttpStatus.CONFLICT, "확정할 수 없는 자료입니다.", LogLevel.INFO),
+    MATERIAL_PROCESSING           (HttpStatus.CONFLICT, "처리 중인 자료입니다.", LogLevel.INFO),
     // @formatter:on
 
     ;

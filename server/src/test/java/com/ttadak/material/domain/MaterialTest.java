@@ -24,7 +24,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 class MaterialTest {
 
-    @Covers({"R-MAT-1", "53:AC-4"})
+    @Covers({"R-MAT-1", "53:AC-4", "173:AC-3"})
     @ParameterizedTest(name = "{0}자")
     @ValueSource(ints = {1, 30})
     void 이름이_1자_이상_30자_이하이면_자료가_올라간다(int length) {
@@ -49,7 +49,7 @@ class MaterialTest {
         assertThat(material.getTitle()).isEqualTo(title);
     }
 
-    @Covers({"R-MAT-1", "53:AC-4"})
+    @Covers({"R-MAT-1", "53:AC-4", "173:AC-3"})
     @ParameterizedTest(name = "\"{0}\"")
     @ValueSource(strings = {"", "   ", "　", "가나다라마바사아자차카타파하가나다라마바사아자차카타파하가나다"})
     void 이름이_비었거나_공백만_있거나_30자를_넘으면_자료를_올리지_못한다(String title) {
@@ -642,6 +642,68 @@ class MaterialTest {
             .create();
 
         assertThat(material.isDraft()).isFalse();
+    }
+
+    @Covers({"173:AC-1", "R-MAT-11"})
+    @ParameterizedTest(name = "{0}")
+    @EnumSource(value = ProcessingStatus.class, names = {"DRAFT", "CONFIRMED", "FAILED"})
+    void 처리_중이_아닌_자료의_이름을_바꾸면_이름이_바뀐다(ProcessingStatus processingStatus) {
+        Material material = MaterialFixture.material()
+            .title("한국사 핵심정리")
+            .processingStatus(processingStatus)
+            .create();
+
+        material.rename("한국사 총정리");
+
+        assertThat(material.getTitle()).isEqualTo("한국사 총정리");
+    }
+
+    @Covers({"173:AC-2", "R-MAT-1"})
+    @Test
+    void 앞뒤에_공백이_있는_이름으로_바꾸면_공백을_지운_이름으로_바뀐다() {
+        Material material = MaterialFixture.material()
+            .processingStatus(ProcessingStatus.DRAFT)
+            .create();
+
+        material.rename(" 　한국사 총정리 ");
+
+        assertThat(material.getTitle()).isEqualTo("한국사 총정리");
+    }
+
+    @Covers({"173:AC-5", "R-MAT-11"})
+    @ParameterizedTest(name = "{0}")
+    @EnumSource(value = ProcessingStatus.class, names = {"EXTRACTING", "SPLITTING", "REFINING"})
+    void 처리_중인_자료는_이름을_바꾸지_못하고_이름이_그대로다(ProcessingStatus processingStatus) {
+        Material material = MaterialFixture.material()
+            .title("한국사 핵심정리")
+            .processingStatus(processingStatus)
+            .create();
+
+        assertThatThrownBy(() -> material.rename("한국사 총정리"))
+            .isInstanceOf(CustomException.class)
+            .extracting(ex -> ((CustomException) ex).getErrorCode())
+            .isEqualTo(ErrorCode.MATERIAL_PROCESSING);
+        assertThat(material.getTitle()).isEqualTo("한국사 핵심정리");
+    }
+
+    @Covers({"173:AC-3", "R-MAT-1"})
+    @Test
+    void 규칙을_어긴_이름으로는_바꾸지_못하고_이름이_그대로다() {
+        Material material = MaterialFixture.material()
+            .title("한국사 핵심정리")
+            .processingStatus(ProcessingStatus.DRAFT)
+            .create();
+
+        assertThatThrownBy(() -> material.rename("가".repeat(31)))
+            .isInstanceOf(CustomException.class)
+            .satisfies(ex -> {
+                CustomException exception = (CustomException) ex;
+                assertThat(exception.getErrorCode()).isEqualTo(ErrorCode.DEFAULT_VALIDATION_FAILED);
+                assertThat(exception.getErrors()).containsExactly(
+                    new FieldViolation("title", "자료 이름은 1자 이상 30자 이하여야 합니다.")
+                );
+            });
+        assertThat(material.getTitle()).isEqualTo("한국사 핵심정리");
     }
 
     private Material extractingMaterial() {

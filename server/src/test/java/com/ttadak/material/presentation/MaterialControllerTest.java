@@ -12,6 +12,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import com.ttadak.material.application.MaterialService;
 import com.ttadak.material.application.dto.NewMaterial;
 import com.ttadak.material.application.dto.NewPastedMaterial;
+import com.ttadak.material.application.dto.RenameMaterial;
 import com.ttadak.material.domain.FailureReason;
 import com.ttadak.material.domain.FileFormat;
 import com.ttadak.material.domain.Material;
@@ -29,6 +30,7 @@ import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -281,6 +283,77 @@ class MaterialControllerTest {
             .bodyJson()
             .hasPathSatisfying("$.data.failureReason", v -> v.assertThat().isEqualTo("ENCODING_FAILED"))
             .hasPathSatisfying("$.data.failedFileName", v -> v.assertThat().isEqualTo("2주차.txt"));
+    }
+
+    @Covers({"173:AC-1", "173:AC-2"})
+    @Test
+    void 자료의_이름을_바꾸면_자료의_id와_바뀐_이름을_받는다() {
+        Material material = MaterialFixture.material()
+            .title("한국사 총정리")
+            .processingStatus(ProcessingStatus.DRAFT)
+            .create();
+        ReflectionTestUtils.setField(material, "id", 12L);
+        given(materialService.rename(eq(MEMBER_ID), any())).willReturn(material);
+
+        rename(12L, """
+            {"title": " 한국사 총정리 "}
+            """)
+            .assertThat()
+            .hasStatus(HttpStatus.OK)
+            .bodyJson()
+            .hasPathSatisfying("$.result", v -> v.assertThat().isEqualTo("SUCCESS"))
+            .hasPathSatisfying("$.data.materialId", v -> v.assertThat().isEqualTo(12))
+            .hasPathSatisfying("$.data.title", v -> v.assertThat().isEqualTo("한국사 총정리"));
+    }
+
+    @Covers("173:AC-1")
+    @Test
+    void 이름_바꾸기에_인증한_회원의_id와_경로의_자료_id와_요청의_이름을_넘긴다() {
+        given(materialService.rename(eq(MEMBER_ID), any())).willReturn(material(12L));
+
+        rename(12L, """
+            {"title": "한국사 총정리"}
+            """).exchange();
+
+        ArgumentCaptor<RenameMaterial> captor = ArgumentCaptor.forClass(RenameMaterial.class);
+        then(materialService).should().rename(eq(MEMBER_ID), captor.capture());
+        assertThat(captor.getValue()).isEqualTo(RenameMaterial.of(12L, "한국사 총정리"));
+    }
+
+    @Covers("173:AC-3")
+    @Test
+    void 이름_없이_이름을_바꾸면_자료_이름_필드로_거절된다() {
+        rename(12L, "{}")
+            .assertThat()
+            .hasStatus(HttpStatus.BAD_REQUEST)
+            .bodyJson()
+            .hasPathSatisfying("$.error.code", v -> v.assertThat().isEqualTo("DEFAULT_VALIDATION_FAILED"))
+            .hasPathSatisfying("$.error.data[0].field", v -> v.assertThat().isEqualTo("title"));
+        then(materialService).shouldHaveNoInteractions();
+    }
+
+    @Covers("173:AC-5")
+    @Test
+    void 처리_중인_자료의_이름을_바꾸면_처리_중이라는_오류로_거절된다() {
+        given(materialService.rename(eq(MEMBER_ID), any()))
+            .willThrow(new CustomException(ErrorCode.MATERIAL_PROCESSING));
+
+        rename(12L, """
+            {"title": "한국사 총정리"}
+            """)
+            .assertThat()
+            .hasStatus(HttpStatus.CONFLICT)
+            .bodyJson()
+            .hasPathSatisfying("$.error.code", v -> v.assertThat().isEqualTo("MATERIAL_PROCESSING"))
+            .hasPathSatisfying("$.error.message", v -> v.assertThat().isEqualTo("처리 중인 자료입니다."));
+    }
+
+    private MockMvcTester.MockMvcRequestBuilder rename(Long materialId, String body) {
+        return mvcTester.patch()
+            .uri("/api/materials/{materialId}", materialId)
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(body)
+            .with(jwt().jwt(token -> token.subject(String.valueOf(MEMBER_ID))));
     }
 
     private MvcTestResult findStatus(Long memberId, Long materialId) {
