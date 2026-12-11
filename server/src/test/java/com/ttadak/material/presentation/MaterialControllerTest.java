@@ -10,6 +10,8 @@ import static org.mockito.Mockito.never;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 
 import com.ttadak.material.application.MaterialService;
+import com.ttadak.material.application.dto.FindMaterialPage;
+import com.ttadak.material.application.dto.MaterialCards;
 import com.ttadak.material.application.dto.NewMaterial;
 import com.ttadak.material.application.dto.NewPastedMaterial;
 import com.ttadak.material.application.dto.RenameMaterial;
@@ -19,11 +21,15 @@ import com.ttadak.material.domain.Material;
 import com.ttadak.material.domain.ProcessingStatus;
 import com.ttadak.material.domain.SourceFile;
 import com.ttadak.material.fixture.MaterialFixture;
+import com.ttadak.material.implement.MaterialSort;
+import com.ttadak.section.domain.MaterialCard;
 import com.ttadak.shared.ControllerSliceTest;
 import com.ttadak.shared.Covers;
 import com.ttadak.shared.error.CustomException;
 import com.ttadak.shared.error.ErrorCode;
+import com.ttadak.shared.page.OffsetLimit;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
@@ -346,6 +352,103 @@ class MaterialControllerTest {
             .bodyJson()
             .hasPathSatisfying("$.error.code", v -> v.assertThat().isEqualTo("MATERIAL_PROCESSING"))
             .hasPathSatisfying("$.error.message", v -> v.assertThat().isEqualTo("처리 중인 자료입니다."));
+    }
+
+    @Covers({"172:AC-7", "172:AC-8", "172:AC-10"})
+    @Test
+    void 자료_목록을_조회하면_자료_카드의_값과_다음_페이지_여부를_받고_학습한_적이_없으면_최근_학습_시각은_null이다() {
+        Material confirmed = MaterialFixture.material()
+            .title("한국사 핵심정리")
+            .processingStatus(ProcessingStatus.CONFIRMED)
+            .characterCount(5000)
+            .lastStudiedAt(LocalDateTime.of(2026, 12, 11, 9, 0))
+            .create();
+        ReflectionTestUtils.setField(confirmed, "id", 12L);
+        ReflectionTestUtils.setField(confirmed, "createdAt", LocalDateTime.of(2026, 12, 1, 8, 30));
+        Material splitting = MaterialFixture.material()
+            .title("세계사")
+            .processingStatus(ProcessingStatus.SPLITTING)
+            .characterCount(2400)
+            .create();
+        ReflectionTestUtils.setField(splitting, "id", 13L);
+        given(materialService.findMaterials(eq(MEMBER_ID), any()))
+            .willReturn(
+                MaterialCards.of(
+                    List.of(new MaterialCard(confirmed, 3, 3600), new MaterialCard(splitting, 0, 0)),
+                    true
+                )
+            );
+
+        findMaterials("")
+            .assertThat()
+            .hasStatus(HttpStatus.OK)
+            .bodyJson()
+            .hasPathSatisfying("$.result", v -> v.assertThat().isEqualTo("SUCCESS"))
+            .hasPathSatisfying("$.data.content[0].materialId", v -> v.assertThat().isEqualTo(12))
+            .hasPathSatisfying("$.data.content[0].title", v -> v.assertThat().isEqualTo("한국사 핵심정리"))
+            .hasPathSatisfying("$.data.content[0].status", v -> v.assertThat().isEqualTo("CONFIRMED"))
+            .hasPathSatisfying("$.data.content[0].sectionCount", v -> v.assertThat().isEqualTo(3))
+            .hasPathSatisfying("$.data.content[0].charCount", v -> v.assertThat().isEqualTo(3600))
+            .hasPathSatisfying("$.data.content[0].completedSectionCount", v -> v.assertThat().isEqualTo(0))
+            .hasPathSatisfying("$.data.content[0].buttonState", v -> v.assertThat().isEqualTo("CONTINUE"))
+            .hasPathSatisfying("$.data.content[0].lastStudiedAt", v -> v.assertThat().isEqualTo("2026-12-11T09:00:00"))
+            .hasPathSatisfying("$.data.content[0].createdAt", v -> v.assertThat().isEqualTo("2026-12-01T08:30:00"))
+            .hasPathSatisfying("$.data.content[1].materialId", v -> v.assertThat().isEqualTo(13))
+            .hasPathSatisfying("$.data.content[1].charCount", v -> v.assertThat().isEqualTo(2400))
+            .hasPathSatisfying("$.data.content[1].buttonState", v -> v.assertThat().isEqualTo("PROCESSING"))
+            .hasPathSatisfying("$.data.content[1].lastStudiedAt", v -> v.assertThat().isNull())
+            .hasPathSatisfying("$.data.hasNext", v -> v.assertThat().isEqualTo(true));
+    }
+
+    @Covers("172:AC-12")
+    @Test
+    void 목록에_올_자료가_없으면_빈_content와_다음_페이지가_없다는_응답을_받는다() {
+        given(materialService.findMaterials(eq(MEMBER_ID), any())).willReturn(MaterialCards.of(List.of(), false));
+
+        findMaterials("")
+            .assertThat()
+            .hasStatus(HttpStatus.OK)
+            .bodyJson()
+            .hasPathSatisfying("$.data.content", v -> v.assertThat().asList().isEmpty())
+            .hasPathSatisfying("$.data.hasNext", v -> v.assertThat().isEqualTo(false));
+    }
+
+    @Test
+    void 정렬과_페이지를_보내지_않고_자료_목록을_조회하면_최근_학습_순의_첫_페이지_20개를_넘긴다() {
+        given(materialService.findMaterials(eq(MEMBER_ID), any())).willReturn(MaterialCards.of(List.of(), false));
+
+        findMaterials("");
+
+        then(materialService).should()
+            .findMaterials(MEMBER_ID, FindMaterialPage.of(MaterialSort.RECENTLY_STUDIED, OffsetLimit.of(1, 20)));
+    }
+
+    @Test
+    void 정렬과_페이지를_보내_자료_목록을_조회하면_보낸_값을_넘긴다() {
+        given(materialService.findMaterials(eq(MEMBER_ID), any())).willReturn(MaterialCards.of(List.of(), false));
+
+        findMaterials("?sort=TITLE&page=2&size=10");
+
+        then(materialService).should()
+            .findMaterials(MEMBER_ID, FindMaterialPage.of(MaterialSort.TITLE, OffsetLimit.of(2, 10)));
+    }
+
+    @Covers("172:AC-13")
+    @Test
+    void 자료_목록을_페이지_0으로_조회하면_page로_검증_실패를_응답한다() {
+        findMaterials("?page=0")
+            .assertThat()
+            .hasStatus(HttpStatus.BAD_REQUEST)
+            .bodyJson()
+            .hasPathSatisfying("$.error.code", v -> v.assertThat().isEqualTo("DEFAULT_VALIDATION_FAILED"))
+            .hasPathSatisfying("$.error.data[0].field", v -> v.assertThat().isEqualTo("page"));
+    }
+
+    private MvcTestResult findMaterials(String query) {
+        return mvcTester.get()
+            .uri("/api/materials" + query)
+            .with(jwt().jwt(token -> token.subject(String.valueOf(MEMBER_ID))))
+            .exchange();
     }
 
     private MockMvcTester.MockMvcRequestBuilder rename(Long materialId, String body) {

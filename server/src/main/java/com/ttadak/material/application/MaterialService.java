@@ -1,5 +1,7 @@
 package com.ttadak.material.application;
 
+import com.ttadak.material.application.dto.FindMaterialPage;
+import com.ttadak.material.application.dto.MaterialCards;
 import com.ttadak.material.application.dto.NewMaterial;
 import com.ttadak.material.application.dto.NewPastedMaterial;
 import com.ttadak.material.application.dto.RenameMaterial;
@@ -9,6 +11,9 @@ import com.ttadak.material.implement.MaterialExtractor;
 import com.ttadak.material.implement.MaterialFile;
 import com.ttadak.material.implement.MaterialManager;
 import com.ttadak.material.implement.MaterialReader;
+import com.ttadak.material.implement.MaterialSlice;
+import com.ttadak.section.domain.MaterialCard;
+import com.ttadak.section.implement.SectionReader;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -21,6 +26,7 @@ public class MaterialService {
     private final MaterialManager materialManager;
     private final MaterialExtractor materialExtractor;
     private final MaterialReader materialReader;
+    private final SectionReader sectionReader;
 
     /** 자료를 글을 뽑는 중으로 저장하고 바로 돌려준다. 글 뽑기는 응답 뒤에 따로 실행한다. */
     public Material upload(NewMaterial newMaterial, Long memberId) {
@@ -46,6 +52,18 @@ public class MaterialService {
 
     public Material findStatus(Long memberId, Long materialId) {
         return materialReader.find(memberId, materialId);
+    }
+
+    public MaterialCards findMaterials(Long memberId, FindMaterialPage findMaterialPage) {
+        MaterialSlice materialSlice = materialReader.findAll(
+            memberId,
+            findMaterialPage.sort(),
+            findMaterialPage.offsetLimit()
+        );
+
+        List<MaterialCard> cards = sectionReader.findCards(materialSlice.materials());
+
+        return MaterialCards.of(cards, materialSlice.hasNext());
     }
 
 }
