@@ -51,3 +51,12 @@ export const summarize = (items: DraftItem[]) => {
   const charCount = items.reduce((sum, item) => sum + item.charCount, 0);
   return { sectionCount: items.length, charCount, estimatedMinutes: estimateMinutes(charCount) };
 };
+
+/** 확정 요청 본문. 화면 순서가 회차 순서이고, 빈 제목은 화면에 보인 "n회차"로 보낸다. */
+export const toConfirmBody = (items: DraftItem[]) => ({
+  sections: items.map((item, index) => ({
+    title: displayTitle(item, index),
+    keywords: item.keywords,
+    content: item.content,
+  })),
+});

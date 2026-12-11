@@ -1,26 +1,37 @@
-import { useRouterState } from '@tanstack/react-router';
+import { useQueryClient } from '@tanstack/react-query';
+import { Navigate, useNavigate, useRouterState } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 
 import {
+  confirmErrorMessage,
   DraftReview,
   isProcessing,
   SectionCardSkeleton,
   skeletonCount,
   SplitHeading,
   SplitProgress,
+  toConfirmBody,
+  useConfirmDraftMutation,
   useDraftQuery,
   useMaterialStatusPolling,
   useSplitWait,
 } from '@/features/section-split';
 import { AppHeader } from '@/pages/app-header/AppHeader';
 import type { SplitEntry } from '@/pages/section-split/splitEntry';
-import { Button } from '@/shared/ui';
+import { getGetMaterialStatusQueryKey } from '@/shared/api/generated/material/material';
+import { Button, toast } from '@/shared/ui';
 
 export type SectionSplitPageProps = {
   materialId: number;
 };
 
 /** 3.1·3.2·3.3이 함께 쓰는 본문 틀. Figma 본문 폭 1200, 헤더 아래 72. */
+/**
+ * 확정한 뒤 가는 곳. 위키는 회차 목록(4.1)인데 아직 화면이 없어 내 자료로 보낸다.
+ * TODO(4.1): 회차 목록 화면이 생기면 그 경로로 바꾼다.
+ */
+const CONFIRMED_DESTINATION = '/';
+
 const Body = ({ children }: { children: ReactNode }) => (
   <main className="mx-auto flex w-full max-w-[1240px] flex-col gap-8 px-5 pt-18 pb-20">
     {children}
@@ -42,6 +53,28 @@ export const SectionSplitPage = ({ materialId }: SectionSplitPageProps) => {
   const { slow, timedOut } = useSplitWait(processing);
   const draftQuery = useDraftQuery(materialId, status === 'DRAFT');
   const draft = draftQuery.data;
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const confirm = useConfirmDraftMutation();
+
+  const handleConfirm = (items: Parameters<typeof toConfirmBody>[0]) => {
+    confirm.mutate(
+      { materialId, data: toConfirmBody(items) },
+      {
+        onSuccess: () => {
+          toast({ message: '회차를 확정했어요' });
+          void navigate({ to: CONFIRMED_DESTINATION });
+        },
+        onError: (error) => {
+          toast({ message: confirmErrorMessage(error), warning: true });
+          // 이미 확정했거나 다시 나누는 중이면(409) 처리 상태를 다시 물어 화면을 맞춘다.
+          void queryClient.invalidateQueries({
+            queryKey: getGetMaterialStatusQueryKey(materialId),
+          });
+        },
+      },
+    );
+  };
 
   if (statusQuery.isError) {
     return (
@@ -78,16 +111,9 @@ export const SectionSplitPage = ({ materialId }: SectionSplitPageProps) => {
     );
   }
 
-  // TODO(#107): 확정(CONFIRMED)한 자료는 회차 목록으로 보낸다.
+  // 확정한 자료는 다시 고칠 수 없다(SEC-15). 확정 뒤 가는 곳으로 보낸다.
   if (status === 'CONFIRMED') {
-    return (
-      <>
-        <AppHeader />
-        <Body>
-          <SplitHeading title="이미 회차를 확정했어요" description="" source={entry?.source} />
-        </Body>
-      </>
-    );
+    return <Navigate to={CONFIRMED_DESTINATION} replace />;
   }
 
   if (status === 'DRAFT' && draftQuery.isError) {
@@ -115,7 +141,13 @@ export const SectionSplitPage = ({ materialId }: SectionSplitPageProps) => {
       <>
         <AppHeader />
         <Body>
-          <DraftReview key={draftQuery.dataUpdatedAt} draft={draft} source={entry?.source} />
+          <DraftReview
+            key={draftQuery.dataUpdatedAt}
+            draft={draft}
+            source={entry?.source}
+            onConfirm={handleConfirm}
+            confirming={confirm.isPending}
+          />
         </Body>
       </>
     );

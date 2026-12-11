@@ -3,7 +3,12 @@ import { useState } from 'react';
 import { SectionCard } from '@/features/section-split/components/SectionCard';
 import { SplitHeading, type SplitSource } from '@/features/section-split/components/SplitHeading';
 import { SplitSummary } from '@/features/section-split/components/SplitSummary';
-import { displayTitle, fromDraft, summarize } from '@/features/section-split/model/draftSections';
+import {
+  type DraftItem,
+  displayTitle,
+  fromDraft,
+  summarize,
+} from '@/features/section-split/model/draftSections';
 import type { GetDraft200 } from '@/shared/api/generated/model/getDraft200';
 import { Button } from '@/shared/ui';
 
@@ -12,15 +17,23 @@ export type DraftReviewProps = {
   source?: SplitSource;
   /** 전체 다시 나누기(#109). 없으면 버튼을 누를 수 없다. */
   onRegenerate?: () => void;
-  /** 이대로 시작하기(#107). 없으면 버튼을 누를 수 없다. */
-  onConfirm?: () => void;
+  /** 이대로 시작하기. 지금 화면의 회차 목록을 받는다. 없으면 버튼을 누를 수 없다. */
+  onConfirm?: (items: DraftItem[]) => void;
+  /** 확정 중이면 이대로 시작하기에 스피너를 보이고 두 버튼을 막는다. */
+  confirming?: boolean;
 };
 
 /**
  * 회차 확인(위키 3.2, Figma 1198:46977). 초안을 화면 목록으로 받아 카드로 보여 준다.
  * 고친 목록은 이 화면에만 있고, 확정할 때 한 번에 보낸다(SEC-22). 회차가 하나면 짧은 자료라고 알린다.
  */
-export const DraftReview = ({ draft, source, onRegenerate, onConfirm }: DraftReviewProps) => {
+export const DraftReview = ({
+  draft,
+  source,
+  onRegenerate,
+  onConfirm,
+  confirming = false,
+}: DraftReviewProps) => {
   const [items] = useState(() => fromDraft(draft));
   const summary = summarize(items);
   const single = items.length === 1;
@@ -37,10 +50,14 @@ export const DraftReview = ({ draft, source, onRegenerate, onConfirm }: DraftRev
         source={source}
         actions={
           <>
-            <Button variant="secondary" disabled={!onRegenerate} onClick={onRegenerate}>
+            <Button
+              variant="secondary"
+              disabled={!onRegenerate || confirming}
+              onClick={onRegenerate}
+            >
               전체 다시 나누기
             </Button>
-            <Button disabled={!onConfirm} onClick={onConfirm}>
+            <Button disabled={!onConfirm} loading={confirming} onClick={() => onConfirm?.(items)}>
               이대로 시작하기
             </Button>
           </>

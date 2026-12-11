@@ -7,6 +7,7 @@ import {
   RouterProvider,
 } from '@tanstack/react-router';
 import { act, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -14,6 +15,7 @@ import { SectionSplitPage } from '@/pages/section-split/SectionSplitPage';
 import type { GetDraft200 } from '@/shared/api/generated/model/getDraft200';
 import type { MaterialStatus } from '@/shared/api/generated/model/materialStatus';
 import { getGetDraftMockHandler } from '@/shared/api/generated/section/section.msw';
+import { Toaster } from '@/shared/ui';
 import { server } from '@/test/server';
 
 const statusBody = (status: MaterialStatus) => ({
@@ -65,17 +67,24 @@ const renderSplitPage = async () => {
     path: '/materials/$materialId/split',
     component: () => <SectionSplitPage materialId={12} />,
   });
+  const homeRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/',
+    component: () => <h1>내 자료</h1>,
+  });
   const router = createRouter({
-    routeTree: rootRoute.addChildren([splitRoute]),
+    routeTree: rootRoute.addChildren([homeRoute, splitRoute]),
     history: createMemoryHistory({ initialEntries: ['/materials/12/split'] }),
   });
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={queryClient}>
       <RouterProvider router={router} />
+      <Toaster />
     </QueryClientProvider>,
   );
   await screen.findByRole('heading', { level: 1 });
+  return { router };
 };
 
 const advance = async (ms: number) => {
@@ -242,6 +251,123 @@ describe('SectionSplitPage', () => {
         await screen.findByRole('heading', { name: '회차를 불러오지 못했어요' }),
       ).toBeVisible();
       expect(screen.getByRole('button', { name: '다시 시도' })).toBeEnabled();
+    });
+  });
+
+  describe('회차 확정', () => {
+    const errorBody = (status: number, code: string, data: unknown = null) => ({
+      result: 'ERROR',
+      data: null,
+      error: { status, code, message: 'x', data },
+    });
+
+    /** 처음에는 나누는 중 화면에도 같은 이름의 버튼이 있어, 회차 목록이 나온 뒤에 찾는다. */
+    const findConfirmButton = async () => {
+      await screen.findByRole('list', { name: '회차 목록' });
+      return screen.getByRole('button', { name: '이대로 시작하기' });
+    };
+
+    const showDraft = () => {
+      answerStatuses('DRAFT');
+      server.use(
+        getGetDraftMockHandler(
+          draftOf(
+            section(1, '고려시대', '가'.repeat(900), ['왕건']),
+            section(2, '', '나'.repeat(800), ['세종']),
+          ),
+        ),
+      );
+    };
+
+    it('이대로 시작하기를 누르면 화면 순서대로 확정하고 내 자료로 간다', async () => {
+      showDraft();
+      const bodies: unknown[] = [];
+      server.use(
+        http.post('*/materials/:materialId/confirmation', async ({ request }) => {
+          bodies.push(await request.json());
+          return HttpResponse.json({ result: 'SUCCESS', data: null, error: null });
+        }),
+      );
+      const { router } = await renderSplitPage();
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) });
+
+      await user.click(await findConfirmButton());
+
+      expect(await screen.findByRole('heading', { name: '내 자료' })).toBeVisible();
+      expect(router.state.location.pathname).toBe('/');
+      expect(screen.getByText('회차를 확정했어요')).toBeVisible();
+      expect(bodies).toEqual([
+        {
+          sections: [
+            { title: '고려시대', keywords: ['왕건'], content: '가'.repeat(900) },
+            { title: '2회차', keywords: ['세종'], content: '나'.repeat(800) },
+          ],
+        },
+      ]);
+    });
+
+    it('확정하는 동안 버튼에 스피너를 보이고 두 번 눌러도 한 번만 보낸다', async () => {
+      showDraft();
+      const calls = { count: 0 };
+      let answer = () => {};
+      server.use(
+        http.post('*/materials/:materialId/confirmation', async () => {
+          calls.count += 1;
+          await new Promise<void>((resolve) => {
+            answer = resolve;
+          });
+          return HttpResponse.json({ result: 'SUCCESS', data: null, error: null });
+        }),
+      );
+      await renderSplitPage();
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) });
+      const button = await findConfirmButton();
+
+      await user.click(button);
+      await user.click(button);
+
+      expect(button).toHaveAttribute('aria-busy', 'true');
+      expect(screen.getByRole('button', { name: '전체 다시 나누기' })).toBeDisabled();
+      expect(calls.count).toBe(1);
+      answer();
+      expect(await screen.findByRole('heading', { name: '내 자료' })).toBeVisible();
+    });
+
+    it('확정이 거절되면 걸린 회차를 알리고 화면에 남는다', async () => {
+      showDraft();
+      server.use(
+        http.post('*/materials/:materialId/confirmation', () =>
+          HttpResponse.json(
+            errorBody(400, 'DEFAULT_VALIDATION_FAILED', [
+              { field: 'sections[1].content', reason: 'x' },
+            ]),
+            { status: 400 },
+          ),
+        ),
+      );
+      await renderSplitPage();
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) });
+
+      await user.click(await findConfirmButton());
+
+      expect(
+        await screen.findByText('2회차를 확정할 수 없어요. 분량과 제목을 확인해 주세요.'),
+      ).toBeVisible();
+      expect(screen.getByRole('heading', { name: '회차를 확인하고 조정해 주세요' })).toBeVisible();
+      expect(screen.getByRole('button', { name: '이대로 시작하기' })).toBeEnabled();
+    });
+
+    it('이미 확정한 자료면 회차 확인 대신 내 자료로 보낸다', async () => {
+      answerStatuses('CONFIRMED');
+      server.use(
+        http.get('*/materials/:materialId/draft', () =>
+          HttpResponse.json({ result: 'SUCCESS', data: null, error: null }),
+        ),
+      );
+      const { router } = await renderSplitPage();
+
+      expect(await screen.findByRole('heading', { name: '내 자료' })).toBeVisible();
+      expect(router.state.location.pathname).toBe('/');
     });
   });
 });
