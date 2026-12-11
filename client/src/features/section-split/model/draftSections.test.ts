@@ -4,6 +4,7 @@ import {
   displayTitle,
   fromDraft,
   makeItem,
+  moveItem,
   clampTitle,
   isTitleValid,
   removeItem,
@@ -139,5 +140,22 @@ describe('splitItem', () => {
   it('첫 문단 앞이나 마지막 문단 뒤에서는 나누지 않는다', () => {
     expect(splitItem([source], source.key, 0)).toEqual([source]);
     expect(splitItem([source], source.key, 3)).toEqual([source]);
+  });
+});
+
+describe('moveItem', () => {
+  const item = (title: string) => makeItem({ title, keywords: ['키'], content: title });
+  const [a, b, c] = [item('가'), item('나'), item('다')];
+
+  it('앞으로도 뒤로도 옮긴다', () => {
+    expect(moveItem([a, b, c], 0, 2)).toEqual([b, c, a]);
+    expect(moveItem([a, b, c], 2, 0)).toEqual([c, a, b]);
+  });
+
+  it('범위 밖이거나 같은 자리면 그대로 둔다', () => {
+    const items = [a, b, c];
+    expect(moveItem(items, 1, 1)).toBe(items);
+    expect(moveItem(items, 0, 3)).toBe(items);
+    expect(moveItem(items, 0, -1)).toBe(items);
   });
 });

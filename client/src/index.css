@@ -119,6 +119,7 @@
   --shadow-dialog: 0 12px 40px 0 rgb(0 0 0 / 0.12);
   --shadow-menu: 0 8px 24px 0 rgb(0 0 0 / 0.08);
   --shadow-toast: 0 8px 24px 0 rgb(0 0 0 / 0.18);
+  --shadow-drag: 0 16px 40px 0 rgb(0 0 0 / 0.14);
 
   /* 애니메이션: Figma 로딩 인디케이터의 키캡 눌림. 2초에 세 번 눌리는 동작을 한 번(2/3초)으로 줄였다. */
   --animate-keypress: keypress 0.667s ease-in-out infinite;

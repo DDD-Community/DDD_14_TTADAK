@@ -4,16 +4,19 @@ import { ContentEditor } from '@/features/section-split/components/ContentEditor
 import { SectionCard } from '@/features/section-split/components/SectionCard';
 import { SplitHeading, type SplitSource } from '@/features/section-split/components/SplitHeading';
 import { SplitSummary } from '@/features/section-split/components/SplitSummary';
+import { useDragReorder } from '@/features/section-split/hooks/useDragReorder';
 import {
   type DraftItem,
   displayTitle,
   fromDraft,
+  moveItem,
   removeItem,
   renameItem,
   summarize,
 } from '@/features/section-split/model/draftSections';
 import type { GetDraft200 } from '@/shared/api/generated/model/getDraft200';
 import iconTrash from '@/shared/assets/icon-trash.svg';
+import { cn } from '@/shared/lib/cn';
 import { objectParticle } from '@/shared/lib/korean';
 import { Button, dialog, DropdownMenu, Icon, MoreButton, toast } from '@/shared/ui';
 
@@ -47,7 +50,13 @@ export const DraftReview = ({
   const summary = summarize(items);
   // 짧은 자료 안내는 처음 받은 초안으로 정한다. 빼서 1회차가 남은 것과는 다르다.
   const single = draft.sections?.length === 1;
-  const locked = editingKey !== undefined || confirming;
+  const busy = editingKey !== undefined || confirming;
+  const reorder = useDragReorder({
+    onMove: (from, to) => setItems((current) => moveItem(current, from, to)),
+    disabled: busy,
+  });
+  // 끄는 동안에는 위쪽 버튼도 막는다(Figma 3.2.2).
+  const locked = busy || reorder.dragging;
 
   if (contentKey !== undefined) {
     return (
@@ -63,6 +72,9 @@ export const DraftReview = ({
       />
     );
   }
+
+  // 키보드·터치로 순서를 바꾸는 길. 끌기와 같은 결과다.
+  const move = (from: number, to: number) => setItems((current) => moveItem(current, from, to));
 
   const openContentEditor = (key: string) => {
     setContentKey(key);
@@ -85,7 +97,7 @@ export const DraftReview = ({
               전체 다시 나누기
             </Button>
             <Button
-              disabled={!onConfirm || editingKey !== undefined}
+              disabled={!onConfirm || editingKey !== undefined || reorder.dragging}
               loading={confirming}
               onClick={() => onConfirm?.(items)}
             >
@@ -95,7 +107,7 @@ export const DraftReview = ({
         }
       />
       <SplitSummary {...summary} />
-      <ol aria-label="회차 목록" className="flex flex-col gap-2">
+      <ol ref={reorder.listRef} aria-label="회차 목록" className="flex flex-col gap-2">
         {items.map((item, index) => {
           const order = index + 1;
           const startEditing = () => setEditingKey(item.key);
@@ -125,7 +137,17 @@ export const DraftReview = ({
             });
           };
           return (
-            <li key={item.key}>
+            <li
+              key={item.key}
+              {...reorder.itemProps(index)}
+              className={cn(
+                'rounded-28',
+                !busy && 'cursor-grab',
+                reorder.dragging &&
+                  'transition-transform duration-200 select-none motion-reduce:transition-none',
+                'data-dragging:relative data-dragging:z-10 data-dragging:cursor-grabbing data-dragging:shadow-drag data-dragging:transition-none',
+              )}
+            >
               <SectionCard
                 order={order}
                 title={displayTitle(item, index)}
@@ -154,6 +176,12 @@ export const DraftReview = ({
                         label: '직접 내용 수정하기',
                         onSelect: () => openContentEditor(item.key),
                       },
+                      ...(index > 0
+                        ? [{ label: '위로 옮기기', onSelect: () => move(index, index - 1) }]
+                        : []),
+                      ...(index < items.length - 1
+                        ? [{ label: '아래로 옮기기', onSelect: () => move(index, index + 1) }]
+                        : []),
                       { label: '이 회차 빼기', onSelect: askRemove, destructive: true },
                     ]}
                     renderTrigger={(trigger) => (

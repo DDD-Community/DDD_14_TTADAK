@@ -123,3 +123,11 @@ export const splitItem = (items: DraftItem[], key: string, index: number) =>
       makeItem({ title: '', keywords: item.keywords, content: item.content.slice(after.start) }),
     ];
   });
+
+/** from번째 회차를 to번째 자리로 옮긴다. 회차 번호는 화면 순서라 다시 매겨진다(LOG-509). */
+export const moveItem = (items: DraftItem[], from: number, to: number) => {
+  const moved = items[from];
+  if (!moved || to < 0 || to >= items.length || from === to) return items;
+  const rest = items.filter((_, index) => index !== from);
+  return [...rest.slice(0, to), moved, ...rest.slice(to)];
+};

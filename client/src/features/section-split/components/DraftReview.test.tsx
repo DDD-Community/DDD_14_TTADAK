@@ -273,3 +273,28 @@ describe('DraftReview 직접 내용 수정하기', () => {
     expect(screen.getByRole('button', { name: '저장하기' })).toBeEnabled();
   });
 });
+
+describe('DraftReview 순서 바꾸기', () => {
+  it('⋯ 메뉴로 위·아래로 옮기면 번호가 다시 매겨지고 확정에 그 순서로 보낸다', async () => {
+    const user = userEvent.setup();
+    const { onConfirm } = renderReview();
+
+    await user.click(screen.getByRole('button', { name: '1회차 더보기' }));
+    expect(screen.queryByRole('menuitem', { name: '위로 옮기기' })).toBeNull();
+    await user.click(screen.getByRole('menuitem', { name: '아래로 옮기기' }));
+
+    expect(cardTitles()).toEqual(['1회차 조선시대', '2회차 고려시대']);
+
+    await user.click(screen.getByRole('button', { name: '2회차 더보기' }));
+    expect(screen.queryByRole('menuitem', { name: '아래로 옮기기' })).toBeNull();
+    await user.click(screen.getByRole('menuitem', { name: '위로 옮기기' }));
+    await user.click(screen.getByRole('button', { name: '1회차 더보기' }));
+    await user.click(screen.getByRole('menuitem', { name: '아래로 옮기기' }));
+
+    await user.click(screen.getByRole('button', { name: '이대로 시작하기' }));
+    expect(onConfirm.mock.calls[0]?.[0].map((item: { title: string }) => item.title)).toEqual([
+      '조선시대',
+      '고려시대',
+    ]);
+  });
+});
