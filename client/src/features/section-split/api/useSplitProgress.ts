@@ -29,8 +29,9 @@ export const useSplitProgress = (materialId: number) => {
         // 들어올 때마다 지금 상태를 다시 묻는다. 캐시된 SPLITTING으로 3.1을 잘못 보여 주지 않게 한다.
         staleTime: 0,
         refetchOnWindowFocus: false,
-        refetchInterval: (q) =>
-          !timedOut && isInProgress(q.state.data?.status) ? POLL_INTERVAL_MS : false,
+        // 2분이 지나 3.3을 보여 주는 동안에도 계속 묻는다. 서버가 늦게 끝내면 3.2로 가서,
+        // 이미 만든 초안을 [다시 나누기]로 버리지 않게 한다(SEC-27).
+        refetchInterval: (q) => (isInProgress(q.state.data?.status) ? POLL_INTERVAL_MS : false),
       },
     }),
   );
@@ -56,8 +57,12 @@ export const useSplitProgress = (materialId: number) => {
   }, [refetch]);
 
   let phase: SplitPhase | undefined;
-  if (timedOut) phase = 'split-failed';
-  else if (query.data) phase = toSplitPhase(query.data);
+  if (query.data) {
+    phase = toSplitPhase(query.data);
+    if (timedOut && phase === 'in-progress') phase = 'split-failed';
+  } else if (timedOut) {
+    phase = 'split-failed';
+  }
 
   return {
     phase,
@@ -66,7 +71,8 @@ export const useSplitProgress = (materialId: number) => {
     isSplitSucceeded: query.data?.isSplitSucceeded ?? null,
     slow,
     timedOut,
-    error: query.error,
+    // 상태를 한 번이라도 받았으면 폴링 중 한 번의 실패는 무시하고 다음 주기에 다시 묻는다.
+    error: query.data ? null : query.error,
     restart,
   };
 };
