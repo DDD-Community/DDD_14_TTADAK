@@ -5,7 +5,7 @@
 - 정책 원문: 위키 [따라 쓰기](../../../wiki/docs/policy/typing.md)(LOG-701–713), [진행·이어서 하기](../../../wiki/docs/policy/progress.md)(LOG-901–913). 정책 값이 다르면 위키가 맞다.
 - 용어: 서버 도메인 [학습](../../../server/docs/domain/study.md)·[회차](../../../server/docs/domain/section.md)과 맞춘다. 규칙은 아래 [용어](#용어).
 
-> 상태: 설계 (이슈 #194). 구현이 들어가면 이 문서를 코드와 맞춘다.
+> 상태: 구현됨 (이슈 #194). 코드는 `src/features/transcription/`에 있다.
 
 ## 목적
 
@@ -38,14 +38,9 @@
 
 ## 방식 결정
 
-| 안                      | 내용                                                            | 판단                                                                                                                             |
-| ----------------------- | --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| A. 리듀서               | `(state, action) → state`. 흔들기는 카운터 값으로 냄            | 규칙 테스트가 쉽지만, 한 번 일어나는 일(흔들기·일치)을 값으로 우회해 표현해야 함                                                 |
-| B. 엔진 클래스 + 구독   | 메서드로 상태를 바꾸고 이벤트를 쏨                              | 바깥 반응을 붙이기 쉽지만, 상태가 객체 안에서 바뀌어 스냅샷 관리·StrictMode 구독 해제를 챙겨야 하고 테스트가 호출 횟수 세기가 됨 |
-| C. zustand 스토어       | 스토어에 로직을 둠                                              | 한 화면 지역 상태라 맞지 않고, 로직이 스토어에 묶임                                                                              |
-| **A+. 리듀서 + 이펙트** | `(state, action) → { state, effects }`. 이펙트는 이름 있는 사건 | **채택.** 규칙은 순수 함수에 두고, 한 번 일어나는 일은 이펙트 배열로 낸다. 테스트는 상태와 이펙트 배열을 비교                    |
+상태는 리듀서 + 이펙트(`(state, action) → { state, effects }`)로 둔다. 규칙은 순수 함수에 두고, 흔들기·일치처럼 한 번 일어나는 일은 이름 있는 이펙트로 낸다. 대안(값만 내는 리듀서, 엔진 클래스, zustand 스토어)과 고른 이유는 [ADR 0009](../adr/0009-transcription-reducer-effects.md)에 있다.
 
-A+는 `useReducer`로 이펙트를 받을 수 없어 전용 훅을 만든다(아래 [입력 어댑터 훅](#입력-어댑터-훅)).
+`useReducer`로는 이펙트를 받을 수 없어 전용 훅을 만든다(아래 [입력 어댑터 훅](#입력-어댑터-훅)).
 
 ## 층 구조
 
@@ -54,8 +49,8 @@ features/transcription/
   model/trace/
     target.ts             원문 → 칠 글, 친 글 정리               (LOG-702–704)
     judge.ts              칠 글 + 친 글 + 조합 여부 → 칸 상태     (LOG-705·706)  ← 빈칸과 공유
-    accuracy.ts           문장별 정확도 조각, 여러 문장 합치기    (LOG-710)
-    sentence.ts           문장 하나의 step                       (LOG-707–709·711)
+    accuracy.ts           정확도 조각 타입, 여러 문장 합치기      (LOG-710)
+    sentence.ts           문장 하나의 step, 문장 정확도 조각      (LOG-707–711)
     transcription.ts      판의 step: 문장 목록·이동·씀·판 완료   (LOG-901–908)
   hooks/
     useTranscription.ts   transcription step을 돌리고 이펙트를 핸들러로 나눔
@@ -65,7 +60,7 @@ features/transcription/
 - feature 이름은 `transcription`(필사)이다. 따라 쓰기는 서버 `Activity`의 `TRACE`라서 하위 폴더 이름을 `trace`로 둔다.
 - `model/trace/` 안의 `Transcription*` 이름(`TranscriptionState`, `useTranscription` 등)은 지금 따라 쓰기 판만 가리킨다. 빈칸·백지가 붙으면 그 판의 이름을 따로 붙이고, 그때 공통부를 뽑으며 이 이름을 다시 정한다.
 - `model/`에는 스토어가 아니라 순수 로직을 둔다. 상태는 한 화면에서만 쓰는 지역 상태라 zustand를 쓰지 않고 훅(`useTranscription`)이 든다([client-architecture](client-architecture.md)의 "클라이언트 상태는 zustand"는 여러 곳에서 함께 쓰는 상태에 해당한다).
-- 밖(pages)에는 `features/transcription/index.ts`로 `useTranscription`, `TranscriptionSentence`·`Cell`·`CellStatus`·`SentenceRecordValues` 타입, 셀렉터(`transcriptionAccuracy`, `progressPercent`, `hanEngHint`)만 공개한다. 판정 코어(`toTarget`·`judge`·`accuracy`)는 빈칸이 쓰게 되면 그때 공개한다.
+- 밖(pages)에는 `features/transcription/index.ts`로 `useTranscription`과 `TranscriptionHandlers`, 타입(`TranscriptionSentence`·`TranscriptionState`·`SentenceState`·`Cell`·`CellStatus`·`SentenceRecordValues`·`ShakeReason`·`AccuracyBasis`), 셀렉터(`transcriptionAccuracy`, `progressPercent`, `hanEngHint`)만 공개한다. 셀렉터가 상태 타입을 받으므로 상태 타입도 공개한다. 판정 코어(`toTarget`·`judge`·`accuracy`)는 빈칸이 쓰게 되면 그때 공개한다.
 - `target`·`judge`·`accuracy`는 단계를 모른다. 빈칸은 이 셋을 쓰고, 무엇을 가릴지(마스킹)와 힌트 단계는 빈칸 쪽 표시 층에서 더한다.
 - `sentence`·`transcription`은 따라 쓰기 전용이다. 빈칸이 같은 흐름을 쓰게 되면 그때 공통부를 뽑는다.
 - 모든 step은 순수 함수다. 시각은 액션에 `at`(ms)으로 받는다.
@@ -114,7 +109,7 @@ type SentenceEffect =
 
 // 서버 문장 기록(SentenceRecord)의 값. sentenceId는 transcription step이 붙인다
 type SentenceRecordValues = {
-  durationSec: number; // activeMs를 초로 (LOG-911)
+  durationSec: number; // activeMs를 초로 반올림 (LOG-911, 반올림은 설계자 판단)
   cellCount: number; // 칠 글 칸 수 (LOG-712)
   firstCorrectCount: number; // 처음 판정이 맞음인 칸 수 (LOG-710)
   completedAt: number; // 일치한 시각(ms). 보낼 때 서버 형식으로 바꾼다
@@ -178,7 +173,7 @@ declare function initTranscription(
 - 문장을 열 때마다 `current`는 빈 상태로 새로 만든다(LOG-709). 이동으로 문장 상태(씀·안 씀)는 바뀌지 않는다(LOG-908).
 - 지금 문장이 `matched`가 되면 `written: true`로 하고, 같은 처리 안에서 다음 문장을 연다. 넘어가는 모션 중에 친 키는 이미 다음 문장의 입력이 된다(LOG-707).
 - 이미 씀인 문장을 다시 쳐서 일치해도 `matched`를 낸다. 이펙트에 `wasWritten: true`를 붙여, 보내는 쪽이 넣을지 고를 수 있게 한다(아래 [참고: 결과 보내기](#참고-결과-보내기-이-모듈-밖)).
-- 셀렉터: `progressPercent(state)`(LOG-902, 글자 수는 칠 글 길이로 센다), 정확도(아래 [정확도](#정확도)).
+- 셀렉터: `progressPercent(state)`(LOG-902, 글자 수는 칠 글 길이로 센다. 정수 % 내림이되 하나라도 썼으면 1% 이상, 다 썼을 때만 100%. 칠 문장이 없는 판은 100), 정확도(아래 [정확도](#정확도)).
 
 ### 어느 문장을 여나 (설계자 판단)
 
@@ -194,6 +189,7 @@ declare function initTranscription(
 - `completed`는 이번 일치로 안 쓴 칠 문장이 0이 될 때 한 번만 낸다. 이미 모두 씀인 판에서 다시 일치해도 내지 않는다(LOG-904).
 - `reachedEnd.remaining`은 그 순간 안 쓴 칠 문장 수다(지금 문장이 안 씀이면 포함).
 - 칠 문장이 하나도 없는 판은 `openedSeq: 0`, `current: null`로 만들고, 화면은 완료로 다룬다.
+- `initTranscription`은 `opened`를 내지 않는다. 처음 연 문장(`state.openedSeq`)이 `lastOpenedSeq`와 다르면 화면이 처음 그릴 때 직접 저장한다(LOG-906).
 - `reachedEnd` 뒤에 어디로 갈지("n문장이 남았어요" 안내와 버튼)는 화면이 `goTo`로 정한다.
 
 ## 정확도
@@ -209,7 +205,7 @@ type SentenceAccuracy = {
 };
 type AccuracyBasis = 'first' | 'current'; // #195 결정 전에는 'first'
 
-declare function sentenceAccuracy(state: SentenceState): SentenceAccuracy;
+declare function sentenceAccuracy(state: SentenceState): SentenceAccuracy; // sentence.ts (accuracy.ts가 SentenceState를 가져오면 순환한다)
 // 여러 문장을 기준대로 합쳐 정수 %로 내림. judged 합이 0이면 null (화면은 값을 보이지 않음)
 declare function combineAccuracy(parts: SentenceAccuracy[], basis: AccuracyBasis): number | null;
 // 범위를 정하는 셀렉터. 범위가 바뀌면 이 함수만 고친다
@@ -221,7 +217,7 @@ declare function transcriptionAccuracy(
 
 - transcription step은 문장을 떠날 때(일치, `prev`·`next`·`goTo`) 그 문장의 `sentenceAccuracy`를 `TranscriptionState.accuracy[sentenceId]`에 적는다. 같은 문장은 마지막 것으로 덮어쓴다. 끝내지 않고 떠난 문장도 이미 판정이 난 칸이 있으면 적는다(LOG-710 "처음 판정이 난 칸 수"). 판정이 난 칸이 없으면 적지 않는다.
 - 마친 문장의 조각은 `judged`·`firstCorrect`가 문장 기록의 `cellCount`·`firstCorrectCount`와 같다. 그래서 앞 방문의 문장 기록으로 조각을 만들 수 있다.
-- `transcriptionAccuracy`는 `accuracy`에 적힌 문장들과 지금 문장(`current`)을 합친다.
+- `transcriptionAccuracy`는 `accuracy`에 적힌 문장들과 지금 문장(`current`)을 합친다. 지금 문장에 판정이 난 칸이 있으면 `accuracy`의 같은 문장 조각을 대신해 두 번 세지 않는다. 판정이 난 칸이 없으면(다시 열기만 함) 앞 조각을 그대로 센다.
 - 범위는 **#195 전 잠정 해석**이다. 화면 기획 4.2의 "이번 단계"는 앞 방문에 쓴 문장까지 포함하는 것으로 읽힌다. 하지만 앞 방문의 문장 기록을 받을 API가 없어, 지금은 이번 방문만 센다. API가 생기면 `TranscriptionSentence.accuracy`로 받아 `initTranscription`이 `accuracy`에 미리 채운다.
 
 ## 입력 어댑터 훅
@@ -245,10 +241,10 @@ const transcription = useTranscription(sentences, {
 - `useTranscription`은 상태를 `useState`와 ref에 함께 둔다. `dispatch`는 ref의 최신 상태로 step을 돌리고, 상태를 갱신한 뒤 이펙트를 그 자리(이벤트 핸들러 안)에서 핸들러로 넘긴다. 렌더 중에는 이펙트를 실행하지 않아 StrictMode에서도 두 번 실행되지 않는다.
 - `useTypingInput`은 숨긴 `<input>`에 붙일 props를 만든다.
   - `input`, `compositionstart`/`compositionend` → `input` 액션
-  - `beforeinput`: 넘침이 가득하면 막고 `insertRejected`. 붙여넣기·끌어 놓기는 막고 `onPasteBlocked`(안내 문구 "붙여 넣을 수 없어요 / 필사는 직접 쳐 주세요.")
+  - `beforeinput`(React `onBeforeInput`은 네이티브 이벤트가 아니라 ref로 직접 붙인다): 넘침이 가득하면 막고 `insertRejected`. 붙여넣기·끌어 놓기는 막고 `onPasteBlocked`(안내 문구 "붙여 넣을 수 없어요 / 필사는 직접 쳐 주세요.")
   - `keydown`: Enter는 기본 동작을 막고 `enter`. 방향키·Home·End·전체 선택은 막는다. 클릭·선택 시 커서를 끝으로 되돌린다
   - `autocomplete`·`autocorrect`·`autocapitalize`·`spellcheck`를 끈다(LOG-709)
-  - 문장이 바뀌면 입력 칸 값을 비운다. 조합 중에 일치하면 브라우저가 뒤늦게 보내는 `compositionend`·`input`이 조합하던 글자를 다음 문장에 넣을 수 있다. 연 문장(`openedSeq`)이 바뀐 뒤 들어온 이전 문장의 조합 이벤트는 버리고, 입력 칸은 blur 후 다시 focus해 조합을 끝낸다
+  - 문장을 열 때마다(같은 문장을 `goTo`로 다시 열 때도) 입력 칸 값을 비운다. 조합 중에 일치하면 브라우저가 뒤늦게 보내는 `compositionend`·`input`이 조합하던 글자를 다음 문장에 넣을 수 있다. 연 문장(`openedSeq`)이 바뀐 뒤 들어온 이전 문장의 조합 이벤트는 버리고, 입력 칸은 blur 후 다시 focus해 조합을 끝낸다. 일치로 문장이 바뀌면 렌더를 기다리지 않고 그 이벤트 처리 안에서 비운다(어댑터는 `read()`로 최신 상태를 읽는다)
 
 ## 참고: 결과 보내기 (이 모듈 밖)
 
@@ -275,3 +271,7 @@ LOG-910의 보내기와 다시 보내기는 이 모듈 범위가 아니다. 따�
 | 다 맞은 상태에서 Enter | 일치하면 바로 넘어가므로 생기지 않음. 틀린 칸 없이 덜 친 채 Enter는 아무 일 없음 | 설계자 판단   |
 | 칸 상태 색·모양        | 로직은 상태 이름만 냄                                                            | LOG-713 (Q20) |
 | 같은 문장 기록 두 번   | 다시 일치하면 결과를 또 냄 (`wasWritten`)                                        | LOG-913 (Q24) |
+
+## 변경 이력
+
+- 2026-12-11: 최초 작성과 구현. 상태를 리듀서 + 이펙트로 둠 ([ADR 0009](../adr/0009-transcription-reducer-effects.md)). 구현하며 정한 것: `sentenceAccuracy`를 `sentence.ts`에 둠, 정확도 중복 세기 방지, 진행률 1%·100% 규칙, `durationSec` 반올림, 공개 목록 확장.

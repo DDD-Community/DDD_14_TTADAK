@@ -42,13 +42,13 @@ spec이 암시하지만 작업 테스트가 놓치기 쉬운 입력이다. 각 �
 
 ## 단계
 
-- [ ] 1. 칠 글 만들기 (`target.ts`)
-- [ ] 2. 칸 판정 (`judge.ts`)
-- [ ] 3. 정확도 합치기 (`accuracy.ts`)
-- [ ] 4. 문장 step (`sentence.ts`)
-- [ ] 5. 판 step (`transcription.ts`)
-- [ ] 6. 훅 (`useTranscription.ts`, `useTypingInput.ts`)
-- [ ] 7. 공개 경계, spec 정리, ADR, 검증
+- [x] 1. 칠 글 만들기 (`target.ts`)
+- [x] 2. 칸 판정 (`judge.ts`)
+- [x] 3. 정확도 합치기 (`accuracy.ts`)
+- [x] 4. 문장 step (`sentence.ts`)
+- [x] 5. 판 step (`transcription.ts`)
+- [x] 6. 훅 (`useTranscription.ts`, `useTypingInput.ts`)
+- [x] 7. 공개 경계, spec 정리, ADR, 검증
 
 ### 작업 1: 칠 글 만들기
 
@@ -61,7 +61,7 @@ export function toTarget(text: string): string;
 export function normalizeTyped(raw: string): string;
 ```
 
-- [ ] 실패하는 테스트를 쓴다. 위키 표 값을 그대로 쓴다.
+- [x] 실패하는 테스트를 쓴다. 위키 표 값을 그대로 쓴다.
 
 ```ts
 it.each([
@@ -83,10 +83,10 @@ it.each([
 - `normalizeTyped(' 광계  I /')` → `'광계 I /'` (맨 앞 공백 제거, 겹친 공백 하나, `/`는 남김, 끝 공백 유지 확인은 `normalizeTyped('빛 ')` → `'빛 '`)
 - `normalizeTyped('“빛”…')` → `'"빛"...'` (모바일 자동 변환)
 - `normalizeTyped('빛😀')` → `'빛'` (리뷰 초점 3, 친 글 쪽)
-- [ ] `pnpm test src/features/transcription/model/trace/target.test.ts` → FAIL (모듈 없음)
-- [ ] 구현한다. 참고 구현은 `wiki/docs/.vitepress/theme/TryTyping.vue`의 `MAP`·`toKey`·`typable`·`clean`이다. 글자 순회는 `for...of`(코드 포인트 단위)로 한다. 한자 괄호·칸 경계 제거는 `toTarget`에서만 한다.
-- [ ] 같은 명령 → PASS
-- [ ] 커밋: `feat: 따라 쓰기 칠 글 만들기 추가`
+- [x] `pnpm test src/features/transcription/model/trace/target.test.ts` → FAIL (모듈 없음)
+- [x] 구현한다. 참고 구현은 `wiki/docs/.vitepress/theme/TryTyping.vue`의 `MAP`·`toKey`·`typable`·`clean`이다. 글자 순회는 `for...of`(코드 포인트 단위)로 한다. 한자 괄호·칸 경계 제거는 `toTarget`에서만 한다.
+- [x] 같은 명령 → PASS
+- [x] 커밋: `feat: 따라 쓰기 칠 글 만들기 추가`
 
 ### 작업 2: 칸 판정
 
@@ -101,17 +101,17 @@ export function judge(target: string, typed: string, composing: boolean): Cell[]
 export function isMatch(target: string, typed: string): boolean; // typed === target && target !== ''
 ```
 
-- [ ] 실패하는 테스트를 쓴다. 위키 6장 판정 순서를 쓴다(칠 글 `광계 I 반응 중심 P700 700nm 빛을 가장 잘 흡수`, 32칸).
+- [x] 실패하는 테스트를 쓴다. 위키 6장 판정 순서를 쓴다(칠 글 `광계 I 반응 중심 P700 700nm 빛을 가장 잘 흡수`, 32칸).
   - `광계 1` → index 3이 `bad`, 0–2는 `ok`, 4–31은 `yet`이고 `char`는 칠 글 글자
   - `광계 I 반응 중심 p700` → index 11 `bad`
   - `광계 I 반응 중심 P700 /` → index 16 `bad`(칠 글 글자 `7`. 친 글의 `/`는 지우지 않는다)
   - `… 가장 잘 흡ㅅ`, `composing: true` → index 31 `comp`
   - `… 가장 잘 흡수`, `composing: true` → `isMatch`가 `true`
   - 칠 글 `빛`, 친 글 `빛을`, 조합 아님 → index 1이 `over`, `char`는 `'을'`
-- [ ] 실행 → FAIL
-- [ ] 구현한다. 칸 수는 `max(target.length, typed.length)`. 길이는 UTF-16 단위로 센다(작업 1이 칠 수 있는 글자만 남겨 서로게이트가 없다).
-- [ ] 실행 → PASS
-- [ ] 커밋: `feat: 따라 쓰기 칸 판정 추가`
+- [x] 실행 → FAIL
+- [x] 구현한다. 칸 수는 `max(target.length, typed.length)`. 길이는 UTF-16 단위로 센다(작업 1이 칠 수 있는 글자만 남겨 서로게이트가 없다).
+- [x] 실행 → PASS
+- [x] 커밋: `feat: 따라 쓰기 칸 판정 추가`
 
 ### 작업 3: 정확도 합치기
 
@@ -125,16 +125,16 @@ export type AccuracyBasis = 'first' | 'current';
 export function combineAccuracy(parts: SentenceAccuracy[], basis: AccuracyBasis): number | null;
 ```
 
-- [ ] 실패하는 테스트를 쓴다.
+- [x] 실패하는 테스트를 쓴다.
   - `[{ judged: 32, firstCorrect: 29, currentCorrect: 32 }]`, `'first'` → `90` (29÷32=90.6, 내림)
   - 같은 값, `'current'` → `100`
   - `[{32,32,32}, {10,9,10}]`, `'first'` → `97` (41÷42=97.6)
   - `[]` 또는 judged 합 0 → `null`
   - 한 칸이라도 틀리면 100이 아니다: `[{ judged: 200, firstCorrect: 199, currentCorrect: 200 }]`, `'first'` → `99`
-- [ ] 실행 → FAIL
-- [ ] 구현: `Math.floor(correct / judged * 100)`. 부동소수 오차를 피하려 `Math.floor((correct * 100) / judged)`로 계산한다.
-- [ ] 실행 → PASS
-- [ ] 커밋: `feat: 따라 쓰기 정확도 계산 추가`
+- [x] 실행 → FAIL
+- [x] 구현: `Math.floor(correct / judged * 100)`. 부동소수 오차를 피하려 `Math.floor((correct * 100) / judged)`로 계산한다.
+- [x] 실행 → PASS
+- [x] 커밋: `feat: 따라 쓰기 정확도 계산 추가`
 
 `sentenceAccuracy(state)`는 `SentenceState`가 필요해 작업 4에서 `sentence.ts`에 둔다(순환 import 방지). 작업 7에서 spec 층 구조를 이에 맞춘다.
 
@@ -159,7 +159,7 @@ export function hanEngHint(state: SentenceState): boolean;
 export function sentenceAccuracy(state: SentenceState): SentenceAccuracy;
 ```
 
-- [ ] 실패하는 테스트를 쓴다. 따로 적지 않으면 칠 글은 `빛을 흡수`(5칸)다. 테스트 안에 `type(state, raw, opts?)` 도우미를 두어 `{ type: 'input', raw, composing: false, inserted: true, at: 0, ...opts }`로 step을 부른다.
+- [x] 실패하는 테스트를 쓴다. 따로 적지 않으면 칠 글은 `빛을 흡수`(5칸)다. 테스트 안에 `type(state, raw, opts?)` 도우미를 두어 `{ type: 'input', raw, composing: false, inserted: true, at: 0, ...opts }`로 step을 부른다.
   - 처음 판정은 바뀌지 않는다: `빛을 흡사` → 지움 `빛을 흡` → `빛을 흡수` 뒤 `sentenceAccuracy` = `{ judged: 5, firstCorrect: 4, currentCorrect: 5 }`
   - 조합 중 일치하면 마지막 칸을 맞음으로 적는다: `빛을 흡ㅅ`(조합) → `빛을 흡수`(조합) → `status: 'matched'`, `firstCorrect: 5`, effects에 `{ type: 'matched', record: { cellCount: 5, firstCorrectCount: 5, ... } }`
   - 끝 칸에 닿았는데 틀린 칸이 있으면 흔든다: `빛을 흡사` → effects `[{ type: 'shake', reason: 'endWithError' }]`
@@ -170,10 +170,10 @@ export function sentenceAccuracy(state: SentenceState): SentenceAccuracy;
   - 한/영 안내: 칠 글 `가나다라`, 친 글 `rksk` → `hanEngHint` true(조합 아닌 칸 3개 이상 연속), `rk` → false
   - 쓴 시간(리뷰 초점 4): 칠 글 `가나다라`에 `가`(at 0) → `가나`(1,000) → `가나다`(31,000, 간격 30,000은 셈) → `가나다라`(61,001, 간격 30,001은 통째로 뺌)로 일치하면 `durationSec` = `31`. `durationSec`은 `Math.round(activeMs / 1000)`이다(설계자 판단): 1,499ms → 1, 1,500ms → 2
   - `completedAt`은 일치한 액션의 `at`
-- [ ] 실행 → FAIL
-- [ ] 구현한다. `firstJudged`는 칠 글 안의 칸 중 조합 중이 아닌 칸을 처음 볼 때만 적는다. `matched` 뒤 들어온 액션은 상태를 바꾸지 않고 effects `[]`.
-- [ ] 실행 → PASS
-- [ ] 커밋: `feat: 따라 쓰기 문장 step 추가`
+- [x] 실행 → FAIL
+- [x] 구현한다. `firstJudged`는 칠 글 안의 칸 중 조합 중이 아닌 칸을 처음 볼 때만 적는다. `matched` 뒤 들어온 액션은 상태를 바꾸지 않고 effects `[]`.
+- [x] 실행 → PASS
+- [x] 커밋: `feat: 따라 쓰기 문장 step 추가`
 
 ### 작업 5: 판 step
 
@@ -202,7 +202,7 @@ export function transcriptionAccuracy(
 
 `initTranscription`은 상태만 만들고 `opened` 이펙트를 내지 않는다(처음 위치 저장은 화면이 `lastOpenedSeq`를 이미 안다).
 
-- [ ] 실패하는 테스트를 쓴다. 문장 도우미 `s(seq, text, written = false)`로 `sentenceId: seq * 10`, `paragraphSeq: 1`을 채운다.
+- [x] 실패하는 테스트를 쓴다. 문장 도우미 `s(seq, text, written = false)`로 `sentenceId: seq * 10`, `paragraphSeq: 1`을 채운다.
   - spec "어느 문장을 여나" 표의 여섯 줄을 한 테스트씩 쓴다. 예: `[s(1,'가'), s(2,'나', true), s(3,'다')]`, `lastOpenedSeq: 2` → `openedSeq: 3`
   - 일치하면 다음 문장을 열고 `matched`·`opened`를 낸다: 1번 `가` 일치 → effects에 `{ type: 'matched', sentenceId: 10, wasWritten: false }`, `{ type: 'opened', seq: 2 }`, `state.current.typed === ''`
   - 이미 씀인 문장을 다시 맞히면 `wasWritten: true`
@@ -220,10 +220,10 @@ export function transcriptionAccuracy(
   - 끝내지 않고 `next`로 떠난 문장의 판정 칸도 `accuracy`에 남는다: 3번(`다라`)에 `다`만 치고 `prev` → `accuracy[30]`의 `judged` 1
   - `initTranscription`은 `TranscriptionSentence.accuracy`를 `accuracy`에 미리 넣는다: `s(1,'가')`에 `accuracy: { judged: 4, firstCorrect: 2, currentCorrect: 4 }` → 바로 `transcriptionAccuracy` = `50`
   - 진행률(LOG-902, 정수 % 내림, 하나라도 썼으면 1% 이상, 다 썼을 때만 100%): 칠 글 길이 2·3·5 중 2글자만 씀 → `20`. 칠 글 길이 2·303 중 2글자만 씀 → `1`(내림하면 0). 칠 글 길이 999·1 중 999글자만 씀 → `99`(내림하면 99, 다 쓰지 않았으니 100이 아님). 칠 문장이 없는 판 → `100`(판 완료로 다룸)
-- [ ] 실행 → FAIL
-- [ ] 구현한다. 문장을 떠날 때마다 `accuracy[sentenceId] = sentenceAccuracy(current)`(판정 칸이 0이면 적지 않음). `initTranscription`은 `TranscriptionSentence.accuracy`가 있으면 `accuracy`에 미리 넣는다.
-- [ ] 실행 → PASS
-- [ ] 커밋: `feat: 따라 쓰기 판 step 추가`
+- [x] 실행 → FAIL
+- [x] 구현한다. 문장을 떠날 때마다 `accuracy[sentenceId] = sentenceAccuracy(current)`(판정 칸이 0이면 적지 않음). `initTranscription`은 `TranscriptionSentence.accuracy`가 있으면 `accuracy`에 미리 넣는다.
+- [x] 실행 → PASS
+- [x] 커밋: `feat: 따라 쓰기 판 step 추가`
 
 ### 작업 6: 훅
 
@@ -282,32 +282,32 @@ export function useTypingInput(params: {
 - `now` 기본값은 `Date.now`. 테스트는 고정 시계를 넣는다.
 - 핸들러는 ref에 담아 최신 것을 부른다(옵션 객체가 렌더마다 바뀌어도 `dispatch`는 같다).
 
-- [ ] 실패하는 테스트를 쓴다. 테스트용 컴포넌트가 `<input aria-label="따라 쓰기 입력" {...inputProps} />`와 `<p>{current?.target}</p>`를 그린다.
+- [x] 실패하는 테스트를 쓴다. 테스트용 컴포넌트가 `<input aria-label="따라 쓰기 입력" {...inputProps} />`와 `<p>{current?.target}</p>`를 그린다.
   - 맞게 치면 다음 문장으로 넘어간다: 문장 `가`, `나`에서 `user.type(input, '가')` → `onMatched(10, …, false)`, 화면에 `나`, 입력 칸 값 `''`
   - 붙여넣기를 막는다: `user.paste('가')` → 입력 칸 값 `''`, `onPasteBlocked` 한 번
   - Enter는 넘어가지 않고 틀리면 흔든다: 문장 `가나`에서 `'각{Enter}'` → `onShake`의 마지막 호출이 `'enterWithError'`(`toHaveBeenLastCalledWith`)
   - 리뷰 초점 1: `renderHook(() => useTranscription([s(1,'가'), s(2,'나')], …))`로 `dispatch`를 꺼내, 한 `act` 안에서 `input '가'`, 이어서 `input '나'`를 부르면 두 문장 모두 `matched`(`onMatched` 두 번)
   - 리뷰 초점 2: 문장 `흡수`, `다음`인 판에서 입력 칸에 `compositionstart` → 값 `흡수`로 `input`(조합)을 쏴 1번이 일치 → 2번이 열린 뒤 이전 조합의 `compositionend`(값 `흡수`)가 오면 무시되고, 2번의 `typed`는 `''`, 입력 칸 값도 `''`
   - 입력 칸 속성: `autoComplete="off"`, `autoCorrect="off"`, `autoCapitalize="off"`, `spellCheck={false}`
-- [ ] 실행 → FAIL
-- [ ] 구현한다.
+- [x] 실행 → FAIL
+- [x] 구현한다.
   - `useTranscription`: `useState` + `useRef`로 상태를 함께 두고, `dispatch`가 ref의 최신 상태로 `transcriptionStep`을 돌린 뒤 `setState`하고 이펙트를 그 자리에서 핸들러로 넘긴다(spec [입력 어댑터 훅](../specs/transcription-trace-logic.md#입력-어댑터-훅)).
   - `useTypingInput`: `openedSeq`가 바뀌면 입력 칸 값을 비우고 blur 후 focus한다. 바뀐 뒤 들어온 이전 문장의 조합 이벤트는 `compositionstart` 때 기억한 `openedSeq`와 비교해 버린다. 방향키·Home·End·전체 선택은 `preventDefault`, 클릭·선택 시 커서를 끝으로 옮긴다. 조합이 끝난 뒤 입력 칸 값이 `typed`보다 길면(넘침 자름) 값을 맞춘다.
-- [ ] 실행 → PASS
-- [ ] 커밋: `feat: 따라 쓰기 입력 훅 추가`
+- [x] 실행 → PASS
+- [x] 커밋: `feat: 따라 쓰기 입력 훅 추가`
 
 ### 작업 7: 공개 경계, spec 정리, ADR, 검증
 
 파일: `src/features/transcription/index.ts` 생성, `src/features/.gitkeep` 삭제, `docs/specs/transcription-trace-logic.md` 수정, `docs/adr/0009-transcription-reducer-effects.md` 생성
 
-- [ ] `index.ts`에서 공개한다: `useTranscription`, `TranscriptionHandlers`, 타입 `TranscriptionSentence`·`TranscriptionState`·`SentenceState`·`Cell`·`CellStatus`·`SentenceRecordValues`·`AccuracyBasis`, 셀렉터 `transcriptionAccuracy`·`progressPercent`·`hanEngHint`.
-- [ ] spec을 코드와 맞춘다: 상태 줄을 "구현됨"으로, 층 구조에 `sentenceAccuracy`가 `sentence.ts`에 있음을 반영, 공개 목록을 위 `index.ts`와 같게, 정확도 절에 "지금 문장은 `accuracy`의 같은 id를 대신한다", 진행률 1%·99% 규칙, `durationSec` 반올림을 반영, 방식 비교표는 ADR 링크로 줄이고 변경 이력을 남긴다([documentation](../rules/documentation.md)).
-- [ ] client-write-adr 스킬로 ADR 0009를 쓴다: 따라 쓰기 상태를 리듀서 + 이펙트(A+)로 둔 결정과 A·B·C 대안.
-- [ ] `pnpm verify` → typecheck·lint·format·test·build 모두 통과
-- [ ] `pnpm docs:check` → 통과
-- [ ] client-review-changes 스킬로 서브에이전트 리뷰를 받고 `[필수]`를 고친다
-- [ ] 커밋: `docs: 따라 쓰기 로직 spec과 ADR 정리`
-- [ ] 이 plan의 체크리스트와 진행 로그를 갱신한다. plan은 이슈 #194의 UI 작업이 끝나는 PR에서 지운다.
+- [x] `index.ts`에서 공개한다: `useTranscription`, `TranscriptionHandlers`, 타입 `TranscriptionSentence`·`TranscriptionState`·`SentenceState`·`Cell`·`CellStatus`·`SentenceRecordValues`·`AccuracyBasis`, 셀렉터 `transcriptionAccuracy`·`progressPercent`·`hanEngHint`.
+- [x] spec을 코드와 맞춘다: 상태 줄을 "구현됨"으로, 층 구조에 `sentenceAccuracy`가 `sentence.ts`에 있음을 반영, 공개 목록을 위 `index.ts`와 같게, 정확도 절에 "지금 문장은 `accuracy`의 같은 id를 대신한다", 진행률 1%·99% 규칙, `durationSec` 반올림을 반영, 방식 비교표는 ADR 링크로 줄이고 변경 이력을 남긴다([documentation](../rules/documentation.md)).
+- [x] client-write-adr 스킬로 ADR 0009를 쓴다: 따라 쓰기 상태를 리듀서 + 이펙트(A+)로 둔 결정과 A·B·C 대안.
+- [x] `pnpm verify` → typecheck·lint·format·test·build 모두 통과
+- [x] `pnpm docs:check` → 통과
+- [x] client-review-changes 스킬로 서브에이전트 리뷰를 받고 `[필수]`를 고친다
+- [x] 커밋: `docs: 따라 쓰기 로직 spec과 ADR 정리`
+- [x] 이 plan의 체크리스트와 진행 로그를 갱신한다. plan은 이슈 #194의 UI 작업이 끝나는 PR에서 지운다.
 
 ## 검증 방법
 
@@ -318,3 +318,5 @@ export function useTypingInput(params: {
 ## 진행 로그
 
 - 2026-12-11: spec 확정, plan 작성. 정확도 범위·기준은 #195 답을 기다리며 `basis: 'first'`, 이번 방문 범위로 잠정 구현
+- 2026-12-11: 작업 1–7 구현과 커밋. 계획과 다르게 정한 것: 지금 문장에 판정 칸이 없으면 앞 정확도 조각 유지, 네이티브 `beforeinput`을 ref로 붙임, `useTypingInput`이 `read()`로 최신 상태를 읽음, 문장을 열 때마다(같은 문장 포함) 입력 칸 비움
+- 2026-12-11: 리뷰 남은 것(브라우저 확인 필요): blur로 조합이 끝나지 않는 브라우저에서 늦은 조합 `input`, 모바일에서 문장마다 blur·focus로 키보드가 깜빡이는지, 넘침 칸 조합을 지울 때 흔들림. UI 작업 때 실제 IME로 확인한다
