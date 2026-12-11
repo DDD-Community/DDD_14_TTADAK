@@ -83,8 +83,8 @@ components:
 
     ButtonState:
       type: string
-      enum: [START, CONTINUE, RESTART, CONFIRM]
-      description: "자료 카드의 버튼 이름. START: 시작하기 | CONTINUE: 이어서 하기 | RESTART: 다시 하기 | CONFIRM: 확정하기"
+      enum: [START, CONTINUE, RESTART, CONFIRM, PROCESSING, VIEW_DETAIL]
+      description: "자료 카드의 버튼 이름. START: 시작하기 | CONTINUE: 이어서 하기 | RESTART: 다시 하기 | CONFIRM: 확정하기 | PROCESSING: 나누는 중(누를 수 없음) | VIEW_DETAIL: 자세히 보기"
 
     MaterialSort:
       type: string
@@ -179,8 +179,7 @@ components:
         buttonState:
           allOf:
             - $ref: '#/components/schemas/ButtonState'
-          nullable: true
-          description: 카드의 버튼 이름. 화면이 status로 버튼을 그리는 카드는 null
+          description: 카드의 버튼 이름
         lastStudiedAt:
           type: string
           format: date-time
@@ -518,15 +517,16 @@ paths:
         |---|---|---|
         | CONFIRMED | 확정한 자료 | START 또는 CONTINUE |
         | DRAFT | 초안이 있고 확정하기 전 | CONFIRM |
-        | SPLITTING, REFINING | 회차 나누는 중 | null |
-        | FAILED | 회차 나누기 실패 | null |
+        | SPLITTING, REFINING | 회차 나누는 중 | PROCESSING |
+        | FAILED | 회차 나누기 실패 | VIEW_DETAIL |
 
         buttonState(버튼의 글):
         - START: [시작하기]. 모든 회차의 모든 단계가 시작 전인 자료다.
         - CONTINUE: [이어서 하기]. 시작한 단계가 있는 자료다. 모든 회차의 따라 쓰기를 마친 자료도 CONTINUE이고, 이 경우의 버튼 이름은 정해지면 바뀐다.
         - CONFIRM: [확정하기].
         - RESTART: [다시 하기]. 1사이클에는 오지 않는다.
-        - null: 화면이 status로 버튼을 그린다. SPLITTING과 REFINING은 누를 수 없는 [나누는 중]이고, FAILED는 [자세히 보기]다.
+        - PROCESSING: [나누는 중]. 누를 수 없는 버튼이다.
+        - VIEW_DETAIL: [자세히 보기].
 
         카드에 쓰는 값:
         - CONFIRMED 카드는 회차 수(sectionCount), 총 분량(charCount), 진행(completedSectionCount / sectionCount), 최근 학습 시각을 보여 준다.
