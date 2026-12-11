@@ -2,6 +2,8 @@ package com.ttadak.material.presentation;
 
 import com.ttadak.material.application.MaterialService;
 import com.ttadak.material.domain.Material;
+import com.ttadak.material.presentation.dto.MaterialRenameRequest;
+import com.ttadak.material.presentation.dto.MaterialRenameResponse;
 import com.ttadak.material.presentation.dto.MaterialStatusResponse;
 import com.ttadak.material.presentation.dto.MaterialUploadRequest;
 import com.ttadak.material.presentation.dto.MaterialUploadResponse;
@@ -14,8 +16,10 @@ import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
@@ -40,6 +44,18 @@ class MaterialController extends MaterialControllerDocs {
         };
 
         return ApiResponse.success(MaterialUploadResponse.from(material));
+    }
+
+    @Override
+    @PatchMapping("/{materialId}")
+    public ApiResponse<MaterialRenameResponse> rename(
+        @AuthMember Long memberId,
+        @PathVariable Long materialId,
+        @Valid @RequestBody MaterialRenameRequest request
+    ) {
+        Material material = materialService.rename(memberId, request.toRenameMaterial(materialId));
+
+        return ApiResponse.success(MaterialRenameResponse.from(material));
     }
 
     @Override

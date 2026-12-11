@@ -2,6 +2,7 @@ package com.ttadak.material.application;
 
 import com.ttadak.material.application.dto.NewMaterial;
 import com.ttadak.material.application.dto.NewPastedMaterial;
+import com.ttadak.material.application.dto.RenameMaterial;
 import com.ttadak.material.domain.Material;
 import com.ttadak.material.implement.FileValidator;
 import com.ttadak.material.implement.MaterialExtractor;
@@ -38,6 +39,10 @@ public class MaterialService {
         Material material = materialManager.paste(memberId, newPastedMaterial.title(), newPastedMaterial.text());
 
         return material;
+    }
+
+    public Material rename(Long memberId, RenameMaterial renameMaterial) {
+        return materialManager.rename(memberId, renameMaterial.materialId(), renameMaterial.title());
     }
 
     public Material findStatus(Long memberId, Long materialId) {

@@ -76,6 +76,20 @@ public class MaterialManager {
         return material;
     }
 
+    /** 같은 자료의 확정이나 다시 나누기와 겹쳐도 서로의 변경을 지우지 않게, 자료를 잠가 읽어 차례로 처리한다. */
+    @Transactional
+    public Material rename(Long memberId, Long materialId, String title) {
+        Material material = materialRepository
+            .findWithLockByIdAndMemberIdAndStatus(materialId, memberId, EntityStatus.ACTIVE)
+            .orElseThrow(() -> new CustomException(ErrorCode.DEFAULT_NOT_FOUND));
+
+        material.rename(title);
+
+        log.info("[MaterialManager] 자료 이름 바꾸기 - materialId={}, memberId={}", materialId, memberId);
+
+        return material;
+    }
+
     /** 원문을 저장하면 원문 저장 이벤트를 낸다. 글을 뽑는 사이에 삭제된 자료면 결과를 무시한다. */
     @Transactional
     public void completeExtraction(Long materialId, List<FileText> content) {

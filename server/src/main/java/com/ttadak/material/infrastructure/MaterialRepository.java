@@ -17,7 +17,7 @@ public interface MaterialRepository extends JpaRepository<Material, Long> {
 
     Optional<Material> findByIdAndMemberIdAndStatus(Long id, Long memberId, EntityStatus status);
 
-    /** 같은 자료의 확정, 다시 나누기, 삭제를 차례로 처리하려고 그 행을 잠가 읽는다. */
+    /** 같은 자료의 확정, 다시 나누기, 삭제, 이름 바꾸기를 차례로 처리하려고 그 행을 잠가 읽는다. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<Material> findWithLockByIdAndMemberIdAndStatus(Long id, Long memberId, EntityStatus status);
 

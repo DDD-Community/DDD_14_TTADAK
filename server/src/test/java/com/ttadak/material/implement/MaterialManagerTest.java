@@ -438,6 +438,68 @@ class MaterialManagerTest {
         assertThat(events.stream(MaterialDeletedEvent.class)).isEmpty();
     }
 
+    @Covers("173:AC-1")
+    @Test
+    void 자료의_이름을_바꾸면_다시_읽은_자료의_이름이_바뀐_이름이다() {
+        Material material = draftMaterial(MEMBER_ID, "한국사 핵심정리");
+
+        materialManager.rename(MEMBER_ID, material.getId(), "한국사 총정리");
+
+        Material saved = materialRepository.findById(material.getId()).orElseThrow();
+        assertThat(saved.getTitle()).isEqualTo("한국사 총정리");
+    }
+
+    @Covers("173:AC-4")
+    @Test
+    void 같은_회원의_다른_자료와_같은_이름으로_바꾸면_두_자료의_이름이_같다() {
+        Material other = draftMaterial(MEMBER_ID, "한국사 총정리");
+        Material material = draftMaterial(MEMBER_ID, "한국사 핵심정리");
+
+        materialManager.rename(MEMBER_ID, material.getId(), "한국사 총정리");
+
+        assertThat(materialRepository.findAllById(List.of(other.getId(), material.getId())))
+            .extracting(Material::getTitle)
+            .containsExactly("한국사 총정리", "한국사 총정리");
+    }
+
+    @Covers("173:AC-6")
+    @Test
+    void 다른_회원의_자료는_이름을_바꾸지_못하고_저장된_이름이_그대로다() {
+        Material material = draftMaterial(2L, "한국사 핵심정리");
+
+        assertThatThrownBy(() -> materialManager.rename(MEMBER_ID, material.getId(), "한국사 총정리"))
+            .isInstanceOf(CustomException.class)
+            .extracting(ex -> ((CustomException) ex).getErrorCode())
+            .isEqualTo(ErrorCode.DEFAULT_NOT_FOUND);
+        Material saved = materialRepository.findById(material.getId()).orElseThrow();
+        assertThat(saved.getTitle()).isEqualTo("한국사 핵심정리");
+    }
+
+    @Covers("173:AC-6")
+    @Test
+    void 삭제된_자료는_이름을_바꾸지_못하고_저장된_이름이_그대로다() {
+        Material material = draftMaterial(MEMBER_ID, "한국사 핵심정리");
+        material.delete(LocalDateTime.now());
+        materialRepository.save(material);
+
+        assertThatThrownBy(() -> materialManager.rename(MEMBER_ID, material.getId(), "한국사 총정리"))
+            .isInstanceOf(CustomException.class)
+            .extracting(ex -> ((CustomException) ex).getErrorCode())
+            .isEqualTo(ErrorCode.DEFAULT_NOT_FOUND);
+        Material saved = materialRepository.findById(material.getId()).orElseThrow();
+        assertThat(saved.getTitle()).isEqualTo("한국사 핵심정리");
+    }
+
+    private Material draftMaterial(Long memberId, String title) {
+        return materialRepository.save(
+            MaterialFixture.material()
+                .memberId(memberId)
+                .title(title)
+                .processingStatus(ProcessingStatus.DRAFT)
+                .create()
+        );
+    }
+
     private Material deletedMaterial() {
         Material material = materialManager.upload(MEMBER_ID, "생물", List.of(file("1주차.txt")));
         Material saved = materialRepository.findById(material.getId()).orElseThrow();
