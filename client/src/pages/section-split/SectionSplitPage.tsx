@@ -9,12 +9,12 @@ import {
   toConfirmSections,
   useConfirmDraft,
   useDraft,
+  useResplit,
   useSplitProgress,
 } from '@/features/section-split';
 import iconFolder from '@/shared/assets/icon-folder.svg';
 import { isApiRequestError } from '@/shared/api/error';
 import type { SplitMethod } from '@/shared/api/generated/model';
-import { useCreateSplit } from '@/shared/api/generated/section/section';
 import { Button, Header, type HeaderLinkProps, Icon, LoadingIndicator, toast } from '@/shared/ui';
 
 const renderLink = ({ href, children, ...props }: HeaderLinkProps) => (
@@ -68,7 +68,7 @@ export const SectionSplitPage = () => {
     );
   };
 
-  const split = useCreateSplit();
+  const split = useResplit();
   const handleSplit = (method: SplitMethod) => {
     if (split.isPending) return;
     split.mutate(

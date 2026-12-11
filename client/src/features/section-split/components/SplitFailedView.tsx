@@ -30,7 +30,10 @@ export const SplitFailedView = ({ onSplit, pendingMethod, backLink }: SplitFaile
       <p className="text-gray-600">이럴 때 자주 생겨요</p>
       <ul className="flex flex-col gap-1.5 text-tertiary">
         {CAUSES.map((cause) => (
-          <li key={cause}>· {cause}</li>
+          <li key={cause}>
+            <span aria-hidden="true">· </span>
+            {cause}
+          </li>
         ))}
       </ul>
     </div>
