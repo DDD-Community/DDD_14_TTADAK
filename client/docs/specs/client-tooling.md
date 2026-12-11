@@ -83,22 +83,24 @@
 
 ## 스크립트
 
-| 명령                                | 동작                                                                                                                   |
-| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `pnpm dev`                          | 개발 서버 (local)                                                                                                      |
-| `pnpm build`                        | prod 빌드                                                                                                              |
-| `pnpm preview`                      | 빌드 결과 미리보기                                                                                                     |
-| `pnpm typecheck`                    | 타입 체크 (`tsc -b`)                                                                                                   |
-| `pnpm lint` / `pnpm lint:fix`       | oxlint 검사(경고도 실패) / 자동 수정                                                                                   |
-| `pnpm format` / `pnpm format:check` | Prettier 적용 / 검사                                                                                                   |
-| `pnpm test` / `pnpm test:watch`     | 테스트 1회 실행 / watch 모드                                                                                           |
-| `pnpm verify:fast`                  | typecheck + lint                                                                                                       |
-| `pnpm verify`                       | typecheck → lint → format:check → test → build (완료 전 필수)                                                          |
-| `pnpm docs:check`                   | 문서 링크·ADR 번호·plan 파일명·환경 변수·디자인 토큰 정합성 검사                                                       |
-| `pnpm api:generate`                 | `openapi.yml`로 `src/shared/api/generated/` 생성. `install`·`dev`·`typecheck`·`test`·`build`가 자동 실행 (Node 22.18+) |
+| 명령                                | 동작                                                                                                                                                                                                                                                     |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm dev`                          | 개발 서버 (local)                                                                                                                                                                                                                                        |
+| `pnpm dev:all`                      | 로컬 DB(`server/`의 docker compose)를 띄운 뒤 서버(`./gradlew bootRun`)와 `pnpm dev`를 함께 실행. 하나가 끝나거나 Ctrl+C면 둘 다 끄고, 10초 안에 안 끝나면 강제 종료. macOS·Linux용. Docker와 JDK 25 필요. 끈 뒤 서버는 Gradle daemon이 조금 늦게 멈춘다 |
+| `pnpm build`                        | prod 빌드                                                                                                                                                                                                                                                |
+| `pnpm preview`                      | 빌드 결과 미리보기                                                                                                                                                                                                                                       |
+| `pnpm typecheck`                    | 타입 체크 (`tsc -b`)                                                                                                                                                                                                                                     |
+| `pnpm lint` / `pnpm lint:fix`       | oxlint 검사(경고도 실패) / 자동 수정                                                                                                                                                                                                                     |
+| `pnpm format` / `pnpm format:check` | Prettier 적용 / 검사                                                                                                                                                                                                                                     |
+| `pnpm test` / `pnpm test:watch`     | 테스트 1회 실행 / watch 모드                                                                                                                                                                                                                             |
+| `pnpm verify:fast`                  | typecheck + lint                                                                                                                                                                                                                                         |
+| `pnpm verify`                       | typecheck → lint → format:check → test → build (완료 전 필수)                                                                                                                                                                                            |
+| `pnpm docs:check`                   | 문서 링크·ADR 번호·plan 파일명·환경 변수·디자인 토큰 정합성 검사                                                                                                                                                                                         |
+| `pnpm api:generate`                 | `openapi.yml`로 `src/shared/api/generated/` 생성. `install`·`dev`·`typecheck`·`test`·`build`가 자동 실행 (Node 22.18+)                                                                                                                                   |
 
 ## 변경 이력
 
+- 2026-12-11: `pnpm dev:all` 추가(`scripts/dev-with-server.mjs`). 새 의존성 없이 DB·서버·client를 함께 띄운다.
 - 2026-12-11: local의 `VITE_API_BASE_URL`을 `/api`로 바꾸고 개발 서버 프록시를 추가(경로는 그대로 넘김). 로컬 서버가 CORS를 열지 않기 때문이다.
 - 2026-12-10: `@react-oauth/google`, 환경 변수 `VITE_GOOGLE_CLIENT_ID` 추가 ([ADR 0009](../adr/0009-google-login.md)).
 - 2026-12-08: Orval·faker 추가, `api:generate` 스크립트 추가(생성 코드는 커밋하지 않음), HTTP 규칙을 [client-api](client-api.md)로 옮김 ([ADR 0008](../adr/0008-api-client-orval.md)).
