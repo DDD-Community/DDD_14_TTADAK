@@ -22,7 +22,7 @@ public abstract class MaterialControllerDocs {
         - 확장자가 .txt, .md, .markdown, .docx, .pdf가 아닌 파일이 있으면 MATERIAL_INVALID_FILE_TYPE(400)이다.
         - 파일 하나나 합계가 20MB를 넘거나, 요청이 25MB를 넘으면 MATERIAL_FILE_TOO_LARGE(400)다.
         - 파일이 10개를 넘으면 MATERIAL_TOO_MANY_FILES(400)다.
-        - 붙여넣은 글이 30자보다 짧으면 MATERIAL_TEXT_TOO_SHORT(400), 100,000자보다 길면 MATERIAL_TEXT_TOO_LONG(400)이다.
+        - 붙여넣은 글이 30자보다 짧거나 공백, 탭, 줄바꿈뿐이면 MATERIAL_TEXT_TOO_SHORT(400), 100,000자보다 길면 MATERIAL_TEXT_TOO_LONG(400)이다.
         - 자료 이름이 없거나 1~30자가 아니면, 입력 방식이 없으면, FILE인데 파일이 없으면, TEXT인데 글이 없거나 빈 문자열이면 DEFAULT_VALIDATION_FAILED(400)다.
         - 액세스 토큰이 없거나 확인되지 않으면 DEFAULT_UNAUTHENTICATED(401)다.
         """)

@@ -52,12 +52,14 @@ public class MaterialManager {
     }
 
     /**
-     * 붙여넣은 글을 NFC로 맞춰 원본 파일 순번이 없는 파일별 글 하나로 만들고, 자료와 자료 본문을 한 트랜잭션에서 저장한 뒤 원문 저장 이벤트를
-     * 낸다.
+     * 붙여넣은 글을 NFC로 맞추고 {@link TextCleaner}로 정리해 원본 파일 순번이 없는 파일별 글 하나로 만들고, 자료와 자료 본문을 한 트랜잭션에서 저장한 뒤
+     * 원문 저장 이벤트를 낸다.
      */
     @Transactional
     public Material paste(Long memberId, String title, String text) {
-        FileText content = new FileText(null, Normalizer.normalize(text, Normalizer.Form.NFC));
+        String normalized = Normalizer.normalize(text, Normalizer.Form.NFC);
+        String cleaned = TextCleaner.clean(normalized);
+        FileText content = new FileText(null, cleaned);
         Material material = materialRepository.save(Material.paste(memberId, title, content));
 
         MaterialContent materialContent = material.completeExtraction(List.of(content))
