@@ -4,6 +4,9 @@ import {
   displayTitle,
   fromDraft,
   makeItem,
+  clampTitle,
+  isTitleValid,
+  renameItem,
   summarize,
   toConfirmBody,
 } from '@/features/section-split/model/draftSections';
@@ -61,5 +64,33 @@ describe('toConfirmBody', () => {
         { title: '2회차', keywords: ['세종'], content: '다라' },
       ],
     });
+  });
+});
+
+describe('제목', () => {
+  it('30자까지 받고 31자째부터 자른다', () => {
+    expect(clampTitle('가'.repeat(30))).toHaveLength(30);
+    expect(clampTitle('가'.repeat(31))).toHaveLength(30);
+    // 두 단위 글자는 반으로 자르지 않는다.
+    expect(clampTitle(`${'가'.repeat(29)}😀`)).toBe('가'.repeat(29));
+  });
+
+  it('줄바꿈은 뺀다', () => {
+    expect(clampTitle('고려\n시대')).toBe('고려시대');
+  });
+
+  it('비었거나 빈칸뿐이면 고칠 수 없고 1자부터 고칠 수 있다', () => {
+    expect(isTitleValid('')).toBe(false);
+    expect(isTitleValid('   ')).toBe(false);
+    expect(isTitleValid('가')).toBe(true);
+  });
+
+  it('고른 회차의 제목만 바꾸고 앞뒤 빈칸을 뺀다', () => {
+    const items = [
+      makeItem({ title: '고려', keywords: ['왕건'], content: '가' }),
+      makeItem({ title: '조선', keywords: ['세종'], content: '나' }),
+    ];
+    const renamed = renameItem(items, items[1].key, '  조선 후기 ');
+    expect(renamed.map((item) => item.title)).toEqual(['고려', '조선 후기']);
   });
 });

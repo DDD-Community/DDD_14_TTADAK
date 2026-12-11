@@ -7,10 +7,11 @@ import {
   type DraftItem,
   displayTitle,
   fromDraft,
+  renameItem,
   summarize,
 } from '@/features/section-split/model/draftSections';
 import type { GetDraft200 } from '@/shared/api/generated/model/getDraft200';
-import { Button } from '@/shared/ui';
+import { Button, DropdownMenu, MoreButton } from '@/shared/ui';
 
 export type DraftReviewProps = {
   draft: NonNullable<GetDraft200>;
@@ -34,9 +35,12 @@ export const DraftReview = ({
   onConfirm,
   confirming = false,
 }: DraftReviewProps) => {
-  const [items] = useState(() => fromDraft(draft));
+  const [items, setItems] = useState(() => fromDraft(draft));
+  // 제목을 고치는 회차. 고치는 동안에는 다른 버튼을 누를 수 없다(LOG-509).
+  const [editingKey, setEditingKey] = useState<string>();
   const summary = summarize(items);
   const single = items.length === 1;
+  const locked = editingKey !== undefined || confirming;
 
   return (
     <>
@@ -50,14 +54,14 @@ export const DraftReview = ({
         source={source}
         actions={
           <>
-            <Button
-              variant="secondary"
-              disabled={!onRegenerate || confirming}
-              onClick={onRegenerate}
-            >
+            <Button variant="secondary" disabled={!onRegenerate || locked} onClick={onRegenerate}>
               전체 다시 나누기
             </Button>
-            <Button disabled={!onConfirm} loading={confirming} onClick={() => onConfirm?.(items)}>
+            <Button
+              disabled={!onConfirm || editingKey !== undefined}
+              loading={confirming}
+              onClick={() => onConfirm?.(items)}
+            >
               이대로 시작하기
             </Button>
           </>
@@ -65,17 +69,47 @@ export const DraftReview = ({
       />
       <SplitSummary {...summary} />
       <ol aria-label="회차 목록" className="flex flex-col gap-2">
-        {items.map((item, index) => (
-          <li key={item.key}>
-            <SectionCard
-              order={index + 1}
-              title={displayTitle(item, index)}
-              keywords={item.keywords}
-              charCount={item.charCount}
-              estimatedMinutes={item.estimatedMinutes}
-            />
-          </li>
-        ))}
+        {items.map((item, index) => {
+          const order = index + 1;
+          const startEditing = () => setEditingKey(item.key);
+          return (
+            <li key={item.key}>
+              <SectionCard
+                order={order}
+                title={displayTitle(item, index)}
+                keywords={item.keywords}
+                charCount={item.charCount}
+                estimatedMinutes={item.estimatedMinutes}
+                onTitleClick={locked ? undefined : startEditing}
+                editingTitle={
+                  editingKey === item.key
+                    ? {
+                        initialTitle: item.title,
+                        onSubmit: (title) => {
+                          setItems((current) => renameItem(current, item.key, title));
+                          setEditingKey(undefined);
+                        },
+                        onCancel: () => setEditingKey(undefined),
+                      }
+                    : undefined
+                }
+                actions={
+                  <DropdownMenu
+                    label={`${order}회차 더보기`}
+                    items={[{ label: '제목 수정', onSelect: startEditing }]}
+                    renderTrigger={(trigger) => (
+                      <MoreButton
+                        {...trigger}
+                        aria-label={`${order}회차 더보기`}
+                        disabled={locked}
+                      />
+                    )}
+                  />
+                }
+              />
+            </li>
+          );
+        })}
       </ol>
     </>
   );
