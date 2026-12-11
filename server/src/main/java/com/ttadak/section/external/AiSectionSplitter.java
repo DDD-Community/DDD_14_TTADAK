@@ -1,5 +1,6 @@
 package com.ttadak.section.external;
 
+import com.fasterxml.jackson.annotation.JsonPropertyOrder;
 import com.ttadak.section.domain.CharacterCount;
 import com.ttadak.section.implement.SectionSplitter;
 import com.ttadak.section.implement.SplitSection;
@@ -91,6 +92,8 @@ class AiSectionSplitter implements SectionSplitter {
 
     }
 
+    /** 스키마의 필드는 이 순서로 나간다. 글을 먼저 쓰게 하면 AI가 첫 줄만 옮기고 끝내는 응답이 잦았다(2026-12-11 실측). */
+    @JsonPropertyOrder({"title", "keywords", "content"})
     private record SectionResponse(
         String title,
         List<String> keywords,

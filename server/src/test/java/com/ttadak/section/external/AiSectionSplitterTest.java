@@ -14,6 +14,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import tools.jackson.databind.JsonNode;
 
 /** AI에 보내는 지시와 응답의 해석을 확인한다. AI는 가짜 Claude 서버다. AI를 바꾸면 준비 단계의 서버와 설정만 바꾼다. */
 class AiSectionSplitterTest {
@@ -65,6 +66,17 @@ class AiSectionSplitterTest {
         assertThat(request.systemText())
             .contains("줄 맨 앞의 #, -, *, +, >와 번호 매긴 목록의 번호", "문장 안의 숫자", "문장이나 구절은 키워드가 아니다")
             .doesNotContain("제목의 글, 목록의 번호");
+    }
+
+    @Covers("145:AC-6")
+    @Test
+    void 나누기의_응답_형식은_회차마다_제목_키워드_글의_순서로_보낸다() {
+        aiServer.willAnswer(Map.of("sections", List.of(section("람다식", List.of("람다식"), "람다식은 쓴다."))));
+
+        splitter.split(SOURCE_TEXT);
+
+        JsonNode sectionFields = aiServer.onlyRequest().responseSchema().at("/properties/sections/items/properties");
+        assertThat(sectionFields.propertyNames()).containsExactly("title", "keywords", "content");
     }
 
     @ParameterizedTest(name = "원문 {0}자는 회차 {1}개")
