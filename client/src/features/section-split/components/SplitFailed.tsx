@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react';
 
-import illustSplitFailed from '@/shared/assets/illust-split-failed.svg';
+import illustSplitFailed from '@/shared/assets/illust-split-failed.png';
 import { Button } from '@/shared/ui';
 
 export type SplitFailedProps = {
