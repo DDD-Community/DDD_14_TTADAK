@@ -169,14 +169,6 @@ class SectionReaderTest {
             .containsExactly(tuple("한국사", true), tuple("세계사", false));
     }
 
-    @Covers("172:AC-12")
-    @Test
-    void 자료가_없으면_자료_카드도_없다() {
-        List<MaterialCard> cards = sectionReader.findCards(List.of(), Set.of());
-
-        assertThat(cards).isEmpty();
-    }
-
     private Material saveConfirmedMaterial(String title) {
         return saveMaterial(title, ProcessingStatus.CONFIRMED);
     }

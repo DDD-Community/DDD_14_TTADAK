@@ -9,6 +9,10 @@ public record MaterialSlice(
     boolean hasNext
 ) {
 
+    public boolean isEmpty() {
+        return materials.isEmpty();
+    }
+
     public List<Long> materialIds() {
         return materials.stream()
             .map(Material::getId)

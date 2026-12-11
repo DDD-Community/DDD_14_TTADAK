@@ -1,7 +1,7 @@
 package com.ttadak.section.implement;
 
 import com.ttadak.material.domain.Material;
-import com.ttadak.material.infrastructure.ContentDraft;
+import com.ttadak.material.infrastructure.DraftSectionCount;
 import com.ttadak.material.infrastructure.MaterialContentRepository;
 import com.ttadak.section.domain.MaterialCard;
 import com.ttadak.section.domain.SectionSummary;
@@ -34,14 +34,10 @@ public class SectionReader {
     }
 
     /**
-     * 자료들의 회차 합계와 초안인 자료들의 초안을 한 번씩 읽어 받은 자료의 차례대로 자료 카드를 만든다. 확정하지 않았고 초안도 아닌 자료의 회차 수는 0이다.
+     * 자료들의 회차 합계와 초안인 자료들의 초안의 회차 수를 한 번씩 읽어 받은 자료의 차례대로 자료 카드를 만든다. 확정하지 않았고 초안도 아닌 자료의 회차 수는 0이다.
      * 학습 기록이 있는 자료의 id에 든 자료의 카드는 학습을 시작한 것이다.
      */
     public List<MaterialCard> findCards(List<Material> materials, Set<Long> startedMaterialIds) {
-        if (materials.isEmpty()) {
-            return List.of();
-        }
-
         List<Long> materialIds = materials.stream()
             .map(Material::getId)
             .toList();
@@ -74,13 +70,13 @@ public class SectionReader {
             return Map.of();
         }
 
-        List<ContentDraft> drafts = materialContentRepository.findAllByMaterialIdInAndStatus(
+        List<DraftSectionCount> counts = materialContentRepository.findDraftSectionCountsByMaterialIdInAndStatus(
             draftMaterialIds,
             EntityStatus.ACTIVE
         );
 
-        return drafts.stream()
-            .collect(Collectors.toMap(ContentDraft::getMaterialId, draft -> draft.getDraft().size()));
+        return counts.stream()
+            .collect(Collectors.toMap(DraftSectionCount::materialId, DraftSectionCount::sectionCount));
     }
 
     private static MaterialCard toCard(

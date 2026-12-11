@@ -26,6 +26,9 @@ public class MaterialCardService {
             findMaterialPage.sort(),
             findMaterialPage.offsetLimit()
         );
+        if (materialSlice.isEmpty()) {
+            return MaterialCards.of(List.of(), materialSlice.hasNext());
+        }
 
         Set<Long> startedMaterialIds = studyReader.findStartedMaterialIds(materialSlice.materialIds());
         List<MaterialCard> cards = sectionReader.findCards(materialSlice.materials(), startedMaterialIds);

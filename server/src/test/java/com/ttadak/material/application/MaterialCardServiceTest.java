@@ -97,6 +97,18 @@ class MaterialCardServiceTest {
             );
     }
 
+    @Covers("172:AC-12")
+    @Test
+    void 목록에_올_자료가_없으면_자료_카드가_없고_다음_페이지도_없다() {
+        MaterialCards materialCards = materialCardService.findMaterials(
+            MEMBER_ID,
+            FindMaterialPage.of(MaterialSort.TITLE, OffsetLimit.of(1, 10))
+        );
+
+        assertThat(materialCards.cards()).isEmpty();
+        assertThat(materialCards.hasNext()).isFalse();
+    }
+
     private Material saveConfirmedMaterial(String title) {
         return materialRepository.save(
             MaterialFixture.material()
