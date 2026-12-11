@@ -2,6 +2,9 @@ package com.ttadak.shared.security;
 
 import com.ttadak.shared.error.ErrorCode;
 import com.ttadak.shared.response.ApiResponse;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -20,6 +23,7 @@ import org.springframework.security.oauth2.server.resource.web.BearerTokenResolv
 import org.springframework.security.oauth2.server.resource.web.DefaultBearerTokenResolver;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.firewall.RequestRejectedHandler;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.security.web.util.matcher.OrRequestMatcher;
 import org.springframework.security.web.util.matcher.RequestMatcher;
@@ -93,20 +97,35 @@ class SecurityConfig {
 
     /** 필터 단계의 거절은 전역 예외 처리기에 닿지 않아, 같은 모양의 오류 응답과 로그를 여기서 만든다. */
     private AuthenticationEntryPoint unauthenticated(JsonMapper jsonMapper) {
-        ErrorCode errorCode = ErrorCode.DEFAULT_UNAUTHENTICATED;
+        return (request, response, ex) -> writeError(jsonMapper, request, response, ErrorCode.DEFAULT_UNAUTHENTICATED);
+    }
 
-        return (request, response, ex) -> {
-            log.warn(
-                "[SecurityConfig] 예외 응답 - code={}, method={}, path={}",
-                errorCode.name(),
-                request.getMethod(),
-                request.getRequestURI()
-            );
-            response.setStatus(errorCode.getStatus().value());
-            response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-            response.setCharacterEncoding("UTF-8");
-            jsonMapper.writeValue(response.getOutputStream(), ApiResponse.error(errorCode));
-        };
+    /** 방화벽이 URL을 거절한 요청도 같은 모양으로 응답한다. {@code sendError}를 쓰지 않아 서블릿 컨테이너가 인증이 필요한 {@code /error}로 다시 보내지 않는다. */
+    @Bean
+    RequestRejectedHandler requestRejectedHandler(JsonMapper jsonMapper) {
+        return (
+            request,
+            response,
+            ex) -> writeError(jsonMapper, request, response, ErrorCode.DEFAULT_MALFORMED_REQUEST);
+    }
+
+    private void writeError(
+        JsonMapper jsonMapper,
+        HttpServletRequest request,
+        HttpServletResponse response,
+        ErrorCode errorCode
+    ) throws IOException {
+        String message = "[SecurityConfig] 예외 응답 - code=%s, method=%s, path=%s"
+            .formatted(errorCode.name(), request.getMethod(), request.getRequestURI());
+        switch (errorCode.getLogLevel()) {
+            case ERROR -> log.error(message);
+            case WARN -> log.warn(message);
+            default -> log.info(message);
+        }
+        response.setStatus(errorCode.getStatus().value());
+        response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+        response.setCharacterEncoding("UTF-8");
+        jsonMapper.writeValue(response.getOutputStream(), ApiResponse.error(errorCode));
     }
 
 }
