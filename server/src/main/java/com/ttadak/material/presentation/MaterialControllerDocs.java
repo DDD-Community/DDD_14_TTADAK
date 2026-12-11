@@ -1,13 +1,20 @@
 package com.ttadak.material.presentation;
 
+import com.ttadak.material.implement.MaterialSort;
 import com.ttadak.material.presentation.dto.MaterialRenameRequest;
 import com.ttadak.material.presentation.dto.MaterialRenameResponse;
 import com.ttadak.material.presentation.dto.MaterialStatusResponse;
+import com.ttadak.material.presentation.dto.MaterialSummaryResponse;
 import com.ttadak.material.presentation.dto.MaterialUploadRequest;
 import com.ttadak.material.presentation.dto.MaterialUploadResponse;
 import com.ttadak.shared.response.ApiResponse;
+import com.ttadak.shared.response.PageResponse;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 
 @Tag(name = "Material", description = "자료")
 public abstract class MaterialControllerDocs {
@@ -26,7 +33,7 @@ public abstract class MaterialControllerDocs {
         - 자료 이름이 없거나 1~30자가 아니면, 입력 방식이 없으면, FILE인데 파일이 없으면, TEXT인데 글이 없거나 빈 문자열이면 DEFAULT_VALIDATION_FAILED(400)다.
         - 액세스 토큰이 없거나 확인되지 않으면 DEFAULT_UNAUTHENTICATED(401)다.
         """)
-    public abstract ApiResponse<MaterialUploadResponse> upload(MaterialUploadRequest request, Long memberId);
+    public abstract ApiResponse<MaterialUploadResponse> upload(@Valid MaterialUploadRequest request, Long memberId);
 
     @Operation(summary = "자료 이름 바꾸기", description = """
         로그인한 회원이 자기 자료의 이름을 바꾼다. 내 자료 카드의 더보기 메뉴가 부른다.
@@ -40,7 +47,7 @@ public abstract class MaterialControllerDocs {
     public abstract ApiResponse<MaterialRenameResponse> rename(
         Long memberId,
         Long materialId,
-        MaterialRenameRequest request
+        @Valid MaterialRenameRequest request
     );
 
     @Operation(summary = "자료 처리 상태 조회", description = """
@@ -51,5 +58,23 @@ public abstract class MaterialControllerDocs {
         - 자료가 없거나, 삭제됐거나, 다른 회원의 자료면 DEFAULT_NOT_FOUND(404)다.
         """)
     public abstract ApiResponse<MaterialStatusResponse> findStatus(Long memberId, Long materialId);
+
+    @Operation(summary = "내 자료 목록 조회", description = """
+        로그인한 회원이 내 자료 화면의 자료 카드를 한 페이지씩 본다. hasNext가 true이면 page를 1 올려 다음 페이지를 부른다.
+
+        - RECENTLY_STUDIED는 최근 학습 시각이 늦은 자료가 먼저이고, 학습한 적이 없는 자료는 넣은 시각으로 견준다. RECENTLY_ADDED는 넣은 시각이 늦은 자료가 먼저다. TITLE은 자료 이름의 오름차순이다.
+        - 정렬의 값이 같은 자료는 나중에 넣은 자료가 먼저 온다.
+        - 글 뽑는 중(EXTRACTING)인 자료와 글 뽑기에 실패한 자료는 오지 않는다. 그래서 status가 FAILED인 자료는 모두 회차 나누기에 실패한 자료다.
+        - buttonState는 CONFIRMED이면 최근 학습 시각이 있을 때 CONTINUE, 없을 때 START다. DRAFT이면 CONFIRM이다. SPLITTING, REFINING이면 PROCESSING(누를 수 없음), FAILED이면 VIEW_DETAIL이다. buttonState는 null이 아니다. RESTART는 1사이클에 오지 않는다.
+        - 목록에 올 자료가 없으면 빈 content와 false인 hasNext로 응답한다.
+        - page가 1보다 작거나, size가 10 미만이거나 30 초과이거나, sort가 RECENTLY_STUDIED, RECENTLY_ADDED, TITLE이 아니면 DEFAULT_VALIDATION_FAILED(400)이고 error.data에 그 필드가 있다.
+        - 액세스 토큰이 없거나 맞지 않으면 DEFAULT_UNAUTHENTICATED(401)다.
+        """)
+    public abstract ApiResponse<PageResponse<MaterialSummaryResponse>> findMaterials(
+        Long memberId,
+        @Parameter(description = "정렬. 보내지 않으면 RECENTLY_STUDIED다", example = "RECENTLY_STUDIED") MaterialSort sort,
+        @Parameter(description = "페이지 번호. 1부터 센다. 보내지 않으면 1이다", example = "1") @Min(value = 1, message = "페이지 번호는 1 이상이어야 합니다.") int page,
+        @Parameter(description = "페이지 크기. 10 이상 30 이하다. 보내지 않으면 20이다", example = "20") @Min(value = 10, message = "페이지 크기는 10 이상이어야 합니다.") @Max(value = 30, message = "페이지 크기는 30 이하여야 합니다.") int size
+    );
 
 }

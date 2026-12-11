@@ -9,6 +9,7 @@ import com.ttadak.section.presentation.dto.SectionResplitResponse;
 import com.ttadak.shared.response.ApiResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 
 @Tag(name = "Section", description = "회차")
 public abstract class SectionControllerDocs {
@@ -26,7 +27,7 @@ public abstract class SectionControllerDocs {
     public abstract ApiResponse<SectionResplitResponse> resplit(
         Long memberId,
         Long materialId,
-        SectionResplitRequest request
+        @Valid SectionResplitRequest request
     );
 
     @Operation(summary = "회차 확정", description = """
@@ -47,7 +48,7 @@ public abstract class SectionControllerDocs {
     public abstract ApiResponse<SectionConfirmResponse> confirm(
         Long memberId,
         Long materialId,
-        SectionConfirmRequest request
+        @Valid SectionConfirmRequest request
     );
 
     @Operation(summary = "초안 조회", description = """

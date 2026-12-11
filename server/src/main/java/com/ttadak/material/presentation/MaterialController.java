@@ -1,15 +1,24 @@
 package com.ttadak.material.presentation;
 
 import com.ttadak.material.application.MaterialService;
+import com.ttadak.material.application.dto.FindMaterialPage;
+import com.ttadak.material.application.dto.MaterialCards;
 import com.ttadak.material.domain.Material;
+import com.ttadak.material.implement.MaterialSort;
 import com.ttadak.material.presentation.dto.MaterialRenameRequest;
 import com.ttadak.material.presentation.dto.MaterialRenameResponse;
 import com.ttadak.material.presentation.dto.MaterialStatusResponse;
+import com.ttadak.material.presentation.dto.MaterialSummaryResponse;
 import com.ttadak.material.presentation.dto.MaterialUploadRequest;
 import com.ttadak.material.presentation.dto.MaterialUploadResponse;
+import com.ttadak.shared.page.OffsetLimit;
 import com.ttadak.shared.response.ApiResponse;
+import com.ttadak.shared.response.PageResponse;
 import com.ttadak.shared.web.AuthMember;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -20,6 +29,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -63,6 +73,26 @@ class MaterialController extends MaterialControllerDocs {
         Material material = materialService.findStatus(memberId, materialId);
 
         return ApiResponse.success(MaterialStatusResponse.from(material));
+    }
+
+    @Override
+    @GetMapping
+    public ApiResponse<PageResponse<MaterialSummaryResponse>> findMaterials(
+        @AuthMember Long memberId,
+        @RequestParam(defaultValue = "RECENTLY_STUDIED") MaterialSort sort,
+        @RequestParam(defaultValue = "1") @Min(value = 1, message = "페이지 번호는 1 이상이어야 합니다.") int page,
+        @RequestParam(defaultValue = "20") @Min(value = 10, message = "페이지 크기는 10 이상이어야 합니다.") @Max(value = 30, message = "페이지 크기는 30 이하여야 합니다.") int size
+    ) {
+        FindMaterialPage findMaterialPage = FindMaterialPage.of(sort, OffsetLimit.of(page, size));
+        MaterialCards materialCards = materialService.findMaterials(memberId, findMaterialPage);
+
+        List<MaterialSummaryResponse> content = materialCards.cards()
+            .stream()
+            .map(MaterialSummaryResponse::from)
+            .toList();
+        PageResponse<MaterialSummaryResponse> response = PageResponse.of(content, materialCards.hasNext());
+
+        return ApiResponse.success(response);
     }
 
 }

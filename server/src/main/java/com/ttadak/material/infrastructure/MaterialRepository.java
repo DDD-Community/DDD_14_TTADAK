@@ -11,7 +11,7 @@ import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 
-public interface MaterialRepository extends JpaRepository<Material, Long> {
+public interface MaterialRepository extends JpaRepository<Material, Long>, MaterialQueryDslRepository {
 
     Optional<Material> findByIdAndStatus(Long id, EntityStatus status);
 

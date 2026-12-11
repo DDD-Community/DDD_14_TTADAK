@@ -5,7 +5,9 @@ import com.ttadak.material.infrastructure.MaterialRepository;
 import com.ttadak.shared.entity.EntityStatus;
 import com.ttadak.shared.error.CustomException;
 import com.ttadak.shared.error.ErrorCode;
+import com.ttadak.shared.page.OffsetLimit;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Component;
 
 @RequiredArgsConstructor
@@ -35,6 +37,13 @@ public class MaterialReader {
         }
 
         return material;
+    }
+
+    /** 글 뽑기를 마친 자료만 찾는다. FAILED인 자료는 회차 나누기에 실패한 자료만 찾는다. */
+    public MaterialSlice findAll(Long memberId, MaterialSort sort, OffsetLimit offsetLimit) {
+        Slice<Material> slice = materialRepository.findAll(memberId, offsetLimit.toPageable(), sort.orders());
+
+        return new MaterialSlice(slice.getContent(), slice.hasNext());
     }
 
 }

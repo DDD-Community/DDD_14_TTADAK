@@ -549,14 +549,16 @@ paths:
           in: query
           schema:
             type: integer
-            default: 0
-          description: 페이지 번호 (0부터)
+            default: 1
+          description: 페이지 번호 (1부터)
         - name: size
           in: query
           schema:
             type: integer
             default: 20
-          description: 페이지 크기
+            minimum: 10
+            maximum: 30
+          description: 페이지 크기 (10 이상 30 이하)
       responses:
         '200':
           description: 자료 목록
@@ -569,6 +571,22 @@ paths:
                     properties:
                       data:
                         $ref: '#/components/schemas/MaterialListResponse'
+        '400':
+          description: page가 1보다 작거나 size가 10~30 밖이거나 sort가 상수가 아님 (DEFAULT_VALIDATION_FAILED, field page·size·sort)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+              example:
+                result: ERROR
+                data: null
+                error:
+                  status: 400
+                  code: DEFAULT_VALIDATION_FAILED
+                  message: 요청 값이 올바르지 않습니다.
+                  data:
+                    - field: page
+                      reason: 페이지 번호는 1 이상이어야 합니다.
         '401':
           $ref: '#/components/responses/Unauthorized'
 
