@@ -13,6 +13,8 @@ import {
   summarize,
 } from '@/features/section-split/model/draftSections';
 import type { GetDraft200 } from '@/shared/api/generated/model/getDraft200';
+import iconPencil from '@/shared/assets/icon-pencil.svg';
+import iconScissors from '@/shared/assets/icon-scissors.svg';
 import iconTrash from '@/shared/assets/icon-trash.svg';
 import { objectParticle } from '@/shared/lib/korean';
 import { Button, dialog, DropdownMenu, Icon, MoreButton, toast } from '@/shared/ui';
@@ -102,7 +104,7 @@ export const DraftReview = ({
           const askRemove = () => {
             // 필사할 회차가 하나도 없으면 확정할 수 없다(Figma 3.2.9).
             if (items.length === 1) {
-              toast({ message: '필사할 회차를 하나 이상 남겨 주세요.', warning: true });
+              toast({ message: '필사할 회차를 하나 이상 남겨주세요.', warning: true });
               return;
             }
             void dialog({
@@ -149,12 +151,19 @@ export const DraftReview = ({
                   <DropdownMenu
                     label={`${order}회차 더보기`}
                     items={[
-                      { label: '제목 수정', onSelect: startEditing },
+                      { label: '제목 수정', icon: iconPencil, onSelect: startEditing },
                       {
                         label: '직접 내용 수정하기',
+                        icon: iconScissors,
                         onSelect: () => openContentEditor(item.key),
                       },
-                      { label: '이 회차 빼기', onSelect: askRemove, destructive: true },
+                      {
+                        label: '이 회차 빼기',
+                        icon: iconTrash,
+                        onSelect: askRemove,
+                        destructive: true,
+                        dividerBefore: true,
+                      },
                     ]}
                     renderTrigger={(trigger) => (
                       <MoreButton

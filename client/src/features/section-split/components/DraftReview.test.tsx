@@ -170,7 +170,7 @@ describe('DraftReview 회차 빼기', () => {
     await chooseRemove(user, 1);
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(screen.getByText('필사할 회차를 하나 이상 남겨 주세요.')).toBeVisible();
+    expect(screen.getByText('필사할 회차를 하나 이상 남겨주세요.')).toBeVisible();
     expect(cardTitles()).toEqual(['1회차 고려시대']);
   });
 });
