@@ -9,6 +9,7 @@ import static org.mockito.BDDMockito.then;
 import static org.mockito.Mockito.never;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 
+import com.ttadak.material.application.MaterialCardService;
 import com.ttadak.material.application.MaterialService;
 import com.ttadak.material.application.dto.FindMaterialPage;
 import com.ttadak.material.application.dto.MaterialCards;
@@ -53,6 +54,9 @@ class MaterialControllerTest {
 
     @MockitoBean
     private MaterialService materialService;
+
+    @MockitoBean
+    private MaterialCardService materialCardService;
 
     @Covers("53:AC-1")
     @Test
@@ -371,10 +375,10 @@ class MaterialControllerTest {
             .characterCount(2400)
             .create();
         ReflectionTestUtils.setField(splitting, "id", 13L);
-        given(materialService.findMaterials(eq(MEMBER_ID), any()))
+        given(materialCardService.findMaterials(eq(MEMBER_ID), any()))
             .willReturn(
                 MaterialCards.of(
-                    List.of(new MaterialCard(confirmed, 3, 3600), new MaterialCard(splitting, 0, 0)),
+                    List.of(new MaterialCard(confirmed, 3, 3600, true), new MaterialCard(splitting, 0, 0, false)),
                     true
                 )
             );
@@ -403,7 +407,7 @@ class MaterialControllerTest {
     @Covers("172:AC-12")
     @Test
     void 목록에_올_자료가_없으면_빈_content와_다음_페이지가_없다는_응답을_받는다() {
-        given(materialService.findMaterials(eq(MEMBER_ID), any())).willReturn(MaterialCards.of(List.of(), false));
+        given(materialCardService.findMaterials(eq(MEMBER_ID), any())).willReturn(MaterialCards.of(List.of(), false));
 
         findMaterials("")
             .assertThat()
@@ -415,21 +419,21 @@ class MaterialControllerTest {
 
     @Test
     void 정렬과_페이지를_보내지_않고_자료_목록을_조회하면_최근_학습_순의_첫_페이지_20개를_넘긴다() {
-        given(materialService.findMaterials(eq(MEMBER_ID), any())).willReturn(MaterialCards.of(List.of(), false));
+        given(materialCardService.findMaterials(eq(MEMBER_ID), any())).willReturn(MaterialCards.of(List.of(), false));
 
         findMaterials("");
 
-        then(materialService).should()
+        then(materialCardService).should()
             .findMaterials(MEMBER_ID, FindMaterialPage.of(MaterialSort.RECENTLY_STUDIED, OffsetLimit.of(1, 20)));
     }
 
     @Test
     void 정렬과_페이지를_보내_자료_목록을_조회하면_보낸_값을_넘긴다() {
-        given(materialService.findMaterials(eq(MEMBER_ID), any())).willReturn(MaterialCards.of(List.of(), false));
+        given(materialCardService.findMaterials(eq(MEMBER_ID), any())).willReturn(MaterialCards.of(List.of(), false));
 
         findMaterials("?sort=TITLE&page=2&size=10");
 
-        then(materialService).should()
+        then(materialCardService).should()
             .findMaterials(MEMBER_ID, FindMaterialPage.of(MaterialSort.TITLE, OffsetLimit.of(2, 10)));
     }
 
