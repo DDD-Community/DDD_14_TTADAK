@@ -187,8 +187,8 @@ class MaterialTest {
         material.failExtractionOnFile(FailureReason.ENCODING_FAILED, 2);
 
         assertThat(material.getSourceFiles()).containsExactly(
-            SourceFile.withoutPageCount(1, "1주차.txt", FileFormat.TXT),
-            new SourceFile(2, "2주차.txt", FileFormat.TXT, null, true)
+            new SourceFile(1, "1주차.txt", FileFormat.TXT),
+            new SourceFile(2, "2주차.txt", FileFormat.TXT, true)
         );
         assertThat(material.failedFileName()).isEqualTo("2주차.txt");
     }
@@ -223,7 +223,7 @@ class MaterialTest {
     @EnumSource(value = ProcessingStatus.class, names = {"EXTRACTING", "SPLITTING", "DRAFT", "CONFIRMED"})
     void 실패하지_않은_자료는_실패한_파일_이름이_없다(ProcessingStatus processingStatus) {
         Material material = MaterialFixture.material()
-            .sourceFiles(List.of(new SourceFile(1, "1주차.txt", FileFormat.TXT, null, true)))
+            .sourceFiles(List.of(new SourceFile(1, "1주차.txt", FileFormat.TXT, true)))
             .processingStatus(processingStatus)
             .create();
 
@@ -714,7 +714,7 @@ class MaterialTest {
 
     private List<SourceFile> sourceFiles(int count) {
         return IntStream.rangeClosed(1, count)
-            .mapToObj(seq -> SourceFile.withoutPageCount(seq, seq + "주차.txt", FileFormat.TXT))
+            .mapToObj(seq -> new SourceFile(seq, seq + "주차.txt", FileFormat.TXT))
             .toList();
     }
 
