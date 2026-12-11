@@ -12,7 +12,7 @@ public final class MaterialFixture {
 
     private Long memberId = 1L;
     private String title = "한국사 핵심정리";
-    private List<SourceFile> sourceFiles = List.of(new SourceFile(1, "한국사_핵심정리.pdf", FileFormat.PDF, 68, false));
+    private List<SourceFile> sourceFiles = List.of(new SourceFile(1, "한국사_핵심정리.pdf", FileFormat.PDF));
     private ProcessingStatus processingStatus = ProcessingStatus.EXTRACTING;
     private FailureReason failureReason;
 

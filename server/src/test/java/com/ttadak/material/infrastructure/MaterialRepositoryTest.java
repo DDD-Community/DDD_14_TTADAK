@@ -22,15 +22,15 @@ class MaterialRepositoryTest {
     private final MaterialRepository materialRepository;
     private final JdbcTemplate jdbcTemplate;
 
-    @Covers("95:AC-4")
+    @Covers("56:AC-15")
     @Test
-    void 원본_파일_목록은_PDF에만_쪽수를_담아_저장한다() throws JSONException {
+    void 원본_파일_목록은_PDF도_쪽수_없이_저장한다() throws JSONException {
         Long materialId = materialRepository.save(
             MaterialFixture.material()
                 .sourceFiles(
                     List.of(
-                        new SourceFile(1, "한국사_핵심정리.pdf", FileFormat.PDF, 68, false),
-                        SourceFile.withoutPageCount(2, "메모.txt", FileFormat.TXT)
+                        new SourceFile(1, "한국사_핵심정리.pdf", FileFormat.PDF),
+                        new SourceFile(2, "메모.txt", FileFormat.TXT)
                     )
                 )
                 .create()
@@ -46,7 +46,7 @@ class MaterialRepositoryTest {
         JSONAssert.assertEquals(
             """
                 [
-                  {"seq": 1, "name": "한국사_핵심정리.pdf", "type": "PDF", "pageCount": 68},
+                  {"seq": 1, "name": "한국사_핵심정리.pdf", "type": "PDF"},
                   {"seq": 2, "name": "메모.txt", "type": "TXT"}
                 ]
                 """,
@@ -62,8 +62,8 @@ class MaterialRepositoryTest {
             MaterialFixture.material()
                 .sourceFiles(
                     List.of(
-                        SourceFile.withoutPageCount(1, "1주차.txt", FileFormat.TXT),
-                        new SourceFile(2, "2주차.txt", FileFormat.TXT, null, true)
+                        new SourceFile(1, "1주차.txt", FileFormat.TXT),
+                        new SourceFile(2, "2주차.txt", FileFormat.TXT, true)
                     )
                 )
                 .create()
@@ -95,8 +95,8 @@ class MaterialRepositoryTest {
             MaterialFixture.material()
                 .sourceFiles(
                     List.of(
-                        SourceFile.withoutPageCount(1, "1주차.txt", FileFormat.TXT),
-                        new SourceFile(2, "2주차.txt", FileFormat.TXT, null, true)
+                        new SourceFile(1, "1주차.txt", FileFormat.TXT),
+                        new SourceFile(2, "2주차.txt", FileFormat.TXT, true)
                     )
                 )
                 .create()
@@ -106,8 +106,8 @@ class MaterialRepositoryTest {
         var saved = materialRepository.findById(materialId).orElseThrow();
 
         assertThat(saved.getSourceFiles()).containsExactly(
-            SourceFile.withoutPageCount(1, "1주차.txt", FileFormat.TXT),
-            new SourceFile(2, "2주차.txt", FileFormat.TXT, null, true)
+            new SourceFile(1, "1주차.txt", FileFormat.TXT),
+            new SourceFile(2, "2주차.txt", FileFormat.TXT, true)
         );
     }
 

@@ -1,6 +1,7 @@
 package com.ttadak.section.infrastructure;
 
 import com.ttadak.section.domain.Section;
+import com.ttadak.section.domain.SectionSummary;
 import com.ttadak.shared.entity.EntityStatus;
 import java.time.LocalDateTime;
 import java.util.Collection;
@@ -27,5 +28,7 @@ public interface SectionRepository extends JpaRepository<Section, Long> {
             and s.status = :status
         """)
     int softDeleteByIdInAndStatus(Collection<Long> ids, EntityStatus status, LocalDateTime deletedAt);
+
+    List<SectionSummary> findAllByMaterialIdAndStatusOrderBySectionOrder(Long materialId, EntityStatus status);
 
 }

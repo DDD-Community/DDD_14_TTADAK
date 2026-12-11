@@ -59,7 +59,7 @@
 - R-MAT-6: 처리 상태는 `EXTRACTING`에서 `SPLITTING`이나 `FAILED`로, `SPLITTING`이나 `REFINING`에서 `DRAFT`나 `FAILED`로, `DRAFT`나 `FAILED`에서 `SPLITTING`이나 `REFINING`으로, `DRAFT`에서 `CONFIRMED`로만 바뀐다(SEC-03 확정, SEC-07 AI 제목 실패, `REFINING`은 2026-12-10 사용자 결정)
 - R-MAT-7: 처리 상태가 `FAILED`인 자료와, 다시 나누기가 실패한 `DRAFT`인 자료만 실패 이유를 갖는다. 다시 나누기가 실패한 `DRAFT`의 실패 이유는 `SPLIT_FAILED`다
 - R-MAT-8: 자료 하나에 자료 본문은 하나다(팀 DB 문서)
-- R-MAT-9: 처리 상태가 `FAILED`이고 실패 이유가 `ENCODING_FAILED`, `SCANNED_PDF`, `ENCRYPTED_PDF`, `CONTENT_TOO_LARGE` 중 하나이거나, 파일이 열리지 않아(손상, 암호) 실패 이유가 `EXTRACTION_FAILED`인 자료만 글 뽑기 실패로 표시한 원본 파일을 갖는다. 그 원본 파일은 하나다(LOG-208 실패)
+- R-MAT-9: 처리 상태가 `FAILED`이고 실패 이유가 `ENCODING_FAILED`, `SCANNED_PDF`, `ENCRYPTED_PDF`, `CONTENT_TOO_LARGE` 중 하나이거나, 파일이 열리지 않거나(손상, 암호), 열리지만 쪽의 내용이 손상돼 읽지 못하거나, 글자가 깨져(LOG-207 깨진 글자) 실패 이유가 `EXTRACTION_FAILED`인 자료만 글 뽑기 실패로 표시한 원본 파일을 갖는다. 그 원본 파일은 하나다(LOG-208 실패, 2026-12-10 사용자 결정)
 - R-MAT-10: 다시 나누는 자료는 처리 상태가 `DRAFT`이거나, 처리 상태가 `FAILED`이고 실패 이유가 `SPLIT_FAILED`다. 다른 자료는 원문이 없거나, 나누거나 정제하는 중이거나, 확정한 자료다(SEC-04 회차 조정 화면, SEC-17 처음 나누기)
 - R-MAT-11: 처리 상태가 `EXTRACTING`, `SPLITTING`, `REFINING`인 자료는 이름을 바꾸지 못한다. 서버가 그 자료의 글을 뽑거나 회차를 나누는 중이다(2026-12-11 사용자 결정)
 
@@ -68,7 +68,6 @@
 - 순번 (`seq`): 파일의 순서. 자연 정렬(LOG-104 파일 순서)
 - 파일 이름 (`name`): 올린 파일의 이름
 - 파일 형식 (`type`): `TXT`, `MD`, `DOCX`, `PDF`
-- 쪽수 (`pageCount`): PDF의 쪽수. PDF가 아니면 없다
 - 글 뽑기 실패 (`failed`): 이 파일에서 글 뽑기가 실패했는지. 파일 문제로 글 뽑기가 실패한 파일만 참이다(R-MAT-9)
 
 ### 자료 본문 (`MaterialContent`, 자료의 엔티티)
@@ -88,7 +87,7 @@
 | R-MAT-6 | 처리 상태는 EXTRACTING에서 SPLITTING이나 FAILED로, SPLITTING이나 REFINING에서 DRAFT나 FAILED로, DRAFT나 FAILED에서 SPLITTING이나 REFINING으로, DRAFT에서 CONFIRMED로만 바뀐다(SEC-03 확정, SEC-07 AI 제목 실패, REFINING은 2026-12-10 사용자 결정) |
 | R-MAT-7 | 처리 상태가 FAILED인 자료와, 다시 나누기가 실패한 DRAFT인 자료만 실패 이유를 갖는다. 다시 나누기가 실패한 DRAFT의 실패 이유는 SPLIT_FAILED다 |
 | R-MAT-8 | 자료 하나에 자료 본문은 하나다(팀 DB 문서) |
-| R-MAT-9 | 처리 상태가 FAILED이고 실패 이유가 ENCODING_FAILED, SCANNED_PDF, ENCRYPTED_PDF, CONTENT_TOO_LARGE 중 하나이거나, 파일이 열리지 않아(손상, 암호) 실패 이유가 EXTRACTION_FAILED인 자료만 글 뽑기 실패로 표시한 원본 파일을 갖는다. 그 원본 파일은 하나다(LOG-208 실패) |
+| R-MAT-9 | 처리 상태가 FAILED이고 실패 이유가 ENCODING_FAILED, SCANNED_PDF, ENCRYPTED_PDF, CONTENT_TOO_LARGE 중 하나이거나, 파일이 열리지 않거나(손상, 암호), 열리지만 쪽의 내용이 손상돼 읽지 못하거나, 글자가 깨져(LOG-207 깨진 글자) 실패 이유가 EXTRACTION_FAILED인 자료만 글 뽑기 실패로 표시한 원본 파일을 갖는다. 그 원본 파일은 하나다(LOG-208 실패, 2026-12-10 사용자 결정) |
 | R-MAT-10 | 다시 나누는 자료는 처리 상태가 DRAFT이거나, 처리 상태가 FAILED이고 실패 이유가 SPLIT_FAILED다. 다른 자료는 원문이 없거나, 나누거나 정제하는 중이거나, 확정한 자료다(SEC-04 회차 조정 화면, SEC-17 처음 나누기) |
 | R-MAT-11 | 처리 상태가 EXTRACTING, SPLITTING, REFINING인 자료는 이름을 바꾸지 못한다. 서버가 그 자료의 글을 뽑거나 회차를 나누는 중이다(2026-12-11 사용자 결정) |
 

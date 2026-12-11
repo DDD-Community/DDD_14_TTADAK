@@ -60,20 +60,28 @@ class FileValidatorTest {
         assertThatNoException().isThrownBy(() -> fileValidator.validateFiles(files));
     }
 
-    @Covers({"54:AC-7", "55:AC-15"})
+    @Covers("56:AC-1")
     @ParameterizedTest(name = "{0}")
-    @ValueSource(strings = {"노트.doc", "노트.pdf"})
-    void 확장자가_txt_md_markdown_docx가_아닌_파일이_있으면_거절된다(String fileName) {
-        var files = List.of(file("1주차.md", 100), file(fileName, 100));
+    @ValueSource(strings = {"노트.pdf", "노트.PDF"})
+    void 확장자가_pdf인_파일은_대소문자와_관계없이_받는다(String fileName) {
+        var files = List.of(file(fileName, 100));
 
-        assertRejected(files, ErrorCode.MATERIAL_INVALID_FILE_TYPE);
+        assertThatNoException().isThrownBy(() -> fileValidator.validateFiles(files));
     }
 
-    @Covers("53:AC-7")
+    @Covers("56:AC-14")
+    @Test
+    void txt_md_pdf_파일을_함께_받는다() {
+        var files = List.of(file("1주차.txt", 100), file("2주차.md", 100), file("3주차.pdf", 100));
+
+        assertThatNoException().isThrownBy(() -> fileValidator.validateFiles(files));
+    }
+
+    @Covers({"53:AC-7", "54:AC-7", "55:AC-15", "56:AC-16"})
     @ParameterizedTest(name = "{0}")
-    @ValueSource(strings = {"1주차.pdf", "1주차"})
-    void 지금_받지_않는_형식이거나_형식을_모르는_파일이_있으면_거절된다(String fileName) {
-        var files = List.of(file("2주차.txt", 100), file(fileName, 100));
+    @ValueSource(strings = {"노트.doc", "노트.hwp", "노트.pptx", "노트"})
+    void 받는_형식이_아니거나_형식을_모르는_파일이_있으면_거절된다(String fileName) {
+        var files = List.of(file("1주차.md", 100), file(fileName, 100));
 
         assertRejected(files, ErrorCode.MATERIAL_INVALID_FILE_TYPE);
     }
