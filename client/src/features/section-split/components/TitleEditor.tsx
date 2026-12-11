@@ -7,6 +7,22 @@ import {
 } from '@/features/section-split/model/draftSections';
 import { cn } from '@/shared/lib/cn';
 
+/**
+ * 빈 제목으로 저장하려 할 때 칸을 좌우로 흔든다. Figma 3.2.5 "제목 입력"(1445:25472)의 움직임:
+ * x 0 → -4 → 4 → -3 → 3 → -1.5 → 1 → 0px, 0.4초, ease-in-out. 프로토타입은 3초마다 반복하지만
+ * 저장을 누를 때마다 한 번씩 흔든다. 움직임 줄이기 설정이면 흔들지 않는다.
+ */
+const SHAKE_X = [0, -4, 4, -3, 3, -1.5, 1, 0];
+
+const shake = (element: HTMLElement | null) => {
+  if (!element || typeof element.animate !== 'function') return;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  element.animate(
+    SHAKE_X.map((x) => ({ transform: `translateX(${x}px)` })),
+    { duration: 400, easing: 'ease-in-out' },
+  );
+};
+
 export type TitleEditorProps = {
   /** 고치기 전 제목. AI 제목이 비었으면 빈 칸에서 시작한다. */
   initialTitle: string;
@@ -33,6 +49,7 @@ export const TitleEditor = ({
   const [value, setValue] = useState(initialTitle);
   const [error, setError] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
 
   // 메뉴나 제목을 눌러 열자마자 고칠 수 있게 칸에 포커스를 둔다.
   useEffect(() => {
@@ -47,6 +64,7 @@ export const TitleEditor = ({
   const submit = () => {
     if (!isTitleValid(value)) {
       showError(true);
+      shake(boxRef.current);
       return;
     }
     onSubmit(value);
@@ -54,6 +72,7 @@ export const TitleEditor = ({
 
   return (
     <div
+      ref={boxRef}
       className={cn(
         'flex h-10 w-110 max-w-full items-center gap-0.5 rounded-10 border-2 bg-default px-3 shadow-[0_0_0_4px_rgb(255_141_35_/_0.18)]',
         error ? 'border-error' : 'border-brand',

@@ -98,4 +98,28 @@ describe('DropdownMenu', () => {
     expect(screen.getAllByRole('menuitem')).toHaveLength(2);
     expect(screen.queryByRole('menuitemradio')).not.toBeInTheDocument();
   });
+
+  it('구분선을 넣어도 화살표는 항목 사이만 옮긴다', async () => {
+    const user = userEvent.setup();
+    render(
+      <DropdownMenu
+        label="회차 더보기"
+        items={[
+          { label: '제목 수정', icon: 'pencil.svg', onSelect: () => {} },
+          {
+            label: '빼기',
+            icon: 'trash.svg',
+            destructive: true,
+            dividerBefore: true,
+            onSelect: () => {},
+          },
+        ]}
+      />,
+    );
+
+    await user.click(screen.getByRole('button', { name: '회차 더보기' }));
+    expect(screen.getByRole('menu').querySelector('hr')).not.toBeNull();
+    await user.keyboard('{ArrowDown}');
+    expect(screen.getByRole('menuitem', { name: '빼기' })).toHaveFocus();
+  });
 });
