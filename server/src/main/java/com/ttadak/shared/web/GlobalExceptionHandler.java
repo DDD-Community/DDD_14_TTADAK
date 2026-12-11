@@ -10,9 +10,11 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
+import org.springframework.beans.TypeMismatchException;
 import org.springframework.boot.logging.LogLevel;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatusCode;
@@ -25,9 +27,11 @@ import org.springframework.validation.method.ParameterValidationResult;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 import tools.jackson.core.JacksonException;
@@ -90,7 +94,7 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             )
             .toList();
 
-        return handleBodyViolations(ex, fieldErrors, headers, request);
+        return handleFieldViolations(ex, fieldErrors, headers, request);
     }
 
     /** 서블릿 컨테이너가 업로드 한도(`spring.servlet.multipart`)를 넘은 요청을 거절하면 파일 크기 초과로 응답한다. */
@@ -112,7 +116,7 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return super.handleExceptionInternal(ex, ApiResponse.error(errorCode), headers, errorCode.getStatus(), request);
     }
 
-    /** 요청 파라미터에도 검증 어노테이션이 있는 API는 본문의 검증 실패가 이 예외로 온다. */
+    /** 요청 본문과 요청 파라미터의 검증 실패가 이 예외로 온다. 요청 파라미터는 파라미터의 이름을 필드로 응답한다. */
     @Override
     protected ResponseEntity<Object> handleHandlerMethodValidationException(
         HandlerMethodValidationException ex,
@@ -124,8 +128,12 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             .stream()
             .filter(result -> result.getMethodParameter().hasParameterAnnotation(RequestBody.class))
             .toList();
+        List<ParameterValidationResult> paramResults = ex.getParameterValidationResults()
+            .stream()
+            .filter(result -> result.getMethodParameter().hasParameterAnnotation(RequestParam.class))
+            .toList();
 
-        if (bodyResults.isEmpty()) {
+        if (bodyResults.isEmpty() && paramResults.isEmpty()) {
             return handleExceptionInternal(ex, null, headers, status, request);
         }
 
@@ -136,8 +144,39 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             .map(ParameterErrors::getFieldErrors)
             .flatMap(List::stream)
             .toList();
+        List<FieldError> paramErrors = paramResults.stream()
+            .flatMap(
+                result -> result.getResolvableErrors()
+                    .stream()
+                    .map(
+                        error -> new FieldError(
+                            "request",
+                            result.getMethodParameter().getParameterName(),
+                            error.getDefaultMessage()
+                        )
+                    )
+            )
+            .toList();
+        List<FieldError> fieldErrors = Stream.concat(bodyErrors.stream(), paramErrors.stream()).toList();
 
-        return handleBodyViolations(ex, bodyErrors, headers, request);
+        return handleFieldViolations(ex, fieldErrors, headers, request);
+    }
+
+    /** 요청 파라미터의 값을 그 타입으로 바꾸지 못하면(enum의 상수가 아닌 값 등) 그 파라미터로 검증 실패를 응답한다. 경로 변수의 타입 불일치는 형식 오류다. */
+    @Override
+    protected @Nullable ResponseEntity<Object> handleTypeMismatch(
+        @NonNull TypeMismatchException ex,
+        @NonNull HttpHeaders headers,
+        @NonNull HttpStatusCode status,
+        @NonNull WebRequest request
+    ) {
+        if (ex instanceof MethodArgumentTypeMismatchException mismatch
+            && mismatch.getParameter().hasParameterAnnotation(RequestParam.class)) {
+            FieldError error = new FieldError("request", mismatch.getName(), ENUM_REASON);
+            return handleFieldViolations(ex, List.of(error), headers, request);
+        }
+
+        return super.handleTypeMismatch(ex, headers, status, request);
     }
 
     /**
@@ -173,7 +212,7 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             && cause.getTargetType() != null
             && cause.getTargetType().isEnum()) {
             FieldError error = new FieldError("request", fieldOf(cause), ENUM_REASON);
-            return handleBodyViolations(ex, List.of(error), headers, request);
+            return handleFieldViolations(ex, List.of(error), headers, request);
         }
 
         return handleExceptionInternal(ex, null, headers, status, request);
@@ -209,7 +248,7 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return super.handleExceptionInternal(ex, response, headers, statusCode, request);
     }
 
-    private ResponseEntity<Object> handleBodyViolations(
+    private ResponseEntity<Object> handleFieldViolations(
         Exception ex,
         List<FieldError> fieldErrors,
         HttpHeaders headers,

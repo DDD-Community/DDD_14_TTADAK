@@ -205,14 +205,34 @@ class ErrorResponseTest {
             .hasPathSatisfying("$.error.code", v -> v.assertThat().isEqualTo("DEFAULT_MALFORMED_REQUEST"));
     }
 
+    @Covers("172:AC-13")
     @Test
-    void 요청_파라미터가_검증을_통과하지_못하면_400_DEFAULT_MALFORMED_REQUEST다() {
+    void 요청_파라미터가_검증을_통과하지_못하면_그_파라미터로_검증_실패를_응답한다() {
         mvcTester.get()
             .uri("/api/probe/param?size=0")
             .assertThat()
             .hasStatus(HttpStatus.BAD_REQUEST)
             .bodyJson()
-            .hasPathSatisfying("$.error.code", v -> v.assertThat().isEqualTo("DEFAULT_MALFORMED_REQUEST"));
+            .hasPathSatisfying("$.error.code", v -> v.assertThat().isEqualTo("DEFAULT_VALIDATION_FAILED"))
+            .hasPathSatisfying(
+                "$.error.data",
+                v -> v.assertThat().asList().containsExactly(Map.of("field", "size", "reason", "1 이상이어야 합니다."))
+            );
+    }
+
+    @Covers("172:AC-13")
+    @Test
+    void 요청_파라미터의_enum에_상수가_아닌_값이_오면_그_파라미터로_검증_실패를_응답한다() {
+        mvcTester.get()
+            .uri("/api/probe/param-kind?kind=THIRD")
+            .assertThat()
+            .hasStatus(HttpStatus.BAD_REQUEST)
+            .bodyJson()
+            .hasPathSatisfying("$.error.code", v -> v.assertThat().isEqualTo("DEFAULT_VALIDATION_FAILED"))
+            .hasPathSatisfying(
+                "$.error.data",
+                v -> v.assertThat().asList().containsExactly(Map.of("field", "kind", "reason", "허용하지 않는 값입니다."))
+            );
     }
 
     @Test
@@ -402,6 +422,11 @@ class ErrorResponseTest {
         @GetMapping("/probe/param")
         ApiResponse<Integer> param(@RequestParam @Min(value = 1, message = "1 이상이어야 합니다.") int size) {
             return ApiResponse.success(size);
+        }
+
+        @GetMapping("/probe/param-kind")
+        ApiResponse<ProbeKind> paramKind(@RequestParam ProbeKind kind) {
+            return ApiResponse.success(kind);
         }
 
         @GetMapping("/probe/bug")
