@@ -112,6 +112,10 @@ describe('SectionSplitPage', () => {
     );
     expect(slots).toHaveLength(3);
     expect(slots[0]).toHaveTextContent('1회차범위를 찾는 중…');
+    // Figma 3.x 헤더처럼 학습 단계 탭을 보인다.
+    expect(
+      within(screen.getByRole('list', { name: '학습 단계' })).getAllByRole('listitem'),
+    ).toHaveLength(3);
   });
 
   it('글을 뽑는 중이면 문서 읽는 중을 보여 준다', async () => {
@@ -154,16 +158,15 @@ describe('SectionSplitPage', () => {
     expect(await screen.findByRole('heading', { name: '회차를 나누지 못했어요' })).toBeVisible();
   });
 
-  it('10초가 지나면 보통 1~2분 걸린다고 알리고, 2분이 넘으면 나누기 실패로 바꾼다', async () => {
+  it('2분이 넘으면 나누기 실패로 바꾼다', async () => {
     answerStatuses('SPLITTING');
     await renderSplitPage();
     await screen.findByText('회차 나누는 중...');
-    expect(screen.queryByText('보통 1~2분 걸려요')).not.toBeInTheDocument();
 
-    await advance(10_000);
-    expect(screen.getByText('보통 1~2분 걸려요')).toBeVisible();
+    await advance(119_000);
+    expect(screen.getByRole('heading', { name: '자료를 회차로 나누는 중이에요' })).toBeVisible();
 
-    await advance(110_000);
+    await advance(1000);
     expect(screen.getByRole('heading', { name: '회차를 나누지 못했어요' })).toBeVisible();
   });
 

@@ -19,6 +19,6 @@ export {
   type SplitProgressProps,
 } from '@/features/section-split/components/SplitProgress';
 export { useSplitWait } from '@/features/section-split/hooks/useSplitWait';
-export { isProcessing, skeletonCount } from '@/features/section-split/lib/splitStatus';
+export { isProcessing, SKELETON_COUNT } from '@/features/section-split/lib/splitStatus';
 export { confirmErrorMessage } from '@/features/section-split/lib/confirmError';
 export { toConfirmBody } from '@/features/section-split/model/draftSections';
