@@ -169,7 +169,7 @@ components:
           $ref: '#/components/schemas/MaterialStatus'
         sectionCount:
           type: integer
-          description: 확정한 회차 수. CONFIRMED가 아니면 0
+          description: 회차 수. CONFIRMED이면 확정한 회차 수다. DRAFT이면 초안의 회차 수이고 초안 조회(GET /materials/{materialId}/draft)의 sectionCount와 같다. 그 밖에는 0
         charCount:
           type: integer
           description: 총 분량(글자 수). CONFIRMED이면 회차 글자 수의 합이고 회차 목록 조회의 charCount와 같다. 그 전에는 원문의 글자 수다. 글 뽑기를 마치기 전이면 0
