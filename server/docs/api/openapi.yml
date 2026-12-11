@@ -113,7 +113,7 @@ components:
     ConsentType:
       type: string
       enum: [AGE_14_OR_OVER, TERMS_OF_SERVICE, PRIVACY_COLLECTION]
-      description: "AGE_14_OR_OVER: 만 14세 이상 확인 | TERMS_OF_SERVICE: 이용약관 | PRIVACY_COLLECTION: 개인정보 수집·이용. 지금은 이 값을 받는 API가 없다. 약관 동의를 받는 방법은 정하지 않았다(ACC-12)"
+      description: "AGE_14_OR_OVER: 만 14세 이상 확인 | TERMS_OF_SERVICE: 이용약관 | PRIVACY_COLLECTION: 개인정보 수집·이용. 지금은 이 값을 받는 API가 없다. 약관 동의를 받는 방법은 정하지 않았다"
 
     SocialProvider:
       type: string
