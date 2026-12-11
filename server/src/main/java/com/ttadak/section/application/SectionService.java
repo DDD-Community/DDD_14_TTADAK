@@ -44,7 +44,13 @@ public class SectionService {
 
     /** AI의 응답을 기다리므로 트랜잭션을 열지 않는다. 원문 읽기와 결과 저장은 각자의 트랜잭션에서 한다. */
     public void splitDraft(Long materialId, SplitMethod splitMethod) {
-        SplitSource splitSource = splitSourceReader.find(materialId);
+        Optional<SplitSource> foundSplitSource = splitSourceReader.find(materialId);
+
+        // 지운 자료의 회차 나누기는 시작하지 않는다.
+        if (foundSplitSource.isEmpty()) {
+            return;
+        }
+        SplitSource splitSource = foundSplitSource.get();
 
         // 나누지 않으면 AI가 실패해도 1회차를 대신 만들어, 언제나 초안이 있다.
         if (splitMethod == SplitMethod.NONE) {

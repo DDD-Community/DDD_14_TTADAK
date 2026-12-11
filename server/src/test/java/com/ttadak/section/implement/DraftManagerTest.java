@@ -10,8 +10,10 @@ import com.ttadak.material.domain.MaterialContent;
 import com.ttadak.material.domain.ProcessingStatus;
 import com.ttadak.material.fixture.MaterialContentFixture;
 import com.ttadak.material.fixture.MaterialFixture;
+import com.ttadak.material.implement.MaterialManager;
 import com.ttadak.material.infrastructure.MaterialContentRepository;
 import com.ttadak.material.infrastructure.MaterialRepository;
+import com.ttadak.section.domain.Draft;
 import com.ttadak.section.domain.ResplitStartedEvent;
 import com.ttadak.section.domain.SplitMethod;
 import com.ttadak.shared.Covers;
@@ -41,6 +43,7 @@ class DraftManagerTest {
     );
 
     private final DraftManager draftManager;
+    private final MaterialManager materialManager;
     private final MaterialRepository materialRepository;
     private final MaterialContentRepository materialContentRepository;
     private final JdbcTemplate jdbcTemplate;
@@ -275,6 +278,44 @@ class DraftManagerTest {
         assertThat(materialRepository.findById(materialId)).get()
             .extracting(Material::getProcessingStatus)
             .isEqualTo(ProcessingStatus.SPLITTING);
+    }
+
+    @Covers("174:AC-5")
+    @Test
+    void 회차를_나누는_중에_지운_자료의_회차_나누기가_성공으로_끝나면_결과를_버리고_초안과_처리_상태가_그대로다() {
+        Long materialId = splittingMaterialWithDraftUpdatedAt(NOW, DRAFT);
+        materialManager.delete(MEMBER_ID, materialId, NOW);
+        Draft newDraft = Draft.unsplit("한국사 핵심정리", "신석기 시대 사람들은 간석기를 쓰며...");
+
+        draftManager.complete(materialId, newDraft);
+
+        assertThat(materialRepository.findById(materialId)).get().satisfies(material -> {
+            assertThat(material.isDeleted()).isTrue();
+            assertThat(material.getProcessingStatus()).isEqualTo(ProcessingStatus.SPLITTING);
+        });
+        assertThat(materialContentRepository.findAll()).singleElement().satisfies(content -> {
+            assertThat(content.isDeleted()).isTrue();
+            assertThat(content.getDraft()).isEqualTo(DRAFT);
+        });
+    }
+
+    @Covers("174:AC-5")
+    @Test
+    void 회차를_나누는_중에_지운_자료의_회차_나누기가_실패로_끝나면_결과를_버리고_처리_상태와_실패_이유가_그대로다() {
+        Long materialId = splittingMaterialWithDraftUpdatedAt(NOW, DRAFT);
+        materialManager.delete(MEMBER_ID, materialId, NOW);
+
+        draftManager.fail(materialId);
+
+        assertThat(materialRepository.findById(materialId)).get().satisfies(material -> {
+            assertThat(material.isDeleted()).isTrue();
+            assertThat(material.getProcessingStatus()).isEqualTo(ProcessingStatus.SPLITTING);
+            assertThat(material.getFailureReason()).isNull();
+        });
+        assertThat(materialContentRepository.findAll()).singleElement().satisfies(content -> {
+            assertThat(content.isDeleted()).isTrue();
+            assertThat(content.getDraft()).isEqualTo(DRAFT);
+        });
     }
 
     private Long splittingMaterialUpdatedAt(LocalDateTime updatedAt) {
