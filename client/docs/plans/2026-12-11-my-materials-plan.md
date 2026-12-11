@@ -128,20 +128,8 @@ type MaterialCardProps = {
   - 테스트: jsdom에는 `IntersectionObserver`가 없어 테스트에서 mock한다. 공통 mock은 `src/test/`에 둔다.
 
 - 첫 로딩은 그리드 자리에 `LoadingIndicator`.
-- 조회 실패는 공통 `PageError`를 쓴다: 제목 "자료를 불러오지 못했어요", 설명 "잠시 후 다시 시도해 주세요.", 액션 [다시 시도] → `refetch()`(문구 임시).
-
-### PageError (공통)
-
-페이지 본문 자리를 채우는 에러 화면. 이번 화면의 목록 조회 실패에 쓰고, 루트 `ErrorPage`도 이것으로 바꾼다. `ErrorPage`는 지금처럼 `<main className="min-h-svh ...">`로 감싸고 안에 `PageError`를 넣는다(호출처 `routes/-components/RootError.tsx`, props·기존 테스트 유지).
-
-```ts
-type PageErrorProps = {
-  title: ReactNode;
-  description?: ReactNode;
-  action?: { label: string; onClick: () => void }; // Button primary
-  children?: ReactNode; // 설명 아래 덧붙일 내용 (ErrorPage의 local 오류 메시지 등)
-};
-```
+- 조회 실패는 임시로 "자료를 불러오지 못했어요" + "다시 시도" 버튼(`refetch()`)만 둔다. 공통 `PageError`는 만들지 않는다(12/11 HaYeong).
+- 정렬을 바꾸는 동안 이전 목록을 보여 준다(`keepPreviousData`). 그동안은 다음 페이지를 받지 않는다.
 
 ### 이름 바꾸기
 
@@ -183,7 +171,7 @@ type PageErrorProps = {
 - [x] 2. `MaterialSortMenu`, `?sort=` 라우트 연결 (그리드 레이아웃은 1단계에서 함. 빈 상태는 뒤로 미룸)
 - [x] 3. `material-card.ts`·`relative-time.ts`·`pagination.ts`·`material-sort.ts` 테스트 먼저 → 구현. HomePage 고정 데이터도 `MaterialSummary` → `toMaterialCardView`로 그림
 - [x] 4. `InfiniteScrollTrigger`·`use-intersection` + 테스트. `client-ui-components` 갱신. 공통 `PageError`는 이번에 만들지 않음(12/11 HaYeong)
-- [ ] 5. 목록 API(`useInfiniteQuery` 감싸기, `?sort=`) 연결, 첫 로딩·조회 실패, active 카드 표시. `client-api`에 무한 목록 key 규칙(생성 key + `'infinite'`) 추가
+- [x] 5. 목록 API(`useInfiniteQuery` 감싸기, `?sort=`) 연결, 첫 로딩·조회 실패, active 카드 표시. `client-api`에 무한 목록 key 규칙(생성 key + `'infinite'`) 추가
 - [ ] 6. 이름 바꾸기 (Dialog·검증·API)
 - [ ] 7. 삭제 (확인 창·토스트·API)
 - [ ] 8. `pnpm verify`, 브라우저 확인(데스크톱·390px), 남길 내용(카드 상태→슬롯, `?sort=`, active 규칙, 상대 시각)을 새 spec `specs/my-materials.md`로 옮기고 이 plan 삭제
@@ -204,3 +192,4 @@ type PageErrorProps = {
 - 2026-12-11: 1단계 완료. `MaterialCard`와 HomePage 고정 데이터(상태 6종 중 DRAFT 제외). 비활성 카드 버튼은 시안대로 secondary. active 카드의 주황 번짐 그림자는 토큰이 없어 넣지 않음(테두리만). 빈 상태·조회 실패는 HaYeong 요청으로 뒤로 미룸.
 - 2026-12-11: 2·3단계 완료. 정렬 메뉴와 `?sort=`(HomeRoute가 search를 HomePage에 넘김), 상태 변환·active 고르기·상대 시각·다음 페이지 계산을 테스트 먼저 구현. 고정 데이터를 `MaterialSummary` 모양으로 바꿔 실제 변환 로직으로 그림. `pnpm verify` 통과(테스트 92개).
 - 2026-12-11: 4단계 완료. 공통 `PageError`(루트 `ErrorPage` 교체 포함)는 HaYeong 요청으로 하지 않음. 조회 실패·빈 상태 화면은 계속 뒤로 미룸. `InfiniteScrollTrigger`는 받는 동안 관찰을 멈췄다가 다시 켜서, 화면보다 짧은 페이지에서도 이어 받는다.
+- 2026-12-11: 5단계 완료. 목록 API를 `useMaterialList`(useInfiniteQuery)로 연결, 고정 데이터 삭제. 조회 실패·빈 상태는 문구만 둔 임시 화면. 날짜로 읽을 수 없는 `lastStudiedAt`은 active 고르기에서 건너뜀.

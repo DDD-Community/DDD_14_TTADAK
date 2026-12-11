@@ -131,4 +131,13 @@ describe('pickActiveMaterialId', () => {
   it('학습 기록이 없으면 null', () => {
     expect(pickActiveMaterialId([confirmed({ materialId: 1 })])).toBeNull();
   });
+
+  it('날짜로 읽을 수 없는 학습 시각은 건너뛴다', () => {
+    const materials = [
+      confirmed({ materialId: 1, lastStudiedAt: 'not-a-date' }),
+      confirmed({ materialId: 2, lastStudiedAt: '2026-12-10T09:00:00+09:00' }),
+    ];
+
+    expect(pickActiveMaterialId(materials)).toBe(2);
+  });
 });

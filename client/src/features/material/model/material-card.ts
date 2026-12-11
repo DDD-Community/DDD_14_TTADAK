@@ -102,6 +102,7 @@ export const pickActiveMaterialId = (materials: MaterialSummary[]): number | nul
   for (const { materialId, lastStudiedAt } of materials) {
     if (materialId === undefined || !lastStudiedAt) continue;
     const time = new Date(lastStudiedAt).getTime();
+    if (Number.isNaN(time)) continue;
     if (!active || time > active.time) active = { id: materialId, time };
   }
   return active?.id ?? null;

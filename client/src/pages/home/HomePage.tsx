@@ -1,96 +1,79 @@
 import { useState } from 'react';
 
-import { pickActiveMaterialId, toMaterialCardView } from '@/features/material';
-import type { MaterialSort, MaterialSummary } from '@/shared/api/generated/model';
+import { pickActiveMaterialId, toMaterialCardView, useMaterialList } from '@/features/material';
+import type { MaterialSort } from '@/shared/api/generated/model';
 import iconFolder from '@/shared/assets/icon-folder.svg';
-import { Header, Icon } from '@/shared/ui';
+import { Button, Header, Icon, InfiniteScrollTrigger, LoadingIndicator } from '@/shared/ui';
 
 import { MaterialCardItem } from '@/pages/home/components/MaterialCardItem';
 import { MaterialSortMenu } from '@/pages/home/components/MaterialSortMenu';
-
-// TODO(#65): 5단계에서 목록 API로 바꾼다. 지금은 카드 상태별 모양을 보기 위한 고정 데이터다.
-const HOUR = 3_600_000;
-const ago = (hours: number) => new Date(Date.now() - hours * HOUR).toISOString();
-const MOCK_MATERIALS: MaterialSummary[] = [
-  {
-    materialId: 1,
-    title: '🌻 한국사_핵심정리',
-    status: 'CONFIRMED',
-    sectionCount: 4,
-    charCount: 12400,
-    completedSectionCount: 1,
-    buttonState: 'CONTINUE',
-    lastStudiedAt: ago(2),
-    createdAt: ago(24 * 5),
-  },
-  {
-    materialId: 2,
-    title: '📘 행정법 총론 3장',
-    status: 'CONFIRMED',
-    sectionCount: 6,
-    charCount: 18200,
-    completedSectionCount: 3,
-    buttonState: 'CONTINUE',
-    lastStudiedAt: ago(26),
-    createdAt: ago(24 * 6),
-  },
-  {
-    materialId: 3,
-    title: '🧬 생명과학Ⅱ 유전',
-    status: 'CONFIRMED',
-    sectionCount: 5,
-    charCount: 9800,
-    completedSectionCount: 0,
-    buttonState: 'START',
-    lastStudiedAt: null,
-    createdAt: ago(24 * 3),
-  },
-  {
-    materialId: 4,
-    title: '📗 토익 RC 문법 정리',
-    status: 'CONFIRMED',
-    sectionCount: 3,
-    charCount: 6100,
-    completedSectionCount: 3,
-    buttonState: 'RESTART',
-    lastStudiedAt: ago(24 * 8),
-    createdAt: ago(24 * 20),
-  },
-  {
-    materialId: 5,
-    title: '회계원리_기말정리',
-    status: 'SPLITTING',
-    sectionCount: 0,
-    charCount: null,
-    completedSectionCount: 0,
-    buttonState: null,
-    lastStudiedAt: null,
-    createdAt: ago(0.01),
-  },
-  {
-    materialId: 6,
-    title: '경제학원론_스캔본',
-    status: 'FAILED',
-    sectionCount: 0,
-    charCount: null,
-    completedSectionCount: 0,
-    buttonState: null,
-    lastStudiedAt: null,
-    createdAt: ago(1),
-  },
-];
 
 export type HomePageProps = {
   sort: MaterialSort;
   onSortChange: (sort: MaterialSort) => void;
 };
 
+// TODO(#65): 카드 버튼이 가는 화면(필사·회차 확정·실패)은 각 이슈에서 만든다.
 const noop = () => {};
 
 export const HomePage = ({ sort, onSortChange }: HomePageProps) => {
   // 상대 시각의 기준. 렌더마다 바뀌지 않게 처음 그릴 때 한 번 정한다.
   const [now] = useState(() => new Date());
-  const activeId = pickActiveMaterialId(MOCK_MATERIALS);
+  const list = useMaterialList(sort);
+  const materials = list.data ?? [];
+  const activeId = pickActiveMaterialId(materials);
+
+  const renderContent = () => {
+    if (list.isPending) {
+      return (
+        <div className="flex justify-center py-24">
+          <LoadingIndicator label="자료를 불러오는 중" />
+        </div>
+      );
+    }
+    // TODO(#65): 조회 실패·빈 상태 화면은 시안이 나오면 바꾼다. 지금은 문구와 다시 시도만 둔다.
+    if (list.isError) {
+      return (
+        <div role="alert" className="flex flex-col items-center gap-4 py-24 text-center">
+          <p className="text-title-20 font-bold">자료를 불러오지 못했어요</p>
+          <Button variant="secondary" onClick={() => void list.refetch()}>
+            다시 시도
+          </Button>
+        </div>
+      );
+    }
+    if (materials.length === 0) {
+      return (
+        <p className="py-24 text-center text-title-20 font-bold text-secondary">
+          아직 넣은 자료가 없어요
+        </p>
+      );
+    }
+    return (
+      <>
+        <ul className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
+          {materials.map((material) => (
+            <li key={material.materialId}>
+              <MaterialCardItem
+                title={material.title ?? ''}
+                view={toMaterialCardView(material, now)}
+                active={material.materialId === activeId}
+                onAction={noop}
+                onRename={noop}
+                onDelete={noop}
+              />
+            </li>
+          ))}
+        </ul>
+        <InfiniteScrollTrigger
+          // 정렬을 바꾸는 동안 보이는 이전 목록에서는 다음 페이지를 받지 않는다.
+          hasNextPage={list.hasNextPage && !list.isPlaceholderData}
+          isFetchingNextPage={list.isFetchingNextPage}
+          fetchNextPage={list.fetchNextPage}
+        />
+      </>
+    );
+  };
 
   return (
     <>
@@ -109,22 +92,9 @@ export const HomePage = ({ sort, onSortChange }: HomePageProps) => {
       <main className="mx-auto w-full max-w-312 px-6 pt-20 pb-24">
         <div className="flex items-center justify-between gap-4">
           <h1 className="text-heading-40 font-bold text-primary">내 자료</h1>
-          <MaterialSortMenu value={sort} onChange={onSortChange} />
+          {materials.length > 0 && <MaterialSortMenu value={sort} onChange={onSortChange} />}
         </div>
-        <ul className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
-          {MOCK_MATERIALS.map((material) => (
-            <li key={material.materialId}>
-              <MaterialCardItem
-                title={material.title ?? ''}
-                view={toMaterialCardView(material, now)}
-                active={material.materialId === activeId}
-                onAction={noop}
-                onRename={noop}
-                onDelete={noop}
-              />
-            </li>
-          ))}
-        </ul>
+        <div className="mt-12">{renderContent()}</div>
       </main>
     </>
   );
