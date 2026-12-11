@@ -87,4 +87,22 @@ describe('Dialog', () => {
     expect(onOpenChange).not.toHaveBeenCalled();
     expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
+
+  it('icon을 주면 제목 위에 그린다', () => {
+    render(
+      <Dialog
+        open
+        onOpenChange={() => {}}
+        title="다시 나눌까요?"
+        icon={<span data-testid="dialog-icon" />}
+        confirmLabel="다시 나누기"
+        onConfirm={() => {}}
+      />,
+    );
+
+    const dialog = screen.getByRole('dialog', { name: '다시 나눌까요?' });
+    const icon = within(dialog).getByTestId('dialog-icon');
+    const heading = within(dialog).getByRole('heading', { name: '다시 나눌까요?' });
+    expect(icon.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
 });

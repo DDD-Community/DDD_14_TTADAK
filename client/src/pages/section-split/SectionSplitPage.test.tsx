@@ -15,7 +15,7 @@ import { SectionSplitPage } from '@/pages/section-split/SectionSplitPage';
 import type { GetDraft200 } from '@/shared/api/generated/model/getDraft200';
 import type { MaterialStatus } from '@/shared/api/generated/model/materialStatus';
 import { getGetDraftMockHandler } from '@/shared/api/generated/section/section.msw';
-import { Toaster } from '@/shared/ui';
+import { DialogHost, Toaster } from '@/shared/ui';
 import { server } from '@/test/server';
 
 const statusBody = (status: MaterialStatus) => ({
@@ -81,6 +81,7 @@ const renderSplitPage = async () => {
     <QueryClientProvider client={queryClient}>
       <RouterProvider router={router} />
       <Toaster />
+      <DialogHost />
     </QueryClientProvider>,
   );
   await screen.findByRole('heading', { level: 1 });
@@ -467,6 +468,126 @@ describe('SectionSplitPage', () => {
         await screen.findByText('아직 나누고 있어요. 잠시 뒤 다시 시도해 주세요.'),
       ).toBeVisible();
       expect(screen.getByRole('heading', { name: '회차를 나누지 못했어요' })).toBeVisible();
+    });
+  });
+
+  describe('전체 다시 나누기', () => {
+    const setup = () => userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) });
+
+    /** 차례로 초안을 답한다. 끝나면 마지막 초안을 되풀이한다. */
+    const answerDrafts = (...drafts: NonNullable<GetDraft200>[]) => {
+      const calls = { count: 0 };
+      server.use(
+        getGetDraftMockHandler(() => {
+          const draft = drafts[Math.min(calls.count, drafts.length - 1)];
+          calls.count += 1;
+          return draft;
+        }),
+      );
+    };
+
+    const firstDraft = draftOf(
+      section(1, '고려시대', '가'.repeat(900), ['왕건']),
+      section(2, '조선시대', '나'.repeat(900), ['세종']),
+    );
+
+    const answerSplits = () => {
+      const methods: unknown[] = [];
+      server.use(
+        http.post('*/materials/:materialId/splits', async ({ request }) => {
+          methods.push(await request.json());
+          return HttpResponse.json(
+            { result: 'SUCCESS', data: { materialId: 12, status: 'SPLITTING' }, error: null },
+            { status: 202 },
+          );
+        }),
+      );
+      return methods;
+    };
+
+    const openRegenerate = async (user: ReturnType<typeof setup>) => {
+      await screen.findByRole('list', { name: '회차 목록' });
+      await user.click(screen.getByRole('button', { name: '전체 다시 나누기' }));
+      return screen.findByRole('dialog', { name: '회차를 처음부터 다시 나눌까요?' });
+    };
+
+    it('먼저 묻고, 취소하면 그대로 둔다', async () => {
+      answerStatuses('DRAFT');
+      answerDrafts(firstDraft);
+      const methods = answerSplits();
+      await renderSplitPage();
+      const user = setup();
+
+      const confirmDialog = await openRegenerate(user);
+      expect(
+        within(confirmDialog).getByText('바꾼 순서와 수정한 제목이 모두 사라져요.'),
+      ).toBeVisible();
+      await user.click(within(confirmDialog).getByRole('button', { name: '취소' }));
+
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(methods).toEqual([]);
+      expect(screen.getAllByRole('article')).toHaveLength(2);
+    });
+
+    it('확인하면 AI로 다시 나누고, 나누는 중을 지나 새 회차를 보여 준다', async () => {
+      answerStatuses('DRAFT', 'SPLITTING', 'DRAFT');
+      answerDrafts(
+        firstDraft,
+        draftOf(
+          section(1, '선사', '다'.repeat(700), ['고인돌']),
+          section(2, '고려', '라'.repeat(700), ['왕건']),
+          section(3, '조선', '마'.repeat(700), ['세종']),
+        ),
+      );
+      const methods = answerSplits();
+      await renderSplitPage();
+      const user = setup();
+
+      const confirmDialog = await openRegenerate(user);
+      await user.click(within(confirmDialog).getByRole('button', { name: '전체 다시 나누기' }));
+
+      expect(
+        await screen.findByRole('heading', { name: '자료를 회차로 나누는 중이에요' }),
+      ).toBeVisible();
+      expect(methods).toEqual([{ splitMethod: 'AUTO' }]);
+
+      await advance(4000);
+      const list = await screen.findByRole('list', { name: '회차 목록' });
+      expect(
+        within(list)
+          .getAllByRole('article')
+          .map((card) => card.getAttribute('aria-label')),
+      ).toEqual(['1회차 선사', '2회차 고려', '3회차 조선']);
+    });
+
+    it('다시 나누기가 실패하면 앞의 회차 목록을 그대로 보여 주며 알린다', async () => {
+      const statuses = [
+        statusBody('DRAFT'),
+        statusBody('SPLITTING'),
+        { ...statusBody('DRAFT'), data: { ...statusBody('DRAFT').data, isSplitSucceeded: false } },
+      ];
+      const calls = { count: 0 };
+      server.use(
+        http.get('*/materials/:materialId/status', () => {
+          const body = statuses[Math.min(calls.count, statuses.length - 1)];
+          calls.count += 1;
+          return HttpResponse.json(body);
+        }),
+      );
+      answerDrafts(firstDraft);
+      answerSplits();
+      await renderSplitPage();
+      const user = setup();
+
+      const confirmDialog = await openRegenerate(user);
+      await user.click(within(confirmDialog).getByRole('button', { name: '전체 다시 나누기' }));
+      await screen.findByRole('heading', { name: '자료를 회차로 나누는 중이에요' });
+      await advance(4000);
+
+      expect(
+        await screen.findByText('회차를 다시 나누지 못했어요. 앞의 회차 목록을 그대로 두었어요.'),
+      ).toBeVisible();
+      expect(screen.getAllByRole('article')).toHaveLength(2);
     });
   });
 });

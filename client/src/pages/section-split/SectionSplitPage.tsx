@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { Link, Navigate, useNavigate, useRouterState } from '@tanstack/react-router';
-import type { ReactNode } from 'react';
+import { type ReactNode, useEffect, useRef } from 'react';
 
 import {
   confirmErrorMessage,
@@ -23,7 +23,9 @@ import { AppHeader } from '@/pages/app-header/AppHeader';
 import type { SplitEntry } from '@/pages/section-split/splitEntry';
 import type { SplitMethod } from '@/shared/api/generated/model/splitMethod';
 import { getGetMaterialStatusQueryKey } from '@/shared/api/generated/material/material';
-import { Button, toast } from '@/shared/ui';
+import { getGetDraftQueryKey } from '@/shared/api/generated/section/section';
+import iconCircleAlert from '@/shared/assets/icon-circle-alert.svg';
+import { Button, dialog, Icon, toast } from '@/shared/ui';
 
 export type SectionSplitPageProps = {
   materialId: number;
@@ -63,20 +65,62 @@ export const SectionSplitPage = ({ materialId }: SectionSplitPageProps) => {
   const splitAgain = useSplitAgainMutation();
   const statusKey = getGetMaterialStatusQueryKey(materialId);
 
+  // 202 뒤에는 서버가 나누는 중이다. 바로 나누는 중 화면으로 바꾸고 2초마다 다시 묻는다.
+  // 앞 초안은 지워 두어, 다시 나눈 뒤 새 초안을 받기 전에 앞 목록이 잠깐 보이지 않게 한다.
+  const showSplitting = () => {
+    queryClient.setQueryData(statusKey, (old) =>
+      old ? { ...old, status: 'SPLITTING' as const } : old,
+    );
+    queryClient.removeQueries({ queryKey: getGetDraftQueryKey(materialId) });
+    void queryClient.invalidateQueries({ queryKey: statusKey });
+  };
+
   const requestSplit = (splitMethod: SplitMethod) => {
     splitAgain.mutate(
       { materialId, data: { splitMethod } },
       {
-        onSuccess: () => {
-          // 202 뒤에는 서버가 나누는 중이다. 바로 나누는 중 화면으로 바꾸고 2초마다 다시 묻는다.
-          queryClient.setQueryData(statusKey, (old) =>
-            old ? { ...old, status: 'SPLITTING' as const } : old,
-          );
-          void queryClient.invalidateQueries({ queryKey: statusKey });
-        },
+        onSuccess: showSplitting,
         onError: (error) => toast({ message: splitErrorMessage(error), warning: true }),
       },
     );
+  };
+
+  // 전체 다시 나누기가 끝났을 때 실패면 서버가 앞 초안을 남긴다(LOG-508). 앞 목록을 다시 보여 주며 알린다.
+  const regenerating = useRef(false);
+  const splitSucceeded = statusQuery.data?.isSplitSucceeded;
+  useEffect(() => {
+    if (!regenerating.current || status !== 'DRAFT') return;
+    regenerating.current = false;
+    if (splitSucceeded === false) {
+      toast({
+        message: '회차를 다시 나누지 못했어요. 앞의 회차 목록을 그대로 두었어요.',
+        warning: true,
+      });
+    }
+  }, [status, splitSucceeded]);
+
+  const handleRegenerate = () => {
+    void dialog({
+      title: '회차를 처음부터 다시 나눌까요?',
+      icon: (
+        <span className="flex size-14 items-center justify-center rounded-full bg-brand-light">
+          <Icon src={iconCircleAlert} className="text-brand" />
+        </span>
+      ),
+      description: '바꾼 순서와 수정한 제목이 모두 사라져요.',
+      cancelLabel: '취소',
+      confirmLabel: '전체 다시 나누기',
+      onConfirm: async () => {
+        try {
+          await splitAgain.mutateAsync({ materialId, data: { splitMethod: 'AUTO' } });
+        } catch (error) {
+          toast({ message: splitErrorMessage(error), warning: true });
+          throw error;
+        }
+        regenerating.current = true;
+        showSplitting();
+      },
+    });
   };
 
   const handleRetry = () => {
@@ -182,6 +226,7 @@ export const SectionSplitPage = ({ materialId }: SectionSplitPageProps) => {
             key={draftQuery.dataUpdatedAt}
             draft={draft}
             source={entry?.source}
+            onRegenerate={handleRegenerate}
             onConfirm={handleConfirm}
             confirming={confirm.isPending}
           />

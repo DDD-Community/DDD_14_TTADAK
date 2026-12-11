@@ -42,6 +42,7 @@ export const DialogHost = () => {
       }}
       title={current.title}
       description={current.description}
+      icon={current.icon}
       confirmLabel={current.confirmLabel}
       cancelLabel={current.cancelLabel}
       destructive={current.destructive}

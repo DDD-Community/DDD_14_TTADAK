@@ -9,6 +9,8 @@ export type DialogProps = {
   onOpenChange: (open: boolean) => void;
   title: string;
   description?: ReactNode;
+  /** 제목 위 그림. Figma 확인 창의 원형 아이콘 자리이고, 색과 바탕은 쓰는 곳이 정한다. */
+  icon?: ReactNode;
   /** 제목·설명과 버튼 사이에 넣을 내용 (예: 닉네임 입력 칸) */
   children?: ReactNode;
   confirmLabel: string;
@@ -31,6 +33,7 @@ export const Dialog = ({
   onOpenChange,
   title,
   description,
+  icon,
   children,
   confirmLabel,
   cancelLabel = '취소',
@@ -86,6 +89,7 @@ export const Dialog = ({
       )}
     >
       <div className="flex flex-col items-center gap-2 text-center">
+        {icon && <div className="mb-2">{icon}</div>}
         <h2 id={titleId} className="text-body-24 font-bold">
           {title}
         </h2>
