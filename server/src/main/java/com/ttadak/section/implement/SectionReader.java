@@ -1,6 +1,6 @@
 package com.ttadak.section.implement;
 
-import com.ttadak.section.domain.Section;
+import com.ttadak.section.domain.SectionSummary;
 import com.ttadak.section.domain.Sections;
 import com.ttadak.section.infrastructure.SectionRepository;
 import com.ttadak.shared.entity.EntityStatus;
@@ -15,7 +15,7 @@ public class SectionReader {
     private final SectionRepository sectionRepository;
 
     public Sections findAll(Long materialId) {
-        List<Section> sections = sectionRepository.findAllByMaterialIdAndStatusOrderBySectionOrder(
+        List<SectionSummary> sections = sectionRepository.findAllByMaterialIdAndStatusOrderBySectionOrder(
             materialId,
             EntityStatus.ACTIVE
         );

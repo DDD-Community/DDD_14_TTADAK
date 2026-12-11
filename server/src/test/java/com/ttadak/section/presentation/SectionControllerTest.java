@@ -20,6 +20,7 @@ import com.ttadak.section.application.dto.ResplitDraft;
 import com.ttadak.section.domain.Draft;
 import com.ttadak.section.domain.DraftSection;
 import com.ttadak.section.domain.Section;
+import com.ttadak.section.domain.SectionSummary;
 import com.ttadak.section.domain.Sections;
 import com.ttadak.section.domain.SplitMethod;
 import com.ttadak.shared.ControllerSliceTest;
@@ -203,8 +204,8 @@ class SectionControllerTest {
             .create();
         Sections sections = new Sections(
             List.of(
-                confirmedSection(101L, 1, "선사 시대", List.of("뗀석기", "고인돌"), "뗀석기 고인돌" + "가".repeat(1_143)),
-                confirmedSection(102L, 2, "고조선", List.of("8조법"), "8조법" + "나".repeat(1_147))
+                new SectionSummary(101L, 1, "선사 시대", List.of("뗀석기", "고인돌"), 1_150),
+                new SectionSummary(102L, 2, "고조선", List.of("8조법"), 1_150)
             )
         );
         given(sectionService.findSections(MEMBER_ID, MATERIAL_ID))
@@ -243,8 +244,8 @@ class SectionControllerTest {
             .create();
         Sections sections = new Sections(
             List.of(
-                confirmedSection(101L, 1, "선사 시대", List.of("뗀석기"), "뗀석기" + "가".repeat(600)),
-                confirmedSection(102L, 2, "고조선", List.of("8조법"), "8조법" + "나".repeat(600))
+                new SectionSummary(101L, 1, "선사 시대", List.of("뗀석기"), 603),
+                new SectionSummary(102L, 2, "고조선", List.of("8조법"), 603)
             )
         );
         given(sectionService.findSections(MEMBER_ID, MATERIAL_ID))
@@ -289,18 +290,6 @@ class SectionControllerTest {
             .bodyJson()
             .hasPathSatisfying("$.error.code", v -> v.assertThat().isEqualTo("MATERIAL_NOT_CONFIRMED"))
             .hasPathSatisfying("$.error.message", v -> v.assertThat().isEqualTo("아직 회차를 확정하지 않은 자료입니다."));
-    }
-
-    private static Section confirmedSection(
-        Long sectionId,
-        int sectionOrder,
-        String title,
-        List<String> keywords,
-        String content
-    ) {
-        Section section = Section.confirm(MATERIAL_ID, sectionOrder, DraftSection.adjusted(title, keywords, content));
-        ReflectionTestUtils.setField(section, "id", sectionId);
-        return section;
     }
 
     private MvcTestResult findSections() {

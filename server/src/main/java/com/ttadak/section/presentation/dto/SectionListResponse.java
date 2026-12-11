@@ -1,7 +1,7 @@
 package com.ttadak.section.presentation.dto;
 
 import com.ttadak.section.application.dto.MaterialSections;
-import com.ttadak.section.domain.Section;
+import com.ttadak.section.domain.SectionSummary;
 import com.ttadak.section.domain.Sections;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -69,18 +69,18 @@ public record SectionListResponse(
         List<SectionStepResponse> steps
     ) {
 
-        public static SectionSummaryResponse from(Section section) {
+        public static SectionSummaryResponse from(SectionSummary section) {
             // 학습 기록이 아직 없어 임시로 모든 단계를 NOT_STARTED로 둔다. 필사 기능이 학습 기록으로 상태를 구하면 바꾼다.
             List<SectionStepResponse> steps = Arrays.stream(ActivityType.values())
                 .map(activity -> SectionStepResponse.of(activity, StepStatus.NOT_STARTED))
                 .toList();
 
             return SectionSummaryResponse.builder()
-                .sectionId(section.getId())
-                .sectionOrder(section.getSectionOrder())
-                .title(section.getTitle())
-                .keywords(section.getKeywords())
-                .charCount(section.getCharacterCount())
+                .sectionId(section.id())
+                .sectionOrder(section.sectionOrder())
+                .title(section.title())
+                .keywords(section.keywords())
+                .charCount(section.characterCount())
                 .estimatedMinutes(section.estimatedMinutes())
                 .steps(steps)
                 .build();

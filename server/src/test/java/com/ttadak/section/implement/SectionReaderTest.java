@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.tuple;
 
 import com.ttadak.section.domain.DraftSection;
 import com.ttadak.section.domain.Section;
+import com.ttadak.section.domain.SectionSummary;
 import com.ttadak.section.domain.Sections;
 import com.ttadak.section.infrastructure.SectionRepository;
 import com.ttadak.shared.Covers;
@@ -38,8 +39,20 @@ class SectionReaderTest {
         Sections sections = sectionReader.findAll(MATERIAL_ID);
 
         assertThat(sections.sections())
-            .extracting(Section::getSectionOrder, Section::getTitle)
+            .extracting(SectionSummary::sectionOrder, SectionSummary::title)
             .containsExactly(tuple(1, "구석기 시대"), tuple(2, "신석기 시대"), tuple(3, "청동기 시대"));
+    }
+
+    @Covers("93:AC-1")
+    @Test
+    void 회차의_id와_키워드와_글자_수를_글_없이_읽는다() {
+        Section saved = sectionRepository.save(section(MATERIAL_ID, 1, "구석기 시대"));
+
+        Sections sections = sectionReader.findAll(MATERIAL_ID);
+
+        assertThat(sections.sections()).containsExactly(
+            new SectionSummary(saved.getId(), 1, "구석기 시대", List.of("도구"), saved.getCharacterCount())
+        );
     }
 
     @Covers("93:AC-1")
@@ -58,8 +71,8 @@ class SectionReaderTest {
         Sections sections = sectionReader.findAll(MATERIAL_ID);
 
         assertThat(sections.sections())
-            .extracting(Section::getMaterialId, Section::getTitle)
-            .containsExactly(tuple(MATERIAL_ID, "구석기 시대"));
+            .extracting(SectionSummary::title)
+            .containsExactly("구석기 시대");
     }
 
     private static Section section(Long materialId, int sectionOrder, String title) {

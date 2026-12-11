@@ -168,17 +168,6 @@ class SectionTest {
             });
     }
 
-    @Covers("93:AC-5")
-    @Test
-    void 회차의_예상_시간은_회차_글자_수로_계산한다() {
-        DraftSection draftSection = DraftSection.adjusted("선사 시대", List.of("가"), "가".repeat(1_243));
-        Section section = Section.confirm(MATERIAL_ID, 1, draftSection);
-
-        int estimatedMinutes = section.estimatedMinutes();
-
-        assertThat(estimatedMinutes).isEqualTo(12);
-    }
-
     @Covers("86:AC-4")
     @Test
     void 오류가_가리키는_회차의_자리는_순서에서_1을_뺀_값이다() {

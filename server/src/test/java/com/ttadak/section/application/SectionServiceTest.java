@@ -20,6 +20,7 @@ import com.ttadak.section.application.dto.ConfirmedMaterial;
 import com.ttadak.section.application.dto.MaterialDraft;
 import com.ttadak.section.application.dto.MaterialSections;
 import com.ttadak.section.domain.Section;
+import com.ttadak.section.domain.SectionSummary;
 import com.ttadak.section.domain.SplitMethod;
 import com.ttadak.section.implement.SplitSection;
 import com.ttadak.section.infrastructure.SectionRepository;
@@ -344,7 +345,7 @@ class SectionServiceTest {
 
         assertThat(materialSections.materialTitle()).isEqualTo("한국사 요약");
         assertThat(materialSections.sections().sections())
-            .extracting(Section::getSectionOrder, Section::getTitle)
+            .extracting(SectionSummary::sectionOrder, SectionSummary::title)
             .containsExactly(tuple(1, "구석기 시대"), tuple(2, "신석기 시대"));
     }
 
