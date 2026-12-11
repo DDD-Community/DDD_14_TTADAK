@@ -131,3 +131,21 @@ export const moveItem = (items: DraftItem[], from: number, to: number) => {
   const rest = items.filter((_, index) => index !== from);
   return [...rest.slice(0, to), moved, ...rest.slice(to)];
 };
+
+/**
+ * key인 회차의 index번째 문단 글을 바꾼다(Figma 3.2.6 "문단을 누르면 글자를 고칠 수 있어요").
+ * 줄바꿈은 문단을 나누는 표시라 빈칸으로 바꾸고, 앞뒤 빈칸은 뺀다. 비우면 고치지 않는다.
+ * 글자 수와 예상 시간은 다시 센다.
+ */
+export const editParagraph = (items: DraftItem[], key: string, index: number, text: string) => {
+  const next = text.replace(/[\r\n]+/g, ' ').trim();
+  if (next === '') return items;
+  return items.map((item) => {
+    if (item.key !== key) return item;
+    const paragraph = toParagraphs(item.content)[index];
+    if (!paragraph || paragraph.text === next) return item;
+    const content =
+      item.content.slice(0, paragraph.start) + next + item.content.slice(paragraph.end);
+    return { ...makeItem({ title: item.title, keywords: item.keywords, content }), key: item.key };
+  });
+};

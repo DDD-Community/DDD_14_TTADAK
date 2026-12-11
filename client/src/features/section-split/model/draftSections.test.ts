@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   displayTitle,
+  editParagraph,
   fromDraft,
   makeItem,
   moveItem,
@@ -157,5 +158,26 @@ describe('moveItem', () => {
     expect(moveItem(items, 1, 1)).toBe(items);
     expect(moveItem(items, 0, 3)).toBe(items);
     expect(moveItem(items, 0, -1)).toBe(items);
+  });
+});
+
+describe('editParagraph', () => {
+  const source = makeItem({ title: '고려', keywords: ['왕건'], content: '가나\n\n다라\n마' });
+
+  it('고른 문단만 바꾸고 글자 수를 다시 센다', () => {
+    const [edited] = editParagraph([source], source.key, 1, '다라바사');
+
+    expect(edited).toMatchObject({
+      key: source.key,
+      content: '가나\n\n다라바사\n마',
+      charCount: 7,
+    });
+  });
+
+  it('줄바꿈은 빈칸으로 바꾸고, 비우거나 같으면 그대로 둔다', () => {
+    expect(editParagraph([source], source.key, 0, '가\n나')[0]?.content).toBe('가 나\n\n다라\n마');
+    const items = [source];
+    expect(editParagraph(items, source.key, 0, '  ')).toBe(items);
+    expect(editParagraph(items, source.key, 0, '가나')[0]).toBe(source);
   });
 });

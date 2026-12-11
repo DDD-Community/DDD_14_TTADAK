@@ -65,7 +65,7 @@ focus 테두리(Figma `Focus/Purple`, 보라 3px)는 그림자 토큰 대신 `ri
 | `--animate-keypress`       | `animate-keypress`       | `keypress 0.667s ease-in-out infinite`           | 로딩 인디케이터 모션 (731:2744) | 키캡 칸이 차례로 눌리는 모양                           |
 | `--animate-split-progress` | `animate-split-progress` | `split-progress 3.6s ease-in-out infinite`       | 3.1 진행 채움 (1198:46786)      | 회차 나누는 중 진행 막대                               |
 | `--animate-skeleton`       | `animate-skeleton`       | `skeleton 1.2s ease-in-out infinite`             | 3.1 자리 카드 (1198:46812)      | 나누는 중 자리 카드의 깜빡임                           |
-| `--animate-pop-shake`      | `animate-pop-shake`      | `pop-shake 0.8s both`                            | 3.3 X 그림 (1198:46708)         | 나누기 실패 그림이 튀어 오르며 흔들림(한 번)           |
+| `--animate-pop-shake`      | `animate-pop-shake`      | `pop-shake 2s infinite both`                     | 3.3 X 그림 (1198:46708)         | 나누기 실패 그림이 2초마다 튀어 오르며 흔들림          |
 | `--animate-rise`           | `animate-rise`           | `rise 0.32s cubic-bezier(0.22, 1, 0.36, 1) both` | 3.3 본문 (1198:46690)           | 실패 화면 글·버튼이 차례로 올라옴(한 번, delay로 차례) |
 
 `prefers-reduced-motion`이면 `motion-reduce:animate-none`으로 멈춘다.

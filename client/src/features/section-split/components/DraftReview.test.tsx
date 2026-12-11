@@ -170,7 +170,7 @@ describe('DraftReview 회차 빼기', () => {
     await chooseRemove(user, 1);
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(screen.getByText('필사할 회차를 하나 이상 남겨 주세요.')).toBeVisible();
+    expect(screen.getByText('필사할 회차를 하나 이상 남겨주세요.')).toBeVisible();
     expect(cardTitles()).toEqual(['1회차 고려시대']);
   });
 });
@@ -234,6 +234,33 @@ describe('DraftReview 직접 내용 수정하기', () => {
     ]);
   });
 
+  it('문단을 눌러 글자를 고치면 저장할 때 확정에 고친 글이 들어간다', async () => {
+    const user = userEvent.setup();
+    const { onConfirm } = await openEditor(user);
+
+    await user.click(screen.getByRole('button', { name: '1회차 2번째 문단 고치기' }));
+    const field = screen.getByRole('textbox', { name: '1회차 2번째 문단' });
+    expect(field).toHaveFocus();
+    await user.clear(field);
+    await user.type(field, '고친 문단{Enter}');
+
+    expect(screen.getByRole('button', { name: '1회차 2번째 문단 고치기' })).toHaveTextContent(
+      '고친 문단',
+    );
+    // ESC는 고치기 전으로 돌린다.
+    await user.click(screen.getByRole('button', { name: '1회차 1번째 문단 고치기' }));
+    await user.type(screen.getByRole('textbox', { name: '1회차 1번째 문단' }), '덧붙임{Escape}');
+    expect(screen.getByRole('button', { name: '1회차 1번째 문단 고치기' })).toHaveTextContent(
+      /^첫 문단$/,
+    );
+
+    await user.click(screen.getByRole('button', { name: '저장하기' }));
+    await user.click(screen.getByRole('button', { name: '이대로 시작하기' }));
+    expect(onConfirm.mock.calls[0]?.[0][0]).toMatchObject({
+      content: '첫 문단\n\n고친 문단\n\n셋째 문단',
+    });
+  });
+
   it('토스트의 되돌리기로 나누기 전으로 돌린다', async () => {
     const user = userEvent.setup();
     await openEditor(user);
@@ -269,7 +296,7 @@ describe('DraftReview 직접 내용 수정하기', () => {
     await user.click(screen.getByRole('button', { name: '1회차 더보기' }));
     await user.click(screen.getByRole('menuitem', { name: '직접 내용 수정하기' }));
 
-    expect(screen.getByText(/1,800자까지만 나눌 수 있어요\./)).toHaveTextContent('1,820 / 1,800자');
+    expect(screen.getByText(/1800자까지만 나눌 수 있어요\./)).toHaveTextContent('1,820 / 1,800자');
     expect(screen.getByRole('button', { name: '저장하기' })).toBeEnabled();
   });
 });
