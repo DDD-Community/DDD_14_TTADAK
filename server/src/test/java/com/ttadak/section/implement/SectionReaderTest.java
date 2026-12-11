@@ -19,6 +19,7 @@ import com.ttadak.shared.Covers;
 import com.ttadak.shared.IntegrationTest;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.IntStream;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.Test;
@@ -105,7 +106,7 @@ class SectionReaderTest {
             )
         );
 
-        List<MaterialCard> cards = sectionReader.findCards(List.of(korean, world));
+        List<MaterialCard> cards = sectionReader.findCards(List.of(korean, world), Set.of());
 
         assertThat(cards)
             .extracting(card -> card.material().getTitle(), MaterialCard::sectionCount, MaterialCard::characterCount)
@@ -122,7 +123,7 @@ class SectionReaderTest {
         saveDraft(world, 1);
         saveDraft(other, 5);
 
-        List<MaterialCard> cards = sectionReader.findCards(List.of(korean, world));
+        List<MaterialCard> cards = sectionReader.findCards(List.of(korean, world), Set.of());
 
         assertThat(cards)
             .extracting(card -> card.material().getTitle(), MaterialCard::sectionCount, MaterialCard::characterCount)
@@ -135,7 +136,7 @@ class SectionReaderTest {
         Material splitting = saveMaterial("세계사", ProcessingStatus.SPLITTING);
         saveDraft(splitting, 2);
 
-        List<MaterialCard> cards = sectionReader.findCards(List.of(splitting));
+        List<MaterialCard> cards = sectionReader.findCards(List.of(splitting), Set.of());
 
         assertThat(cards)
             .extracting(MaterialCard::sectionCount)
@@ -147,17 +148,31 @@ class SectionReaderTest {
     void 초안이_없는_실패한_자료는_회차_수가_0이다() {
         Material failed = saveMaterial("실패", ProcessingStatus.FAILED);
 
-        List<MaterialCard> cards = sectionReader.findCards(List.of(failed));
+        List<MaterialCard> cards = sectionReader.findCards(List.of(failed), Set.of());
 
         assertThat(cards)
             .extracting(MaterialCard::sectionCount)
             .containsExactly(0);
     }
 
+    @Covers("175:AC-3")
+    @Test
+    void 학습_기록이_있는_자료의_id로_받은_자료의_카드만_학습을_시작한_것이다() {
+        Material korean = saveConfirmedMaterial("한국사");
+        Material world = saveConfirmedMaterial("세계사");
+        sectionRepository.saveAll(List.of(section(korean, 1, 700), section(world, 1, 1000)));
+
+        List<MaterialCard> cards = sectionReader.findCards(List.of(korean, world), Set.of(korean.getId()));
+
+        assertThat(cards)
+            .extracting(card -> card.material().getTitle(), MaterialCard::studyStarted)
+            .containsExactly(tuple("한국사", true), tuple("세계사", false));
+    }
+
     @Covers("172:AC-12")
     @Test
     void 자료가_없으면_자료_카드도_없다() {
-        List<MaterialCard> cards = sectionReader.findCards(List.of());
+        List<MaterialCard> cards = sectionReader.findCards(List.of(), Set.of());
 
         assertThat(cards).isEmpty();
     }
