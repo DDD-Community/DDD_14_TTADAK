@@ -4,11 +4,21 @@ import {
   pickActiveMaterialId,
   toMaterialCardView,
   useMaterialList,
+  useRemoveMaterial,
   useRenameMaterial,
 } from '@/features/material';
+import { isApiRequestError } from '@/shared/api/error';
 import type { MaterialSort } from '@/shared/api/generated/model';
 import iconFolder from '@/shared/assets/icon-folder.svg';
-import { Button, Header, Icon, InfiniteScrollTrigger, LoadingIndicator } from '@/shared/ui';
+import {
+  Button,
+  dialog,
+  Header,
+  Icon,
+  InfiniteScrollTrigger,
+  LoadingIndicator,
+  toast,
+} from '@/shared/ui';
 
 import { MaterialCardItem } from '@/pages/home/components/MaterialCardItem';
 import { MaterialSortMenu } from '@/pages/home/components/MaterialSortMenu';
@@ -30,6 +40,28 @@ export const HomePage = ({ sort, onSortChange }: HomePageProps) => {
   const activeId = pickActiveMaterialId(materials);
   const [renaming, setRenaming] = useState<{ id: number; title: string } | null>(null);
   const rename = useRenameMaterial();
+  const remove = useRemoveMaterial();
+
+  const confirmDelete = (materialId: number) =>
+    dialog({
+      title: '자료를 삭제할까요?',
+      description: '이 자료와 필사 기록이 모두 지워져요. 되돌릴 수 없어요.',
+      confirmLabel: '삭제',
+      destructive: true,
+      // 성공하면 목록을 다시 받은 뒤 닫는다. 실패하면 경고 토스트를 띄우고 다시 던져 창을 열어 둔다.
+      onConfirm: async () => {
+        try {
+          await remove.mutateAsync({ materialId });
+        } catch (error) {
+          toast({
+            message: isApiRequestError(error) ? error.message : '자료를 삭제하지 못했어요',
+            warning: true,
+          });
+          throw error;
+        }
+        toast({ message: '자료를 삭제했어요' });
+      },
+    });
 
   const renderContent = () => {
     if (list.isPending) {
@@ -73,7 +105,9 @@ export const HomePage = ({ sort, onSortChange }: HomePageProps) => {
                   onRename={() => {
                     if (materialId !== undefined) setRenaming({ id: materialId, title });
                   }}
-                  onDelete={noop}
+                  onDelete={() => {
+                    if (materialId !== undefined) void confirmDelete(materialId);
+                  }}
                 />
               </li>
             );

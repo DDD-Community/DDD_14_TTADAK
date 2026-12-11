@@ -140,7 +140,7 @@ type MaterialCardProps = {
 ### 삭제
 
 - ⋯ → "삭제"(destructive) → `dialog({ title: "자료를 삭제할까요?", description: "이 자료와 필사 기록이 모두 지워져요. 되돌릴 수 없어요.", confirmLabel: "삭제", destructive: true, onConfirm })`.
-- `onConfirm`에서 삭제 API를 await한다(실패하면 창이 열려 있음). 성공하면 목록 무효화 + `toast({ message: "자료를 삭제했어요" })`.
+- `onConfirm`에서 삭제 API를 await한다. 성공하면 목록을 다시 받은 뒤 닫고 `toast({ message: "자료를 삭제했어요" })`. 실패하면 창을 열어 두고 경고 토스트(서버 메시지, 없으면 "자료를 삭제하지 못했어요").
 
 ### 빈 상태
 
@@ -173,7 +173,7 @@ type MaterialCardProps = {
 - [x] 4. `InfiniteScrollTrigger`·`use-intersection` + 테스트. `client-ui-components` 갱신. 공통 `PageError`는 이번에 만들지 않음(12/11 HaYeong)
 - [x] 5. 목록 API(`useInfiniteQuery` 감싸기, `?sort=`) 연결, 첫 로딩·조회 실패, active 카드 표시. `client-api`에 무한 목록 key 규칙(생성 key + `'infinite'`) 추가
 - [x] 6. 이름 바꾸기 (Dialog·검증·API)
-- [ ] 7. 삭제 (확인 창·토스트·API)
+- [x] 7. 삭제 (확인 창·토스트·API)
 - [ ] 8. `pnpm verify`, 브라우저 확인(데스크톱·390px), 남길 내용(카드 상태→슬롯, `?sort=`, active 규칙, 상대 시각)을 새 spec `specs/my-materials.md`로 옮기고 이 plan 삭제
 
 ## 검증 방법
@@ -194,3 +194,4 @@ type MaterialCardProps = {
 - 2026-12-11: 4단계 완료. 공통 `PageError`(루트 `ErrorPage` 교체 포함)는 HaYeong 요청으로 하지 않음. 조회 실패·빈 상태 화면은 계속 뒤로 미룸. `InfiniteScrollTrigger`는 받는 동안 관찰을 멈췄다가 다시 켜서, 화면보다 짧은 페이지에서도 이어 받는다.
 - 2026-12-11: 5단계 완료. 목록 API를 `useMaterialList`(useInfiniteQuery)로 연결, 고정 데이터 삭제. 조회 실패·빈 상태는 문구만 둔 임시 화면. 날짜로 읽을 수 없는 `lastStudiedAt`은 active 고르기에서 건너뜀.
 - 2026-12-11: 6단계 완료. `RenameMaterialDialog`(제목 "자료 이름 바꾸기", 저장 버튼, Enter 저장). 검증은 `validateMaterialTitle`, 변경 뒤 목록 무효화는 `useRenameMaterial`. 실패 시 서버 메시지, 메시지가 없으면 "이름을 바꾸지 못했어요".
+- 2026-12-11: 7단계 완료. 삭제 확인 창·토스트·`useRemoveMaterial`. 실패 안내는 DialogHost가 하지 않아 경고 토스트로 함.

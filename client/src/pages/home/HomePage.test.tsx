@@ -4,6 +4,7 @@ import { http, HttpResponse } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
 
 import {
+  getDeleteMaterialMockHandler,
   getListMaterialsMockHandler,
   getUpdateMaterialMockHandler,
 } from '@/shared/api/generated/material/material.msw';
@@ -238,6 +239,77 @@ describe('HomePage', () => {
       await user.click(within(dialog).getByRole('button', { name: '저장' }));
 
       expect(await within(dialog).findByText('자료를 찾을 수 없어요')).toBeVisible();
+      expect(dialog).toBeVisible();
+    });
+  });
+
+  describe('삭제', () => {
+    const openDelete = async (user: ReturnType<typeof userEvent.setup>) => {
+      await user.click(await screen.findByRole('button', { name: '한국사_핵심정리 더보기' }));
+      await user.click(screen.getByRole('menuitem', { name: '삭제' }));
+      return screen.getByRole('dialog', { name: '자료를 삭제할까요?' });
+    };
+
+    it('확인하면 지우고, 목록을 다시 받은 뒤 알린다', async () => {
+      const user = userEvent.setup();
+      const deleted: string[] = [];
+      server.use(
+        getListMaterialsMockHandler(() =>
+          page(MATERIALS.filter((m) => !deleted.includes(String(m.materialId)))),
+        ),
+        getDeleteMaterialMockHandler(({ params }) => {
+          deleted.push(params.materialId);
+        }),
+      );
+      renderHome();
+
+      const dialog = await openDelete(user);
+      expect(dialog).toHaveTextContent('이 자료와 필사 기록이 모두 지워져요. 되돌릴 수 없어요.');
+      await user.click(within(dialog).getByRole('button', { name: '삭제' }));
+
+      expect(await screen.findByText('자료를 삭제했어요')).toBeVisible();
+      expect(deleted).toEqual(['1']);
+      expect(screen.queryByRole('heading', { name: '한국사_핵심정리' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    it('취소하면 지우지 않는다', async () => {
+      const user = userEvent.setup();
+      const onDelete = vi.fn();
+      server.use(
+        getListMaterialsMockHandler(page(MATERIALS)),
+        getDeleteMaterialMockHandler(onDelete),
+      );
+      renderHome();
+
+      const dialog = await openDelete(user);
+      await user.click(within(dialog).getByRole('button', { name: '취소' }));
+
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(onDelete).not.toHaveBeenCalled();
+    });
+
+    it('실패하면 창을 열어 두고 서버 메시지를 토스트로 알린다', async () => {
+      const user = userEvent.setup();
+      server.use(
+        getListMaterialsMockHandler(page(MATERIALS)),
+        http.delete('*/materials/:materialId', () =>
+          HttpResponse.json(
+            {
+              result: 'ERROR',
+              data: null,
+              error: { status: 404, code: 'MATERIAL_NOT_FOUND', message: '자료를 찾을 수 없어요' },
+            },
+            { status: 404 },
+          ),
+        ),
+      );
+      renderHome();
+
+      const dialog = await openDelete(user);
+      await user.click(within(dialog).getByRole('button', { name: '삭제' }));
+
+      expect(await screen.findByText('자료를 찾을 수 없어요')).toBeVisible();
       expect(dialog).toBeVisible();
     });
   });
