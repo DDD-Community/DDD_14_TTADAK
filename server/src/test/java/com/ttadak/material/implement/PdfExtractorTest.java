@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.ttadak.material.domain.FailureReason;
 import com.ttadak.material.domain.FileFormat;
+import com.ttadak.material.fixture.PdfBytesFixture;
 import com.ttadak.material.fixture.PdfFixture;
 import com.ttadak.shared.Covers;
 import java.io.IOException;
@@ -22,8 +23,11 @@ class PdfExtractorTest {
     // 공백을 뺀 글자가 50자를 넘어 스캔 PDF가 아니다
     private static final String LINE = "Photosynthesis converts light energy into chemical energy in plants.";
     private static final long MB = 1024L * 1024;
+    // 풀면 1GB인 Flate 데이터. 만드는 데 시간이 들어 한 번만 만든다
+    private static final byte[] BOMB = PdfBytesFixture.deflated(1024 * MB);
 
     private final PdfExtractor pdfExtractor = new PdfExtractor(
+        new PdfStructureCounter(),
         new PdfPageCounter(),
         new PdfSizeCounter(),
         new PdfPageParser(),
@@ -481,6 +485,48 @@ class PdfExtractorTest {
         byte[] content = PdfFixture.pdf()
             .page(page -> page.text(72, 72, LINE))
             .contentBytes(1024 * MB)
+            .create();
+
+        assertThatThrownBy(() -> pdfExtractor.extract(content)).isInstanceOf(UnextractableFileException.class)
+            .hasFieldOrPropertyWithValue("reason", FailureReason.CONTENT_TOO_LARGE);
+    }
+
+    @Covers("159:AC-1")
+    @Test
+    void 객체_스트림을_풀면_1GB가_되는_PDF는_열기_전에_너무_큰_파일이다() {
+        // xref 스트림이 객체 3을 객체 스트림 1에 담는다고 적는다
+        byte[] entries = {2, 1, 0};
+        byte[] content = PdfBytesFixture.pdf()
+            .stream(1, "/Type /ObjStm /N 1 /First 0 /Filter /FlateDecode", BOMB)
+            .stream(
+                2,
+                "/Type /XRef /W [1 1 1] /Size 4 /Index [3 1] /Root 3 0 R /Filter /FlateDecode",
+                PdfBytesFixture.deflated(entries)
+            )
+            .startxref(2)
+            .create();
+
+        assertThatThrownBy(() -> pdfExtractor.extract(content)).isInstanceOf(UnextractableFileException.class)
+            .hasFieldOrPropertyWithValue("reason", FailureReason.CONTENT_TOO_LARGE);
+    }
+
+    @Covers("159:AC-2")
+    @Test
+    void xref_스트림을_풀면_1GB가_되는_PDF는_열기_전에_너무_큰_파일이다() {
+        byte[] content = PdfBytesFixture.pdf()
+            .stream(1, "/Type /XRef /W [1 1 1] /Size 1 /Filter /FlateDecode", BOMB)
+            .startxref(1)
+            .create();
+
+        assertThatThrownBy(() -> pdfExtractor.extract(content)).isInstanceOf(UnextractableFileException.class)
+            .hasFieldOrPropertyWithValue("reason", FailureReason.CONTENT_TOO_LARGE);
+    }
+
+    @Covers("159:AC-3")
+    @Test
+    void xref가_없는_PDF에_풀면_1GB가_되는_객체_스트림이_있으면_열기_전에_너무_큰_파일이다() {
+        byte[] content = PdfBytesFixture.pdf()
+            .stream(1, "/Type /ObjStm /N 1 /First 0 /Filter /FlateDecode", BOMB)
             .create();
 
         assertThatThrownBy(() -> pdfExtractor.extract(content)).isInstanceOf(UnextractableFileException.class)

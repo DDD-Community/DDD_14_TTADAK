@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.Semaphore;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.pdfbox.Loader;
@@ -31,11 +32,16 @@ public class PdfExtractor implements FileTextExtractor {
     private static final int MIN_LETTERS_PER_PAGE = 50;
     // 그림이 쪽 넓이의 이 비율(%) 이상인 쪽을 로그에 남긴다 (56 AC-17)
     private static final int MIN_LOGGED_IMAGE_PERCENT = 30;
+    // 함께 도는 PDF 글 뽑기의 수 (2026-12-11 사용자 결정). 하나가 쪽 내용 100MB, 글꼴 30MB, 구조 스트림 10MB까지 쓴다
+    private static final int MAX_CONCURRENT_EXTRACTIONS = 2;
 
+    private final PdfStructureCounter pdfStructureCounter;
     private final PdfPageCounter pdfPageCounter;
     private final PdfSizeCounter pdfSizeCounter;
     private final PdfPageParser pdfPageParser;
     private final PdfPageMarginRemover pdfPageMarginRemover;
+    // 빈이 하나라서 서버 하나의 PDF 글 뽑기를 함께 묶는다
+    private final Semaphore permits = new Semaphore(MAX_CONCURRENT_EXTRACTIONS);
 
     @Override
     public Set<FileFormat> formats() {
@@ -43,13 +49,26 @@ public class PdfExtractor implements FileTextExtractor {
     }
 
     /**
-     * 파일의 문제로 글을 뽑지 못하면 {@link UnextractableFileException}을 던진다. 실패 이유는 열지 못하거나 쪽이 깨졌거나 글자가 깨졌으면
-     * {@code EXTRACTION_FAILED}, 여는 데 암호가 필요하면 {@code ENCRYPTED_PDF}, 쪽 수나 풀어 읽는 양이 한도를 넘으면
-     * {@code CONTENT_TOO_LARGE}, 스캔 PDF면 {@code SCANNED_PDF}다
+     * 파일의 문제로 글을 뽑지 못하면 {@link UnextractableFileException}을 던진다. 실패 이유는 열지 못하거나 쪽이 깨졌거나 글자가 깨졌거나 구조
+     * 스트림에 그림 압축 필터가 있으면 {@code EXTRACTION_FAILED}, 여는 데 암호가 필요하면 {@code ENCRYPTED_PDF}, 쪽 수나 풀어 읽는 양이 한도를 넘으면
+     * {@code CONTENT_TOO_LARGE}, 스캔 PDF면 {@code SCANNED_PDF}다. PDF 글 뽑기는 서버 하나에서 동시에 둘까지 돌고, 셋째부터는 앞의 것이 끝나기를
+     * 기다린다
      */
     @Override
     public String extract(byte[] content) {
+        // 기다리는 동안 끼어들기를 받지 않는다. 받으면 글 뽑기가 파일의 문제가 아닌 이유로 실패한다
+        permits.acquireUninterruptibly();
+        try {
+            return extractText(content);
+        } finally {
+            permits.release();
+        }
+    }
+
+    private String extractText(byte[] content) {
         validateSignature(content);
+        // 여는 단계에서 PDFBox가 푸는 스트림은 열기 전에 센다
+        pdfStructureCounter.validate(content);
         try (PDDocument document = open(content)) {
             // 쪽을 읽다 실패해도 읽은 쪽까지의 판정을 남긴다 (56 AC-17)
             List<PdfPage> pages = new ArrayList<>();
@@ -57,7 +76,7 @@ public class PdfExtractor implements FileTextExtractor {
                 pdfPageCounter.validate(document);
                 pdfSizeCounter.validate(document);
                 readPages(document, pages);
-                return extractText(pages);
+                return joinPages(pages);
             } finally {
                 logVerdict(document.getNumberOfPages(), pages);
             }
@@ -66,7 +85,7 @@ public class PdfExtractor implements FileTextExtractor {
         }
     }
 
-    private String extractText(List<PdfPage> pages) {
+    private String joinPages(List<PdfPage> pages) {
         List<PdfPage> readable = removeBrokenLetters(pages);
         validateNotScanned(readable);
         List<PdfPage> pagesWithText = readable.stream().filter(page -> !page.isEmpty()).toList();
