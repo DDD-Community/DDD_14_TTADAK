@@ -33,7 +33,7 @@ class DraftTest {
             )
         );
 
-        assertThat(draft.isSplitOf(SOURCE_TEXT)).isTrue();
+        assertThat(draft.checkSplitOf(SOURCE_TEXT)).isEqualTo(SplitCheck.PASSED);
     }
 
     @Covers({"145:AC-1", "R-SECTION-2"})
@@ -42,8 +42,8 @@ class DraftTest {
         Draft draft = Draft.of(List.of(section("개요\n스프링은 자바로 서버를 만드는 프레임워크다. 자세한 내용은 공식 문서를 참고한다.")));
 
         assertThat(
-            draft.isSplitOf("## 개요\n스프링은 자바로 서버를 만드는 프레임워크다. 자세한 내용은 [공식 문서](https://spring.io)를 **참고**한다.")
-        ).isTrue();
+            draft.checkSplitOf("## 개요\n스프링은 자바로 서버를 만드는 프레임워크다. 자세한 내용은 [공식 문서](https://spring.io)를 **참고**한다.")
+        ).isEqualTo(SplitCheck.PASSED);
     }
 
     @Covers({"145:AC-5", "R-SECTION-2"})
@@ -57,26 +57,30 @@ class DraftTest {
             )
         );
 
-        assertThat(draft.isSplitOf(sourceText)).isTrue();
+        assertThat(draft.checkSplitOf(sourceText)).isEqualTo(SplitCheck.PASSED);
     }
 
     @Covers({"145:AC-15", "R-SECTION-2"})
     @ParameterizedTest(name = "원문의 글자 100개 가운데 {0}개가 남으면 {1}")
-    @CsvSource({"69, false", "70, true", "71, true"})
-    void 초안에_남은_글자와_숫자가_원문의_70퍼센트보다_적으면_결과_검사에_걸린다(int keptLetters, boolean expected) {
+    @CsvSource({"69, TOO_MUCH_DROPPED", "70, PASSED", "71, PASSED"})
+    void 초안에_남은_글자와_숫자가_원문의_70퍼센트보다_적으면_결과_검사에_걸린다(int keptLetters, SplitCheck expected) {
         String sourceText = "가".repeat(100);
         Draft draft = Draft.of(List.of(section("가".repeat(keptLetters))));
 
-        assertThat(draft.isSplitOf(sourceText)).isEqualTo(expected);
+        assertThat(draft.checkSplitOf(sourceText)).isEqualTo(expected);
     }
 
     @Covers({"82:AC-6", "145:AC-2", "145:AC-3", "145:AC-4", "R-SECTION-2", "R-SECTION-3", "R-SECTION-4", "R-SECTION-6"})
     @ParameterizedTest(name = "{0}")
     @MethodSource("brokenDrafts")
-    void 원문에_없거나_겹치거나_차례가_바뀐_글이나_빈_곳이_있는_초안은_결과_검사에_걸린다(String reason, List<DraftSection> sections) {
+    void 원문에_없거나_겹치거나_차례가_바뀐_글이나_빈_곳이_있는_초안은_그_이유로_결과_검사에_걸린다(
+        String description,
+        List<DraftSection> sections,
+        SplitCheck expected
+    ) {
         Draft draft = Draft.of(sections);
 
-        assertThat(draft.isSplitOf(SOURCE_TEXT)).isFalse();
+        assertThat(draft.checkSplitOf(SOURCE_TEXT)).isEqualTo(expected);
     }
 
     static Stream<Arguments> brokenDrafts() {
@@ -86,41 +90,47 @@ class DraftTest {
                 List.of(
                     section("구석기 시대에는 뗀석기를 썼다.\n\n신석기 시대에는 간석기를 썼다."),
                     section("청동기 시대에는 비파형 동검과 고인돌을 만들었다.")
-                )
+                ),
+                SplitCheck.NOT_IN_SOURCE_ORDER
             ),
             Arguments.of(
                 "겹친 글",
                 List.of(
                     section("구석기 시대에는 뗀석기를 썼다.\n\n신석기 시대에는 간석기를 썼다."),
                     section("신석기 시대에는 간석기를 썼다.\n\n청동기 시대에는 고인돌을 만들었다.")
-                )
+                ),
+                SplitCheck.NOT_IN_SOURCE_ORDER
             ),
             Arguments.of(
                 "회차의 차례가 반대",
                 List.of(
                     section("신석기 시대에는 간석기를 썼다.\n\n청동기 시대에는 고인돌을 만들었다."),
                     section("구석기 시대에는 뗀석기를 썼다.")
-                )
+                ),
+                SplitCheck.NOT_IN_SOURCE_ORDER
             ),
-            Arguments.of("회차 0개", List.of()),
+            Arguments.of("회차 0개", List.of(), SplitCheck.INCOMPLETE),
             Arguments.of(
                 "빈 제목",
                 List.of(
                     new DraftSection(" ", List.of("뗀석기"), SOURCE_TEXT)
-                )
+                ),
+                SplitCheck.INCOMPLETE
             ),
             Arguments.of(
                 "빈 글",
                 List.of(
                     section(SOURCE_TEXT),
                     new DraftSection("2회차", List.of("뗀석기"), "  ")
-                )
+                ),
+                SplitCheck.INCOMPLETE
             ),
             Arguments.of(
                 "키워드 0개",
                 List.of(
                     new DraftSection("1회차", List.of(), SOURCE_TEXT)
-                )
+                ),
+                SplitCheck.INCOMPLETE
             )
         );
     }
@@ -159,7 +169,7 @@ class DraftTest {
     void 나누지_않은_초안은_결과_검사를_통과한다() {
         Draft draft = Draft.unsplit("한국사 핵심정리", SOURCE_TEXT);
 
-        assertThat(draft.isSplitOf(SOURCE_TEXT)).isTrue();
+        assertThat(draft.checkSplitOf(SOURCE_TEXT)).isEqualTo(SplitCheck.PASSED);
     }
 
     @Covers("85:AC-6")

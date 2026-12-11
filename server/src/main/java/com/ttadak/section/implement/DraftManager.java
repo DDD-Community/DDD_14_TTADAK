@@ -98,7 +98,7 @@ public class DraftManager {
             );
 
         material.failSplitting(content);
-        log.warn("[DraftManager] 회차 나누기 실패 - materialId={}", materialId);
+        log.error("[DraftManager] 회차 나누기 실패 - materialId={}", materialId);
     }
 
     /** SPLITTING이나 REFINING이 된 지 5분이 넘은 자료의 회차 나누기를 실패시킨다. 그 처리 상태가 된 시각은 자료가 바뀐 시각으로 센다. */
@@ -119,7 +119,7 @@ public class DraftManager {
                 );
 
             material.failSplitting(content);
-            log.warn("[DraftManager] 멈춘 회차 나누기 실패 처리 - materialId={}", materialId);
+            log.error("[DraftManager] 멈춘 회차 나누기 실패 처리 - materialId={}", materialId);
         }
     }
 

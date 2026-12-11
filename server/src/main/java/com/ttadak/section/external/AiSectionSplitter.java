@@ -8,9 +8,11 @@ import java.util.List;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.client.AdvisorParams;
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.chat.client.ResponseEntity;
 import org.springframework.ai.chat.messages.SystemMessage;
 import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.ai.chat.model.ChatModel;
+import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
@@ -35,13 +37,19 @@ class AiSectionSplitter implements SectionSplitter {
         long startedAt = System.currentTimeMillis();
         int sourceLength = CharacterCount.of(sourceText);
         String instruction = SectionInstruction.SPLIT.text(sourceLength);
-        SplitResponse response = ask(instruction, sourceText, SplitResponse.class);
+        ResponseEntity<ChatResponse, SplitResponse> answer = ask(instruction, sourceText, SplitResponse.class);
 
-        List<SplitSection> sections = response.toSplitSections();
+        List<SplitSection> sections = answer.entity().toSplitSections();
+        List<Integer> sectionLengths = sections.stream()
+            .map(section -> CharacterCount.of(section.content()))
+            .toList();
+        ChatResponse response = answer.response();
         log.info(
-            "[AiSectionSplitter] 나누기 응답 - sourceLength={}, sectionCount={}, elapsedMs={}",
+            "[AiSectionSplitter] 나누기 응답 - sourceLength={}, sectionLengths={}, outputTokens={}, finishReason={}, elapsedMs={}",
             sourceLength,
-            sections.size(),
+            sectionLengths,
+            response.getMetadata().getUsage().getCompletionTokens(),
+            response.getResult().getMetadata().getFinishReason(),
             System.currentTimeMillis() - startedAt
         );
         return sections;
@@ -52,29 +60,36 @@ class AiSectionSplitter implements SectionSplitter {
         long startedAt = System.currentTimeMillis();
         int sourceLength = CharacterCount.of(sourceText);
         String instruction = SectionInstruction.REFINE.text(sourceLength);
-        SectionResponse response = ask(instruction, sourceText, SectionResponse.class);
+        ResponseEntity<ChatResponse, SectionResponse> answer = ask(instruction, sourceText, SectionResponse.class);
 
-        SplitSection section = response.toSplitSection();
+        SplitSection section = answer.entity().toSplitSection();
+        ChatResponse response = answer.response();
         log.info(
-            "[AiSectionSplitter] 정제 응답 - sourceLength={}, elapsedMs={}",
+            "[AiSectionSplitter] 정제 응답 - sourceLength={}, sectionLength={}, outputTokens={}, finishReason={}, elapsedMs={}",
             sourceLength,
+            CharacterCount.of(section.content()),
+            response.getMetadata().getUsage().getCompletionTokens(),
+            response.getResult().getMetadata().getFinishReason(),
             System.currentTimeMillis() - startedAt
         );
         return section;
     }
 
-    /** 응답의 스키마를 AI의 구조화 출력으로 보내, AI가 그 스키마에 맞는 JSON만 만들게 한다. 지시와 원문은 템플릿으로 읽히지 않게 메시지로 넘긴다. */
-    private <T> T ask(String instruction, String sourceText, Class<T> responseType) {
+    /**
+     * 응답의 스키마를 AI의 구조화 출력으로 보내, AI가 그 스키마에 맞는 JSON만 만들게 한다. 지시와 원문은 템플릿으로 읽히지 않게 메시지로 넘긴다. 실패의 원인을
+     * 로그로 알 수 있게 응답의 출력 토큰 수와 끝난 이유도 함께 돌려준다.
+     */
+    private <T> ResponseEntity<ChatResponse, T> ask(String instruction, String sourceText, Class<T> responseType) {
         Prompt prompt = new Prompt(List.of(new SystemMessage(instruction), new UserMessage(sourceText)));
-        T response = chatClient.prompt(prompt)
+        ResponseEntity<ChatResponse, T> answer = chatClient.prompt(prompt)
             .advisors(AdvisorParams.ENABLE_NATIVE_STRUCTURED_OUTPUT)
             .call()
-            .entity(responseType);
-        if (response == null) {
+            .responseEntity(responseType);
+        if (answer.entity() == null) {
             throw new IllegalStateException("AI 응답에 결과 없음");
         }
 
-        return response;
+        return answer;
     }
 
     private record SplitResponse(

@@ -80,9 +80,9 @@ public record Draft(
      * 결과 검사. 회차가 1개 이상이고, 회차마다 제목, 글, 키워드가 있고, 회차의 글을 이은 글의 글자와 숫자가 원문의 글자와 숫자에 같은 차례로 들어 있고,
      * 그 수가 원문의 70% 이상인지 본다. AI가 지운 마크다운 문법은 견주지 않는다.
      */
-    public boolean isSplitOf(String sourceText) {
+    public SplitCheck checkSplitOf(String sourceText) {
         if (sections.isEmpty() || !sections.stream().allMatch(DraftSection::isComplete)) {
-            return false;
+            return SplitCheck.INCOMPLETE;
         }
         String joined = sections.stream()
             .map(DraftSection::content)
@@ -91,7 +91,13 @@ public record Draft(
         int[] joinedLetters = lettersAndDigits(joined);
         int[] sourceLetters = lettersAndDigits(sourceText);
 
-        return isInOrder(joinedLetters, sourceLetters) && isEnough(joinedLetters.length, sourceLetters.length);
+        if (!isInOrder(joinedLetters, sourceLetters)) {
+            return SplitCheck.NOT_IN_SOURCE_ORDER;
+        }
+        if (!isEnough(joinedLetters.length, sourceLetters.length)) {
+            return SplitCheck.TOO_MUCH_DROPPED;
+        }
+        return SplitCheck.PASSED;
     }
 
     /** 회원이 조정한 초안을 확정해 회차를 순서 1부터 만든다. 검사를 모두 끝낸 뒤에 회차를 돌려준다. */
