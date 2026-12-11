@@ -41,7 +41,7 @@
 #### 행위
 - 올리기 (`upload`): 파일로 자료를 만든다. R-MAT-1, R-MAT-2
 - 붙여넣기 (`paste`): 붙여넣은 글로 자료를 만든다. 입력 방식은 `TEXT`이고 원본 파일이 없다. 만든 자료는 같은 요청에서 붙여넣은 글로 글 뽑기를 마친다(LOG-105 붙여넣기). R-MAT-1, R-MAT-2, R-MAT-3
-- 이름 바꾸기 (`rename`): R-MAT-1
+- 이름 바꾸기 (`rename`): 처리 중이 아닌 자료의 이름을 바꾼다. R-MAT-1, R-MAT-11
 - 글 뽑기 마치기 (`completeExtraction`): 원문으로 자료 본문을 만들고, 글자 수를 갖고, 처리 상태를 `SPLITTING`으로 바꾼다. R-MAT-3, R-MAT-6, R-MAT-8
 - 글 뽑기 실패 (`failExtraction`): 처리 상태를 `FAILED`로 바꾸고 실패 이유를 갖는다. R-MAT-6, R-MAT-7
 - 파일 탓 글 뽑기 실패 (`failExtractionOnFile`): 글 뽑기 실패와 같고, 실패한 순번의 원본 파일을 글 뽑기 실패로 표시한다. R-MAT-6, R-MAT-7, R-MAT-9
@@ -60,6 +60,7 @@
 - R-MAT-8: 자료 하나에 자료 본문은 하나다(팀 DB 문서)
 - R-MAT-9: 처리 상태가 `FAILED`이고 실패 이유가 `ENCODING_FAILED`, `SCANNED_PDF`, `ENCRYPTED_PDF`, `CONTENT_TOO_LARGE` 중 하나이거나, 파일이 열리지 않아(손상, 암호) 실패 이유가 `EXTRACTION_FAILED`인 자료만 글 뽑기 실패로 표시한 원본 파일을 갖는다. 그 원본 파일은 하나다(LOG-208 실패)
 - R-MAT-10: 다시 나누는 자료는 처리 상태가 `DRAFT`이거나, 처리 상태가 `FAILED`이고 실패 이유가 `SPLIT_FAILED`다. 다른 자료는 원문이 없거나, 나누거나 정제하는 중이거나, 확정한 자료다(SEC-04 회차 조정 화면, SEC-17 처음 나누기)
+- R-MAT-11: 처리 상태가 `EXTRACTING`, `SPLITTING`, `REFINING`인 자료는 이름을 바꾸지 못한다. 서버가 그 자료의 글을 뽑거나 회차를 나누는 중이다(2026-12-11 사용자 결정)
 
 ### 원본 파일 (`SourceFile`, 값 객체)
 #### 속성
@@ -88,6 +89,7 @@
 | R-MAT-8 | 자료 하나에 자료 본문은 하나다(팀 DB 문서) |
 | R-MAT-9 | 처리 상태가 FAILED이고 실패 이유가 ENCODING_FAILED, SCANNED_PDF, ENCRYPTED_PDF, CONTENT_TOO_LARGE 중 하나이거나, 파일이 열리지 않아(손상, 암호) 실패 이유가 EXTRACTION_FAILED인 자료만 글 뽑기 실패로 표시한 원본 파일을 갖는다. 그 원본 파일은 하나다(LOG-208 실패) |
 | R-MAT-10 | 다시 나누는 자료는 처리 상태가 DRAFT이거나, 처리 상태가 FAILED이고 실패 이유가 SPLIT_FAILED다. 다른 자료는 원문이 없거나, 나누거나 정제하는 중이거나, 확정한 자료다(SEC-04 회차 조정 화면, SEC-17 처음 나누기) |
+| R-MAT-11 | 처리 상태가 EXTRACTING, SPLITTING, REFINING인 자료는 이름을 바꾸지 못한다. 서버가 그 자료의 글을 뽑거나 회차를 나누는 중이다(2026-12-11 사용자 결정) |
 
 ### 파일별 글 (`FileText`, 값 객체)
 #### 속성
