@@ -59,9 +59,11 @@ focus 테두리(Figma `Focus/Purple`, 보라 3px)는 그림자 토큰 대신 `ri
 
 ## 애니메이션
 
-| 토큰                 | 클래스             | 값                                     | Figma                           | 쓰임                         |
-| -------------------- | ------------------ | -------------------------------------- | ------------------------------- | ---------------------------- |
-| `--animate-keypress` | `animate-keypress` | `keypress 0.667s ease-in-out infinite` | 로딩 인디케이터 모션 (731:2744) | 키캡 칸이 차례로 눌리는 모양 |
+| 토큰                       | 클래스                   | 값                                         | Figma                           | 쓰임                         |
+| -------------------------- | ------------------------ | ------------------------------------------ | ------------------------------- | ---------------------------- |
+| `--animate-keypress`       | `animate-keypress`       | `keypress 0.667s ease-in-out infinite`     | 로딩 인디케이터 모션 (731:2744) | 키캡 칸이 차례로 눌리는 모양 |
+| `--animate-split-progress` | `animate-split-progress` | `split-progress 3.6s ease-in-out infinite` | 3.1 진행 채움 (1198:46786)      | 회차 나누는 중 진행 막대     |
+| `--animate-skeleton`       | `animate-skeleton`       | `skeleton 1.2s ease-in-out infinite`       | 3.1 자리 카드 (1198:46812)      | 나누는 중 자리 카드의 깜빡임 |
 
 `prefers-reduced-motion`이면 `motion-reduce:animate-none`으로 멈춘다.
 

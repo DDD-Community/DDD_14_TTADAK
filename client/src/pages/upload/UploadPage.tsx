@@ -1,10 +1,11 @@
-import { Link, useNavigate } from '@tanstack/react-router';
+import { useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 
 import {
   checkPasteText,
   defaultMaterialName,
   defaultPasteName,
+  fileTypeLabel,
   FileCheckAlert,
   FileDragOverlay,
   FileDropzone,
@@ -18,20 +19,16 @@ import {
   useUploadMaterialMutation,
   useWindowFileDrop,
 } from '@/features/upload';
+import { AppHeader } from '@/pages/app-header/AppHeader';
+import type { SplitEntry } from '@/pages/section-split/splitEntry';
 import { type UploadMethod, UploadMethodTabs } from '@/pages/upload/UploadMethodTabs';
-import iconFolder from '@/shared/assets/icon-folder.svg';
+import { countChars } from '@/shared/lib/charCount';
 import { cn } from '@/shared/lib/cn';
-import { Button, Header, type HeaderLinkProps, Icon, Input, toast } from '@/shared/ui';
-
-const renderLink = ({ href, children, ...props }: HeaderLinkProps) => (
-  <Link to={href} {...props}>
-    {children}
-  </Link>
-);
+import { Button, Input, toast } from '@/shared/ui';
 
 /**
  * 자료 넣기 화면(위키 2.1·2.2, Figma 2.1.1·2.1.2·2.2.1·2.2.2). 1920 기준 가운데 792 폭(Figma 왼쪽 564).
- * TODO(#64): 비로그인이면 로그인 화면으로 보내고, 로그아웃 버튼을 연결한다.
+ * TODO(#64): 비로그인이면 로그인 화면으로 보낸다.
  */
 export const UploadPage = () => {
   const [method, setMethod] = useState<UploadMethod>('file');
@@ -74,12 +71,26 @@ export const UploadPage = () => {
       method === 'file'
         ? { title: materialName.trim(), inputType: 'FILE' as const, files }
         : { title: pasteName.trim(), inputType: 'TEXT' as const, text: pasteText };
+    const [first] = files;
+    const splitEntry: SplitEntry =
+      method === 'file' && first
+        ? {
+            source: {
+              badge: fileTypeLabel(first),
+              label: files.length === 1 ? first.name : `${first.name} 외 ${files.length - 1}개`,
+            },
+          }
+        : { source: { badge: '텍스트', label: data.title }, charCount: countChars(pasteText) };
     upload.mutate(
       { data },
       {
         onSuccess: ({ materialId }) => {
           if (materialId === undefined) return;
-          void navigate({ to: '/materials/$materialId/split', params: { materialId } });
+          void navigate({
+            to: '/materials/$materialId/split',
+            params: { materialId },
+            state: { splitEntry },
+          });
         },
         onError: (error) => toast({ message: uploadErrorMessage(error), warning: true }),
       },
@@ -94,21 +105,7 @@ export const UploadPage = () => {
 
   return (
     <>
-      <Header
-        loggedIn
-        renderLink={renderLink}
-        // Figma에서 자료 넣기는 내 자료 탭 아래라 밑줄을 그린다.
-        // TODO(#65): 내 자료 경로로 바꾸고, 다른 경로를 가리키는 링크에 aria-current가 붙지 않게 한다.
-        tabs={[
-          {
-            key: 'materials',
-            label: '내 자료',
-            href: '/',
-            icon: <Icon src={iconFolder} className="size-6.25" />,
-            active: true,
-          },
-        ]}
-      />
+      <AppHeader />
       {/* 좁은 화면에서도 좌우 20을 두려고 792 + 20×2 폭에 안쪽 여백을 준다.
         아래 여백은 1920×1080 모니터의 Chrome 창 높이(약 945)에서 스크롤이 생기지 않게 40으로 둔다. */}
       {/* 하단 바가 있으면 자료 이름 아래 80을 두고 바 높이 96만큼 더 띄운다(Figma 2.2.1). */}
