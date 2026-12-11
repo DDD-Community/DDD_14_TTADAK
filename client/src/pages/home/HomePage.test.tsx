@@ -3,7 +3,10 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
 
-import { getListMaterialsMockHandler } from '@/shared/api/generated/material/material.msw';
+import {
+  getListMaterialsMockHandler,
+  getUpdateMaterialMockHandler,
+} from '@/shared/api/generated/material/material.msw';
 import type { MaterialListResponse, MaterialSummary } from '@/shared/api/generated/model';
 import { intersect } from '@/test/intersection-observer';
 import { renderWithProviders } from '@/test/render';
@@ -144,5 +147,98 @@ describe('HomePage', () => {
 
     expect(await screen.findByText('아직 넣은 자료가 없어요')).toBeVisible();
     expect(screen.queryByRole('button', { name: /정렬/ })).not.toBeInTheDocument();
+  });
+
+  describe('이름 바꾸기', () => {
+    const openRename = async (user: ReturnType<typeof userEvent.setup>) => {
+      await user.click(await screen.findByRole('button', { name: '한국사_핵심정리 더보기' }));
+      await user.click(screen.getByRole('menuitem', { name: '이름 바꾸기' }));
+      return screen.getByRole('dialog', { name: '자료 이름 바꾸기' });
+    };
+
+    it('지금 이름을 채워 열고, 바꾸지 않으면 저장할 수 없다', async () => {
+      const user = userEvent.setup();
+      server.use(getListMaterialsMockHandler(page(MATERIALS)));
+      renderHome();
+
+      const dialog = await openRename(user);
+
+      expect(within(dialog).getByRole('textbox', { name: '자료 이름' })).toHaveValue(
+        '한국사_핵심정리',
+      );
+      expect(within(dialog).getByRole('button', { name: '저장' })).toBeDisabled();
+    });
+
+    it('비우고 저장하면 오류를 보이고 요청하지 않는다', async () => {
+      const user = userEvent.setup();
+      const onUpdate = vi.fn();
+      server.use(
+        getListMaterialsMockHandler(page(MATERIALS)),
+        getUpdateMaterialMockHandler(onUpdate),
+      );
+      renderHome();
+
+      const dialog = await openRename(user);
+      await user.clear(within(dialog).getByRole('textbox', { name: '자료 이름' }));
+      await user.click(within(dialog).getByRole('button', { name: '저장' }));
+
+      expect(within(dialog).getByText('이름을 입력해 주세요')).toBeVisible();
+      expect(onUpdate).not.toHaveBeenCalled();
+    });
+
+    it('저장하면 앞뒤 공백을 빼고 보내고, 닫은 뒤 목록을 다시 받는다', async () => {
+      const user = userEvent.setup();
+      const bodies: unknown[] = [];
+      let renamed = false;
+      server.use(
+        getListMaterialsMockHandler(() =>
+          page(
+            renamed
+              ? [{ ...MATERIALS[0], title: '한국사 요약' }, ...MATERIALS.slice(1)]
+              : MATERIALS,
+          ),
+        ),
+        getUpdateMaterialMockHandler(async ({ request, params }) => {
+          bodies.push({ id: params.materialId, body: await request.json() });
+          renamed = true;
+          return { materialId: 1, title: '한국사 요약' };
+        }),
+      );
+      renderHome();
+
+      const dialog = await openRename(user);
+      const input = within(dialog).getByRole('textbox', { name: '자료 이름' });
+      await user.clear(input);
+      await user.type(input, '  한국사 요약  {Enter}');
+
+      expect(await screen.findByRole('heading', { name: '한국사 요약' })).toBeVisible();
+      expect(bodies).toEqual([{ id: '1', body: { title: '한국사 요약' } }]);
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    it('실패하면 창을 열어 두고 서버 메시지를 보인다', async () => {
+      const user = userEvent.setup();
+      server.use(
+        getListMaterialsMockHandler(page(MATERIALS)),
+        http.patch('*/materials/:materialId', () =>
+          HttpResponse.json(
+            {
+              result: 'ERROR',
+              data: null,
+              error: { status: 404, code: 'MATERIAL_NOT_FOUND', message: '자료를 찾을 수 없어요' },
+            },
+            { status: 404 },
+          ),
+        ),
+      );
+      renderHome();
+
+      const dialog = await openRename(user);
+      await user.type(within(dialog).getByRole('textbox', { name: '자료 이름' }), '2');
+      await user.click(within(dialog).getByRole('button', { name: '저장' }));
+
+      expect(await within(dialog).findByText('자료를 찾을 수 없어요')).toBeVisible();
+      expect(dialog).toBeVisible();
+    });
   });
 });

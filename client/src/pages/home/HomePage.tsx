@@ -1,12 +1,18 @@
 import { useState } from 'react';
 
-import { pickActiveMaterialId, toMaterialCardView, useMaterialList } from '@/features/material';
+import {
+  pickActiveMaterialId,
+  toMaterialCardView,
+  useMaterialList,
+  useRenameMaterial,
+} from '@/features/material';
 import type { MaterialSort } from '@/shared/api/generated/model';
 import iconFolder from '@/shared/assets/icon-folder.svg';
 import { Button, Header, Icon, InfiniteScrollTrigger, LoadingIndicator } from '@/shared/ui';
 
 import { MaterialCardItem } from '@/pages/home/components/MaterialCardItem';
 import { MaterialSortMenu } from '@/pages/home/components/MaterialSortMenu';
+import { RenameMaterialDialog } from '@/pages/home/components/RenameMaterialDialog';
 
 export type HomePageProps = {
   sort: MaterialSort;
@@ -22,6 +28,8 @@ export const HomePage = ({ sort, onSortChange }: HomePageProps) => {
   const list = useMaterialList(sort);
   const materials = list.data ?? [];
   const activeId = pickActiveMaterialId(materials);
+  const [renaming, setRenaming] = useState<{ id: number; title: string } | null>(null);
+  const rename = useRenameMaterial();
 
   const renderContent = () => {
     if (list.isPending) {
@@ -52,18 +60,24 @@ export const HomePage = ({ sort, onSortChange }: HomePageProps) => {
     return (
       <>
         <ul className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
-          {materials.map((material) => (
-            <li key={material.materialId}>
-              <MaterialCardItem
-                title={material.title ?? ''}
-                view={toMaterialCardView(material, now)}
-                active={material.materialId === activeId}
-                onAction={noop}
-                onRename={noop}
-                onDelete={noop}
-              />
-            </li>
-          ))}
+          {materials.map((material) => {
+            const { materialId } = material;
+            const title = material.title ?? '';
+            return (
+              <li key={materialId}>
+                <MaterialCardItem
+                  title={title}
+                  view={toMaterialCardView(material, now)}
+                  active={materialId === activeId}
+                  onAction={noop}
+                  onRename={() => {
+                    if (materialId !== undefined) setRenaming({ id: materialId, title });
+                  }}
+                  onDelete={noop}
+                />
+              </li>
+            );
+          })}
         </ul>
         <InfiniteScrollTrigger
           // 정렬을 바꾸는 동안 보이는 이전 목록에서는 다음 페이지를 받지 않는다.
@@ -96,6 +110,17 @@ export const HomePage = ({ sort, onSortChange }: HomePageProps) => {
         </div>
         <div className="mt-12">{renderContent()}</div>
       </main>
+      {renaming && (
+        <RenameMaterialDialog
+          key={renaming.id}
+          open
+          onOpenChange={(open) => {
+            if (!open) setRenaming(null);
+          }}
+          currentTitle={renaming.title}
+          onSubmit={(title) => rename.mutateAsync({ materialId: renaming.id, data: { title } })}
+        />
+      )}
     </>
   );
 };

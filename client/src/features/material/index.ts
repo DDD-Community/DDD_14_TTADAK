@@ -14,3 +14,8 @@ export {
   getMaterialListInfiniteQueryKey,
   useMaterialList,
 } from '@/features/material/api/material-list';
+export { useRemoveMaterial, useRenameMaterial } from '@/features/material/api/material-mutations';
+export {
+  MATERIAL_TITLE_MAX_LENGTH,
+  validateMaterialTitle,
+} from '@/features/material/model/material-title';
