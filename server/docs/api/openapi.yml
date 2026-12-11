@@ -172,7 +172,8 @@ components:
           description: 확정한 회차 수. CONFIRMED가 아니면 0
         charCount:
           type: integer
-          description: 총 분량(글자 수). CONFIRMED이면 회차 글자 수의 합이고 회차 목록 조회의 charCount와 같다. 그 전에는 원문의 글자 수다
+          nullable: true
+          description: 총 분량(글자 수). CONFIRMED이면 회차 글자 수의 합이고 회차 목록 조회의 charCount와 같다. 그 전에는 원문의 글자 수다. 글 뽑기를 마치지 않은 자료는 null이다. 1사이클 목록에는 그런 자료가 없어(HOM-12) null이 오지 않는다
         completedSectionCount:
           type: integer
           description: 완료한 회차 수. 백지 단계를 마친 회차를 센다. CONFIRMED가 아니면 0
@@ -518,11 +519,12 @@ paths:
         목록에 넣는 자료:
         - status가 SPLITTING, REFINING, DRAFT, CONFIRMED인 자료와, 회차 나누기에 실패한 FAILED 자료(failureReason이 SPLIT_FAILED)를 준다.
         - 글 뽑는 중(EXTRACTING)인 자료와 글 뽑기에 실패한 FAILED 자료(failureReason이 SPLIT_FAILED가 아님)는 주지 않는다(HOM-12, 1사이클 제외). totalElements도 이 자료를 세지 않는다.
+        - 이 자료의 카드는 2사이클 이후에 넣을 예정이다(HOM-12). 그때 응답의 필드는 그대로이고, status가 EXTRACTING이나 FAILED인 자료가 더 온다. 이 자료의 charCount는 null이다.
 
         status마다 카드:
         - CONFIRMED: 회차 수, 총 분량, 진행(completedSectionCount / sectionCount), 최근 학습 시각을 보여 준다. 버튼 이름은 buttonState로 정한다. START는 [시작하기], CONTINUE는 [이어서 하기]다. 카드나 버튼을 누르면 회차 목록 화면으로 간다.
         - DRAFT: buttonState는 CONFIRM([확정하기])이다. 카드나 버튼을 누르면 회차 확인 화면으로 가고, 화면은 초안 조회(GET /materials/{materialId}/draft)를 부른다.
-        - SPLITTING, REFINING: "회차 나누는 중"을 보여 주고 카드와 버튼을 누르지 못하게 한다(HOM-06). 회차 나누기가 끝나면 다음 목록 조회에서 DRAFT나 FAILED로 온다.
+        - SPLITTING, REFINING: "회차 나누는 중"을 보여 주고 버튼은 두지 않는다(HOM-06). 카드를 누르면 회차 나누는 중 화면으로 가고, 화면은 처리 상태 조회(GET /materials/{materialId}/status)를 2초마다 부른다. 회차 나누기가 끝나면 다음 목록 조회에서 DRAFT나 FAILED로 온다.
         - FAILED: "나누지 못했어요"를 보여 준다. 카드를 누르면 나누기 실패 화면으로 간다(HOM-06). 다시 나누기(POST /materials/{materialId}/splits)를 받는다.
         - CONFIRMED가 아닌 자료의 sectionCount와 completedSectionCount는 0이다. SPLITTING, REFINING, FAILED인 자료의 buttonState는 null이다.
 
