@@ -51,7 +51,7 @@ client/
 
 | 하려는 것                                   | 쓰는 것                                                                     |
 | ------------------------------------------- | --------------------------------------------------------------------------- |
-| 화면에서 바로 조회·변경                     | 생성 훅 (`useGetMyProfile()`, `useUpdateNickname()`)                        |
+| 화면에서 바로 조회·변경                     | 생성 훅 (`useGetMyProfile()`, `useUpdateMaterial()`)                        |
 | 캐시 정책(staleTime 등)을 정해 재사용       | `features/<name>/api/`에서 생성 훅이나 `get*QueryOptions()`를 감싼다        |
 | 라우터 loader·`queryClient`에서 조회        | `get*QueryOptions()` + `queryClient.ensureQueryData()`                      |
 | 변경 뒤 캐시 무효화                         | `features/<name>/api/`의 mutation `onSuccess`에서 `get*QueryKey()`로 무효화 |
@@ -65,7 +65,7 @@ client/
 - 생성된 `get*MockHandler()`는 실제 서버처럼 봉투로 응답한다. 기본 응답은 스펙 예시와 faker로 만든 값이라 테스트 기대값으로 쓰지 않는다. 기대값이 필요하면 인자로 응답을 넘긴다.
 
 ```ts
-server.use(getGetMyProfileMockHandler({ memberId: 1, nickname: '홍길동' }));
+server.use(getGetMyProfileMockHandler({ memberId: 1, email: 'user@example.com' }));
 ```
 
 - 오류 응답은 생성 핸들러가 만들지 않는다. 테스트에서 `http.get(...)`으로 봉투를 직접 응답한다.

@@ -164,12 +164,12 @@ describe('생성된 훅과 MSW 핸들러', () => {
   );
 
   it('생성된 MSW 핸들러는 봉투로 응답하고, 생성된 훅은 봉투를 벗긴 데이터를 준다', async () => {
-    server.use(getGetMyProfileMockHandler({ memberId: 1, nickname: '홍길동' }));
+    server.use(getGetMyProfileMockHandler({ memberId: 1, email: 'user@example.com' }));
 
     const { result } = renderHook(() => useGetMyProfile(), { wrapper });
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(result.current.data).toEqual({ memberId: 1, nickname: '홍길동' });
+    expect(result.current.data).toEqual({ memberId: 1, email: 'user@example.com' });
   });
 
   it('실패하면 error가 ApiRequestError다', async () => {
