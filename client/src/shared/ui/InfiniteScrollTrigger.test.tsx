@@ -1,4 +1,5 @@
 import { act, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import { InfiniteScrollTrigger } from '@/shared/ui/InfiniteScrollTrigger';
@@ -42,7 +43,7 @@ describe('InfiniteScrollTrigger', () => {
     act(() => intersect());
 
     expect(fetchNextPage).not.toHaveBeenCalled();
-    expect(screen.getByRole('status')).toHaveTextContent('더 불러오는 중');
+    expect(screen.getByRole('status')).toHaveTextContent('더 불러오는 중…');
   });
 
   it('다음 페이지가 없으면 아무것도 그리지 않고 관찰도 하지 않는다', () => {
@@ -91,5 +92,24 @@ describe('InfiniteScrollTrigger', () => {
     );
 
     expect([...MockIntersectionObserver.instances].map((o) => o.rootMargin)).toEqual(['400px']);
+  });
+
+  it('다음 페이지 받기가 실패하면 관찰을 멈추고, 다시 시도로만 부른다', async () => {
+    const user = userEvent.setup();
+    const fetchNextPage = vi.fn();
+    render(
+      <InfiniteScrollTrigger
+        hasNextPage
+        isFetchingNextPage={false}
+        isFetchNextPageError
+        fetchNextPage={fetchNextPage}
+      />,
+    );
+
+    act(() => intersect());
+    expect(fetchNextPage).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('button', { name: '다시 시도' }));
+    expect(fetchNextPage).toHaveBeenCalledTimes(1);
   });
 });

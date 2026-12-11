@@ -67,12 +67,13 @@ export const HomePage = ({ sort, onSortChange }: HomePageProps) => {
     if (list.isPending) {
       return (
         <div className="flex justify-center py-24">
-          <LoadingIndicator label="자료를 불러오는 중" />
+          <LoadingIndicator label="자료를 불러오는 중…" />
         </div>
       );
     }
     // TODO(#65): 조회 실패·빈 상태 화면은 시안이 나오면 바꾼다. 지금은 문구와 다시 시도만 둔다.
-    if (list.isError) {
+    // 첫 조회 실패만 오류 화면으로 바꾼다. 받은 목록이 있으면 재조회·다음 페이지가 실패해도 목록을 둔다.
+    if (!list.data) {
       return (
         <div role="alert" className="flex flex-col items-center gap-4 py-24 text-center">
           <p className="text-title-20 font-bold">자료를 불러오지 못했어요</p>
@@ -118,6 +119,7 @@ export const HomePage = ({ sort, onSortChange }: HomePageProps) => {
           hasNextPage={list.hasNextPage && !list.isPlaceholderData}
           isFetchingNextPage={list.isFetchingNextPage}
           fetchNextPage={list.fetchNextPage}
+          isFetchNextPageError={list.isFetchNextPageError}
         />
       </>
     );

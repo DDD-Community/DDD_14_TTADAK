@@ -1,0 +1,94 @@
+# 내 자료 (홈)
+
+로그인 후 첫 화면(`/`). 내 자료 목록을 카드로 보여 주고, 정렬·이름 바꾸기·삭제를 한다. 관련: [이슈 #65](https://github.com/DDD-Community/DDD_14_TTADAK/issues/65), [client-api](client-api.md), [client-ui-components](client-ui-components.md).
+
+## HaYeong 확인 필요
+
+구현은 끝났지만 사람이 정해야 하거나 눈으로 맞춰야 하는 것들이다. 정해지면 이 절에서 지우고 아래 본문을 고친다.
+
+- **간격·글자 크기:** 시안을 눈대중으로 맞췄다(`MaterialCard.tsx`, `HomePage.tsx`). 조정 필요.
+- **조회 실패·빈 상태 화면:** 시안이 없어 문구만 둔 임시 화면이다. 조회 실패는 "자료를 불러오지 못했어요" + "다시 시도", 빈 목록은 "아직 넣은 자료가 없어요". 다음 페이지 실패는 목록 끝에 "더 불러오지 못했어요" + "다시 시도". 정렬 메뉴는 보일 목록이 없을 때(첫 로딩·첫 조회 실패·빈 목록) 숨긴다. [자료 넣기] 버튼은 아직 없다. 공통 `PageError`는 만들지 않았다.
+- **임시 문구:** 삭제 확인 창("자료를 삭제할까요?" / "이 자료와 필사 기록이 모두 지워져요. 되돌릴 수 없어요."), 삭제 토스트("자료를 삭제했어요"), 실패 토스트("자료를 삭제하지 못했어요"), 이름 창 제목("자료 이름 바꾸기"), 이름 오류("이름을 입력해 주세요", "30자까지 쓸 수 있어요"). 정책 문서에 없다.
+- **DRAFT(확정 전) 카드:** 시안에 없다. 임시로 "회차 확인하기" 버튼만 둔다. PM·디자이너 확인 필요.
+- **처리 중 카드의 ⋯ 메뉴:** 시안에 없어 숨겼다. 그래서 처리 중 자료는 삭제할 수 없다.
+- **상대 시각 표현:** date-fns 기본 단위라 날짜가 바뀌면 "어제", "그저께", "지난주"처럼 달력 기준으로 나온다. 디자이너 확인 필요.
+- **active 카드 강조:** 시안의 주황 번짐 그림자는 토큰이 없어 넣지 않았다(테두리와 주 버튼만).
+- **색 대비:** 처리 중 meta의 `text-brand`(약 2.3:1), 오른쪽 라벨의 `text-tertiary`(약 2.8:1)가 WCAG AA(4.5:1)에 못 미친다. 디자이너 확인 필요.
+- **카드 버튼 동작:** 시작하기·이어서 하기·다시 하기·자세히 보기·회차 확인하기는 갈 화면이 아직 없어 아무 일도 하지 않는다(`HomePage.tsx`의 TODO). 각 화면 이슈에서 연결한다.
+- **처리 중 카드 갱신:** 주기 재조회(폴링)를 하지 않는다. 새로고침·재방문 때 바뀐다.
+- **자료 이름 최대 길이:** 위키는 30자/50자로 어긋나지만 API(`UpdateMaterialBody`)를 따라 30자로 했다.
+
+## 구조
+
+```text
+routes/index.tsx                    validateSearch로 ?sort= 검사
+routes/-components/HomeRoute.tsx    search → HomePage(sort, onSortChange)
+pages/home/
+├─ HomePage.tsx                     제목·정렬 메뉴·카드 그리드·무한 스크롤·이름 창·삭제 확인
+└─ components/
+   ├─ MaterialCard.tsx              순수 UI. 슬롯만 배치한다
+   ├─ MaterialCardItem.tsx          카드 내용(view) → 슬롯 요소(아이콘·버튼 모양·⋯ 메뉴)
+   ├─ MaterialSortMenu.tsx          DropdownMenu type="radio" + "최근 학습 순 ⌄" 열기 버튼
+   └─ RenameMaterialDialog.tsx      Dialog + Input
+features/material/
+├─ api/material-list.ts             useMaterialList: listMaterials를 useInfiniteQuery로 감쌈
+├─ api/material-mutations.ts        useRenameMaterial, useRemoveMaterial: 성공하면 목록 무효화
+├─ model/material-card.ts           MaterialSummary → 카드 상태·문구(toMaterialCardView), active 고르기
+├─ model/material-sort.ts           정렬 선택지·기본값·URL 값 검사
+└─ model/material-title.ts          자료 이름 검사
+```
+
+## 카드
+
+`MaterialCard`는 API를 모른다. 부모가 `title`, `meta`, `progress`, `progressStartLabel`, `progressEndLabel`, `action`, `menu`, `active`를 슬롯으로 넘긴다. 그리드 안에서 높이를 맞추고 진행 막대·라벨·버튼을 아래에 붙인다. DropdownMenu가 portal 없이 뜨므로 `overflow-hidden`을 쓰지 않는다.
+
+| 상태      | 조건                           | meta                    | 진행 막대     | 왼쪽 라벨                             | 오른쪽 라벨                 | 버튼                        | ⋯ 메뉴 |
+| --------- | ------------------------------ | ----------------------- | ------------- | ------------------------------------- | --------------------------- | --------------------------- | ------ |
+| 시작 전   | CONFIRMED, `buttonState` START | `N회차 · X자`           | 0             | 아직 시작 전                          | `N일 전에 넣음` (createdAt) | 시작하기                    | 있음   |
+| 진행 중   | CONFIRMED, CONTINUE            | `N회차 · X자`           | 완료/전체     | `N회차 중 K회차 완료`                 | lastStudiedAt 상대 시각     | 이어서 하기                 | 있음   |
+| 모두 완료 | CONFIRMED, RESTART             | `N회차 · X자`           | 가득          | `N회차 모두 완료`                     | lastStudiedAt 상대 시각     | 다시 하기 (text)            | 있음   |
+| 처리 중   | EXTRACTING·SPLITTING·REFINING  | 스피너 + 회차 나누는 중 | 빈 트랙(장식) | 1분쯤 걸려요. 다른 화면으로 가도 돼요 | -                           | 스피너 + 나누는 중 (비활성) | 없음   |
+| 실패      | FAILED                         | ! 나누지 못했어요       | 없음          | -                                     | -                           | 자세히 보기                 | 있음   |
+| 확정 전   | DRAFT                          | -                       | 없음          | -                                     | -                           | 회차 확인하기 (임시)        | 있음   |
+
+- 버튼 모양: active 카드는 primary, 그 밖은 secondary, 다시 하기는 text.
+- `charCount`가 없으면 meta는 `N회차`만.
+
+### active 카드
+
+`lastStudiedAt`이 가장 늦은 자료 하나에 주황 테두리와 primary 버튼을 준다. 정렬을 바꿔도 같은 자료다. 학습 기록이 없거나 날짜로 읽을 수 없으면 후보에서 뺀다. 아직 받지 않은 페이지는 보지 못한다(기본 정렬에서는 첫 카드라 문제없다).
+
+### 상대 시각
+
+`shared/lib/relative-time.ts`. date-fns `intlFormatDistance(date, now, { locale: 'ko', numeric: 'auto' })`에 두 가지를 덧붙인다.
+
+- 1분 미만·미래 시각은 "방금".
+- 넣은 시각: "전"으로 끝나면 "에 넣음"("3일 전에 넣음"), 아니면 " 넣음"("어제 넣음").
+
+기준 시각(`now`)은 화면을 처음 그릴 때 한 번 정한다.
+
+## 정렬
+
+- 최근 학습 순(기본)·최근 추가 순·이름 순. URL `?sort=`에 두고 기본값이면 뺀다. 바꿀 때 `replace`라 뒤로 가기 기록이 쌓이지 않는다.
+- 모르는 값(`?sort=oops`)은 화면에서 기본 정렬로 본다. 주소창 값은 그대로 남는다.
+- 정렬을 바꾸면 목록을 처음부터 다시 받고, 받는 동안 이전 목록을 보여 준다(`keepPreviousData`). 그동안은 다음 페이지를 받지 않는다.
+
+## 목록
+
+- 20개씩 받는다(`MATERIAL_PAGE_SIZE`). 첫 로딩은 `LoadingIndicator`, 목록 끝의 `InfiniteScrollTrigger`가 다음 페이지를 받는다. query key 규칙은 [client-api](client-api.md#무한-목록).
+- 첫 조회 실패·빈 목록은 위 "확인 필요"의 임시 화면. 이미 받은 목록이 있으면 재조회(이름 변경·삭제 뒤)나 다음 페이지가 실패해도 목록을 그대로 둔다. 다음 페이지 실패는 목록 끝에서 다시 시도한다.
+
+## 이름 바꾸기
+
+- ⋯ → 이름 바꾸기 → `RenameMaterialDialog`. 지금 이름을 채우고 `maxLength` 30 + 글자 수를 보인다. Enter로도 저장한다.
+- 앞뒤 공백을 뺀 값으로 검사하고 보낸다. 지금 이름과 같으면 저장 버튼 비활성.
+- 저장 중에는 닫히지 않는다. 성공하면 목록을 다시 받은 뒤 닫는다. 실패하면 창을 열어 두고 서버 메시지(없으면 "이름을 바꾸지 못했어요")를 입력 칸 오류로 보인다.
+
+## 삭제
+
+- ⋯ → 삭제 → `dialog()` 확인 창(destructive).
+- 확인하면 지우고 목록을 다시 받은 뒤 닫고 "자료를 삭제했어요" 토스트. 실패하면 창을 열어 두고 서버 메시지(없으면 "자료를 삭제하지 못했어요")를 경고 토스트로 보인다.
+
+## 변경 이력
+
+- 2026-12-11: 최초 작성 (#65). plan `2026-12-11-my-materials-plan.md`에서 옮김.

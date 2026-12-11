@@ -66,7 +66,7 @@ describe('HomePage', () => {
     server.use(getListMaterialsMockHandler(page(MATERIALS)));
     renderHome();
 
-    expect(screen.getByText('자료를 불러오는 중')).toBeInTheDocument();
+    expect(screen.getByText('자료를 불러오는 중…')).toBeInTheDocument();
     expect(await screen.findByRole('heading', { level: 2, name: '한국사_핵심정리' })).toBeVisible();
     expect(screen.getByRole('heading', { level: 1, name: '내 자료' })).toBeInTheDocument();
     expect(screen.getAllByRole('article')).toHaveLength(3);
@@ -116,6 +116,40 @@ describe('HomePage', () => {
 
     expect(await screen.findByRole('heading', { name: '둘째 페이지 자료' })).toBeVisible();
     expect(screen.getAllByRole('article')).toHaveLength(2);
+  });
+
+  it('다음 페이지가 실패해도 받은 목록은 두고, 다시 시도할 수 있다', async () => {
+    const user = userEvent.setup();
+    let failNext = true;
+    server.use(
+      getListMaterialsMockHandler(({ request }) => {
+        const pageNumber = Number(new URL(request.url).searchParams.get('page'));
+        if (pageNumber === 1 && failNext)
+          throw HttpResponse.json(
+            {
+              result: 'ERROR',
+              data: null,
+              error: { status: 500, code: 'INTERNAL_ERROR', message: '서버 오류' },
+            },
+            { status: 500 },
+          );
+        return pageNumber === 0
+          ? page([material({ materialId: 1, title: '첫 페이지 자료' })], 0, 2)
+          : page([material({ materialId: 2, title: '둘째 페이지 자료' })], 1, 2);
+      }),
+    );
+    renderHome();
+    await screen.findByRole('heading', { name: '첫 페이지 자료' });
+
+    act(() => intersect());
+
+    expect(await screen.findByText('더 불러오지 못했어요')).toBeVisible();
+    expect(screen.getByRole('heading', { name: '첫 페이지 자료' })).toBeVisible();
+
+    failNext = false;
+    await user.click(screen.getByRole('button', { name: '다시 시도' }));
+
+    expect(await screen.findByRole('heading', { name: '둘째 페이지 자료' })).toBeVisible();
   });
 
   it('조회에 실패하면 알리고 다시 시도할 수 있다', async () => {
