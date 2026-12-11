@@ -23,6 +23,7 @@
 | 나누기 방식 | splitMethod | 회차를 나눌 때 고르는 방법. AUTO(AI로 나누기), NONE(나누지 않기). 자료는 저장하지 않는다 |
 | 마지막 나누기 성공 여부 | isSplitSucceeded | 처리 상태와 실패 이유로 정하는 값. 자료는 저장하지 않는다. EXTRACTING, SPLITTING, REFINING이면 없다. 실패 이유가 없는 DRAFT와 CONFIRMED면 참이다. FAILED와 실패 이유가 있는 DRAFT면 거짓이다 |
 | 실패한 파일 이름 | failedFileName | 원본 파일 중 글 뽑기 실패로 표시한 파일의 이름. 자료는 저장하지 않는다. 처리 상태가 FAILED가 아니거나 표시한 원본 파일이 없으면 없다 |
+| 목록에 오는 처리 상태 | LISTED | 1사이클의 내 자료 목록에 오는 처리 상태. SPLITTING, REFINING, DRAFT, CONFIRMED다. EXTRACTING은 오지 않는다(HOM-12). 실패 이유가 SPLIT_FAILED인 FAILED 자료도 목록에 온다(HOM-06) |
 | 최근 학습 시각 | lastStudiedAt | 마지막으로 문장을 마친 시각. 홈 정렬에 쓴다 |
 
 ## 애그리거트
