@@ -1,4 +1,4 @@
-import { useNavigate } from '@tanstack/react-router';
+import { useNavigate, useSearch } from '@tanstack/react-router';
 
 import { GoogleLoginOverlay, useLoginWithGoogle } from '@/features/auth';
 import { LoginButton } from '@/pages/login/LoginButton';
@@ -8,10 +8,15 @@ import wordmark from '@/shared/assets/logo-wordmark.svg';
 
 export const LoginPage = () => {
   const navigate = useNavigate();
+  // 라우트의 validateSearch가 앱 안의 경로만 남긴다.
+  const { redirect } = useSearch({ from: '/login/' });
   const { loginWithIdToken, isPending } = useLoginWithGoogle();
 
+  // 가드가 보낸 원래 화면으로 돌아간다. 로그인 화면이 기록에 남지 않게 replace한다.
   const handleIdToken = (idToken: string) =>
-    loginWithIdToken(idToken, { onSuccess: () => void navigate({ to: '/' }) });
+    loginWithIdToken(idToken, {
+      onSuccess: () => void navigate({ href: redirect ?? '/', replace: true }),
+    });
 
   return (
     <div className="relative min-h-svh overflow-hidden bg-default">

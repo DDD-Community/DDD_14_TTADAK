@@ -87,12 +87,14 @@ server.use(getGetMyProfileMockHandler({ memberId: 1, email: 'user@example.com' }
 - 401이고 서버 code가 `DEFAULT_UNAUTHENTICATED`(액세스 토큰 없음·무효)일 때만 리프레시 토큰으로 재발급하고 원래 요청을 한 번만 다시 보낸다. 로그인 실패(`AUTH_INVALID_SOCIAL_TOKEN`)나 재발급 실패(`AUTH_INVALID_REFRESH_TOKEN`) 같은 다른 401은 그대로 던진다. 그래서 공개 API 목록을 client에서 관리하지 않는다.
 - 동시에 난 401은 재발급 한 번을 함께 기다린다.
 - 재발급 전에 localStorage를 다시 읽는다. 실패한 요청을 보낸 뒤 토큰이 이미 바뀌었으면(이 탭의 재발급이나 다른 탭) 재발급 없이 지금 토큰으로 다시 보낸다.
-- 재발급이 `AUTH_INVALID_REFRESH_TOKEN`이고 그사이 다른 탭이 토큰을 바꾸지 않았으면 토큰과 Query 캐시를 지우고 `/login`으로 보낸다. 네트워크 오류 등 다른 실패면 토큰을 남기고 원래 401을 그대로 던진다.
-- 다른 탭에서 로그아웃해 저장소의 토큰이 비었으면 재발급하지 않고 `/login`으로 보낸다.
+- 재발급이 `AUTH_INVALID_REFRESH_TOKEN`이고 그사이 다른 탭이 토큰을 바꾸지 않았으면 토큰과 Query 캐시를 지우고 세션 만료로 처리한다. 네트워크 오류 등 다른 실패면 토큰을 남기고 원래 401을 그대로 던진다.
+- 다른 탭에서 로그아웃해 저장소의 토큰이 비었으면 재발급하지 않고 세션 만료로 처리한다.
+- 세션 만료면 `App.tsx`가 `router.invalidate()`로 현재 라우트의 가드를 다시 돌린다. 로그인이 필요한 화면이면 가드가 지금 주소를 `redirect`에 담아 `/login`으로 보내고, 공개 화면이면 그대로 둔다. 가드는 [client-architecture](client-architecture.md#라우트-규칙)에 있다.
 - 토큰은 `features/auth/store/authStore.ts`(zustand, localStorage `ttadak-auth`)에 있다.
 
 ## 변경 이력
 
+- 2026-12-10: 세션 만료 때 `/login`으로 바로 보내지 않고 라우트 가드를 다시 돌려 `redirect`와 함께 보내도록 바꿈.
 - 2026-12-10: 인증 헤더와 401 재발급 추가. 헤더는 상대 경로 요청에 모두 붙이고, 재발급은 서버 code로 판단 ([ADR 0009](../adr/0009-google-login.md)).
 - 2026-12-08: 최초 작성. Orval로 API 클라이언트 생성, `src/shared/lib/api.ts`를 `src/shared/api/client.ts`로 옮김 ([ADR 0008](../adr/0008-api-client-orval.md)).
 - 2026-12-08: 성공 응답의 예시에서도 `data`만 남기도록 함.

@@ -6,11 +6,12 @@ import { router } from '@/app/router';
 import { setupAuthSession } from '@/features/auth';
 import { queryClient } from '@/shared/lib/query-client';
 
-// 리프레시 토큰이 무효하면 이전 사용자의 캐시를 지우고 로그인 화면으로 보낸다.
+// 리프레시 토큰이 무효하면 이전 사용자의 캐시를 지우고 현재 라우트를 다시 검사한다.
+// 토큰이 이미 지워졌으므로 로그인이 필요한 화면이면 가드가 지금 주소를 redirect에 담아 로그인 화면으로 보낸다.
 const teardownAuthSession = setupAuthSession({
   onSessionExpired: () => {
     queryClient.clear();
-    void router.navigate({ to: '/login' });
+    void router.invalidate();
   },
 });
 // 개발 중 이 파일이 다시 실행될 때 인터셉터가 겹쳐 붙지 않게 한다.

@@ -12,7 +12,9 @@ src/
 ├─ app/               전역 Provider, 라우터 인스턴스(router.ts)
 ├─ routes/            파일 기반 라우트 정의 (TanStack Router)
 │  ├─ __root.tsx      루트 레이아웃·404·에러 경계
-│  ├─ index.tsx       `/`
+│  ├─ _authenticated/ 로그인이 필요한 화면. route.tsx의 beforeLoad가 가드다
+│  │  └─ index.tsx    `/`
+│  ├─ login/          `/login` (공개)
 │  └─ -components/    라우트에서만 쓰는 컴포넌트 (`-` 접두사는 라우트 트리에서 빠진다)
 ├─ pages/             라우트 단위 화면. features를 조립한다
 │  └─ <name>/         <Name>Page.tsx + 이 페이지에서만 쓰는 하위 컴포넌트
@@ -42,6 +44,8 @@ src/
 - 라우트 파일 이름은 TanStack Router [파일 이름 규칙](https://tanstack.com/router/latest/docs/framework/react/routing/file-naming-conventions)을 따른다(`$param`, `_pathless`, `(group)`, `route.tsx`).
 - 라우트 파일에는 `export const Route = createFileRoute(...)({...})`만 둔다. 화면은 `pages/`에서 가져와 `component`에 연결한다. 라우트 파일에 컴포넌트를 함께 두면 lint(`react/only-export-components`)가 막으니 `-components/`로 옮긴다.
 - 라우터 context에는 `queryClient`가 있다. `beforeLoad`·`loader`에서 `context.queryClient`로 Query 캐시를 쓴다. 테스트는 `createAppRouter`에 새 `QueryClient`를 넣어 캐시를 격리한다.
+- 로그인이 필요한 화면은 `routes/_authenticated/` 아래에 둔다. pathless 레이아웃 `_authenticated/route.tsx`의 `beforeLoad`가 `features/auth`의 `ensureSignedIn`으로 확인하고, 로그인하지 않았으면 `/login?redirect=<원래 주소>`로 보낸다. 공개 화면은 이 폴더 밖에 둔다.
+- `/login`의 `redirect`는 `validateSearch`에서 `shared/lib/safe-redirect`의 `toSafeRedirect`로 앱 안의 경로만 남긴다. 라우터는 `validateSearch`가 돌려준 값을 원래 search 위에 덮어쓰므로, 버릴 키는 빼지 말고 `undefined`로 돌려준다. 로그인에 성공하면 `redirect`로, 없으면 `/`로 간다.
 - 없는 경로는 루트의 `notFoundComponent`(`pages/not-found`), 처리하지 못한 에러는 루트의 `errorComponent`(`pages/error`)가 보여 준다.
 
 ## feature 규칙
@@ -64,6 +68,7 @@ src/
 
 ## 변경 이력
 
+- 2026-12-10: 로그인 가드 추가. 로그인이 필요한 라우트는 `routes/_authenticated/` 아래에 두고, `/login?redirect=`로 원래 화면에 돌아간다.
 - 2026-12-10: feature의 zustand store 폴더 이름을 `model/`에서 `store/`로 바꿈. 첫 feature `auth` 추가 ([ADR 0009](../adr/0009-google-login.md)).
 - 2026-12-08: `shared/api/` 추가. `shared/lib/api.ts`를 `shared/api/client.ts`로 옮김 ([ADR 0008](../adr/0008-api-client-orval.md)).
 - 2026-12-07: `routes` 레이어와 `src/routeTree.gen.ts` 추가, TanStack Router 파일 기반 라우팅 도입. ([ADR 0007](../adr/0007-tanstack-router-file-based.md))

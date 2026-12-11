@@ -1,10 +1,16 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { http, HttpResponse } from 'msw';
+import type { ReactNode } from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createAppRouter } from '@/app/router';
+import { useAuthStore } from '@/features/auth';
+import { getLoginMockHandler } from '@/shared/api/generated/auth/auth.msw';
+import { getGetMyProfileMockHandler } from '@/shared/api/generated/member/member.msw';
+import { server } from '@/test/server';
 
 const homeState = vi.hoisted(() => ({ shouldThrow: false }));
 
@@ -15,9 +21,22 @@ vi.mock('@/pages/home/HomePage', () => ({
   },
 }));
 
+// Google 버튼은 실제로는 Google 스크립트가 그리는 iframe이라, ID 토큰만 넘기는 버튼으로 바꾼다.
+vi.mock('@react-oauth/google', () => ({
+  GoogleOAuthProvider: ({ children }: { children: ReactNode }) => children,
+  GoogleLogin: ({ onSuccess }: { onSuccess: (response: { credential?: string }) => void }) => (
+    <button onClick={() => onSuccess({ credential: 'id-token' })}>Google 로그인</button>
+  ),
+}));
+
+const signIn = () => {
+  useAuthStore.getState().setTokens({ accessToken: 'access', refreshToken: 'refresh' });
+  server.use(getGetMyProfileMockHandler({ memberId: 1 }));
+};
+
 const renderAt = (path: string) => {
   // 테스트끼리 Query 캐시가 섞이지 않게 매번 새로 만든다.
-  const queryClient = new QueryClient();
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const router = createAppRouter({
     history: createMemoryHistory({ initialEntries: [path] }),
     queryClient,
@@ -30,16 +49,21 @@ const renderAt = (path: string) => {
   return router;
 };
 
+afterEach(() => {
+  homeState.shouldThrow = false;
+  useAuthStore.getState().clearTokens();
+});
+
 describe('router', () => {
-  it('/ 경로에서 홈 화면을 보여 준다', async () => {
-    homeState.shouldThrow = false;
+  it('로그인했으면 / 경로에서 홈 화면을 보여 준다', async () => {
+    signIn();
     renderAt('/');
 
     expect(await screen.findByRole('heading', { name: '타닥' })).toBeInTheDocument();
   });
 
   it('없는 경로에서 404 화면을 보여 주고, 홈으로 돌아갈 수 있다', async () => {
-    homeState.shouldThrow = false;
+    signIn();
     const user = userEvent.setup();
     const router = renderAt('/no-such-page');
 
@@ -56,6 +80,7 @@ describe('router', () => {
   it('화면에서 에러가 나면 에러 화면을 보여 주고, 다시 시도하면 화면을 다시 그린다', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     vi.spyOn(console, 'warn').mockImplementation(() => {});
+    signIn();
     homeState.shouldThrow = true;
     const user = userEvent.setup();
     renderAt('/');
@@ -66,5 +91,78 @@ describe('router', () => {
     await user.click(screen.getByRole('button', { name: '다시 시도' }));
 
     expect(await screen.findByRole('heading', { name: '타닥' })).toBeInTheDocument();
+  });
+});
+
+describe('로그인 가드', () => {
+  it('로그인하지 않았으면 원래 주소를 redirect에 담아 로그인 화면으로 보낸다', async () => {
+    const router = renderAt('/?tab=recent');
+
+    expect(await screen.findByRole('heading', { name: '로그인' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/login');
+    expect(router.state.location.search).toEqual({ redirect: '/?tab=recent' });
+  });
+
+  it('로그인하면 redirect의 원래 주소로 돌아간다', async () => {
+    server.use(getLoginMockHandler({ accessToken: 'access', refreshToken: 'refresh' }));
+    server.use(getGetMyProfileMockHandler({ memberId: 1 }));
+    const user = userEvent.setup();
+    const router = renderAt('/?tab=recent');
+
+    await user.click(await screen.findByRole('button', { name: 'Google 로그인' }));
+
+    expect(await screen.findByRole('heading', { name: '타닥' })).toBeInTheDocument();
+    expect(router.state.location.href).toBe('/?tab=recent');
+  });
+
+  it('redirect가 다른 출처를 가리키면 버리고 로그인 뒤 홈으로 간다', async () => {
+    server.use(getLoginMockHandler({ accessToken: 'access', refreshToken: 'refresh' }));
+    server.use(getGetMyProfileMockHandler({ memberId: 1 }));
+    const user = userEvent.setup();
+    const router = renderAt('/login?redirect=%2F%2Fevil.example');
+
+    await screen.findByRole('heading', { name: '로그인' });
+    // 원래 search에 값이 남아 있어도 검증한 search에서는 지워져야 한다.
+    expect(router.state.matches.at(-1)?.search).toMatchObject({ redirect: undefined });
+
+    await user.click(await screen.findByRole('button', { name: 'Google 로그인' }));
+
+    expect(await screen.findByRole('heading', { name: '타닥' })).toBeInTheDocument();
+    expect(router.state.location.href).toBe('/');
+  });
+
+  it('토큰이 있는데 내 정보 확인이 서버 오류로 실패하면 에러 화면을 보여 준다', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    useAuthStore.getState().setTokens({ accessToken: 'access', refreshToken: 'refresh' });
+    server.use(
+      http.get('*/members/me', () =>
+        HttpResponse.json(
+          {
+            result: 'ERROR',
+            data: null,
+            error: { status: 500, code: 'DEFAULT_INTERNAL_SERVER_ERROR', message: '서버 오류' },
+          },
+          { status: 500 },
+        ),
+      ),
+    );
+    const router = renderAt('/');
+
+    expect(await screen.findByRole('heading', { name: '문제가 생겼어요' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/');
+  });
+
+  it('보던 중 토큰이 지워지고 라우트를 다시 검사하면 지금 주소를 담아 로그인 화면으로 보낸다', async () => {
+    signIn();
+    const router = renderAt('/?tab=recent');
+    expect(await screen.findByRole('heading', { name: '타닥' })).toBeInTheDocument();
+
+    // 세션 만료 때 App.tsx의 onSessionExpired가 하는 일.
+    useAuthStore.getState().clearTokens();
+    await router.invalidate();
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/login'));
+    expect(router.state.location.search).toEqual({ redirect: '/?tab=recent' });
   });
 });
