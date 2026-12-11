@@ -172,8 +172,7 @@ components:
           description: 확정한 회차 수. CONFIRMED가 아니면 0
         charCount:
           type: integer
-          nullable: true
-          description: 총 분량(글자 수). CONFIRMED이면 회차 글자 수의 합이고 회차 목록 조회의 charCount와 같다. 그 전에는 원문의 글자 수다. 글 뽑기를 마치기 전이면 null
+          description: 총 분량(글자 수). CONFIRMED이면 회차 글자 수의 합이고 회차 목록 조회의 charCount와 같다. 그 전에는 원문의 글자 수다. 글 뽑기를 마치기 전이면 0
         completedSectionCount:
           type: integer
           description: 완료한 회차 수. 백지 단계를 마친 회차를 센다. 1사이클에는 늘 0이다
