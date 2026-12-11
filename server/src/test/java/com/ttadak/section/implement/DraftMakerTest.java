@@ -85,7 +85,7 @@ class DraftMakerTest {
         assertThat(draft).isEmpty();
     }
 
-    @Covers({"145:AC-13", "R-SECTION-13"})
+    @Covers({"145:AC-13", "R-SECTION-15"})
     @Test
     void AI가_나눈_회차_가운데_600자보다_짧은_회차는_이웃한_회차와_합쳐진_초안이_된다() {
         String paleolithic = "구석기 시대에는 뗀석기를 썼다. ".repeat(60).strip();

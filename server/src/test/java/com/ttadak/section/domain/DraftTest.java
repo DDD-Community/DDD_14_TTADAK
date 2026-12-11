@@ -349,7 +349,7 @@ class DraftTest {
         return sections;
     }
 
-    @Covers({"145:AC-13", "R-SECTION-13"})
+    @Covers({"145:AC-13", "R-SECTION-15"})
     @Test
     void 짧은_회차는_이웃한_회차와_합쳐지고_글은_차례대로_이어지고_제목은_더_긴_회차의_것이다() {
         Draft draft = Draft.of(
@@ -366,7 +366,7 @@ class DraftTest {
         );
     }
 
-    @Covers({"145:AC-13", "R-SECTION-13"})
+    @Covers({"145:AC-13", "R-SECTION-15"})
     @ParameterizedTest(name = "{0}자 회차는 {1}개로 남는다")
     @CsvSource({"599, 1", "600, 2", "601, 2"})
     void 회차는_600자보다_짧을_때에만_이웃과_합쳐진다(int length, int expectedCount) {
@@ -377,7 +377,7 @@ class DraftTest {
         assertThat(merged.sections()).hasSize(expectedCount);
     }
 
-    @Covers({"145:AC-14", "R-SECTION-13"})
+    @Covers({"145:AC-14", "R-SECTION-15"})
     @ParameterizedTest(name = "합쳐서 {0}자면 {1}개로 남는다")
     @CsvSource({"1799, 1", "1800, 1", "1801, 2"})
     void 짧은_회차는_합친_글이_1800자_이하일_때에만_합쳐진다(int mergedLength, int expectedCount) {
@@ -388,7 +388,7 @@ class DraftTest {
         assertThat(merged.sections()).hasSize(expectedCount);
     }
 
-    @Covers({"145:AC-13", "R-SECTION-13"})
+    @Covers({"145:AC-13", "R-SECTION-15"})
     @Test
     void 짧은_회차는_앞뒤_가운데_더_짧은_이웃과_합쳐진다() {
         Draft draft = Draft.of(List.of(sized("앞", 1_200), sized("가운데", 300), sized("뒤", 700)));
@@ -399,7 +399,7 @@ class DraftTest {
         assertThat(merged.sections().getLast().content()).startsWith("가운데").contains("\n\n뒤");
     }
 
-    @Covers({"145:AC-13", "R-SECTION-13"})
+    @Covers({"145:AC-13", "R-SECTION-15"})
     @Test
     void 짧은_회차는_앞의_이웃이_더_짧으면_앞과_합쳐진다() {
         Draft draft = Draft.of(List.of(sized("앞", 700), sized("가운데", 300), sized("뒤", 1_200)));
@@ -410,7 +410,7 @@ class DraftTest {
         assertThat(merged.sections().getFirst().content()).startsWith("앞").contains("\n\n가운데");
     }
 
-    @Covers({"145:AC-13", "R-SECTION-13"})
+    @Covers({"145:AC-13", "R-SECTION-15"})
     @Test
     void 짧은_회차는_앞뒤_이웃의_글자_수가_같으면_앞과_합쳐진다() {
         Draft draft = Draft.of(List.of(sized("앞", 800), sized("가운데", 300), sized("뒤", 800)));
@@ -421,7 +421,7 @@ class DraftTest {
         assertThat(merged.sections().getFirst().content()).startsWith("앞").contains("\n\n가운데");
     }
 
-    @Covers({"145:AC-13", "R-SECTION-13"})
+    @Covers({"145:AC-13", "R-SECTION-15"})
     @Test
     void 글자_수가_같은_두_회차를_합치면_제목과_첫_키워드는_앞_회차의_것이다() {
         Draft draft = Draft.of(List.of(sized("앞", 500), sized("뒤", 500)));
@@ -434,7 +434,7 @@ class DraftTest {
         assertThat(section.keywords()).containsExactly("앞", "뒤");
     }
 
-    @Covers({"145:AC-14", "R-SECTION-13"})
+    @Covers({"145:AC-14", "R-SECTION-15"})
     @Test
     void 짧은_회차는_한쪽_이웃과_합치면_1800자를_넘으면_다른_쪽_이웃과_합쳐진다() {
         Draft draft = Draft.of(List.of(sized("앞", 1_500), sized("가운데", 400), sized("뒤", 1_300)));
@@ -445,7 +445,7 @@ class DraftTest {
         assertThat(merged.sections().getLast().content()).startsWith("가운데");
     }
 
-    @Covers({"145:AC-13", "R-SECTION-13"})
+    @Covers({"145:AC-13", "R-SECTION-15"})
     @Test
     void 합친_회차가_아직_짧으면_다시_이웃과_합쳐진다() {
         Draft draft = Draft.of(List.of(sized("하나", 200), sized("둘", 200), sized("셋", 1_000)));

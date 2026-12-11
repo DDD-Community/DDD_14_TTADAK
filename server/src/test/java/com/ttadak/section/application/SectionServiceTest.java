@@ -19,9 +19,11 @@ import com.ttadak.section.application.dto.ConfirmDraft.ConfirmSection;
 import com.ttadak.section.application.dto.ConfirmedMaterial;
 import com.ttadak.section.application.dto.MaterialDraft;
 import com.ttadak.section.domain.Section;
+import com.ttadak.section.domain.Sentence;
 import com.ttadak.section.domain.SplitMethod;
 import com.ttadak.section.implement.SplitSection;
 import com.ttadak.section.infrastructure.SectionRepository;
+import com.ttadak.section.infrastructure.SentenceRepository;
 import com.ttadak.shared.Covers;
 import com.ttadak.shared.FakeSectionSplitter;
 import com.ttadak.shared.FakeSectionsConfirmedListener;
@@ -32,6 +34,7 @@ import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Sort;
 import org.springframework.jdbc.core.JdbcTemplate;
 
@@ -42,6 +45,7 @@ class SectionServiceTest {
     /** 회차 하나가 600자보다 짧으면 이웃한 회차와 합쳐지므로, 회차 하나의 글을 600자보다 길게 둔다. */
     private static final String FIRST_TEXT = "구석기 시대에는 뗀석기를 썼다. ".repeat(40).strip();
     private static final String SECOND_TEXT = "신석기 시대에는 간석기를 썼다. ".repeat(40).strip();
+    private static final String THIRD_TEXT = "청동기 시대에는 청동기를 썼다.";
     private static final List<DraftSection> PREVIOUS_DRAFT = List.of(
         new DraftSection("선사 시대", List.of("뗀석기"), FIRST_TEXT + "\n\n" + SECOND_TEXT)
     );
@@ -51,6 +55,7 @@ class SectionServiceTest {
     private final MaterialRepository materialRepository;
     private final MaterialContentRepository materialContentRepository;
     private final SectionRepository sectionRepository;
+    private final SentenceRepository sentenceRepository;
     private final FakeSectionSplitter sectionSplitter;
     private final FakeSectionsConfirmedListener sectionsConfirmedListener;
     private final JdbcTemplate jdbcTemplate;
@@ -318,6 +323,51 @@ class SectionServiceTest {
         assertThatThrownBy(() -> sectionService.confirm(MEMBER_ID, confirmDraft))
             .isInstanceOf(IllegalStateException.class);
         assertThat(sectionRepository.findAll()).isEmpty();
+        assertThat(materialRepository.findById(materialId)).get()
+            .extracting(Material::getProcessingStatus)
+            .isEqualTo(ProcessingStatus.DRAFT);
+    }
+
+    @Covers({"149:AC-1", "R-SECTION-13"})
+    @Test
+    void 회원이_회차_셋의_목록을_확정하면_회차마다_문장이_저장된다() {
+        Long materialId = draftMaterial();
+        ConfirmDraft confirmDraft = ConfirmDraft.of(
+            materialId,
+            List.of(
+                ConfirmSection.of("구석기 시대", List.of("뗀석기"), FIRST_TEXT),
+                ConfirmSection.of("신석기 시대", List.of("간석기"), SECOND_TEXT),
+                ConfirmSection.of("청동기 시대", List.of("청동기"), (THIRD_TEXT + " ").repeat(40))
+            )
+        );
+
+        ConfirmedMaterial confirmedMaterial = sectionService.confirm(MEMBER_ID, confirmDraft);
+
+        List<Long> sectionIds = confirmedMaterial.sections()
+            .stream()
+            .map(Section::getId)
+            .toList();
+        assertThat(sentenceRepository.findAll())
+            .extracting(Sentence::getSectionId)
+            .containsOnlyElementsOf(sectionIds)
+            .containsAll(sectionIds);
+    }
+
+    @Covers("149:AC-14")
+    @Test
+    void 문장을_저장하지_못하면_확정이_실패하고_회차와_문장이_저장되지_않고_자료는_DRAFT_그대로다() {
+        Long materialId = draftMaterial();
+        ConfirmDraft confirmDraft = ConfirmDraft.of(
+            materialId,
+            List.of(
+                ConfirmSection.of("긴 줄", List.of("가"), "가".repeat(1501))
+            )
+        );
+
+        assertThatThrownBy(() -> sectionService.confirm(MEMBER_ID, confirmDraft))
+            .isInstanceOf(DataIntegrityViolationException.class);
+        assertThat(sectionRepository.findAll()).isEmpty();
+        assertThat(sentenceRepository.findAll()).isEmpty();
         assertThat(materialRepository.findById(materialId)).get()
             .extracting(Material::getProcessingStatus)
             .isEqualTo(ProcessingStatus.DRAFT);

@@ -1109,6 +1109,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiResponse'
+        '500':
+          description: 문장을 만들지 못함 (DEFAULT_INTERNAL_ERROR). 회차와 문장은 저장되지 않고 자료는 DRAFT 그대로라 다시 확정할 수 있다. 화면은 "필사를 준비하지 못했어요 / 잠시 뒤 다시 확정해 주세요."를 보여 준다
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
 
   /materials/{materialId}/sections:
     get:
