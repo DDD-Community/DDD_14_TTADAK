@@ -7,6 +7,7 @@ import {
   RouterProvider,
 } from '@tanstack/react-router';
 import { act, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -14,7 +15,11 @@ import { POLL_INTERVAL_MS, SLOW_NOTICE_MS, SPLIT_TIMEOUT_MS } from '@/features/s
 import { SectionSplitPage } from '@/pages/section-split/SectionSplitPage';
 import { getGetMaterialStatusMockHandler } from '@/shared/api/generated/material/material.msw';
 import type { GetDraft200, GetMaterialStatus200 } from '@/shared/api/generated/model';
-import { getGetDraftMockHandler } from '@/shared/api/generated/section/section.msw';
+import {
+  getConfirmMaterialMockHandler,
+  getGetDraftMockHandler,
+} from '@/shared/api/generated/section/section.msw';
+import { useToastStore } from '@/shared/ui/toast-store';
 import { server } from '@/test/server';
 
 const SPLITTING: GetMaterialStatus200 = {
@@ -207,6 +212,116 @@ describe('SectionSplitPage', () => {
     expect(
       await screen.findByRole('heading', { name: '자료를 회차로 나누는 중이에요' }),
     ).toBeInTheDocument();
+  });
+
+  describe('회차 확정', () => {
+    const errorResponse = (status: number, code: string) =>
+      http.post('*/materials/:materialId/confirmation', () =>
+        HttpResponse.json(
+          { result: 'ERROR', data: null, error: { status, code, message: '실패' } },
+          { status },
+        ),
+      );
+
+    afterEach(() => {
+      useToastStore.setState({ toasts: [] });
+    });
+
+    // 처음에는 3.1의 꺼진 같은 이름 버튼이 있어, 회차 목록이 뜬 뒤의 버튼을 찾는다.
+    const findConfirmButton = async () => {
+      await screen.findByRole('list', { name: '회차 목록' });
+      return screen.getByRole('button', { name: '이대로 시작하기' });
+    };
+
+    it('[이대로 시작하기]를 누르면 초안 그대로 확정하고 홈으로 간다', async () => {
+      respondInOrder(DRAFT);
+      const bodies: unknown[] = [];
+      server.use(
+        getConfirmMaterialMockHandler(async ({ request }) => {
+          bodies.push(await request.json());
+          return { materialId: 12, status: 'CONFIRMED', sectionCount: 2 };
+        }),
+      );
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      const router = renderAt('/materials/12/split');
+
+      await user.click(await findConfirmButton());
+
+      await vi.waitFor(() => expect(router.state.location.pathname).toBe('/'));
+      expect(bodies).toEqual([
+        {
+          sections: [
+            {
+              title: '선사 시대부터 고조선',
+              keywords: ['빗살무늬토기', '고인돌', '8조법'],
+              content: '구석기 시대 사람들은 뗀석기를 쓰며...',
+            },
+            {
+              title: '삼국 시대부터 남북국 시대까지',
+              keywords: ['광개토대왕'],
+              content: '고구려는 광개토대왕 때...',
+            },
+          ],
+        },
+      ]);
+    });
+
+    it('확정하는 동안 버튼은 로딩이고 다시 눌러도 한 번만 보낸다', async () => {
+      respondInOrder(DRAFT);
+      let count = 0;
+      let release = () => {};
+      server.use(
+        getConfirmMaterialMockHandler(async () => {
+          count += 1;
+          await new Promise<void>((resolve) => {
+            release = resolve;
+          });
+          return { materialId: 12, status: 'CONFIRMED', sectionCount: 2 };
+        }),
+      );
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      renderAt('/materials/12/split');
+      const button = await findConfirmButton();
+
+      await user.click(button);
+      await vi.waitFor(() => expect(button).toHaveAttribute('aria-busy', 'true'));
+      await user.click(button);
+      await user.click(button);
+
+      expect(count).toBe(1);
+      release();
+    });
+
+    it('문장을 만들지 못하면(500) 화면에 남아 다시 확정하라고 알린다', async () => {
+      respondInOrder(DRAFT);
+      server.use(errorResponse(500, 'DEFAULT_INTERNAL_ERROR'));
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      renderAt('/materials/12/split');
+      const button = await findConfirmButton();
+
+      await user.click(button);
+
+      await vi.waitFor(() =>
+        expect(useToastStore.getState().toasts.map((t) => t.message)).toEqual([
+          '필사를 준비하지 못했어요. 잠시 뒤 다시 확정해 주세요.',
+        ]),
+      );
+      expect(button).toBeEnabled();
+      expect(button).not.toHaveAttribute('aria-busy');
+    });
+
+    it('이미 초안이 아니면(409) 상태를 다시 물어 맞는 화면으로 간다', async () => {
+      const calls = respondInOrder(DRAFT, { ...DRAFT, status: 'CONFIRMED' });
+      server.use(errorResponse(409, 'MATERIAL_NOT_DRAFT'));
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      const router = renderAt('/materials/12/split');
+
+      await user.click(await findConfirmButton());
+
+      await vi.waitFor(() => expect(router.state.location.pathname).toBe('/'));
+      expect(calls.count).toBe(2);
+      expect(useToastStore.getState().toasts).toEqual([]);
+    });
   });
 
   it('확정한 자료면 홈으로 보낸다', async () => {

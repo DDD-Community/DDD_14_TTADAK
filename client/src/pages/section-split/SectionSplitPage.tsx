@@ -1,10 +1,17 @@
-import { Link, Navigate, notFound, useParams } from '@tanstack/react-router';
+import { Link, Navigate, notFound, useNavigate, useParams } from '@tanstack/react-router';
 import { useEffect } from 'react';
 
-import { DraftView, SplittingView, useDraft, useSplitProgress } from '@/features/section-split';
+import {
+  DraftView,
+  SplittingView,
+  toConfirmSections,
+  useConfirmDraft,
+  useDraft,
+  useSplitProgress,
+} from '@/features/section-split';
 import iconFolder from '@/shared/assets/icon-folder.svg';
 import { isApiRequestError } from '@/shared/api/error';
-import { Button, Header, type HeaderLinkProps, Icon, LoadingIndicator } from '@/shared/ui';
+import { Button, Header, type HeaderLinkProps, Icon, LoadingIndicator, toast } from '@/shared/ui';
 
 const renderLink = ({ href, children, ...props }: HeaderLinkProps) => (
   <Link to={href} {...props}>
@@ -28,6 +35,34 @@ export const SectionSplitPage = () => {
   useEffect(() => {
     if (draftNotReady) restart();
   }, [draftNotReady, restart]);
+
+  const navigate = useNavigate();
+  const confirm = useConfirmDraft(materialId);
+  const handleConfirm = () => {
+    if (!draft.data || confirm.isPending) return;
+    confirm.mutate(
+      { materialId, data: { sections: toConfirmSections(draft.data) } },
+      {
+        // TODO(4.1 회차 목록): 경로가 생기면 회차 목록으로 보낸다.
+        onSuccess: () => navigate({ to: '/', replace: true }),
+        onError: (confirmError) => {
+          // 이미 확정했거나 나누는 중이면 상태를 다시 물어 맞는 화면으로 간다.
+          if (isApiRequestError(confirmError) && confirmError.code === 'MATERIAL_NOT_DRAFT') {
+            restart();
+            return;
+          }
+          // 문장을 만들지 못한 500의 문구(openapi). 그 밖의 거절 문구는 SEC-25에서 정한다.
+          toast({
+            warning: true,
+            message:
+              isApiRequestError(confirmError) && confirmError.status === 500
+                ? '필사를 준비하지 못했어요. 잠시 뒤 다시 확정해 주세요.'
+                : '회차를 확정하지 못했어요. 잠시 뒤 다시 시도해 주세요.',
+          });
+        },
+      },
+    );
+  };
 
   const error = progress.error ?? (draftNotReady ? null : draft.error);
   if (error) {
@@ -69,8 +104,9 @@ export const SectionSplitPage = () => {
                   <Button variant="secondary" disabled>
                     전체 다시 나누기
                   </Button>
-                  {/* TODO(#107): 회차 확정 */}
-                  <Button disabled>이대로 시작하기</Button>
+                  <Button loading={confirm.isPending} onClick={handleConfirm}>
+                    이대로 시작하기
+                  </Button>
                 </>
               }
             />
