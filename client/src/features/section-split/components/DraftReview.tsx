@@ -80,7 +80,7 @@ export const DraftReview = ({
           const askRemove = () => {
             // 필사할 회차가 하나도 없으면 확정할 수 없다(Figma 3.2.9).
             if (items.length === 1) {
-              toast({ message: '필사할 회차를 하나 이상 남겨 주세요.', warning: true });
+              toast({ message: '필사할 회차를 하나 이상 남겨주세요.', warning: true });
               return;
             }
             void dialog({
