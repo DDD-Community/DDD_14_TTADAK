@@ -11,7 +11,7 @@ public enum ProcessingStatus {
     CONFIRMED,
     FAILED;
 
-    /** 1사이클의 내 자료 목록에 오는 처리 상태. 글 뽑는 중(EXTRACTING)은 오지 않는다(HOM-12). */
+    /** 1사이클의 내 자료 목록에 오는 처리 상태. 글 뽑는 중(EXTRACTING)은 오지 않는다. */
     public static final List<ProcessingStatus> LISTED = List.of(SPLITTING, REFINING, DRAFT, CONFIRMED);
 
 }

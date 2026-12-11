@@ -235,6 +235,21 @@ class ErrorResponseTest {
             );
     }
 
+    @Covers("172:AC-13")
+    @Test
+    void 요청_파라미터에_숫자가_아닌_값이_오면_형식이_맞지_않다는_이유로_검증_실패를_응답한다() {
+        mvcTester.get()
+            .uri("/api/probe/param?size=abc")
+            .assertThat()
+            .hasStatus(HttpStatus.BAD_REQUEST)
+            .bodyJson()
+            .hasPathSatisfying("$.error.code", v -> v.assertThat().isEqualTo("DEFAULT_VALIDATION_FAILED"))
+            .hasPathSatisfying(
+                "$.error.data",
+                v -> v.assertThat().asList().containsExactly(Map.of("field", "size", "reason", "올바른 형식이 아닙니다."))
+            );
+    }
+
     @Test
     void 존재하지_않는_경로를_요청하면_404_DEFAULT_NOT_FOUND다() {
         mvcTester.get()

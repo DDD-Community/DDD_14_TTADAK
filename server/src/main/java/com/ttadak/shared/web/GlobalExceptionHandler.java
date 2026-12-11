@@ -42,6 +42,7 @@ import tools.jackson.databind.exc.MismatchedInputException;
 class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     private static final String ENUM_REASON = "허용하지 않는 값입니다.";
+    private static final String FORMAT_REASON = "올바른 형식이 아닙니다.";
 
     @ExceptionHandler(CustomException.class)
     ResponseEntity<ApiResponse<Void>> handleCustomException(CustomException ex) {
@@ -162,7 +163,7 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return handleFieldViolations(ex, fieldErrors, headers, request);
     }
 
-    /** 요청 파라미터의 값을 그 타입으로 바꾸지 못하면(enum의 상수가 아닌 값 등) 그 파라미터로 검증 실패를 응답한다. 경로 변수의 타입 불일치는 형식 오류다. */
+    /** 요청 파라미터의 값을 그 타입으로 바꾸지 못하면(enum의 상수가 아닌 값, 숫자가 아닌 값 등) 그 파라미터로 검증 실패를 응답한다. 경로 변수의 타입 불일치는 형식 오류다. */
     @Override
     protected @Nullable ResponseEntity<Object> handleTypeMismatch(
         @NonNull TypeMismatchException ex,
@@ -172,7 +173,10 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     ) {
         if (ex instanceof MethodArgumentTypeMismatchException mismatch
             && mismatch.getParameter().hasParameterAnnotation(RequestParam.class)) {
-            FieldError error = new FieldError("request", mismatch.getName(), ENUM_REASON);
+            String reason = mismatch.getRequiredType() != null && mismatch.getRequiredType().isEnum()
+                ? ENUM_REASON
+                : FORMAT_REASON;
+            FieldError error = new FieldError("request", mismatch.getName(), reason);
             return handleFieldViolations(ex, List.of(error), headers, request);
         }
 

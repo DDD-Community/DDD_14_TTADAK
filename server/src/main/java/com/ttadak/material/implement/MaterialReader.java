@@ -39,7 +39,7 @@ public class MaterialReader {
         return material;
     }
 
-    /** 글 뽑기를 마친 자료만 찾는다. FAILED인 자료는 회차 나누기에 실패한 자료만 찾는다 (HOM-12 글 뽑기 중·실패 카드). */
+    /** 글 뽑기를 마친 자료만 찾는다. FAILED인 자료는 회차 나누기에 실패한 자료만 찾는다. */
     public MaterialSlice findAll(Long memberId, MaterialSort sort, OffsetLimit offsetLimit) {
         Slice<Material> slice = materialRepository.findAll(memberId, offsetLimit.toPageable(), sort.orders());
 

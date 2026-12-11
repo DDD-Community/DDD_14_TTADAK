@@ -36,6 +36,10 @@ public class SectionReader {
      * 자료들의 회차 합계와 초안인 자료들의 초안을 한 번씩 읽어 받은 자료의 차례대로 자료 카드를 만든다. 확정하지 않았고 초안도 아닌 자료의 회차 수는 0이다.
      */
     public List<MaterialCard> findCards(List<Material> materials) {
+        if (materials.isEmpty()) {
+            return List.of();
+        }
+
         List<Long> materialIds = materials.stream()
             .map(Material::getId)
             .toList();
@@ -57,6 +61,10 @@ public class SectionReader {
             .filter(Material::isDraft)
             .map(Material::getId)
             .toList();
+        if (draftMaterialIds.isEmpty()) {
+            return Map.of();
+        }
+
         List<ContentDraft> drafts = materialContentRepository.findAllByMaterialIdInAndStatus(
             draftMaterialIds,
             EntityStatus.ACTIVE
