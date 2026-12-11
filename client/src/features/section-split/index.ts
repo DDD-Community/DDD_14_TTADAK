@@ -6,3 +6,5 @@ export {
   SLOW_NOTICE_MS,
   SPLIT_TIMEOUT_MS,
 } from '@/features/section-split/api/useSplitProgress';
+export { useDraft } from '@/features/section-split/api/useDraft';
+export { DraftView } from '@/features/section-split/components/DraftView';

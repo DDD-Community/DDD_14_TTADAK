@@ -6,14 +6,15 @@ import {
   createRouter,
   RouterProvider,
 } from '@tanstack/react-router';
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { POLL_INTERVAL_MS, SLOW_NOTICE_MS, SPLIT_TIMEOUT_MS } from '@/features/section-split';
 import { SectionSplitPage } from '@/pages/section-split/SectionSplitPage';
 import { getGetMaterialStatusMockHandler } from '@/shared/api/generated/material/material.msw';
-import type { GetMaterialStatus200 } from '@/shared/api/generated/model';
+import type { GetDraft200, GetMaterialStatus200 } from '@/shared/api/generated/model';
+import { getGetDraftMockHandler } from '@/shared/api/generated/section/section.msw';
 import { server } from '@/test/server';
 
 const SPLITTING: GetMaterialStatus200 = {
@@ -28,6 +29,31 @@ const SPLIT_FAILED: GetMaterialStatus200 = {
   status: 'FAILED',
   isSplitSucceeded: false,
   failureReason: 'SPLIT_FAILED',
+};
+
+const DRAFT_DATA: GetDraft200 = {
+  materialTitle: '한국사 요약',
+  sectionCount: 2,
+  charCount: 2420,
+  estimatedMinutes: 24,
+  sections: [
+    {
+      sectionOrder: 1,
+      title: '선사 시대부터 고조선',
+      keywords: ['빗살무늬토기', '고인돌', '8조법'],
+      charCount: 1180,
+      estimatedMinutes: 12,
+      content: '구석기 시대 사람들은 뗀석기를 쓰며...',
+    },
+    {
+      sectionOrder: 2,
+      title: '삼국 시대부터 남북국 시대까지',
+      keywords: ['광개토대왕'],
+      charCount: 1240,
+      estimatedMinutes: 12,
+      content: '고구려는 광개토대왕 때...',
+    },
+  ],
 };
 
 /** 부를 때마다 차례로 응답하고, 마지막 응답은 계속 준다. 부른 횟수를 센다. */
@@ -80,6 +106,7 @@ const advance = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
 describe('SectionSplitPage', () => {
   beforeEach(() => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
+    server.use(getGetDraftMockHandler(DRAFT_DATA));
   });
   afterEach(() => {
     vi.useRealTimers();
@@ -141,6 +168,45 @@ describe('SectionSplitPage', () => {
     const countAtTimeout = calls.count;
     await advance(POLL_INTERVAL_MS * 3);
     expect(calls.count).toBe(countAtTimeout);
+  });
+
+  it('초안이면 초안을 불러와 회차 카드를 보여 준다', async () => {
+    respondInOrder(DRAFT);
+    renderAt('/materials/12/split');
+
+    const list = await screen.findByRole('list', { name: '회차 목록' });
+    expect(
+      screen.getByRole('heading', { level: 1, name: '회차를 확인하고 조정해 주세요' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('2,420자')).toBeInTheDocument();
+    expect(screen.getByText('약 24분')).toBeInTheDocument();
+    expect(
+      within(list)
+        .getAllByRole('heading', { level: 2 })
+        .map((h) => h.textContent),
+    ).toEqual(['선사 시대부터 고조선', '삼국 시대부터 남북국 시대까지']);
+  });
+
+  it('초안을 부르는 사이에 상태가 바뀌면(409) 상태를 다시 묻는다', async () => {
+    const calls = respondInOrder(DRAFT, SPLITTING);
+    server.use(
+      http.get('*/materials/:materialId/draft', () =>
+        HttpResponse.json(
+          {
+            result: 'ERROR',
+            data: null,
+            error: { status: 409, code: 'MATERIAL_DRAFT_NOT_READY', message: '초안 없음' },
+          },
+          { status: 409 },
+        ),
+      ),
+    );
+    renderAt('/materials/12/split');
+
+    await vi.waitFor(() => expect(calls.count).toBe(2));
+    expect(
+      await screen.findByRole('heading', { name: '자료를 회차로 나누는 중이에요' }),
+    ).toBeInTheDocument();
   });
 
   it('확정한 자료면 홈으로 보낸다', async () => {

@@ -1,9 +1,10 @@
 import { Link, Navigate, notFound, useParams } from '@tanstack/react-router';
+import { useEffect } from 'react';
 
-import { SplittingView, useSplitProgress } from '@/features/section-split';
+import { DraftView, SplittingView, useDraft, useSplitProgress } from '@/features/section-split';
 import iconFolder from '@/shared/assets/icon-folder.svg';
 import { isApiRequestError } from '@/shared/api/error';
-import { Header, type HeaderLinkProps, Icon } from '@/shared/ui';
+import { Button, Header, type HeaderLinkProps, Icon, LoadingIndicator } from '@/shared/ui';
 
 const renderLink = ({ href, children, ...props }: HeaderLinkProps) => (
   <Link to={href} {...props}>
@@ -19,10 +20,19 @@ const renderLink = ({ href, children, ...props }: HeaderLinkProps) => (
 export const SectionSplitPage = () => {
   const { materialId } = useParams({ from: '/materials/$materialId/split' });
   const progress = useSplitProgress(materialId);
+  const draft = useDraft(materialId, progress.phase === 'draft');
+  // 초안을 부르는 사이에 상태가 바뀌면(409) 상태를 다시 물어 맞는 화면으로 간다.
+  const draftNotReady =
+    isApiRequestError(draft.error) && draft.error.code === 'MATERIAL_DRAFT_NOT_READY';
+  const { restart } = progress;
+  useEffect(() => {
+    if (draftNotReady) restart();
+  }, [draftNotReady, restart]);
 
-  if (progress.error) {
-    if (isApiRequestError(progress.error) && progress.error.status === 404) throw notFound();
-    throw progress.error;
+  const error = progress.error ?? (draftNotReady ? null : draft.error);
+  if (error) {
+    if (isApiRequestError(error) && error.status === 404) throw notFound();
+    throw error;
   }
 
   // TODO(4.1 회차 목록): 경로가 생기면 확정한 자료는 회차 목록으로 보낸다.
@@ -49,10 +59,24 @@ export const SectionSplitPage = () => {
         {(progress.phase === undefined || progress.phase === 'in-progress') && (
           <SplittingView status={progress.status} slow={progress.slow} />
         )}
-        {/* TODO(#106): 3.2 회차 확인 */}
-        {progress.phase === 'draft' && (
-          <h1 className="text-heading-40 font-bold text-primary">회차를 확인하고 조정해 주세요</h1>
-        )}
+        {progress.phase === 'draft' &&
+          (draft.data ? (
+            <DraftView
+              draft={draft.data}
+              actions={
+                <>
+                  {/* TODO(#109): 전체 다시 나누기 */}
+                  <Button variant="secondary" disabled>
+                    전체 다시 나누기
+                  </Button>
+                  {/* TODO(#107): 회차 확정 */}
+                  <Button disabled>이대로 시작하기</Button>
+                </>
+              }
+            />
+          ) : (
+            <LoadingIndicator label="회차를 불러오는 중" className="mx-auto mt-20" />
+          ))}
         {/* TODO(#108): 3.3 회차 나누기 실패와 글 뽑기 실패 */}
         {(progress.phase === 'split-failed' || progress.phase === 'extract-failed') && (
           <h1 className="text-heading-40 font-bold text-primary">회차를 나누지 못했어요</h1>
