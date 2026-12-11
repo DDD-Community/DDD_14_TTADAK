@@ -1,35 +1,59 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { checkFiles, type FileCheckResult } from '@/features/upload/lib/checkFiles';
+import { checkFiles, MAX_FILES, type FileCheckError } from '@/features/upload/lib/checkFiles';
+import { sortByName } from '@/features/upload/lib/fileList';
 
 /** 검사 중을 보여 주는 시간. Figma 프로토타입 "검사 중"(1234:21945)이 1.2초 뒤 다음 화면으로 넘어간다. */
 export const CHECK_MS = 1200;
 
-const EMPTY: FileCheckResult = { accepted: [], errors: [] };
+const sameFile = (a: File, b: File) => a.name === b.name && a.size === b.size;
 
 /**
- * 고른 파일을 검사한다(checkFiles). 검사 중을 1.2초 보여 준 뒤 결과를 낸다.
- * 새 파일을 고르면 이전 오류는 바로 사라진다(위키 2.2.2 "새 파일을 고르면 사라져요").
- * TODO(#102): 통과한 파일(accepted)을 목록으로 쌓고, 쌓인 파일을 checkFiles의 existing으로 넘긴다.
+ * 고른 파일을 검사하고(checkFiles), 통과한 파일을 이름 자연 정렬(LOG-104)로 쌓는다.
+ * 검사 중을 1.2초 보여 준 뒤 결과를 낸다. 쌓인 파일과 합쳐 10개·20MB를 센다.
+ * 새 파일을 고르거나 파일을 빼면 이전 오류는 사라진다(위키 2.2.2 "새 파일을 고르면 사라져요").
  */
 export const useFileCheck = () => {
   const [checking, setChecking] = useState(false);
-  const [result, setResult] = useState<FileCheckResult>(EMPTY);
+  const [files, setFiles] = useState<File[]>([]);
+  const [errors, setErrors] = useState<FileCheckError[]>([]);
   const timer = useRef<number | undefined>(undefined);
+  // 검사 중에 파일을 빼도 끝나는 시점의 목록과 합쳐 세도록 최신 목록을 따로 둔다.
+  const filesRef = useRef(files);
+
+  useEffect(() => {
+    filesRef.current = files;
+  }, [files]);
 
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
-  const check = useCallback((files: File[]) => {
-    if (files.length === 0) return;
-    const next = checkFiles(files);
+  const check = useCallback((picked: File[]) => {
+    if (picked.length === 0) return;
     setChecking(true);
-    setResult(EMPTY);
+    setErrors([]);
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => {
+      const existing = filesRef.current;
+      const result = checkFiles(picked, existing);
       setChecking(false);
-      setResult(next);
+      setFiles(sortByName([...existing, ...result.accepted]));
+      setErrors(result.errors);
     }, CHECK_MS);
   }, []);
 
-  return { checking, errors: result.errors, accepted: result.accepted, check };
+  const remove = useCallback((file: File) => {
+    setFiles((current) => current.filter((kept) => kept !== file));
+    setErrors([]);
+  }, []);
+
+  /** 뺀 파일을 되돌린다(토스트 "되돌리기"). 그사이 10개가 찼거나 같은 파일이 있으면 넣지 않는다. */
+  const restore = useCallback((file: File) => {
+    setFiles((current) =>
+      current.length >= MAX_FILES || current.some((kept) => sameFile(kept, file))
+        ? current
+        : sortByName([...current, file]),
+    );
+  }, []);
+
+  return { checking, files, errors, check, remove, restore };
 };
