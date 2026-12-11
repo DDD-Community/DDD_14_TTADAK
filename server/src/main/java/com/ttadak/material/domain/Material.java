@@ -4,6 +4,7 @@ import static java.util.Objects.requireNonNull;
 
 import com.ttadak.shared.entity.BaseEntity;
 import com.ttadak.shared.error.CustomException;
+import com.ttadak.shared.error.ErrorCode;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -54,15 +55,16 @@ public class Material extends BaseEntity {
 
     private LocalDateTime lastStudiedAt;
 
-    public static Material upload(Long memberId, String title, InputType inputType, List<SourceFile> sourceFiles) {
+    /** 올린 파일로 FILE 자료를 글을 뽑는 중으로 만든다 (R-MAT-2). */
+    public static Material upload(Long memberId, String title, List<SourceFile> sourceFiles) {
         validateTitle(title);
-        validateSourceFiles(inputType, sourceFiles);
+        validateSourceFiles(sourceFiles);
 
         Material material = new Material();
 
         material.memberId = requireNonNull(memberId, "memberId");
         material.title = title.strip();
-        material.inputType = requireNonNull(inputType, "inputType");
+        material.inputType = InputType.FILE;
         material.sourceFiles = List.copyOf(requireNonNull(sourceFiles, "sourceFiles"));
         material.processingStatus = ProcessingStatus.EXTRACTING;
         material.characterCount = 0;
@@ -70,9 +72,40 @@ public class Material extends BaseEntity {
         return material;
     }
 
-    /** 회차를 나누는 중이 아니면 아무것도 바꾸지 않는다. 정리가 실패로 바꾼 뒤에 끝난 나누기의 결과는 버린다. */
+    /**
+     * 붙여넣은 글로 원본 파일이 없는 TEXT 자료를 글을 뽑는 중으로 만든다 (R-MAT-2). 붙여넣은 글의 분량이 30자 이상 100,000자 이하가 아니면 자료를 만들지
+     * 않는다 (R-MAT-3).
+     */
+    public static Material paste(Long memberId, String title, FileText content) {
+        validateTitle(title);
+        requireNonNull(content, "content");
+        validateTextLength(content.countCharacters());
+
+        Material material = new Material();
+
+        material.memberId = requireNonNull(memberId, "memberId");
+        material.title = title.strip();
+        material.inputType = InputType.TEXT;
+        material.sourceFiles = List.of();
+        material.processingStatus = ProcessingStatus.EXTRACTING;
+        material.characterCount = 0;
+
+        return material;
+    }
+
+    /** 글을 뽑거나 회차를 나누는 중인 자료는 이름을 바꾸지 못한다 (R-MAT-11). */
+    public void rename(String title) {
+        if (isProcessing()) {
+            throw new CustomException(ErrorCode.MATERIAL_PROCESSING);
+        }
+        validateTitle(title);
+
+        this.title = title.strip();
+    }
+
+    /** 회차를 나누거나 정제하는 중이 아니면 아무것도 바꾸지 않는다. 정리가 실패로 바꾼 뒤에 끝난 초안 만들기의 결과는 버린다. */
     public void completeSplitting(MaterialContent materialContent, List<DraftSection> draft) {
-        if (processingStatus != ProcessingStatus.SPLITTING) {
+        if (!isMakingDraft()) {
             return;
         }
         requireNonNull(materialContent, "materialContent");
@@ -82,13 +115,34 @@ public class Material extends BaseEntity {
         this.failureReason = null;
     }
 
-    /** 회차를 나누는 중이 아니면 아무것도 바꾸지 않는다. */
-    public void failSplitting() {
-        if (processingStatus != ProcessingStatus.SPLITTING) {
+    /** 앞의 초안이 있으면 초안을 그대로 두고 DRAFT가 된다 (R-SECTION-7). 회차를 나누거나 정제하는 중이 아니면 아무것도 바꾸지 않는다. */
+    public void failSplitting(MaterialContent materialContent) {
+        if (!isMakingDraft()) {
             return;
         }
-        this.processingStatus = ProcessingStatus.FAILED;
+        requireNonNull(materialContent, "materialContent");
+
+        this.processingStatus = materialContent.hasDraft() ? ProcessingStatus.DRAFT : ProcessingStatus.FAILED;
         this.failureReason = FailureReason.SPLIT_FAILED;
+    }
+
+    /** 초안이 있거나 회차 나누기가 실패한 자료만 다시 나눈다 (R-MAT-10). */
+    public void resplit() {
+        startMakingDraft(ProcessingStatus.SPLITTING);
+    }
+
+    /** 나누기 방식이 NONE인 다시 나누기다. 조건은 다시 나누기와 같다 (R-MAT-10). */
+    public void refine() {
+        startMakingDraft(ProcessingStatus.REFINING);
+    }
+
+    /** 초안인 자료만 확정한다. 초안은 남는다 (R-MAT-6). */
+    public void confirm() {
+        if (!isDraft()) {
+            throw new CustomException(ErrorCode.MATERIAL_NOT_DRAFT);
+        }
+        this.processingStatus = ProcessingStatus.CONFIRMED;
+        this.failureReason = null;
     }
 
     /**
@@ -100,7 +154,7 @@ public class Material extends BaseEntity {
             return Optional.empty();
         }
 
-        int count = content.stream().mapToInt(FileText::countCharacters).sum();
+        int count = countCharacters(content);
         if (failIfLengthOutOfRange(count)) {
             return Optional.empty();
         }
@@ -148,10 +202,14 @@ public class Material extends BaseEntity {
 
     public Boolean isSplitSucceeded() {
         return switch (processingStatus) {
-            case EXTRACTING, SPLITTING -> null;
+            case EXTRACTING, SPLITTING, REFINING -> null;
             case DRAFT, CONFIRMED -> failureReason == null;
             case FAILED -> false;
         };
+    }
+
+    public boolean isDraft() {
+        return processingStatus == ProcessingStatus.DRAFT;
     }
 
     public FailureReason failureReasonIfFailed() {
@@ -161,6 +219,29 @@ public class Material extends BaseEntity {
         return null;
     }
 
+    private void startMakingDraft(ProcessingStatus makingStatus) {
+        if (!isSplittable()) {
+            throw new CustomException(ErrorCode.MATERIAL_NOT_SPLITTABLE);
+        }
+        this.processingStatus = makingStatus;
+        this.failureReason = null;
+    }
+
+    private boolean isSplittable() {
+        if (processingStatus == ProcessingStatus.DRAFT) {
+            return true;
+        }
+        return processingStatus == ProcessingStatus.FAILED && failureReason == FailureReason.SPLIT_FAILED;
+    }
+
+    private boolean isProcessing() {
+        return processingStatus == ProcessingStatus.EXTRACTING || isMakingDraft();
+    }
+
+    private boolean isMakingDraft() {
+        return processingStatus == ProcessingStatus.SPLITTING || processingStatus == ProcessingStatus.REFINING;
+    }
+
     private void fail(FailureReason failureReason) {
         this.failureReason = requireNonNull(failureReason, "failureReason");
         this.processingStatus = ProcessingStatus.FAILED;
@@ -168,11 +249,11 @@ public class Material extends BaseEntity {
 
     /** 원문의 분량이 30자보다 적거나 100,000자보다 많으면 실패하고 참을 돌려준다 (R-MAT-3). */
     private boolean failIfLengthOutOfRange(int count) {
-        if (count < MIN_CHARACTER_COUNT) {
+        if (isTooShort(count)) {
             fail(FailureReason.TOO_SHORT);
             return true;
         }
-        if (count > MAX_CHARACTER_COUNT) {
+        if (isTooLong(count)) {
             fail(FailureReason.TOO_LONG);
             return true;
         }
@@ -186,11 +267,29 @@ public class Material extends BaseEntity {
         }
     }
 
-    /** 파일로 올린 자료의 원본 파일은 1개 이상 10개 이하다 (R-MAT-2). */
-    private static void validateSourceFiles(InputType inputType, List<SourceFile> sourceFiles) {
-        if (inputType != InputType.FILE) {
-            return;
+    private static void validateTextLength(int characterCount) {
+        if (isTooShort(characterCount)) {
+            throw new CustomException(ErrorCode.MATERIAL_TEXT_TOO_SHORT);
         }
+        if (isTooLong(characterCount)) {
+            throw new CustomException(ErrorCode.MATERIAL_TEXT_TOO_LONG);
+        }
+    }
+
+    private static int countCharacters(List<FileText> content) {
+        return content.stream().mapToInt(FileText::countCharacters).sum();
+    }
+
+    private static boolean isTooShort(int characterCount) {
+        return characterCount < MIN_CHARACTER_COUNT;
+    }
+
+    private static boolean isTooLong(int characterCount) {
+        return characterCount > MAX_CHARACTER_COUNT;
+    }
+
+    /** 파일로 올린 자료의 원본 파일은 1개 이상 10개 이하다 (R-MAT-2). */
+    private static void validateSourceFiles(List<SourceFile> sourceFiles) {
         if (sourceFiles == null || sourceFiles.isEmpty() || sourceFiles.size() > MAX_FILE_COUNT) {
             throw CustomException.validation("files", "파일은 1개 이상 10개 이하여야 합니다.");
         }

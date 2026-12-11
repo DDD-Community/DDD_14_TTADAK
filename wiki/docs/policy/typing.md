@@ -82,7 +82,7 @@ description: "원문을 보며 문장을 그대로 쳐요. 맞게 다 치면 Ent
 - **LOG-705** n번째 친 글자를 n번째 칸과 비교해요. 대소문자·띄어쓰기·문장부호가 모두 같아야 맞음이에요.
 - 틀린 칸이 있어도 뒤를 계속 칠 수 있어요. 칠 글보다 길게 친 글자(넘침)는 10자까지만 받아요.
 
-::: figure 칸 상태는 다섯 가지예요. 실제 색과 모양은 디자인에서 정해요.
+::: figure 칸 상태는 다섯 가지예요. 실제 색과 모양은 LOG-713에서 정해요(결정 대기 Q20).
 
 <div class="pair"><div class="case"><div class="screen"><div class="screen-bar"><i>따라 쓰기</i><i>10 / 10</i></div><div class="progress"><span style="width:95%"></span></div><div class="screen-body"><div class="sent"><span class="typed">광계 </span><span class="wrong">1</span><span class="typed"> 반응 중심 </span><span class="wrong">p</span><span class="typed">700 700nm 빛을 가장 잘 흡</span><span class="comp">ㅅ</span><span class="rest"></span></div></div></div><span class="lines">빨간 글자가 틀린 칸, 밑줄이 조합 중인 글자</span></div></div><div class="states"><span class="st ok">맞음</span><span class="st bad">틀림</span><span class="st comp">조합 중</span><span class="st yet">아직</span><span class="st over">넘침</span></div>
 
@@ -180,7 +180,11 @@ description: "원문을 보며 문장을 그대로 쳐요. 맞게 다 치면 Ent
 | 4 | `… 가장 잘 흡ㅅ` | 마지막 칸 조합 중 → 판정 안 함 |
 | 5 | `… 가장 잘 흡수` | 조합 중이지만 `수`와 같음 → 일치, 다음 문장으로 |
 
-## 7. 참고 {#s7}
+## 7. 아직 정할 것 {#policy-open}
+
+- **LOG-713** 칸 상태 다섯 가지(맞음·틀림·조합 중·아직·넘침)의 실제 색과 모양. 2장 그림은 예시예요. 틀린 글자의 빨간색과 문장 끝 테두리는 TRN-07에서 정했어요. 담당: 디자인·FE · 기한: 12/15(QA 전) [결정 대기 Q20]
+
+## 8. 참고 {#s7}
 
 ### 개발 메모 {#s7-1}
 
@@ -216,6 +220,7 @@ description: "원문을 보며 문장을 그대로 쳐요. 맞게 다 치면 Ent
 
 | | |
 | --- | --- |
-| 상태 | 확정 (12/08) |
+| 상태 | LOG-713 말고는 확정 (12/08). LOG-713은 결정 대기 Q20 |
+| 2026-12-10 | 독립 검수(12/10) 반영: 칸 상태의 색·모양을 번호 붙은 미결정 LOG-713(Q20)으로 옮김 |
 | 2026-12-08 | 검토 요청이던 PM 결정안을 확정(6차 회의 뒤 정리) |
 | 2026-11-29 | PM 결정안으로 작성(LOG-701–712). TRN-09·20 수정 |

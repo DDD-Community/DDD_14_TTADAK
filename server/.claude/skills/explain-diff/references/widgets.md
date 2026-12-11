@@ -32,5 +32,6 @@ The strongest widgets show **old vs. new behavior on the same input**. The reade
 - Support mouse and touch (pointer events). Keep keyboard access for sliders (`<input type="range">`).
 - Respect the theme: read colors from the CSS variables (`getComputedStyle(document.documentElement).getPropertyValue('--accent')`).
 - Always add a `.static-fallback` (a small static SVG or a table of 3–5 example inputs → outputs). It prints, and it helps readers who skim.
+- Never put the characters U+2028 and U+2029 in a regex or a string. The writing tool can save an escaped `\u2028` as the real line-separator character. A real U+2028 inside a regex literal is a SyntaxError, so the whole script fails to load and every widget on the page stops working. Older engines also reject it inside a string literal. Compare with the escape `\u{2028}` instead. In a regex, add the `u` flag (`/\u{2028}/u`); without it the pattern means the letter u repeated 2028 times and fails silently. A string literal needs no flag.
 - Keep it small: one idea per widget, usually under ~150 lines of JS. Two focused widgets beat one dashboard.
 - Introduce each widget with one sentence that tells the reader what to try ("Drag the stone toward the bottom-left and watch its depth key pass the lantern's.") and close with what they should have noticed.

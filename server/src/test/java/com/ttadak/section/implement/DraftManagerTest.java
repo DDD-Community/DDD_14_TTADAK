@@ -1,33 +1,172 @@
 package com.ttadak.section.implement;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.ttadak.material.domain.DraftSection;
 import com.ttadak.material.domain.FailureReason;
 import com.ttadak.material.domain.Material;
+import com.ttadak.material.domain.MaterialContent;
 import com.ttadak.material.domain.ProcessingStatus;
 import com.ttadak.material.fixture.MaterialContentFixture;
 import com.ttadak.material.fixture.MaterialFixture;
 import com.ttadak.material.infrastructure.MaterialContentRepository;
 import com.ttadak.material.infrastructure.MaterialRepository;
+import com.ttadak.section.domain.ResplitStartedEvent;
+import com.ttadak.section.domain.SplitMethod;
 import com.ttadak.shared.Covers;
 import com.ttadak.shared.IntegrationTest;
+import com.ttadak.shared.error.CustomException;
+import com.ttadak.shared.error.ErrorCode;
 import java.time.LocalDateTime;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.event.ApplicationEvents;
+import org.springframework.test.context.event.RecordApplicationEvents;
 
 @RequiredArgsConstructor
 @IntegrationTest
+@RecordApplicationEvents
 class DraftManagerTest {
 
     private static final LocalDateTime NOW = LocalDateTime.of(2026, 12, 8, 12, 0, 0);
+    private static final long MEMBER_ID = 1L;
+    private static final List<DraftSection> DRAFT = List.of(
+        new DraftSection("선사 시대", List.of("뗀석기"), "구석기 시대 사람들은 뗀석기를 쓰며...")
+    );
 
     private final DraftManager draftManager;
     private final MaterialRepository materialRepository;
     private final MaterialContentRepository materialContentRepository;
     private final JdbcTemplate jdbcTemplate;
+
+    @Covers("84:AC-1")
+    @ParameterizedTest(name = "{0}이면 {1}")
+    @CsvSource({
+        "AUTO, SPLITTING",
+        "NONE, REFINING"
+    })
+    void 회원이_초안이_있는_자료를_다시_나누면_나누기_방식에_맞는_처리_상태가_되고_자료와_나누기_방식을_담은_다시_나누기_이벤트가_나간다(
+        SplitMethod splitMethod,
+        ProcessingStatus expectedStatus,
+        ApplicationEvents events
+    ) {
+        Material material = materialRepository.save(
+            MaterialFixture.material()
+                .memberId(MEMBER_ID)
+                .processingStatus(ProcessingStatus.DRAFT)
+                .create()
+        );
+
+        Material resplit = draftManager.startResplit(MEMBER_ID, material.getId(), splitMethod);
+
+        assertThat(resplit.getProcessingStatus()).isEqualTo(expectedStatus);
+        assertThat(events.stream(ResplitStartedEvent.class)).containsExactly(
+            new ResplitStartedEvent(material.getId(), splitMethod)
+        );
+    }
+
+    @Covers("84:AC-3")
+    @Test
+    void 다른_회원의_자료는_다시_나누지_못하고_다시_나누기_이벤트가_나가지_않는다(ApplicationEvents events) {
+        Material material = materialRepository.save(
+            MaterialFixture.material()
+                .memberId(2L)
+                .processingStatus(ProcessingStatus.DRAFT)
+                .create()
+        );
+
+        assertThatThrownBy(() -> draftManager.startResplit(MEMBER_ID, material.getId(), SplitMethod.AUTO))
+            .isInstanceOf(CustomException.class)
+            .extracting(ex -> ((CustomException) ex).getErrorCode())
+            .isEqualTo(ErrorCode.DEFAULT_NOT_FOUND);
+        assertThat(events.stream(ResplitStartedEvent.class)).isEmpty();
+    }
+
+    @Covers("84:AC-2")
+    @Test
+    void 다시_나눌_수_없는_자료를_다시_나누면_거절되고_다시_나누기_이벤트가_나가지_않는다(ApplicationEvents events) {
+        Material material = materialRepository.save(
+            MaterialFixture.material()
+                .memberId(MEMBER_ID)
+                .processingStatus(ProcessingStatus.SPLITTING)
+                .create()
+        );
+
+        assertThatThrownBy(() -> draftManager.startResplit(MEMBER_ID, material.getId(), SplitMethod.AUTO))
+            .isInstanceOf(CustomException.class)
+            .extracting(ex -> ((CustomException) ex).getErrorCode())
+            .isEqualTo(ErrorCode.MATERIAL_NOT_SPLITTABLE);
+        assertThat(events.stream(ResplitStartedEvent.class)).isEmpty();
+    }
+
+    @Covers({"86:AC-1", "R-MAT-6", "R-MAT-7"})
+    @Test
+    void 회원이_다시_나누기가_실패한_초안의_자료를_확정하면_CONFIRMED가_되고_실패_이유가_없고_초안은_그대로다() {
+        Material material = materialRepository.save(
+            MaterialFixture.material()
+                .memberId(MEMBER_ID)
+                .processingStatus(ProcessingStatus.DRAFT)
+                .failureReason(FailureReason.SPLIT_FAILED)
+                .create()
+        );
+        materialContentRepository.save(
+            MaterialContentFixture.materialContent()
+                .materialId(material.getId())
+                .draft(DRAFT)
+                .create()
+        );
+
+        draftManager.confirm(MEMBER_ID, material.getId());
+
+        assertThat(materialRepository.findById(material.getId())).get().satisfies(confirmed -> {
+            assertThat(confirmed.getProcessingStatus()).isEqualTo(ProcessingStatus.CONFIRMED);
+            assertThat(confirmed.getFailureReason()).isNull();
+        });
+        assertThat(materialContentRepository.findAll()).singleElement()
+            .extracting(MaterialContent::getDraft)
+            .isEqualTo(DRAFT);
+    }
+
+    @Covers("86:AC-12")
+    @Test
+    void 다른_회원의_자료는_확정하지_못하고_처리_상태가_그대로다() {
+        Material material = materialRepository.save(
+            MaterialFixture.material()
+                .memberId(2L)
+                .processingStatus(ProcessingStatus.DRAFT)
+                .create()
+        );
+
+        assertThatThrownBy(() -> draftManager.confirm(MEMBER_ID, material.getId()))
+            .isInstanceOf(CustomException.class)
+            .extracting(ex -> ((CustomException) ex).getErrorCode())
+            .isEqualTo(ErrorCode.DEFAULT_NOT_FOUND);
+        assertThat(materialRepository.findById(material.getId())).get()
+            .extracting(Material::getProcessingStatus)
+            .isEqualTo(ProcessingStatus.DRAFT);
+    }
+
+    @Covers({"84:AC-6", "R-SECTION-7"})
+    @Test
+    void 앞의_초안이_있는_자료의_회차_나누기가_실패하면_초안이_그대로이고_DRAFT와_SPLIT_FAILED가_된다() {
+        Long materialId = splittingMaterialWithDraftUpdatedAt(NOW, DRAFT);
+
+        draftManager.fail(materialId);
+
+        assertThat(materialRepository.findById(materialId)).get().satisfies(material -> {
+            assertThat(material.getProcessingStatus()).isEqualTo(ProcessingStatus.DRAFT);
+            assertThat(material.getFailureReason()).isEqualTo(FailureReason.SPLIT_FAILED);
+        });
+        assertThat(materialContentRepository.findAll()).singleElement()
+            .extracting(MaterialContent::getDraft)
+            .isEqualTo(DRAFT);
+    }
 
     @Covers({"82:AC-14", "R-MAT-6"})
     @ParameterizedTest(name = "SPLITTING이 된 지 {0}초")
@@ -55,19 +194,61 @@ class DraftManagerTest {
         });
     }
 
-    @Covers("82:AC-14")
-    @Test
-    void 초안이_있는_자료는_SPLITTING이_된_지_5분이_넘어도_그대로다() {
-        Long materialId = splittingMaterialUpdatedAt(NOW.minusMinutes(10));
-        jdbcTemplate.update(
-            "UPDATE material_content SET ai_split = '[{\"title\": \"1회차\", \"keywords\": [\"뗀석기\"], \"text\": \"뗀석기\"}]'::jsonb"
-        );
+    @Covers({"84:AC-13", "R-MAT-6"})
+    @ParameterizedTest(name = "SPLITTING이 된 지 {0}초")
+    @ValueSource(ints = {299, 300})
+    void 앞의_초안이_있는_자료는_SPLITTING이_된_지_5분이_지나지_않았으면_그대로_SPLITTING이다(int elapsedSeconds) {
+        Long materialId = splittingMaterialWithDraftUpdatedAt(NOW.minusSeconds(elapsedSeconds), DRAFT);
 
         draftManager.failStuckSplits(NOW);
 
         assertThat(materialRepository.findById(materialId)).get()
             .extracting(Material::getProcessingStatus)
             .isEqualTo(ProcessingStatus.SPLITTING);
+    }
+
+    @Covers({"84:AC-13", "R-SECTION-7", "R-MAT-6", "R-MAT-7"})
+    @Test
+    void 앞의_초안이_있는_자료는_SPLITTING이_된_지_5분_1초가_지나면_초안이_그대로이고_DRAFT와_SPLIT_FAILED가_된다() {
+        Long materialId = splittingMaterialWithDraftUpdatedAt(NOW.minusSeconds(301), DRAFT);
+
+        draftManager.failStuckSplits(NOW);
+
+        assertThat(materialRepository.findById(materialId)).get().satisfies(material -> {
+            assertThat(material.getProcessingStatus()).isEqualTo(ProcessingStatus.DRAFT);
+            assertThat(material.getFailureReason()).isEqualTo(FailureReason.SPLIT_FAILED);
+        });
+        assertThat(materialContentRepository.findAll()).singleElement()
+            .extracting(MaterialContent::getDraft)
+            .isEqualTo(DRAFT);
+    }
+
+    @Covers({"84:AC-13", "R-MAT-6"})
+    @Test
+    void 앞의_초안이_있는_자료는_REFINING이_된_지_5분이면_그대로_REFINING이다() {
+        Long materialId = refiningMaterialWithDraftUpdatedAt(NOW.minusSeconds(300), DRAFT);
+
+        draftManager.failStuckSplits(NOW);
+
+        assertThat(materialRepository.findById(materialId)).get()
+            .extracting(Material::getProcessingStatus)
+            .isEqualTo(ProcessingStatus.REFINING);
+    }
+
+    @Covers({"84:AC-13", "R-SECTION-7", "R-MAT-6", "R-MAT-7"})
+    @Test
+    void 앞의_초안이_있는_자료는_REFINING이_된_지_5분_1초가_지나면_초안이_그대로이고_DRAFT와_SPLIT_FAILED가_된다() {
+        Long materialId = refiningMaterialWithDraftUpdatedAt(NOW.minusSeconds(301), DRAFT);
+
+        draftManager.failStuckSplits(NOW);
+
+        assertThat(materialRepository.findById(materialId)).get().satisfies(material -> {
+            assertThat(material.getProcessingStatus()).isEqualTo(ProcessingStatus.DRAFT);
+            assertThat(material.getFailureReason()).isEqualTo(FailureReason.SPLIT_FAILED);
+        });
+        assertThat(materialContentRepository.findAll()).singleElement()
+            .extracting(MaterialContent::getDraft)
+            .isEqualTo(DRAFT);
     }
 
     @Covers("82:AC-14")
@@ -97,14 +278,32 @@ class DraftManagerTest {
     }
 
     private Long splittingMaterialUpdatedAt(LocalDateTime updatedAt) {
+        return splittingMaterialWithDraftUpdatedAt(updatedAt, null);
+    }
+
+    private Long splittingMaterialWithDraftUpdatedAt(LocalDateTime updatedAt, List<DraftSection> draft) {
+        return materialWithDraftUpdatedAt(ProcessingStatus.SPLITTING, updatedAt, draft);
+    }
+
+    private Long refiningMaterialWithDraftUpdatedAt(LocalDateTime updatedAt, List<DraftSection> draft) {
+        return materialWithDraftUpdatedAt(ProcessingStatus.REFINING, updatedAt, draft);
+    }
+
+    private Long materialWithDraftUpdatedAt(
+        ProcessingStatus processingStatus,
+        LocalDateTime updatedAt,
+        List<DraftSection> draft
+    ) {
         Material material = materialRepository.save(MaterialFixture.material().create());
         materialContentRepository.save(
             MaterialContentFixture.materialContent()
                 .materialId(material.getId())
+                .draft(draft)
                 .create()
         );
         jdbcTemplate.update(
-            "UPDATE material SET processing_status = 'SPLITTING', updated_at = ? WHERE id = ?",
+            "UPDATE material SET processing_status = ?, updated_at = ? WHERE id = ?",
+            processingStatus.name(),
             updatedAt,
             material.getId()
         );

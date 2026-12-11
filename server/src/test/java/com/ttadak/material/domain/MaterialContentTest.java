@@ -26,4 +26,21 @@ class MaterialContentTest {
         assertThat(sourceText).isEqualTo("구석기 시대에는 뗀석기를 썼다.\n\n신석기 시대에는 간석기를 썼다.");
     }
 
+    @Covers("85:AC-1")
+    @Test
+    void 초안을_저장한_자료_본문은_초안이_있다() {
+        var materialContent = MaterialContentFixture.materialContent()
+            .draft(List.of(new DraftSection("뗀석기", List.of("구석기"), "구석기 시대에는 뗀석기를 썼다.")))
+            .create();
+
+        assertThat(materialContent.hasDraft()).isTrue();
+    }
+
+    @Test
+    void 초안을_저장하지_않은_자료_본문은_초안이_없다() {
+        var materialContent = MaterialContentFixture.materialContent().create();
+
+        assertThat(materialContent.hasDraft()).isFalse();
+    }
+
 }

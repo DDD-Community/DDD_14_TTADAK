@@ -22,7 +22,7 @@ import org.junit.jupiter.api.Test;
 class MaterialExtractionFlowTest {
 
     private static final long MEMBER_ID = 1L;
-    // 30자 이상이라 분량 안이다 (LOG-411 분량)
+    // 30자 이상이라 분량 안이다
     private static final String TEXT = "광합성은 식물이 빛 에너지를 화학 에너지로 바꾸는 과정이다.";
 
     private final MaterialManager materialManager;
@@ -44,6 +44,23 @@ class MaterialExtractionFlowTest {
 
         materialExtractor.extract(material.getId(), files);
 
+        await().atMost(Duration.ofSeconds(5))
+            .untilAsserted(
+                () -> assertThat(materialRepository.findById(material.getId())).get()
+                    .extracting(Material::getProcessingStatus)
+                    .isEqualTo(ProcessingStatus.DRAFT)
+            );
+        assertThat(sectionSplitter.requests()).containsExactly(TEXT);
+    }
+
+    @Covers({"57:AC-1", "57:AC-5"})
+    @Test
+    void 글을_붙여넣으면_회차를_나누는_중인_자료를_돌려주고_회차_나누기가_한_번_시작되어_자료가_DRAFT가_된다() {
+        sectionSplitter.willAnswer(List.of(new SplitSection("광합성", List.of("빛 에너지"), TEXT)));
+
+        Material material = materialManager.paste(MEMBER_ID, "붙여넣은 글", TEXT);
+
+        assertThat(material.getProcessingStatus()).isEqualTo(ProcessingStatus.SPLITTING);
         await().atMost(Duration.ofSeconds(5))
             .untilAsserted(
                 () -> assertThat(materialRepository.findById(material.getId())).get()

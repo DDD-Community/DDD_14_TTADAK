@@ -100,23 +100,6 @@ class SecurityConfigTest {
             .hasPathSatisfying("$.error.code", v -> v.assertThat().isEqualTo("DEFAULT_UNAUTHENTICATED"));
     }
 
-    @Test
-    void 가입_API는_인증_없이_부를_수_있다() {
-        mvcTester.post()
-            .uri("/api/members")
-            .assertThat()
-            .hasStatus(HttpStatus.OK);
-    }
-
-    @Covers("41:AC-10")
-    @Test
-    void 가입_API_경로라도_가입이_아닌_요청은_인증_없이_부를_수_없다() {
-        mvcTester.get()
-            .uri("/api/members")
-            .assertThat()
-            .hasStatus(HttpStatus.UNAUTHORIZED);
-    }
-
     @Covers("42:AC-6")
     @Test
     void 로그인_API는_인증_없이_부를_수_있다() {
@@ -265,11 +248,6 @@ class SecurityConfigTest {
         @GetMapping("/probe/secured")
         ApiResponse<Long> secured(@AuthMember Long memberId) {
             return ApiResponse.success(memberId);
-        }
-
-        @PostMapping("/members")
-        ApiResponse<Void> signUp() {
-            return ApiResponse.success();
         }
 
         @PostMapping("/auth/login")

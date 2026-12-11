@@ -22,6 +22,7 @@ public enum ErrorCode {
     DEFAULT_METHOD_NOT_ALLOWED    (HttpStatus.METHOD_NOT_ALLOWED, "지원하지 않는 요청 방식입니다.", LogLevel.INFO),
     DEFAULT_CONFLICT              (HttpStatus.CONFLICT, "요청이 현재 상태와 충돌합니다.", LogLevel.INFO),
     DEFAULT_UNSUPPORTED_MEDIA_TYPE(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "지원하지 않는 요청 본문 형식입니다.", LogLevel.INFO),
+    DEFAULT_PAYLOAD_TOO_LARGE     (HttpStatus.CONTENT_TOO_LARGE, "요청 본문이 너무 큽니다.", LogLevel.INFO),
     DEFAULT_INTERNAL_ERROR        (HttpStatus.INTERNAL_SERVER_ERROR, "서버 내부 오류가 발생했습니다.", LogLevel.ERROR),
 
     // AUTH
@@ -29,13 +30,17 @@ public enum ErrorCode {
     AUTH_INVALID_REFRESH_TOKEN    (HttpStatus.UNAUTHORIZED, "로그인이 만료되었습니다. 다시 로그인해 주세요.", LogLevel.WARN),
 
     // MEMBER
-    MEMBER_ALREADY_REGISTERED     (HttpStatus.CONFLICT, "이미 가입한 Google 계정입니다.", LogLevel.INFO),
-    MEMBER_NOT_REGISTERED         (HttpStatus.NOT_FOUND, "가입하지 않은 Google 계정입니다. 가입이 필요합니다.", LogLevel.INFO),
 
     // MATERIAL
     MATERIAL_INVALID_FILE_TYPE    (HttpStatus.BAD_REQUEST, "지원하지 않는 파일 형식입니다.", LogLevel.INFO),
     MATERIAL_FILE_TOO_LARGE       (HttpStatus.BAD_REQUEST, "파일 크기가 제한을 초과했습니다.", LogLevel.INFO),
     MATERIAL_TOO_MANY_FILES       (HttpStatus.BAD_REQUEST, "파일 개수가 제한을 초과했습니다.", LogLevel.INFO),
+    MATERIAL_TEXT_TOO_SHORT       (HttpStatus.BAD_REQUEST, "글이 너무 짧습니다. 30자 이상 넣어 주세요.", LogLevel.INFO),
+    MATERIAL_TEXT_TOO_LONG        (HttpStatus.BAD_REQUEST, "글이 너무 깁니다. 100,000자 이하로 넣어 주세요.", LogLevel.INFO),
+    MATERIAL_DRAFT_NOT_READY      (HttpStatus.CONFLICT, "아직 회차 초안이 만들어지지 않았습니다.", LogLevel.INFO),
+    MATERIAL_NOT_SPLITTABLE       (HttpStatus.CONFLICT, "다시 나눌 수 없는 자료입니다.", LogLevel.INFO),
+    MATERIAL_NOT_DRAFT            (HttpStatus.CONFLICT, "확정할 수 없는 자료입니다.", LogLevel.INFO),
+    MATERIAL_PROCESSING           (HttpStatus.CONFLICT, "처리 중인 자료입니다.", LogLevel.INFO),
     // @formatter:on
 
     ;
