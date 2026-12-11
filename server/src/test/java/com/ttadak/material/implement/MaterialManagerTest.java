@@ -11,6 +11,7 @@ import com.ttadak.material.domain.Material;
 import com.ttadak.material.domain.MaterialContent;
 import com.ttadak.material.domain.MaterialDeletedEvent;
 import com.ttadak.material.domain.MaterialExtractedEvent;
+import com.ttadak.material.domain.MaterialsPurgedEvent;
 import com.ttadak.material.domain.ProcessingStatus;
 import com.ttadak.material.domain.SourceFile;
 import com.ttadak.material.fixture.MaterialContentFixture;
@@ -38,10 +39,12 @@ class MaterialManagerTest {
 
     private static final long MEMBER_ID = 1L;
     private static final LocalDateTime DELETED_AT = LocalDateTime.of(2026, 12, 11, 10, 0);
+    private static final LocalDateTime PURGE_NOW = LocalDateTime.of(2027, 3, 1, 0, 0);
 
     private final MaterialManager materialManager;
     private final MaterialRepository materialRepository;
     private final MaterialContentRepository materialContentRepository;
+    private final MaterialPurgeProperties purgeProperties;
 
     @Covers("53:AC-1")
     @Test
@@ -488,6 +491,118 @@ class MaterialManagerTest {
             .isEqualTo(ErrorCode.DEFAULT_NOT_FOUND);
         Material saved = materialRepository.findById(material.getId()).orElseThrow();
         assertThat(saved.getTitle()).isEqualTo("한국사 핵심정리");
+    }
+
+    @Covers("184:AC-1")
+    @Test
+    void 삭제_상태로_보관_기간이_지난_자료를_정리하면_자료와_자료_본문의_행이_없다() {
+        Material material = deletedMaterial(ProcessingStatus.CONFIRMED, purgeBefore().minusDays(1));
+        materialContentRepository.save(
+            MaterialContentFixture.materialContent()
+                .materialId(material.getId())
+                .create()
+        );
+
+        materialManager.purgeDeleted(PURGE_NOW);
+
+        assertThat(materialRepository.findAll()).isEmpty();
+        assertThat(materialContentRepository.findAll()).isEmpty();
+    }
+
+    @Covers("184:AC-1")
+    @Test
+    void 삭제_상태로_보관_기간이_지난_자료를_정리하면_그_자료의_식별자_전부를_담은_자료_정리_이벤트가_한_번_나간다(ApplicationEvents events) {
+        Material first = deletedMaterial(ProcessingStatus.CONFIRMED, purgeBefore().minusDays(1));
+        Material second = deletedMaterial(ProcessingStatus.DRAFT, purgeBefore().minusDays(2));
+
+        materialManager.purgeDeleted(PURGE_NOW);
+
+        assertThat(events.stream(MaterialsPurgedEvent.class)).singleElement()
+            .satisfies(
+                event -> assertThat(event.materialIds()).containsExactlyInAnyOrder(first.getId(), second.getId())
+            );
+    }
+
+    @Covers({"184:AC-2", "R-MAT-12"})
+    @ParameterizedTest(name = "지운 시각이 정리 기준 시각보다 {0}초 늦다 → 남는다: {1}")
+    @CsvSource({
+        "1, true",
+        "0, false",
+        "-1, false"
+    })
+    void 지운_시각이_정리_기준_시각과_같거나_이른_자료만_정리된다(long secondsAfterPurgeBefore, boolean remains) {
+        Material material = deletedMaterial(
+            ProcessingStatus.CONFIRMED,
+            purgeBefore().plusSeconds(secondsAfterPurgeBefore)
+        );
+
+        materialManager.purgeDeleted(PURGE_NOW);
+
+        assertThat(materialRepository.existsById(material.getId())).isEqualTo(remains);
+    }
+
+    @Covers("184:AC-3")
+    @Test
+    void 삭제_상태가_아닌_자료는_오래되어도_정리되지_않고_자료_정리_이벤트도_나가지_않는다(ApplicationEvents events) {
+        Material material = materialRepository.save(
+            MaterialFixture.material()
+                .memberId(MEMBER_ID)
+                .processingStatus(ProcessingStatus.CONFIRMED)
+                .create()
+        );
+        LocalDateTime oneYearLater = material.getCreatedAt().plusYears(1);
+
+        materialManager.purgeDeleted(oneYearLater);
+
+        assertThat(materialRepository.existsById(material.getId())).isTrue();
+        assertThat(events.stream(MaterialsPurgedEvent.class)).isEmpty();
+    }
+
+    @Covers("184:AC-4")
+    @Test
+    void 자료를_정리해도_정리하지_않을_같은_회원의_자료와_그_자료_본문의_행은_그대로다() {
+        Material purged = deletedMaterial(ProcessingStatus.CONFIRMED, purgeBefore().minusDays(1));
+        Material kept = deletedMaterial(ProcessingStatus.CONFIRMED, purgeBefore().plusDays(1));
+        materialContentRepository.save(
+            MaterialContentFixture.materialContent()
+                .materialId(purged.getId())
+                .create()
+        );
+        MaterialContent keptContent = materialContentRepository.save(
+            MaterialContentFixture.materialContent()
+                .materialId(kept.getId())
+                .create()
+        );
+
+        materialManager.purgeDeleted(PURGE_NOW);
+
+        assertThat(materialRepository.findAll()).extracting(Material::getId).containsExactly(kept.getId());
+        assertThat(materialContentRepository.findAll()).extracting(MaterialContent::getId)
+            .containsExactly(keptContent.getId());
+    }
+
+    @Covers({"184:AC-5", "R-MAT-12"})
+    @Test
+    void 자료_본문이_없는_글을_뽑는_중인_자료도_삭제_상태로_보관_기간이_지났으면_정리된다() {
+        Material material = deletedMaterial(ProcessingStatus.EXTRACTING, purgeBefore().minusDays(1));
+
+        materialManager.purgeDeleted(PURGE_NOW);
+
+        assertThat(materialRepository.existsById(material.getId())).isFalse();
+    }
+
+    private LocalDateTime purgeBefore() {
+        return PURGE_NOW.minus(purgeProperties.retention());
+    }
+
+    private Material deletedMaterial(ProcessingStatus processingStatus, LocalDateTime deletedAt) {
+        Material material = MaterialFixture.material()
+            .memberId(MEMBER_ID)
+            .processingStatus(processingStatus)
+            .create();
+        material.delete(deletedAt);
+
+        return materialRepository.save(material);
     }
 
     private Material draftMaterial(Long memberId, String title) {

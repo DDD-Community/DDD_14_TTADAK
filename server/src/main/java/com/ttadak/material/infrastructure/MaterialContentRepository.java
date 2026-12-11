@@ -3,6 +3,7 @@ package com.ttadak.material.infrastructure;
 import com.ttadak.material.domain.MaterialContent;
 import com.ttadak.shared.entity.EntityStatus;
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
@@ -23,5 +24,10 @@ public interface MaterialContentRepository extends JpaRepository<MaterialContent
             and mc.status = :status
         """)
     int softDeleteByMaterialIdAndStatus(Long materialId, EntityStatus status, LocalDateTime deletedAt);
+
+    /** 원문과 초안이 커서 엔티티로 읽지 않고 자료 본문의 행을 DB에서 지운다. 삭제 상태인지 보지 않는다. */
+    @Modifying
+    @Query("delete from MaterialContent mc where mc.materialId in :materialIds")
+    int deleteByMaterialIdIn(Collection<Long> materialIds);
 
 }

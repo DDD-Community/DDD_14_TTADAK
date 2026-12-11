@@ -20,6 +20,10 @@ logging:
     correlation: "[%X{traceId:-SYSTEM}] "
 
 ttadak:
+  material:
+    purge:
+      # 삭제 상태로 보관하는 기간이다. 임시값이고, PM이 값을 정하면 바꾼다.
+      retention: 30d
   auth:
     google:
       client-id: ${GOOGLE_CLIENT_ID:}

@@ -6,6 +6,7 @@ import com.ttadak.material.domain.Material;
 import com.ttadak.material.domain.MaterialContent;
 import com.ttadak.material.domain.MaterialDeletedEvent;
 import com.ttadak.material.domain.MaterialExtractedEvent;
+import com.ttadak.material.domain.MaterialsPurgedEvent;
 import com.ttadak.material.domain.ProcessingStatus;
 import com.ttadak.material.domain.SourceFile;
 import com.ttadak.material.infrastructure.MaterialContentRepository;
@@ -21,12 +22,14 @@ import java.util.function.Consumer;
 import java.util.stream.IntStream;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 @Slf4j
 @RequiredArgsConstructor
+@EnableConfigurationProperties(MaterialPurgeProperties.class)
 @Component
 public class MaterialManager {
 
@@ -36,6 +39,7 @@ public class MaterialManager {
     private final MaterialRepository materialRepository;
     private final MaterialContentRepository materialContentRepository;
     private final ApplicationEventPublisher eventPublisher;
+    private final MaterialPurgeProperties purgeProperties;
 
     /** 올린 파일에 파일 이름의 자연 정렬 순서로 순번을 매겨, 글을 뽑는 중인 자료로 저장한다 (LOG-104 파일 순서). */
     @Transactional
@@ -158,6 +162,28 @@ public class MaterialManager {
         eventPublisher.publishEvent(new MaterialDeletedEvent(materialId, now));
 
         log.info("[MaterialManager] 자료 삭제 - materialId={}, memberId={}", materialId, memberId);
+    }
+
+    /**
+     * 삭제 상태이고 지운 시각이 지금 시각에서 보관 기간을 뺀 시각과 같거나 이른 자료의 행을 DB에서 지운다. 자료 본문의 행을 지우고 자료 정리 이벤트를 내, 회차와 학습 기록이 같은 트랜잭션에서
+     * 이어 지운다. 지울 자료가 없으면 이벤트를 내지 않는다.
+     */
+    @Transactional
+    public void purgeDeleted(LocalDateTime now) {
+        LocalDateTime purgeBefore = now.minus(purgeProperties.retention());
+        List<Long> materialIds = materialRepository.findIdsByStatusAndDeletedAtLessThanEqual(
+            EntityStatus.DELETED,
+            purgeBefore
+        );
+        if (materialIds.isEmpty()) {
+            return;
+        }
+
+        materialContentRepository.deleteByMaterialIdIn(materialIds);
+        materialRepository.deleteAllByIdInBatch(materialIds);
+        eventPublisher.publishEvent(new MaterialsPurgedEvent(materialIds));
+
+        log.info("[MaterialManager] 삭제한 자료 정리 - materialCount={}", materialIds.size());
     }
 
     private SourceFile toSourceFile(int sequence, MaterialFile file) {

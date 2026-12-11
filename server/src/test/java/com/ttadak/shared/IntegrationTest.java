@@ -26,6 +26,7 @@ import org.springframework.test.context.TestConstructor;
     FakeSectionSplitterConfig.class,
     FakeSectionsConfirmedListenerConfig.class,
     FakeSectionsDeletedListenerConfig.class,
+    FakeSectionsPurgedListenerConfig.class,
     SyncAsyncConfig.class
 })
 @ExtendWith(DatabaseCleaner.class)
