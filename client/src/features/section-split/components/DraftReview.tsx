@@ -7,11 +7,14 @@ import {
   type DraftItem,
   displayTitle,
   fromDraft,
+  removeItem,
   renameItem,
   summarize,
 } from '@/features/section-split/model/draftSections';
 import type { GetDraft200 } from '@/shared/api/generated/model/getDraft200';
-import { Button, DropdownMenu, MoreButton } from '@/shared/ui';
+import iconTrash from '@/shared/assets/icon-trash.svg';
+import { objectParticle } from '@/shared/lib/korean';
+import { Button, dialog, DropdownMenu, Icon, MoreButton, toast } from '@/shared/ui';
 
 export type DraftReviewProps = {
   draft: NonNullable<GetDraft200>;
@@ -39,7 +42,8 @@ export const DraftReview = ({
   // 제목을 고치는 회차. 고치는 동안에는 다른 버튼을 누를 수 없다(LOG-509).
   const [editingKey, setEditingKey] = useState<string>();
   const summary = summarize(items);
-  const single = items.length === 1;
+  // 짧은 자료 안내는 처음 받은 초안으로 정한다. 빼서 1회차가 남은 것과는 다르다.
+  const single = draft.sections?.length === 1;
   const locked = editingKey !== undefined || confirming;
 
   return (
@@ -72,6 +76,31 @@ export const DraftReview = ({
         {items.map((item, index) => {
           const order = index + 1;
           const startEditing = () => setEditingKey(item.key);
+          const askRemove = () => {
+            // 필사할 회차가 하나도 없으면 확정할 수 없다(Figma 3.2.9).
+            if (items.length === 1) {
+              toast({ message: '필사할 회차를 하나 이상 남겨 주세요.', warning: true });
+              return;
+            }
+            void dialog({
+              icon: (
+                <span className="flex size-14 items-center justify-center rounded-full bg-error-light">
+                  <Icon src={iconTrash} className="text-error" />
+                </span>
+              ),
+              title: `‘${order}회차 · ${displayTitle(item, index)}’${objectParticle(displayTitle(item, index))} 뺄까요?`,
+              description: (
+                <>
+                  뺀 회차는 학습 목록에 나오지 않아요.
+                  <br />뒤 회차 번호는 하나씩 앞당겨져요.
+                </>
+              ),
+              cancelLabel: '취소',
+              confirmLabel: '빼기',
+              destructive: true,
+              onConfirm: () => setItems((current) => removeItem(current, item.key)),
+            });
+          };
           return (
             <li key={item.key}>
               <SectionCard
@@ -96,7 +125,10 @@ export const DraftReview = ({
                 actions={
                   <DropdownMenu
                     label={`${order}회차 더보기`}
-                    items={[{ label: '제목 수정', onSelect: startEditing }]}
+                    items={[
+                      { label: '제목 수정', onSelect: startEditing },
+                      { label: '이 회차 빼기', onSelect: askRemove, destructive: true },
+                    ]}
                     renderTrigger={(trigger) => (
                       <MoreButton
                         {...trigger}

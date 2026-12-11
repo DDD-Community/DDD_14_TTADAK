@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import { DraftReview } from '@/features/section-split/components/DraftReview';
+import { DialogHost, Toaster } from '@/shared/ui';
 
 const draft = {
   materialTitle: '한국사',
@@ -31,7 +32,13 @@ const draft = {
 
 const renderReview = () => {
   const onConfirm = vi.fn();
-  render(<DraftReview draft={draft} onConfirm={onConfirm} onRegenerate={() => {}} />);
+  render(
+    <>
+      <DraftReview draft={draft} onConfirm={onConfirm} onRegenerate={() => {}} />
+      <DialogHost />
+      <Toaster />
+    </>,
+  );
   return { onConfirm };
 };
 
@@ -116,5 +123,54 @@ describe('DraftReview 제목 수정', () => {
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
     expect(cardTitles()[0]).toBe('1회차 고려시대');
     expect(screen.getByRole('button', { name: '이대로 시작하기' })).toBeEnabled();
+  });
+});
+
+describe('DraftReview 회차 빼기', () => {
+  const chooseRemove = async (user: ReturnType<typeof userEvent.setup>, order: number) => {
+    await user.click(screen.getByRole('button', { name: `${order}회차 더보기` }));
+    await user.click(screen.getByRole('menuitem', { name: '이 회차 빼기' }));
+  };
+
+  it('먼저 묻고, 빼면 뒤 회차 번호가 앞당겨지고 확정에서 빠진다', async () => {
+    const user = userEvent.setup();
+    const { onConfirm } = renderReview();
+
+    await chooseRemove(user, 1);
+    const confirmDialog = screen.getByRole('dialog', { name: '‘1회차 · 고려시대’를 뺄까요?' });
+    expect(confirmDialog).toHaveAccessibleDescription(
+      '뺀 회차는 학습 목록에 나오지 않아요.뒤 회차 번호는 하나씩 앞당겨져요.',
+    );
+    await user.click(within(confirmDialog).getByRole('button', { name: '빼기' }));
+
+    expect(cardTitles()).toEqual(['1회차 조선시대']);
+    expect(screen.getByText('900자', { selector: 'dd' })).toBeVisible();
+    // 빼서 하나가 남아도 짧은 자료 안내로 바꾸지 않는다.
+    expect(screen.getByRole('heading', { name: '회차를 확인하고 조정해 주세요' })).toBeVisible();
+    await user.click(screen.getByRole('button', { name: '이대로 시작하기' }));
+    expect(onConfirm.mock.calls[0]?.[0]).toHaveLength(1);
+  });
+
+  it('취소하면 그대로 둔다', async () => {
+    const user = userEvent.setup();
+    renderReview();
+
+    await chooseRemove(user, 2);
+    await user.click(screen.getByRole('button', { name: '취소' }));
+
+    expect(cardTitles()).toEqual(['1회차 고려시대', '2회차 조선시대']);
+  });
+
+  it('마지막 회차는 뺄 수 없다고 알린다', async () => {
+    const user = userEvent.setup();
+    renderReview();
+    await chooseRemove(user, 2);
+    await user.click(screen.getByRole('button', { name: '빼기' }));
+
+    await chooseRemove(user, 1);
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByText('필사할 회차를 하나 이상 남겨 주세요.')).toBeVisible();
+    expect(cardTitles()).toEqual(['1회차 고려시대']);
   });
 });

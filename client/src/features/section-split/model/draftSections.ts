@@ -81,3 +81,7 @@ export const isTitleValid = (value: string) => value.trim() !== '';
 /** key인 회차의 제목을 바꾼다. 앞뒤 빈칸은 뺀다. */
 export const renameItem = (items: DraftItem[], key: string, title: string) =>
   items.map((item) => (item.key === key ? { ...item, title: title.trim() } : item));
+
+/** key인 회차를 뺀다. 뒤 회차 번호는 화면 순서라 하나씩 앞당겨진다. */
+export const removeItem = (items: DraftItem[], key: string) =>
+  items.filter((item) => item.key !== key);
