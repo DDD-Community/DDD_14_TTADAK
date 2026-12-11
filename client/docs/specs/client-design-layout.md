@@ -45,14 +45,36 @@ Figma `Radius/*` 변수를 그대로 옮겼다. 화면마다 Figma에 적힌 값
 | `--radius-40`   | `rounded-40`   | 40px  | `Radius/40`   | 큰 박스                     |
 | `--radius-full` | `rounded-full` | 999px | `Radius/Full` | outline 버튼                |
 
+## 그림자
+
+Figma 효과 스타일과 부품에 들어간 그림자를 옮겼다. Tailwind 기본 그림자(`shadow-sm`, `inset-shadow-sm` 등)는 꺼져 있다.
+
+| 토큰              | 클래스          | 값                     | Figma                        | 쓰임         |
+| ----------------- | --------------- | ---------------------- | ---------------------------- | ------------ |
+| `--shadow-dialog` | `shadow-dialog` | `0 12px 40px #000` 12% | 확인 모달 (변수 아님)        | Dialog       |
+| `--shadow-menu`   | `shadow-menu`   | `0 8px 24px #000` 8%   | 더보기·정렬 메뉴 (변수 아님) | DropdownMenu |
+| `--shadow-toast`  | `shadow-toast`  | `0 8px 24px #000` 18%  | 토스트 (변수 아님)           | Toast        |
+
+focus 테두리(Figma `Focus/Purple`, 보라 3px)는 그림자 토큰 대신 `ring-3 ring-accent`로 그린다. 모달 뒤 배경은 Figma "모달 뒤 흐림"대로 검정 60%와 흐림 10px(`backdrop:bg-pure-black/60 backdrop:backdrop-blur-[10px]`)이다.
+
+## 애니메이션
+
+| 토큰                 | 클래스             | 값                                     | Figma                           | 쓰임                         |
+| -------------------- | ------------------ | -------------------------------------- | ------------------------------- | ---------------------------- |
+| `--animate-keypress` | `animate-keypress` | `keypress 0.667s ease-in-out infinite` | 로딩 인디케이터 모션 (731:2744) | 키캡 칸이 차례로 눌리는 모양 |
+
+`prefers-reduced-motion`이면 `motion-reduce:animate-none`으로 멈춘다.
+
 ## 버튼 크기
 
 Figma 컴포넌트 페이지의 공통 버튼이다. 너비는 글자 길이에 맞춘다. 글자는 `text-caption-16 font-semibold`.
 
-| 크기 | 높이 | 좌우 여백 | 쓰는 곳           |
-| ---- | ---- | --------- | ----------------- |
-| 소   | 40   | 18        | 헤더 로그인       |
-| 중   | 44   | 24        | 기본              |
-| 대   | 50   | 24        | 결과·안내·빈 화면 |
+| 크기 | 높이 | 좌우 여백 | 쓰는 곳              |
+| ---- | ---- | --------- | -------------------- |
+| 소   | 40   | 18        | 헤더 로그인·로그아웃 |
+| 중   | 44   | 24        | 기본                 |
+| 대   | 50   | 24        | 결과·안내·빈 화면    |
 
-text 종류는 좌우 여백이 12다. 라운드는 `rounded-16`, outline 종류만 `rounded-full`이다.
+text 종류는 좌우 여백이 12다. 라운드는 `rounded-16`, outline 종류만 `rounded-full`이다. secondary·outline 테두리 두께는 1.5px이다.
+
+pressed는 색이 진해지고 버튼이 2px 아래로 내려간다(`translate-y-0.5`, Figma 버튼 컴포넌트 설명). 이너쉐도우는 12/8 디자인 수정에서 모든 컴포넌트에서 빠졌다. 구현은 `src/shared/ui/Button.tsx`.
