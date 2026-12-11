@@ -31,8 +31,8 @@ export type TypingInputProps = Pick<
 export type TypingSnapshot = { openedSeq: number; typed: string; canInsert: boolean };
 
 type Params = {
-  /** 바뀌면 입력 칸을 비운다(문장 이동) */
-  openedSeq: number;
+  /** 문장을 열 때마다 바뀌는 값. 바뀌면 입력 칸을 비운다(같은 문장을 다시 열 때도) */
+  openKey: number;
   read: () => TypingSnapshot;
   dispatch: (action: SentenceAction) => void;
   now: () => number;
@@ -58,7 +58,7 @@ function resetInput(input: HTMLInputElement) {
 
 /** 숨긴 입력 칸을 따라 쓰기 액션으로 잇는 어댑터. 입력 칸은 비제어로 두고 값은 DOM에서 읽는다 */
 export function useTypingInput({
-  openedSeq,
+  openKey,
   read,
   dispatch,
   now,
@@ -74,13 +74,13 @@ export function useTypingInput({
   });
 
   // 일치가 아닌 이동(goTo·prev·next)으로 문장이 바뀌어도 입력 칸을 비운다
-  const shownSeqRef = useRef(openedSeq);
+  const shownKeyRef = useRef(openKey);
   useEffect(() => {
-    if (shownSeqRef.current === openedSeq) return;
-    shownSeqRef.current = openedSeq;
+    if (shownKeyRef.current === openKey) return;
+    shownKeyRef.current = openKey;
     composingRef.current = false;
     if (inputRef.current) resetInput(inputRef.current);
-  }, [openedSeq]);
+  }, [openKey]);
 
   const send = useCallback((input: HTMLInputElement, inserted: boolean) => {
     const { read: readLatest, dispatch: dispatchLatest, now: nowLatest } = latest.current;
@@ -106,7 +106,12 @@ export function useTypingInput({
     if (!input) return undefined;
     const onBeforeInput = (event: InputEvent) => {
       if (!event.inputType.startsWith('insert') || event.isComposing) return;
-      if (event.inputType === 'insertFromPaste' || event.inputType === 'insertFromDrop') return;
+      if (event.inputType === 'insertFromPaste' || event.inputType === 'insertFromDrop') {
+        // paste·drop 이벤트 없이 들어오는 경로(자동 채우기 등)도 막는다
+        event.preventDefault();
+        latest.current.onPasteBlocked?.();
+        return;
+      }
       if (latest.current.read().canInsert) return;
       event.preventDefault();
       latest.current.dispatch({ type: 'insertRejected', at: latest.current.now() });
@@ -124,7 +129,6 @@ export function useTypingInput({
     ref,
     onInput: (event: FormEvent<HTMLInputElement>) => {
       const native = event.nativeEvent as Partial<InputEvent>;
-      // 조합 중 input은 compositionend 전까지 조합 중으로 보낸다
       const inserted = !(native.inputType ?? '').startsWith('delete');
       send(event.currentTarget, inserted);
     },

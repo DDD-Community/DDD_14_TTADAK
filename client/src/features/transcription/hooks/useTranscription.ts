@@ -45,6 +45,8 @@ export function useTranscription(
   const [state, setState] = useState(() => initTranscription(sentences, options.lastOpenedSeq));
   // 렌더 사이 없이 연달아 들어온 액션도 앞 결과 위에서 계산하도록 최신 상태를 ref에 둔다
   const stateRef = useRef(state);
+  // 같은 문장을 다시 열어도(goTo) 입력 칸을 비우도록 연 횟수를 센다
+  const [openKey, setOpenKey] = useState(0);
   const handlersRef = useRef<TranscriptionHandlers>(options);
   useEffect(() => {
     handlersRef.current = options;
@@ -61,8 +63,10 @@ export function useTranscription(
       if (effect.type === 'shake') handlers.onShake?.(effect.reason);
       else if (effect.type === 'matched') {
         handlers.onMatched?.(effect.sentenceId, effect.record, effect.wasWritten);
-      } else if (effect.type === 'opened') handlers.onOpened?.(effect.seq);
-      else if (effect.type === 'completed') handlers.onCompleted?.();
+      } else if (effect.type === 'opened') {
+        setOpenKey((key) => key + 1);
+        handlers.onOpened?.(effect.seq);
+      } else if (effect.type === 'completed') handlers.onCompleted?.();
       else handlers.onReachedEnd?.(effect.remaining);
     }
   }, []);
@@ -77,7 +81,7 @@ export function useTranscription(
   }, []);
 
   const inputProps = useTypingInput({
-    openedSeq: state.openedSeq,
+    openKey,
     read,
     dispatch,
     now: options.now ?? Date.now,

@@ -21,7 +21,7 @@ function Harness({
   sentences: TranscriptionSentence[];
   handlers?: TranscriptionHandlers;
 }) {
-  const { current, inputProps } = useTranscription(sentences, {
+  const { current, dispatch, inputProps } = useTranscription(sentences, {
     lastOpenedSeq: 0,
     now,
     ...handlers,
@@ -31,6 +31,9 @@ function Harness({
       <input aria-label="따라 쓰기 입력" {...inputProps} />
       <p>{current?.target}</p>
       <output aria-label="친 글">{current?.typed}</output>
+      <button type="button" onClick={() => dispatch({ type: 'goTo', seq: 1 })}>
+        1번 문장
+      </button>
     </>
   );
 }
@@ -47,6 +50,16 @@ describe('useTranscription', () => {
 
     expect(onMatched).toHaveBeenCalledWith(10, expect.objectContaining({ cellCount: 1 }), false);
     expect(screen.getByText('나')).toBeInTheDocument();
+    expect(getInput()).toHaveValue('');
+  });
+
+  it('같은 문장을 다시 열어도 입력 칸을 비운다', async () => {
+    const user = userEvent.setup();
+    render(<Harness sentences={[s(1, '가나'), s(2, '다')]} />);
+
+    await user.type(getInput(), '가');
+    await user.click(screen.getByRole('button', { name: '1번 문장' }));
+
     expect(getInput()).toHaveValue('');
   });
 
