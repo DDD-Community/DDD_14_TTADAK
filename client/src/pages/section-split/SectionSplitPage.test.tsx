@@ -17,6 +17,7 @@ import { getGetMaterialStatusMockHandler } from '@/shared/api/generated/material
 import type { GetDraft200, GetMaterialStatus200 } from '@/shared/api/generated/model';
 import {
   getConfirmMaterialMockHandler,
+  getCreateSplitMockHandler,
   getGetDraftMockHandler,
 } from '@/shared/api/generated/section/section.msw';
 import { useToastStore } from '@/shared/ui/toast-store';
@@ -321,6 +322,133 @@ describe('SectionSplitPage', () => {
       await vi.waitFor(() => expect(router.state.location.pathname).toBe('/'));
       expect(calls.count).toBe(2);
       expect(useToastStore.getState().toasts).toEqual([]);
+    });
+  });
+
+  describe('회차 나누기 실패', () => {
+    afterEach(() => {
+      useToastStore.setState({ toasts: [] });
+    });
+
+    /** 다시 나누기 요청의 방식을 모은다. */
+    const captureSplits = () => {
+      const methods: unknown[] = [];
+      server.use(
+        getCreateSplitMockHandler(async ({ request }) => {
+          methods.push(((await request.json()) as { splitMethod: string }).splitMethod);
+          return { materialId: 12, status: 'SPLITTING' };
+        }),
+      );
+      return methods;
+    };
+
+    it('실패 안내와 [나누지 않고 시작] [다시 나누기] [내 자료로 돌아가기]를 보인다', async () => {
+      respondInOrder(SPLIT_FAILED);
+      renderAt('/materials/12/split');
+
+      expect(
+        await screen.findByRole('heading', { name: '회차를 나누지 못했어요' }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText('원문은 그대로 있어요. 다시 나누거나, 나누지 않고 시작할 수 있어요.'),
+      ).toBeInTheDocument();
+      expect(screen.getByText('이럴 때 자주 생겨요')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: '나누지 않고 시작' })).toBeEnabled();
+      expect(screen.getByRole('button', { name: '다시 나누기' })).toBeEnabled();
+      expect(screen.getByRole('link', { name: '내 자료로 돌아가기' })).toHaveAttribute('href', '/');
+    });
+
+    it('[다시 나누기]는 AI로 다시 나누고 3.1로 돌아간다', async () => {
+      respondInOrder(SPLIT_FAILED, SPLITTING);
+      const methods = captureSplits();
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      renderAt('/materials/12/split');
+
+      await user.click(await screen.findByRole('button', { name: '다시 나누기' }));
+
+      expect(
+        await screen.findByRole('heading', { name: '자료를 회차로 나누는 중이에요' }),
+      ).toBeInTheDocument();
+      expect(methods).toEqual(['AUTO']);
+    });
+
+    it('[나누지 않고 시작]은 나누지 않고 1회차로 만들고, 정리하는 동안 3.1을 보인다', async () => {
+      respondInOrder(SPLIT_FAILED, { ...SPLITTING, status: 'REFINING' });
+      const methods = captureSplits();
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      renderAt('/materials/12/split');
+
+      await user.click(await screen.findByRole('button', { name: '나누지 않고 시작' }));
+
+      expect(
+        await screen.findByRole('progressbar', { name: '원문 정리하는 중...' }),
+      ).toBeInTheDocument();
+      expect(methods).toEqual(['NONE']);
+    });
+
+    it('[내 자료로 돌아가기]는 홈으로 간다', async () => {
+      respondInOrder(SPLIT_FAILED);
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      const router = renderAt('/materials/12/split');
+
+      await user.click(await screen.findByRole('link', { name: '내 자료로 돌아가기' }));
+
+      await vi.waitFor(() => expect(router.state.location.pathname).toBe('/'));
+    });
+
+    it('2분이 넘은 뒤 서버가 아직 나누는 중이면(409) 3.1로 돌아가 다시 기다린다', async () => {
+      respondInOrder(SPLITTING);
+      server.use(
+        http.post('*/materials/:materialId/splits', () =>
+          HttpResponse.json(
+            {
+              result: 'ERROR',
+              data: null,
+              error: { status: 409, code: 'MATERIAL_NOT_SPLITTABLE', message: '나눌 수 없음' },
+            },
+            { status: 409 },
+          ),
+        ),
+      );
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      renderAt('/materials/12/split');
+      await screen.findByRole('heading', { name: '자료를 회차로 나누는 중이에요' });
+      await advance(SPLIT_TIMEOUT_MS);
+
+      await user.click(await screen.findByRole('button', { name: '다시 나누기' }));
+
+      expect(
+        await screen.findByRole('heading', { name: '자료를 회차로 나누는 중이에요' }),
+      ).toBeInTheDocument();
+      expect(useToastStore.getState().toasts).toEqual([]);
+    });
+
+    it('다시 나누기 요청이 실패하면 화면에 남아 알린다', async () => {
+      respondInOrder(SPLIT_FAILED);
+      server.use(http.post('*/materials/:materialId/splits', () => HttpResponse.error()));
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      renderAt('/materials/12/split');
+
+      await user.click(await screen.findByRole('button', { name: '다시 나누기' }));
+
+      await vi.waitFor(() =>
+        expect(useToastStore.getState().toasts.map((t) => t.message)).toEqual([
+          '다시 나누지 못했어요. 잠시 뒤 다시 시도해 주세요.',
+        ]),
+      );
+      expect(screen.getByRole('heading', { name: '회차를 나누지 못했어요' })).toBeInTheDocument();
+    });
+
+    it('글 뽑기에 실패한 자료는 3.3이 아니라 다시 올리라는 안내를 보인다', async () => {
+      respondInOrder({ ...SPLIT_FAILED, failureReason: 'SCANNED_PDF' });
+      renderAt('/materials/12/split');
+
+      expect(
+        await screen.findByRole('heading', { name: '스캔한 PDF는 아직 올릴 수 없어요' }),
+      ).toBeInTheDocument();
+      expect(screen.getByText('글자로 된 PDF를 올려 주세요.')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: '다시 나누기' })).not.toBeInTheDocument();
+      expect(screen.getByRole('link', { name: '내 자료로 돌아가기' })).toHaveAttribute('href', '/');
     });
   });
 

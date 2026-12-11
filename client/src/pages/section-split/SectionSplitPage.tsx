@@ -3,6 +3,8 @@ import { useEffect } from 'react';
 
 import {
   DraftView,
+  ExtractFailedView,
+  SplitFailedView,
   SplittingView,
   toConfirmSections,
   useConfirmDraft,
@@ -11,6 +13,8 @@ import {
 } from '@/features/section-split';
 import iconFolder from '@/shared/assets/icon-folder.svg';
 import { isApiRequestError } from '@/shared/api/error';
+import type { SplitMethod } from '@/shared/api/generated/model';
+import { useCreateSplit } from '@/shared/api/generated/section/section';
 import { Button, Header, type HeaderLinkProps, Icon, LoadingIndicator, toast } from '@/shared/ui';
 
 const renderLink = ({ href, children, ...props }: HeaderLinkProps) => (
@@ -59,6 +63,26 @@ export const SectionSplitPage = () => {
                 ? '필사를 준비하지 못했어요. 잠시 뒤 다시 확정해 주세요.'
                 : '회차를 확정하지 못했어요. 잠시 뒤 다시 시도해 주세요.',
           });
+        },
+      },
+    );
+  };
+
+  const split = useCreateSplit();
+  const handleSplit = (method: SplitMethod) => {
+    if (split.isPending) return;
+    split.mutate(
+      { materialId, data: { splitMethod: method } },
+      {
+        // 서버가 나누기를 시작했으니 3.1로 돌아가 다시 묻는다. 2분 시간도 처음부터 잰다.
+        onSuccess: () => restart(),
+        onError: (splitError) => {
+          // 아직 나누는 중이거나(2분이 넘은 뒤) 상태가 바뀌었으면(409) 상태를 다시 물어 맞는 화면으로 간다.
+          if (isApiRequestError(splitError) && splitError.code === 'MATERIAL_NOT_SPLITTABLE') {
+            restart();
+            return;
+          }
+          toast({ warning: true, message: '다시 나누지 못했어요. 잠시 뒤 다시 시도해 주세요.' });
         },
       },
     );
@@ -113,9 +137,34 @@ export const SectionSplitPage = () => {
           ) : (
             <LoadingIndicator label="회차를 불러오는 중" className="mx-auto mt-20" />
           ))}
-        {/* TODO(#108): 3.3 회차 나누기 실패와 글 뽑기 실패 */}
-        {(progress.phase === 'split-failed' || progress.phase === 'extract-failed') && (
-          <h1 className="text-heading-40 font-bold text-primary">회차를 나누지 못했어요</h1>
+        {progress.phase === 'split-failed' && (
+          <SplitFailedView
+            onSplit={handleSplit}
+            pendingMethod={split.isPending ? split.variables.data.splitMethod : null}
+            backLink={
+              // TODO(#65): 내 자료 경로로 바꾼다.
+              <Link
+                to="/"
+                className="rounded-4 text-caption-14 font-semibold text-tertiary underline outline-none focus-visible:ring-3 focus-visible:ring-accent"
+              >
+                내 자료로 돌아가기
+              </Link>
+            }
+          />
+        )}
+        {progress.phase === 'extract-failed' && (
+          <ExtractFailedView
+            reason={progress.failureReason}
+            backLink={
+              // TODO(#65): 내 자료 경로로 바꾼다.
+              <Link
+                to="/"
+                className="flex h-11 items-center rounded-16 bg-brand px-6 text-caption-16 font-semibold text-white outline-none hover:bg-orange-700 focus-visible:ring-3 focus-visible:ring-accent"
+              >
+                내 자료로 돌아가기
+              </Link>
+            }
+          />
         )}
       </main>
     </>
