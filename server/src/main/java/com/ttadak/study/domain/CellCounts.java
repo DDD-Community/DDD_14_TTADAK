@@ -1,6 +1,7 @@
 package com.ttadak.study.domain;
 
 import com.ttadak.shared.error.CustomException;
+import com.ttadak.shared.error.ErrorCode;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -42,6 +43,15 @@ public record CellCounts(
             .toList();
 
         return new CellCounts(values);
+    }
+
+    /** 판에 남긴 그 문장의 칸 수. 판의 칸 수에 없는 문장이면 찾지 못한 것으로 거절한다. */
+    public int cellCountOf(Long sentenceId) {
+        return values.stream()
+            .filter(cellCount -> cellCount.sentenceId().equals(sentenceId))
+            .findFirst()
+            .map(CellCount::cellCount)
+            .orElseThrow(() -> new CustomException(ErrorCode.DEFAULT_NOT_FOUND));
     }
 
     public int totalCellCount() {

@@ -14,6 +14,7 @@ import jakarta.persistence.UniqueConstraint;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -106,6 +107,46 @@ public class StudyRecord extends BaseEntity {
         if (recorded.isAllWritten(sentenceRecords.sentenceIds())) {
             complete(now);
         }
+    }
+
+    /**
+     * 판에 문장 하나를 쓴 기록을 만든다. 기록의 칸 수는 판에 남긴 그 문장의 칸 수다. 이미 기록이 있는 문장이면 새 기록을 버리고 빈 값을 준다(R-STUDY-2). 끝낸 판의 새 문장은
+     * 거절한다(R-STUDY-5). 이 기록으로 모든 문장이 씀이면 판을 끝낸다(R-STUDY-6).
+     */
+    public Optional<SentenceRecord> writeSentence(
+        Long sentenceId,
+        int firstCorrectCount,
+        int durationSec,
+        LocalDateTime completedAt,
+        SentenceRecords sentenceRecords,
+        LocalDateTime now
+    ) {
+        if (sentenceRecords.contains(sentenceId)) {
+            return Optional.empty();
+        }
+        if (!isInProgress()) {
+            throw new CustomException(ErrorCode.STUDY_RECORD_NOT_IN_PROGRESS);
+        }
+        if (cellCounts == null) {
+            throw new CustomException(ErrorCode.STUDY_CELL_COUNTS_NOT_RECORDED);
+        }
+
+        CellCounts recorded = new CellCounts(cellCounts);
+        int cellCount = recorded.cellCountOf(sentenceId);
+        if (firstCorrectCount > cellCount) {
+            throw CustomException.validation("firstCorrectCount", "처음에 맞은 칸 수는 문장의 칸 수보다 클 수 없습니다.");
+        }
+        SentenceRecordDetail detail = SentenceRecordDetail.builder()
+            .cellCount(cellCount)
+            .firstCorrectCount(firstCorrectCount)
+            .build();
+
+        SentenceRecord written = SentenceRecord.write(getId(), sentenceId, durationSec, detail, completedAt);
+        if (recorded.isAllWritten(sentenceRecords.with(written).sentenceIds())) {
+            complete(now);
+        }
+
+        return Optional.of(written);
     }
 
     public boolean isInProgress() {
