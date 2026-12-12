@@ -3,19 +3,35 @@ package com.ttadak.study.domain;
 import static java.util.Objects.requireNonNull;
 
 import com.ttadak.shared.entity.BaseEntity;
+import com.ttadak.shared.error.CustomException;
+import com.ttadak.shared.error.ErrorCode;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
+import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
+@Table(name = "study_record", uniqueConstraints = {
+    @UniqueConstraint(name = StudyRecord.IN_PROGRESS_CONSTRAINT, columnNames = {"member_id", "section_id", "activity",
+        "in_progress"})
+})
 @Entity
 public class StudyRecord extends BaseEntity {
+
+    /** 진행 중인 판을 회원, 회차, 단계마다 하나로 지키는 유니크 제약의 이름(ADR-0014). */
+    public static final String IN_PROGRESS_CONSTRAINT = "uk_study_record_in_progress";
 
     @Column(nullable = false)
     private Long memberId;
@@ -26,6 +42,10 @@ public class StudyRecord extends BaseEntity {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 10)
     private Activity activity;
+
+    /** 판에 남긴 문장마다의 칸 수. 브라우저가 남기기 전에는 없다. */
+    @JdbcTypeCode(SqlTypes.JSON)
+    private List<CellCount> cellCounts;
 
     @Column(nullable = false)
     private int lastOpenedSeq;
@@ -40,17 +60,83 @@ public class StudyRecord extends BaseEntity {
 
     private LocalDateTime abandonedAt;
 
+    /** 진행 중인 판이면 TRUE이고, 끝낸 판이면 없다. 진행 중인 판을 회원, 회차, 단계마다 하나로 지키는 제약에 쓴다(ADR-0014). */
+    private Boolean inProgress;
+
+    /** 1사이클에는 따라 쓰기의 판만 시작한다(R-STUDY-8). */
     public static StudyRecord start(Long memberId, Long sectionId, Activity activity, LocalDateTime now) {
+        requireNonNull(activity, "activity");
+        if (activity != Activity.TYPING) {
+            throw CustomException.validation(ErrorCode.STUDY_ACTIVITY_NOT_AVAILABLE, "activity");
+        }
+
         StudyRecord studyRecord = new StudyRecord();
 
         studyRecord.memberId = requireNonNull(memberId, "memberId");
         studyRecord.sectionId = requireNonNull(sectionId, "sectionId");
-        studyRecord.activity = requireNonNull(activity, "activity");
+        studyRecord.activity = activity;
         studyRecord.startedAt = requireNonNull(now, "now");
         studyRecord.lastOpenedSeq = 0;
         studyRecord.peekCount = 0;
+        studyRecord.inProgress = Boolean.TRUE;
 
         return studyRecord;
+    }
+
+    /**
+     * 칸 수를 처음 남긴다. 끝낸 판은 거절하고(R-STUDY-5), 이미 칸 수를 남긴 판은 새 값을 검사하지 않고 버린다(R-STUDY-9). 남긴 순간 모든 문장이 씀이면 판을
+     * 끝낸다(R-STUDY-6).
+     */
+    public void recordCellCounts(
+        List<SentenceCellCount> submitted,
+        Map<Long, Integer> seqBySentenceId,
+        SentenceRecords sentenceRecords,
+        LocalDateTime now
+    ) {
+        if (!isInProgress()) {
+            throw new CustomException(ErrorCode.STUDY_RECORD_NOT_IN_PROGRESS);
+        }
+        if (cellCounts != null) {
+            return;
+        }
+
+        CellCounts recorded = CellCounts.of(submitted, seqBySentenceId);
+
+        cellCounts = recorded.values();
+        if (recorded.isAllWritten(sentenceRecords.sentenceIds())) {
+            complete(now);
+        }
+    }
+
+    public boolean isInProgress() {
+        return inProgress != null;
+    }
+
+    /** 칸 수를 남긴 판의 진행 값. */
+    public StudyProgress progress(SentenceRecords sentenceRecords) {
+        CellCounts recorded = new CellCounts(cellCounts);
+        Set<Long> recordedSentenceIds = sentenceRecords.sentenceIds();
+
+        return new StudyProgress(
+            recorded.progressPercent(recordedSentenceIds),
+            recorded.remainingSentenceCount(recordedSentenceIds),
+            sentenceRecords.accuracyPercent(),
+            recorded.resumeSeq(recordedSentenceIds, lastOpenedSeq)
+        );
+    }
+
+    /** 끝낸 판의 모든 문장의 칸 수 합. 끝내지 않은 판이면 null이다. */
+    public Integer writtenCharCount() {
+        if (isInProgress()) {
+            return null;
+        }
+
+        return new CellCounts(cellCounts).totalCellCount();
+    }
+
+    private void complete(LocalDateTime now) {
+        completedAt = requireNonNull(now, "now");
+        inProgress = null;
     }
 
 }
