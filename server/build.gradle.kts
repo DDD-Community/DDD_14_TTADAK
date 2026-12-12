@@ -70,6 +70,13 @@ tasks.withType<Test> {
     systemProperty("user.timezone", "UTC")
 }
 
+// 프로필을 정하지 않은 bootRun은 local로 실행한다. 다른 실행은 프로필의 기본값이 없다.
+tasks.named<org.springframework.boot.gradle.tasks.run.BootRun>("bootRun") {
+    if (System.getenv("SPRING_PROFILES_ACTIVE").isNullOrBlank()) {
+        systemProperty("spring.profiles.active", "local")
+    }
+}
+
 // 실행하는 jar는 bootJar 하나다.
 tasks.named<Jar>("jar") {
     enabled = false
