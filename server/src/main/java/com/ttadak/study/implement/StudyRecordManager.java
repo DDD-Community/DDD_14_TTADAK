@@ -1,0 +1,96 @@
+package com.ttadak.study.implement;
+
+import com.ttadak.section.domain.Sentence;
+import com.ttadak.shared.entity.EntityStatus;
+import com.ttadak.shared.error.CustomException;
+import com.ttadak.shared.error.ErrorCode;
+import com.ttadak.study.domain.Activity;
+import com.ttadak.study.domain.SentenceCellCount;
+import com.ttadak.study.domain.SentenceRecords;
+import com.ttadak.study.domain.StudyRecord;
+import com.ttadak.study.infrastructure.StudyRecordRepository;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.stream.Collectors;
+import lombok.RequiredArgsConstructor;
+import org.hibernate.exception.ConstraintViolationException;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+
+@RequiredArgsConstructor
+@Component
+public class StudyRecordManager {
+
+    private static final int MAX_START_ATTEMPTS = 2;
+
+    private final StudyRecordRepository studyRecordRepository;
+    private final StudyRecordStarter studyRecordStarter;
+
+    /**
+     * 진행 중인 판이 있으면 이어 하고, 없으면 새 판을 시작한다(R-STUDY-3). 겹친 열기에서 진행 중인 판의 유니크 제약에 걸린 요청은 먼저 저장된 판을 다시 읽어 이어 한다.
+     * 다시 읽어도 없으면(먼저 만든 판이 그 사이에 끝났으면) 시작을 한 번 더 한다(ADR-0014). 다시 읽기가 새 트랜잭션이 되도록 트랜잭션을 열지 않는다.
+     */
+    public StudyRecord open(Long memberId, Long sectionId, Activity activity, LocalDateTime now) {
+        Optional<StudyRecord> inProgress = findInProgress(memberId, sectionId, activity);
+        if (inProgress.isPresent()) {
+            return inProgress.get();
+        }
+
+        for (int attempt = 1; attempt <= MAX_START_ATTEMPTS; attempt++) {
+            try {
+                return studyRecordStarter.start(memberId, sectionId, activity, now);
+            } catch (DataIntegrityViolationException ex) {
+                if (!violatesInProgressConstraint(ex)) {
+                    throw ex;
+                }
+                Optional<StudyRecord> startedByOther = findInProgress(memberId, sectionId, activity);
+                if (startedByOther.isPresent()) {
+                    return startedByOther.get();
+                }
+            }
+        }
+        throw new CustomException(ErrorCode.DEFAULT_CONFLICT);
+    }
+
+    /** 회차의 문장을 문장 id와 순번으로 바꿔 판에 칸 수를 남긴다. 남긴 순간 모든 문장이 씀이면 판이 끝난다. */
+    @Transactional
+    public void recordCellCounts(
+        StudyRecord studyRecord,
+        List<SubmittedCellCount> submittedCellCounts,
+        List<Sentence> sentences,
+        SentenceRecords sentenceRecords,
+        LocalDateTime now
+    ) {
+        Map<Long, Integer> seqBySentenceId = sentences.stream()
+            .collect(Collectors.toMap(Sentence::getId, Sentence::getSeq));
+
+        List<SentenceCellCount> sentenceCellCounts = submittedCellCounts.stream()
+            .map(SubmittedCellCount::toSentenceCellCount)
+            .toList();
+
+        studyRecord.recordCellCounts(sentenceCellCounts, seqBySentenceId, sentenceRecords, now);
+        studyRecordRepository.save(studyRecord);
+    }
+
+    private static boolean violatesInProgressConstraint(DataIntegrityViolationException ex) {
+        for (Throwable cause = ex; cause != null; cause = cause.getCause()) {
+            if (cause instanceof ConstraintViolationException violation) {
+                return StudyRecord.IN_PROGRESS_CONSTRAINT.equalsIgnoreCase(violation.getConstraintName());
+            }
+        }
+        return false;
+    }
+
+    private Optional<StudyRecord> findInProgress(Long memberId, Long sectionId, Activity activity) {
+        return studyRecordRepository.findByMemberIdAndSectionIdAndActivityAndInProgressTrueAndStatus(
+            memberId,
+            sectionId,
+            activity,
+            EntityStatus.ACTIVE
+        );
+    }
+
+}
