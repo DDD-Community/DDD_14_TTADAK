@@ -452,4 +452,67 @@ class StudyRecordTest {
         assertThat(studyRecord.isInProgress()).isTrue();
     }
 
+    @Covers({"165:AC-1", "165:AC-2"})
+    @ParameterizedTest
+    @ValueSource(ints = {1, 2, 3})
+    void 진행_중인_판에_1부터_문장_수까지의_위치를_남기면_이어_하기_위치가_그_값이_된다(int seq) {
+        StudyRecord studyRecord = StudyRecordFixture.studyRecord().create();
+
+        studyRecord.openSentence(seq, 3);
+
+        assertThat(studyRecord.getLastOpenedSeq()).isEqualTo(seq);
+    }
+
+    @Covers("165:AC-2")
+    @ParameterizedTest
+    @ValueSource(ints = {0, 4})
+    void 회차의_문장_범위_밖의_위치는_거절되고_이어_하기_위치는_그대로다(int seq) {
+        StudyRecord studyRecord = StudyRecordFixture.studyRecord().create();
+        studyRecord.openSentence(2, 3);
+
+        assertThatThrownBy(() -> studyRecord.openSentence(seq, 3))
+            .isInstanceOfSatisfying(CustomException.class, ex -> {
+                assertThat(ex.getErrorCode()).isEqualTo(ErrorCode.DEFAULT_VALIDATION_FAILED);
+                assertThat(ex.getErrors().getFirst().field()).isEqualTo("lastOpenedSeq");
+            });
+        assertThat(studyRecord.getLastOpenedSeq()).isEqualTo(2);
+    }
+
+    @Covers({"165:AC-3", "R-STUDY-5"})
+    @Test
+    void 끝난_판에는_이어_하기_위치를_남기지_못한다() {
+        StudyRecord studyRecord = StudyRecordFixture.studyRecord().create();
+        studyRecord.recordCellCounts(
+            List.of(new SentenceCellCount(11L, 0), new SentenceCellCount(12L, 0), new SentenceCellCount(13L, 0)),
+            SECTION_SENTENCES,
+            NO_RECORDS,
+            NOW
+        );
+
+        assertThatThrownBy(() -> studyRecord.openSentence(2, 3))
+            .isInstanceOfSatisfying(
+                CustomException.class,
+                ex -> assertThat(ex.getErrorCode()).isEqualTo(ErrorCode.STUDY_RECORD_NOT_IN_PROGRESS)
+            );
+        assertThat(studyRecord.getLastOpenedSeq()).isZero();
+    }
+
+    @Covers({"165:AC-2", "165:AC-3"})
+    @Test
+    void 끝난_판에_범위_밖의_위치를_보내면_끝난_판으로_거절된다() {
+        StudyRecord studyRecord = StudyRecordFixture.studyRecord().create();
+        studyRecord.recordCellCounts(
+            List.of(new SentenceCellCount(11L, 0), new SentenceCellCount(12L, 0), new SentenceCellCount(13L, 0)),
+            SECTION_SENTENCES,
+            NO_RECORDS,
+            NOW
+        );
+
+        assertThatThrownBy(() -> studyRecord.openSentence(4, 3))
+            .isInstanceOfSatisfying(
+                CustomException.class,
+                ex -> assertThat(ex.getErrorCode()).isEqualTo(ErrorCode.STUDY_RECORD_NOT_IN_PROGRESS)
+            );
+    }
+
 }

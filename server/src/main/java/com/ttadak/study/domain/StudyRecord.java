@@ -19,15 +19,18 @@ import java.util.Set;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.DynamicUpdate;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
+/** 학습 기록(판). 겹친 요청이 앞서 읽은 값으로 다른 칼럼을 덮지 않도록 바꾼 칼럼만 UPDATE한다. */
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Table(name = "study_record", uniqueConstraints = {
     @UniqueConstraint(name = StudyRecord.IN_PROGRESS_CONSTRAINT, columnNames = {"member_id", "section_id", "activity",
         "in_progress"})
 })
+@DynamicUpdate
 @Entity
 public class StudyRecord extends BaseEntity {
 
@@ -147,6 +150,18 @@ public class StudyRecord extends BaseEntity {
         }
 
         return Optional.of(written);
+    }
+
+    /** 연 문장의 순번을 이어 하기 위치로 남긴다. 끝낸 판은 거절하고(R-STUDY-5), 위치는 1부터 회차의 문장 수까지다. */
+    public void openSentence(int seq, int sentenceCount) {
+        if (!isInProgress()) {
+            throw new CustomException(ErrorCode.STUDY_RECORD_NOT_IN_PROGRESS);
+        }
+        if (seq < 1 || seq > sentenceCount) {
+            throw CustomException.validation("lastOpenedSeq", "이어 하기 위치는 1부터 회차의 문장 수까지입니다.");
+        }
+
+        lastOpenedSeq = seq;
     }
 
     public boolean isInProgress() {
