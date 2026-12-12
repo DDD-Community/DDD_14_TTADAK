@@ -87,6 +87,14 @@ class RequestLogFilterTest {
         assertThat(requestLogs.list).isEmpty();
     }
 
+    @Covers("213:AC-6")
+    @Test
+    void 헬스_경로의_요청은_요청_로그를_남기지_않는다() {
+        mvcTester.get().uri("/actuator/health").exchange();
+
+        assertThat(requestLogs.list).isEmpty();
+    }
+
     @RestController
     static class RequestLogProbeController {
 

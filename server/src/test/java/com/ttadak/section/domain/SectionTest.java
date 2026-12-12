@@ -2,6 +2,7 @@ package com.ttadak.section.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 
 import com.ttadak.shared.Covers;
 import com.ttadak.shared.error.CustomException;
@@ -9,14 +10,20 @@ import com.ttadak.shared.error.ErrorCode;
 import com.ttadak.shared.error.FieldViolation;
 import java.text.Normalizer;
 import java.util.List;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.test.util.ReflectionTestUtils;
 
 class SectionTest {
 
     private static final Long MATERIAL_ID = 1L;
     private static final String CONTENT = "구석기 시대 사람들은 뗀석기를 쓰며 고인돌을 남겼다.";
+    private static final Long SECTION_ID = 7L;
 
     @Covers({"86:AC-4", "R-SECTION-5"})
     @ParameterizedTest(name = "{0}자")
@@ -181,6 +188,94 @@ class SectionTest {
                     .extracting(FieldViolation::field)
                     .containsExactly("sections[1].title");
             });
+    }
+
+    @Covers({"149:AC-2", "R-SECTION-13"})
+    @Test
+    void 문장을_나누면_공백뿐인_줄을_건너뛰고_순번과_문단_순번을_매긴다() {
+        Section section = savedSection("첫 문단이다.\n\n   \n둘째 문단이다. 다음 문장이다.");
+
+        List<Sentence> sentences = section.splitSentences();
+
+        assertThat(sentences)
+            .extracting(Sentence::getSeq, Sentence::getParagraphSeq, Sentence::getText)
+            .containsExactly(
+                tuple(1, 1, "첫 문단이다."),
+                tuple(2, 2, "둘째 문단이다."),
+                tuple(3, 2, "다음 문장이다.")
+            );
+    }
+
+    @Covers("149:AC-2")
+    @Test
+    void 문장은_두_문단에_걸치지_않는다() {
+        Section section = savedSection("첫 문단의 끝 부호 없는 줄\n둘째 문단이다.");
+
+        List<Sentence> sentences = section.splitSentences();
+
+        assertThat(sentences)
+            .extracting(Sentence::getParagraphSeq, Sentence::getText)
+            .containsExactly(tuple(1, "첫 문단의 끝 부호 없는 줄"), tuple(2, "둘째 문단이다."));
+    }
+
+    @Covers({"149:AC-3", "R-SECTION-14"})
+    @Test
+    void 문장의_글은_문단의_글을_그대로_자르고_앞뒤_공백만_지운_글이고_회차를_가리킨다() {
+        Section section = savedSection("  광합성은 빛을 쓴다. 1771년 J. Priestley가 처음 관찰했다.  ");
+
+        List<Sentence> sentences = section.splitSentences();
+
+        assertThat(sentences)
+            .extracting(Sentence::getSectionId, Sentence::getText, Sentence::getCharacterCount)
+            .containsExactly(
+                tuple(SECTION_ID, "광합성은 빛을 쓴다.", 11),
+                tuple(SECTION_ID, "1771년 J. Priestley가 처음 관찰했다.", 28)
+            );
+    }
+
+    @Covers({"149:AC-15", "R-SECTION-13", "R-SECTION-14"})
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("brokenSentences")
+    void 나눈_문장이_결과_검사를_어기면_문장_만들기가_실패한다(String reason, List<String> texts) {
+        Section section = savedSection("가나다 라마바.\n사아자.");
+        List<Sentence> sentences = sentencesOf(texts);
+
+        assertThatThrownBy(() -> section.verifySentences(sentences))
+            .isInstanceOf(CustomException.class)
+            .extracting("errorCode")
+            .isEqualTo(ErrorCode.DEFAULT_INTERNAL_ERROR);
+    }
+
+    static Stream<Arguments> brokenSentences() {
+        return Stream.of(
+            Arguments.of("문장이 없음", List.of()),
+            Arguments.of("회차의 글에 없는 글", List.of("가나다 라마바.", "사아자.", "차카타.")),
+            Arguments.of("빠진 글", List.of("가나다 라마바.")),
+            Arguments.of("순서가 바뀐 글", List.of("사아자.", "가나다 라마바."))
+        );
+    }
+
+    @Covers({"149:AC-15", "R-SECTION-14"})
+    @Test
+    void 문장_사이와_문단_사이에_공백과_줄바꿈만_남은_문장은_결과_검사를_통과한다() {
+        Section section = savedSection("가나다 라마바.\n사아자.");
+        List<Sentence> sentences = sentencesOf(List.of("가나다", "라마바.", "사아자."));
+
+        section.verifySentences(sentences);
+    }
+
+    private static Section savedSection(String content) {
+        String keyword = content.strip().substring(0, 1);
+        Section section = Section.confirm(MATERIAL_ID, 1, DraftSection.adjusted("광합성", List.of(keyword), content));
+        ReflectionTestUtils.setField(section, "id", SECTION_ID);
+
+        return section;
+    }
+
+    private static List<Sentence> sentencesOf(List<String> texts) {
+        return IntStream.range(0, texts.size())
+            .mapToObj(i -> Sentence.confirm(SECTION_ID, i + 1, 1, texts.get(i), List.of()))
+            .toList();
     }
 
 }

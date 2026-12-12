@@ -6,6 +6,7 @@ import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
+import com.ttadak.material.implement.MaterialFile;
 import com.ttadak.shared.Covers;
 import java.lang.reflect.Method;
 import org.junit.jupiter.api.AfterEach;
@@ -70,9 +71,28 @@ class AsyncExceptionHandlerTest {
         });
     }
 
+    @Covers("208:AC-10")
+    @Test
+    void 비동기_작업이_올린_파일을_인자로_받아_예외가_빠져나오면_로그에_파일_이름이_없다() throws NoSuchMethodException {
+        Method method = AsyncWork.class.getDeclaredMethod("extract", MaterialFile.class);
+        byte[] content = "가".getBytes();
+        var file = new MaterialFile("개인정보.docx", content, content.length);
+
+        asyncExceptionHandler.handleUncaughtException(new IllegalStateException("추출 실패"), method, file);
+
+        assertThat(handlerLogs.list).singleElement()
+            .satisfies(
+                event -> assertThat(event.getFormattedMessage()).contains("method=AsyncWork.extract")
+                    .doesNotContain("개인정보")
+            );
+    }
+
     static class AsyncWork {
 
         void run(Long materialId) {
+        }
+
+        void extract(MaterialFile file) {
         }
 
     }

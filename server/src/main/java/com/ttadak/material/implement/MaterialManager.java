@@ -29,14 +29,14 @@ import org.springframework.transaction.annotation.Transactional;
 @Component
 public class MaterialManager {
 
-    // 만든 지 3분이 지나도 글을 뽑는 중이면 멈춘 것으로 본다 (LOG-208 실패)
+    // 만든 지 3분이 지나도 글을 뽑는 중이면 멈춘 것으로 본다
     private static final Duration EXTRACTION_TIME_LIMIT = Duration.ofMinutes(3);
 
     private final MaterialRepository materialRepository;
     private final MaterialContentRepository materialContentRepository;
     private final ApplicationEventPublisher eventPublisher;
 
-    /** 올린 파일에 파일 이름의 자연 정렬 순서로 순번을 매겨, 글을 뽑는 중인 자료로 저장한다 (LOG-104 파일 순서). */
+    /** 올린 파일에 파일 이름의 자연 정렬 순서로 순번을 매겨, 글을 뽑는 중인 자료로 저장한다. */
     @Transactional
     public Material upload(Long memberId, String title, List<MaterialFile> files) {
         List<MaterialFile> orderedFiles = FileNameSorter.sort(files);
@@ -52,12 +52,14 @@ public class MaterialManager {
     }
 
     /**
-     * 붙여넣은 글을 NFC로 맞춰(LOG-301 문자 정리) 원본 파일 순번이 없는 파일별 글 하나로 만들고, 자료와 자료 본문을 한 트랜잭션에서 저장한 뒤 원문 저장 이벤트를
-     * 낸다 (LOG-105 붙여넣기).
+     * 붙여넣은 글을 NFC로 맞추고 {@link TextCleaner}로 정리해 원본 파일 순번이 없는 파일별 글 하나로 만들고, 자료와 자료 본문을 한 트랜잭션에서 저장한 뒤
+     * 원문 저장 이벤트를 낸다.
      */
     @Transactional
     public Material paste(Long memberId, String title, String text) {
-        FileText content = new FileText(null, Normalizer.normalize(text, Normalizer.Form.NFC));
+        String normalized = Normalizer.normalize(text, Normalizer.Form.NFC);
+        String cleaned = TextCleaner.clean(normalized);
+        FileText content = new FileText(null, cleaned);
         Material material = materialRepository.save(Material.paste(memberId, title, content));
 
         MaterialContent materialContent = material.completeExtraction(List.of(content))
@@ -71,6 +73,20 @@ public class MaterialManager {
         eventPublisher.publishEvent(new MaterialExtractedEvent(material.getId()));
 
         log.info("[MaterialManager] 자료 붙여넣기 - materialId={}, memberId={}", material.getId(), memberId);
+
+        return material;
+    }
+
+    /** 같은 자료의 확정이나 다시 나누기와 겹쳐도 서로의 변경을 지우지 않게, 자료를 잠가 읽어 차례로 처리한다. */
+    @Transactional
+    public Material rename(Long memberId, Long materialId, String title) {
+        Material material = materialRepository
+            .findWithLockByIdAndMemberIdAndStatus(materialId, memberId, EntityStatus.ACTIVE)
+            .orElseThrow(() -> new CustomException(ErrorCode.DEFAULT_NOT_FOUND));
+
+        material.rename(title);
+
+        log.info("[MaterialManager] 자료 이름 바꾸기 - materialId={}, memberId={}", materialId, memberId);
 
         return material;
     }
@@ -110,7 +126,7 @@ public class MaterialManager {
         });
     }
 
-    /** 만든 지 3분이 지났는데 아직 글을 뽑는 중인 자료를 글 뽑기 실패로 바꾼다 (LOG-208 실패). */
+    /** 만든 지 3분이 지났는데 아직 글을 뽑는 중인 자료를 글 뽑기 실패로 바꾼다. */
     @Transactional
     public void failStuckExtractions(LocalDateTime now) {
         List<Material> stuckMaterials = materialRepository.findAllByProcessingStatusAndCreatedAtBeforeAndStatus(
@@ -129,7 +145,7 @@ public class MaterialManager {
     }
 
     private SourceFile toSourceFile(int sequence, MaterialFile file) {
-        return SourceFile.withoutPageCount(sequence, file.fileName(), file.format());
+        return new SourceFile(sequence, file.fileName(), file.format());
     }
 
     /** 삭제되지 않은 자료에만 글 뽑기 결과를 반영한다. 글을 뽑는 사이에 삭제된 자료면 결과를 무시한다. */

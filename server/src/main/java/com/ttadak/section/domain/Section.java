@@ -4,11 +4,14 @@ import static java.util.Objects.requireNonNull;
 
 import com.ttadak.shared.entity.BaseEntity;
 import com.ttadak.shared.error.CustomException;
+import com.ttadak.shared.error.ErrorCode;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import java.text.Normalizer;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -64,6 +67,50 @@ public class Section extends BaseEntity {
         section.characterCount = draftSection.characterCount();
 
         return section;
+    }
+
+    /** 글을 문단마다 문장으로 나누고 결과를 검사한다. 글의 줄 하나가 문단 하나이고, 공백뿐인 줄은 건너뛴다. */
+    public List<Sentence> splitSentences() {
+        List<Sentence> sentences = new ArrayList<>();
+        int paragraphSeq = 0;
+        for (String paragraph : contentText().lines().toList()) {
+            if (paragraph.isBlank()) {
+                continue;
+            }
+            paragraphSeq++;
+            for (String text : SentenceSplitter.split(paragraph)) {
+                // 빈칸 위치는 2사이클에서 정한다. 지금은 빈 목록으로 만든다.
+                sentences.add(Sentence.confirm(getId(), sentences.size() + 1, paragraphSeq, text, List.of()));
+            }
+        }
+        verifySentences(sentences);
+
+        return sentences;
+    }
+
+    /** 문장이 1개 이상이고, 문장의 글을 이은 글이 공백과 줄바꿈을 빼면 회차의 글과 같다 (R-SECTION-13, R-SECTION-14). 빈 문장은 문장이 거절한다. */
+    void verifySentences(List<Sentence> sentences) {
+        String joined = sentences.stream()
+            .map(Sentence::getText)
+            .collect(Collectors.joining());
+        boolean isSameAsContent = withoutWhitespace(joined).equals(withoutWhitespace(contentText()));
+
+        if (sentences.isEmpty() || !isSameAsContent) {
+            throw new CustomException(ErrorCode.DEFAULT_INTERNAL_ERROR, "문장 결과 검사 실패 - sectionId=" + getId());
+        }
+    }
+
+    private String contentText() {
+        return content.stream()
+            .map(SectionText::text)
+            .collect(Collectors.joining("\n"));
+    }
+
+    private static String withoutWhitespace(String text) {
+        return text.codePoints()
+            .filter(codePoint -> !Character.isWhitespace(codePoint))
+            .collect(StringBuilder::new, StringBuilder::appendCodePoint, StringBuilder::append)
+            .toString();
     }
 
     /** 회차의 제목은 1자 이상 30자 이하이고 줄바꿈이 없다 (R-SECTION-4, R-SECTION-5). */

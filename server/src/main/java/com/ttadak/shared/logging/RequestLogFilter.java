@@ -5,6 +5,7 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.util.List;
 import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.Ordered;
@@ -18,11 +19,13 @@ import org.springframework.web.filter.OncePerRequestFilter;
 @Order(Ordered.HIGHEST_PRECEDENCE + 1)
 class RequestLogFilter extends OncePerRequestFilter {
 
-    private static final String API_DOCS_PATH = "/v3/api-docs";
+    private static final List<String> UNLOGGED_PATHS = List.of("/v3/api-docs", "/actuator/health");
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        return request.getRequestURI().startsWith(API_DOCS_PATH);
+        String path = request.getRequestURI();
+
+        return UNLOGGED_PATHS.stream().anyMatch(path::startsWith);
     }
 
     @Override
