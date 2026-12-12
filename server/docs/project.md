@@ -23,6 +23,7 @@
 - 전체 검사: `./gradlew build` (컴파일, 테스트와 구조 검사, 포맷 검사, jar)
 - 포맷: `./gradlew spotlessApply`
 - 로컬 DB: `docker compose up -d`
+- 이미지 빌드: `docker build -t ttadak-server .`
 
 ## Git
 - 기본 브랜치: main
