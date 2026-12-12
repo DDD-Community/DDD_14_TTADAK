@@ -12,6 +12,20 @@ spring:
       max-file-size: 20MB
       max-request-size: 25MB
 
+server:
+  shutdown: graceful
+  forward-headers-strategy: native
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: false
+
 ttadak:
   auth:
     google:
