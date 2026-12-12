@@ -36,6 +36,33 @@ class ProfileConfigTest {
         assertThat(prod.getProperty("springdoc.api-docs.enabled")).isEqualTo(false);
     }
 
+    @Test
+    @Covers("213:AC-3")
+    void 웹으로_노출하는_actuator_엔드포인트는_헬스_하나이고_운영_설정이_바꾸지_않는다() throws IOException {
+        PropertySource<?> common = load("application.yml");
+        PropertySource<?> prod = load("application-prod.yml");
+
+        assertThat(common.getProperty("management.endpoints.web.exposure.include")).isEqualTo("health");
+        assertThat(prod.getProperty("management.endpoints.web.exposure.include")).isNull();
+        assertThat(prod.getProperty("management.endpoints.web.exposure.exclude")).isNull();
+    }
+
+    @Test
+    @Covers("213:AC-4")
+    void 서버는_종료할_때_처리_중인_요청이_끝난_뒤_종료한다() throws IOException {
+        PropertySource<?> common = load("application.yml");
+
+        assertThat(common.getProperty("server.shutdown")).isEqualTo("graceful");
+    }
+
+    @Test
+    @Covers("213:AC-5")
+    void 서버는_프록시가_붙인_헤더로_클라이언트_주소와_HTTPS를_읽는다() throws IOException {
+        PropertySource<?> common = load("application.yml");
+
+        assertThat(common.getProperty("server.forward-headers-strategy")).isEqualTo("native");
+    }
+
     private PropertySource<?> load(String fileName) throws IOException {
         List<PropertySource<?>> sources = new YamlPropertySourceLoader()
             .load(fileName, new ClassPathResource(fileName));
