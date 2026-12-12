@@ -21,7 +21,7 @@ description: "로그인한 사용자가 처음 보는 화면이자, 다시 왔�
 
 ::: figure 화면 배치는 참고용이에요. 처리 중인 자료와 나누기에 실패한 자료도 목록에 보여요.
 
-<div class="hm"><div class="hm-head"><div><b>내 자료</b><span>최근 학습 순</span></div><span class="rv-btn">자료 넣기</span></div><div class="hm-grid"><div class="hm-card "><div class="hm-top"><b>생명과학Ⅰ 중간 정리</b><span class="hm-more" aria-hidden="true">⋯</span></div><span class="hm-meta">6회차 · 6,320자</span><span class="hm-bar"><span style="width:0%"></span></span><span class="hm-sub">0 / 6회차 · 어제</span><span class="rv-btn">이어서 하기</span></div><div class="hm-card "><div class="hm-top"><b>1주차 개론 외 6개</b><span class="hm-more" aria-hidden="true">⋯</span></div><span class="hm-meta">14회차 · 16,480자</span><span class="hm-bar"><span style="width:0%"></span></span><span class="hm-sub">0 / 14회차 · 오늘 올림</span><span class="rv-btn ghost">시작</span></div><div class="hm-card wait"><div class="hm-top"><b>한국사 요약노트</b><span class="hm-more" aria-hidden="true">⋯</span></div><span class="hm-meta">회차 나누는 중</span><span class="hm-sub">끝나면 바로 시작할 수 있어요</span><span class="rv-btn ghost">나누는 중</span></div><div class="hm-card fail"><div class="hm-top"><b>발표 자료 정리</b><span class="hm-more" aria-hidden="true">⋯</span></div><span class="hm-meta">나누지 못했어요</span><span class="rv-btn ghost">자세히 보기</span></div></div></div>
+<div class="hm"><div class="hm-head"><div><b>내 자료</b><span>최근 학습 순</span></div><span class="rv-btn">자료 넣기</span></div><div class="hm-grid"><div class="hm-card "><div class="hm-top"><b>생명과학Ⅰ 중간 정리</b><span class="hm-more" aria-hidden="true">⋯</span></div><span class="hm-meta">6회차 · 6,320자</span><span class="hm-bar"><span style="width:0%"></span></span><span class="hm-sub">0 / 6회차 · 어제</span><span class="rv-btn">이어서 하기</span></div><div class="hm-card "><div class="hm-top"><b>1주차 개론 외 6개</b><span class="hm-more" aria-hidden="true">⋯</span></div><span class="hm-meta">14회차 · 16,480자</span><span class="hm-bar"><span style="width:0%"></span></span><span class="hm-sub">0 / 14회차 · 오늘 올림</span><span class="rv-btn ghost">시작하기</span></div><div class="hm-card wait"><div class="hm-top"><b>한국사 요약노트</b><span class="hm-more" aria-hidden="true">⋯</span></div><span class="hm-meta">회차 나누는 중</span><span class="hm-sub">끝나면 바로 시작할 수 있어요</span><span class="rv-btn ghost">나누는 중</span></div><div class="hm-card fail"><div class="hm-top"><b>발표 자료 정리</b><span class="hm-more" aria-hidden="true">⋯</span></div><span class="hm-meta">나누지 못했어요</span><span class="rv-btn ghost">자세히 보기</span></div></div></div>
 
 :::
 
@@ -81,7 +81,7 @@ description: "로그인한 사용자가 처음 보는 화면이자, 다시 왔�
 ### 처리 중인 자료 {#s3-2}
 
 - **HOM-06** 회차를 나누는 중이거나 나누기에 실패한 자료도 목록에 보여요. 나누는 중이면 카드와 버튼을 누를 수 없고 버튼 이름은 [나누는 중]이에요(12/11 PM 결정, PR #180, Figma 1.1.1). 끝나면 일반 카드로 바뀌어요. 회차 나누는 중에 탭을 닫았다 돌아와도 이 카드를 보여 줘요(12/10 PM 결정, LOG-511). 글 뽑는 중·글 뽑기 실패 카드는 1사이클 제외, 2사이클 이후 예정이에요(HOM-12).
-- 나누기에 실패한 자료의 버튼은 [자세히 보기]예요. 카드나 버튼을 누르면 나누기 실패 화면으로 가요(Figma 1.1.1, PR #180).
+- 나누기에 실패한 자료의 버튼은 [자세히 보기]예요. 카드나 버튼을 누르면 나누기 실패 화면으로 가요(버튼 이름은 Figma 1.1.1, 누르면 가는 곳은 PR #180).
 - 글 뽑기에 실패한 자료는 홈에 보이지 않아 회원이 지울 수 없어요(HOM-12). 그래서 서버가 실패 화면을 보여 준 뒤 그 자료를 지우고, 자료와 원본 파일 정보를 남기지 않아요. 언제 지울지는 BE 확인 Q28에서 정해요(12/11 PM 결정, PR #180).
 
 ## 4. 아직 정할 것 {#s4}
@@ -132,7 +132,7 @@ description: "로그인한 사용자가 처음 보는 화면이자, 다시 왔�
 | | |
 | --- | --- |
 | 상태 | HOM-01–06 확정 (12/10), 07–10 미결정, 12는 1사이클 제외, HOM-05의 DB 정리는 삭제 상태 30일 뒤(정리 작업 #184), 남은 것은 BE 확인 Q28(범위는 수용 기준 7장 표), 확인 모달 최종 문구는 PM |
-| 2026-12-12 | PR #180 머지 뒤 BE 알림 반영: 나누는 중 카드의 버튼 [나누는 중], 나누기 실패 카드의 버튼 [자세히 보기]를 적고(HOM-06), HOM-05에 정리 작업 #184를 연결 |
+| 2026-12-12 | PR #180 승인 뒤(머지 전) BE 알림 반영: 나누는 중 카드의 버튼 [나누는 중], 나누기 실패 카드의 버튼 [자세히 보기]를 적고(HOM-06), HOM-05에 정리 작업 #184를 연결 |
 | 2026-12-11 | 처리방침 1사이클 시행본 반영: HOM-05 본문과 문구 미결정 줄의 "정리 시작일 전"을 "30일 동안"으로 |
 | 2026-12-11 | 8차 리뷰 반영: 확인 모달·완료 토스트 최종 문구를 5장 미결정 목록에 더함(담당 PM) |
 | 2026-12-11 | 법률 검토 의견서 반영(12/11 사용자 결정): 확인 모달에서 "모두"를 뺌, 최종 문구는 4장 표. Q28 자리는 범위를 적지 않고 7장 표만 가리킴 |
