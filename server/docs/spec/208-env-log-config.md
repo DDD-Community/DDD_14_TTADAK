@@ -64,4 +64,4 @@ AC-5의 5xx와 4xx 응답이 남기는 로그 수준은 `GlobalExceptionHandlerL
 Access-Control-Expose-Headers: X-Trace-Id
 ```
 
-`docs/api/openapi.yml`에는 `X-Trace-Id`가 없다. 이 티켓은 계약을 바꾸지 않고 PR 본문으로 프론트에 알린다(#126과 같다).
+`docs/api/openapi.yml`의 `info.description`에 `X-Trace-Id`를 더한다. 프론트가 나중에 쓸 때 계약에서 찾게 한다(2026-12-12 사용자 결정). PR 본문에도 알린다.
