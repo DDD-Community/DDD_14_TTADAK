@@ -1,6 +1,7 @@
 import { type ChangeEvent, useEffect, useRef, useState } from 'react';
 
 import illustUpload from '@/shared/assets/illust-upload.svg';
+import illustUploadError from '@/shared/assets/illust-upload-error.svg';
 import { cn } from '@/shared/lib/cn';
 import { Button, LoadingIndicator, ProgressBar } from '@/shared/ui';
 
@@ -12,15 +13,17 @@ export type FileDropzoneProps = {
   onSelect: (files: File[]) => void;
   /** Figma 상태 "검사 중"(730:2377) */
   checking?: boolean;
+  /** Figma 상태 "error"(2.2.2 1234:21935). 테두리를 빨간 실선으로 바꾸고 다른 파일은 그대로 받는다. */
+  error?: boolean;
 };
 
 /**
  * 파일 올리기 영역. Figma 컴포넌트 "자료 넣기/업로드 영역"(730:2184).
  * 영역 아무 곳을 눌러도 선택 창이 열리고(Figma 영역 클릭), 키보드는 "파일 선택" 버튼으로 연다.
  * 끌어다 놓기는 창 전체에서 받는다(useWindowFileDrop, FileDragOverlay).
- * 배경은 Figma 값 rgba(255,141,35,0.03), 브랜드색 3%다.
+ * 배경은 Figma 값 rgba(255,141,35,0.03), 브랜드색 3%다. error 상태는 #FFEBEB 14%, 테두리 1px #E5484D다.
  */
-export const FileDropzone = ({ onSelect, checking = false }: FileDropzoneProps) => {
+export const FileDropzone = ({ onSelect, checking = false, error = false }: FileDropzoneProps) => {
   const inputRef = useRef<HTMLInputElement>(null);
 
   const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
@@ -36,8 +39,11 @@ export const FileDropzone = ({ onSelect, checking = false }: FileDropzoneProps) 
       <div
         aria-busy={checking}
         className={cn(
-          'flex h-100 flex-col items-center justify-center gap-6 rounded-40 border-2 border-brand bg-brand/3',
-          checking ? 'border-solid' : 'cursor-pointer border-dashed',
+          'flex h-100 flex-col items-center justify-center gap-6 rounded-40',
+          !checking && 'cursor-pointer',
+          error && !checking
+            ? 'border border-error bg-error-light/14'
+            : cn('border-2 border-brand bg-brand/3', checking ? 'border-solid' : 'border-dashed'),
         )}
         onClick={checking ? undefined : () => inputRef.current?.click()}
       >
@@ -45,8 +51,17 @@ export const FileDropzone = ({ onSelect, checking = false }: FileDropzoneProps) 
           <CheckingContent />
         ) : (
           <>
-            <img src={illustUpload} alt="" width={80} height={80} className="size-20" />
-            <p className="text-body-24 font-bold text-primary">파일을 여기로 드래그하세요</p>
+            <img
+              src={error ? illustUploadError : illustUpload}
+              alt=""
+              width={80}
+              height={80}
+              className="size-20"
+            />
+            {/* Figma 오류 상태(730:2578)는 문구가 "여기로 드래그하세요"로 짧다. */}
+            <p className="text-body-24 font-bold text-primary">
+              {error ? '여기로 드래그하세요' : '파일을 여기로 드래그하세요'}
+            </p>
             <Button variant="secondary" className="w-35">
               파일 선택
             </Button>

@@ -157,6 +157,40 @@ describe('UploadPage', () => {
       expect(screen.getByRole('status')).toHaveTextContent('파일을 확인하는 중');
     });
 
+    it('받지 않는 파일을 놓으면 확인이 끝난 뒤 오류 안내를 보여 주고, 새 파일을 놓으면 지운다', async () => {
+      await renderUploadPage();
+      const ppt = new File(['x'], '발표자료.pptx');
+
+      act(() => {
+        fireEvent.drop(window, { dataTransfer: fileTransfer([ppt]) });
+      });
+      const alert = await screen.findByRole('alert', {}, { timeout: 2000 });
+
+      expect(alert).toHaveTextContent('PPT는 바로 올릴 수 없어요');
+      expect(alert).toHaveTextContent('PDF로 저장한 뒤 올려 주세요.');
+      expect(screen.queryByText('PDF · DOCX · TXT · MD 파일, 20MB까지')).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: '파일 선택' })).toBeVisible();
+      expect(screen.getByRole('button', { name: '회차 나누기' })).toBeDisabled();
+
+      act(() => {
+        fireEvent.drop(window, { dataTransfer: fileTransfer([pdf]) });
+      });
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
+
+    it('여러 파일 중 일부만 걸리면 걸린 파일 이름을 붙여 알린다', async () => {
+      await renderUploadPage();
+      const hwp = new File(['x'], '정리.hwp');
+
+      act(() => {
+        fireEvent.drop(window, { dataTransfer: fileTransfer([pdf, hwp]) });
+      });
+
+      expect(await screen.findByRole('alert', {}, { timeout: 2000 })).toHaveTextContent(
+        '정리.hwp: 한글(hwp) 파일은 바로 올릴 수 없어요',
+      );
+    });
+
     it('텍스트 붙여넣기 탭에서는 파일 끌기를 받지 않는다', async () => {
       const user = userEvent.setup();
       await renderUploadPage();

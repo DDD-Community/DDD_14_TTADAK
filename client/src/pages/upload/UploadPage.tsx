@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 
 import {
+  FileCheckAlert,
   FileDragOverlay,
   FileDropzone,
   PasteTextField,
@@ -24,7 +25,8 @@ const renderLink = ({ href, children, ...props }: HeaderLinkProps) => (
  */
 export const UploadPage = () => {
   const [method, setMethod] = useState<UploadMethod>('file');
-  const { checking, check } = useFileCheck();
+  const { checking, errors, check } = useFileCheck();
+  const failed = errors.length > 0;
   const dragging = useWindowFileDrop({ enabled: method === 'file' && !checking, onDrop: check });
 
   return (
@@ -59,10 +61,15 @@ export const UploadPage = () => {
               label: '파일 올리기',
               panel: (
                 <>
-                  <FileDropzone checking={checking} onSelect={check} />
-                  <p className="mt-4 text-caption-14 font-semibold text-tertiary">
-                    PDF · DOCX · TXT · MD 파일, 20MB까지
-                  </p>
+                  <FileDropzone checking={checking} error={failed} onSelect={check} />
+                  {/* 걸리면 형식·용량 안내 자리에 오류 안내를 둔다(Figma 2.2.2, 영역 아래 16). */}
+                  {failed ? (
+                    <FileCheckAlert errors={errors} className="mt-4" />
+                  ) : (
+                    <p className="mt-4 text-caption-14 font-semibold text-tertiary">
+                      PDF · DOCX · TXT · MD 파일, 20MB까지
+                    </p>
+                  )}
                 </>
               ),
             },
