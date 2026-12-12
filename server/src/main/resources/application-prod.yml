@@ -10,3 +10,8 @@ spring:
     show-sql: false
   flyway:
     enabled: true
+
+# 운영은 API 문서를 열지 않는다.
+springdoc:
+  api-docs:
+    enabled: false
