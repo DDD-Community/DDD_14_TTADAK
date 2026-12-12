@@ -19,9 +19,15 @@ public record MaterialFile(
             .orElseThrow(
                 () -> new CustomException(
                     ErrorCode.DEFAULT_INTERNAL_ERROR,
-                    "형식을 검사하지 않은 파일 - fileName=" + fileName
+                    "형식을 검사하지 않은 파일 - size=" + size
                 )
             );
+    }
+
+    /** 파일 이름은 개인정보일 수 있고 비동기 예외 처리기가 인자를 로그에 남기므로, 이름과 내용 없이 크기만 남긴다. */
+    @Override
+    public String toString() {
+        return "MaterialFile[size=" + size + "]";
     }
 
 }
