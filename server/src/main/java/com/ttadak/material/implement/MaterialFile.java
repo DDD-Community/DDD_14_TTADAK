@@ -24,7 +24,10 @@ public record MaterialFile(
             );
     }
 
-    /** 파일 이름은 개인정보일 수 있고 비동기 예외 처리기가 인자를 로그에 남기므로, 이름과 내용 없이 크기만 남긴다. */
+    /**
+     * record의 기본 toString은 파일 이름을 담는다. 이 객체는 {@code @Async} 메서드의 인자라서 예외가 빠져나오면 비동기 예외 처리기가 인자를 toString으로 로그에
+     * 남긴다. 처리기는 인자를 가리지 않고 남기므로, 개인정보인 파일 이름은 이 타입이 막아 이름과 내용 없이 크기만 남긴다.
+     */
     @Override
     public String toString() {
         return "MaterialFile[size=" + size + "]";
