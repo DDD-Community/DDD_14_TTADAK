@@ -14,6 +14,13 @@ export default defineConfig({
       '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
   },
+  server: {
+    // 로컬 서버(8080)는 CORS를 열지 않는다. 개발 서버가 `/api` 요청을 서버로 넘겨 브라우저에는 같은 출처로 보이게 한다.
+    // 서버 경로도 `/api`로 시작하므로(openapi의 servers) 경로는 그대로 넘긴다. local의 VITE_API_BASE_URL이 `/api`다.
+    proxy: {
+      '/api': 'http://localhost:8080',
+    },
+  },
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
