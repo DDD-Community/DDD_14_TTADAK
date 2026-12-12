@@ -17,6 +17,7 @@ import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,6 +29,8 @@ public class StudyRecordManager {
 
     private final StudyRecordRepository studyRecordRepository;
     private final StudyRecordStarter studyRecordStarter;
+    private final SentenceRecordWriter sentenceRecordWriter;
+    private final SentenceRecordWriteLimiter sentenceRecordWriteLimiter;
 
     /**
      * 진행 중인 판이 있으면 이어 하고, 없으면 새 판을 시작한다(R-STUDY-3). 겹친 열기에서 진행 중인 판의 유니크 제약에 걸린 요청은 먼저 저장된 판을 다시 읽어 이어 한다.
@@ -73,6 +76,29 @@ public class StudyRecordManager {
 
         studyRecord.recordCellCounts(sentenceCellCounts, seqBySentenceId, sentenceRecords, now);
         studyRecordRepository.save(studyRecord);
+    }
+
+    /**
+     * 판에 문장 기록을 남긴다. 동시에 처리하는 요청의 자리가 없거나, 같은 판의 앞 요청을 기다리다 상한을 넘기면 기록을 남기지 않고 거절한다(ADR-0015). 롤백된 트랜잭션의
+     * 예외를 잡도록 트랜잭션을 열지 않는다.
+     */
+    public WrittenSentenceRecord writeSentence(
+        Long memberId,
+        Long studyRecordId,
+        NewSentence newSentence,
+        LocalDateTime now
+    ) {
+        if (!sentenceRecordWriteLimiter.tryAcquire(memberId)) {
+            throw new CustomException(ErrorCode.STUDY_RECORD_BUSY);
+        }
+
+        try {
+            return sentenceRecordWriter.write(memberId, studyRecordId, newSentence, now);
+        } catch (PessimisticLockingFailureException ex) {
+            throw new CustomException(ErrorCode.STUDY_RECORD_BUSY);
+        } finally {
+            sentenceRecordWriteLimiter.release(memberId);
+        }
     }
 
     private static boolean violatesInProgressConstraint(DataIntegrityViolationException ex) {

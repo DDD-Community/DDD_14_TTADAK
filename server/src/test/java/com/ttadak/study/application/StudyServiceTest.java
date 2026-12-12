@@ -16,6 +16,7 @@ import com.ttadak.shared.Covers;
 import com.ttadak.shared.IntegrationTest;
 import com.ttadak.shared.error.CustomException;
 import com.ttadak.shared.error.ErrorCode;
+import com.ttadak.study.application.dto.NewSentenceRecord;
 import com.ttadak.study.application.dto.OpenStudy;
 import com.ttadak.study.application.dto.OpenedStudy;
 import com.ttadak.study.application.dto.RecordCellCounts;
@@ -27,6 +28,7 @@ import com.ttadak.study.domain.StudyRecord;
 import com.ttadak.study.fixture.SentenceRecordFixture;
 import com.ttadak.study.infrastructure.SentenceRecordRepository;
 import com.ttadak.study.infrastructure.StudyRecordRepository;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedQueue;
@@ -139,6 +141,117 @@ class StudyServiceTest {
         assertThat(result.writtenCharCount()).isNull();
         assertThat(result.progress().accuracyPercent()).isNotNull();
         assertThat(result.progress().remainingSentenceCount()).isEqualTo(1);
+    }
+
+    @Covers("164:AC-10")
+    @Test
+    void 새_문장_기록을_남기면_자료의_최근_학습_시각이_요청을_처리한_시각이_된다() {
+        Section section = sectionOf(MEMBER_ID);
+        List<Sentence> sentences = List.of(sentenceOf(section, 1), sentenceOf(section, 2));
+        Long studyRecordId = cellCountsRecorded(section, sentences);
+        LocalDateTime before = LocalDateTime.now();
+
+        studyService.writeSentenceRecord(MEMBER_ID, newSentenceRecord(studyRecordId, sentences.get(0)));
+
+        LocalDateTime after = LocalDateTime.now();
+        assertThat(materialRepository.findById(section.getMaterialId()).orElseThrow().getLastStudiedAt())
+            .isBetween(before, after);
+    }
+
+    @Covers("164:AC-10")
+    @Test
+    void 이미_있는_문장_기록을_다시_보내면_자료의_최근_학습_시각이_바뀌지_않는다() {
+        Section section = sectionOf(MEMBER_ID);
+        List<Sentence> sentences = List.of(sentenceOf(section, 1), sentenceOf(section, 2));
+        Long studyRecordId = cellCountsRecorded(section, sentences);
+        studyService.writeSentenceRecord(MEMBER_ID, newSentenceRecord(studyRecordId, sentences.get(0)));
+        LocalDateTime firstStudiedAt = materialRepository.findById(section.getMaterialId())
+            .orElseThrow()
+            .getLastStudiedAt();
+
+        studyService.writeSentenceRecord(MEMBER_ID, newSentenceRecord(studyRecordId, sentences.get(0)));
+
+        assertThat(materialRepository.findById(section.getMaterialId()).orElseThrow().getLastStudiedAt())
+            .isEqualTo(firstStudiedAt);
+    }
+
+    @Covers({"164:AC-12", "R-STUDY-6"})
+    @Test
+    void 남은_두_문장의_기록이_동시에_오면_둘_다_남고_판이_끝난다() throws InterruptedException {
+        Section section = sectionOf(MEMBER_ID);
+        List<Sentence> sentences = List.of(sentenceOf(section, 1), sentenceOf(section, 2));
+        Long studyRecordId = cellCountsRecorded(section, sentences);
+
+        Queue<Throwable> unexpected = writeAtOnce(
+            List.of(
+                newSentenceRecord(studyRecordId, sentences.get(0)),
+                newSentenceRecord(studyRecordId, sentences.get(1))
+            )
+        );
+
+        assertThat(unexpected).isEmpty();
+        assertThat(sentenceRecordRepository.count()).isEqualTo(2);
+        assertThat(studyRecordRepository.findById(studyRecordId).orElseThrow().isInProgress()).isFalse();
+    }
+
+    @Covers({"164:AC-13", "R-STUDY-2"})
+    @Test
+    void 같은_문장의_기록이_동시에_오면_둘_다_성공하고_문장_기록은_하나다() throws InterruptedException {
+        Section section = sectionOf(MEMBER_ID);
+        List<Sentence> sentences = List.of(sentenceOf(section, 1), sentenceOf(section, 2));
+        Long studyRecordId = cellCountsRecorded(section, sentences);
+
+        Queue<Throwable> unexpected = writeAtOnce(
+            List.of(
+                newSentenceRecord(studyRecordId, sentences.get(0)),
+                newSentenceRecord(studyRecordId, sentences.get(0))
+            )
+        );
+
+        assertThat(unexpected).isEmpty();
+        assertThat(sentenceRecordRepository.count()).isEqualTo(1);
+    }
+
+    /** 요청을 한꺼번에 시작하고, 예외가 난 요청의 예외를 모은다. */
+    private Queue<Throwable> writeAtOnce(List<NewSentenceRecord> requests) throws InterruptedException {
+        var start = new CountDownLatch(1);
+        var done = new CountDownLatch(requests.size());
+        Queue<Throwable> unexpected = new ConcurrentLinkedQueue<>();
+
+        try (ExecutorService executor = Executors.newFixedThreadPool(requests.size())) {
+            for (NewSentenceRecord request : requests) {
+                executor.submit(() -> {
+                    try {
+                        start.await();
+                        studyService.writeSentenceRecord(MEMBER_ID, request);
+                    } catch (Throwable ex) {
+                        unexpected.add(ex);
+                    } finally {
+                        done.countDown();
+                    }
+                });
+            }
+            start.countDown();
+            assertThat(done.await(10, TimeUnit.SECONDS)).isTrue();
+        }
+
+        return unexpected;
+    }
+
+    /** 따라 쓰기를 열고 문장마다 칸 수 10을 남긴 판의 id. */
+    private Long cellCountsRecorded(Section section, List<Sentence> sentences) {
+        OpenedStudy opened = studyService.open(MEMBER_ID, OpenStudy.of(section.getId(), Activity.TYPING));
+        Long studyRecordId = opened.studyRecord().getId();
+        List<CellCountInput> cellCounts = sentences.stream()
+            .map(sentence -> CellCountInput.of(sentence.getId(), 10))
+            .toList();
+        studyService.recordCellCounts(MEMBER_ID, RecordCellCounts.of(studyRecordId, cellCounts));
+
+        return studyRecordId;
+    }
+
+    private static NewSentenceRecord newSentenceRecord(Long studyRecordId, Sentence sentence) {
+        return NewSentenceRecord.of(studyRecordId, sentence.getId(), 8, 12, LocalDateTime.of(2026, 12, 12, 9, 30));
     }
 
     private Section sectionOf(Long memberId) {

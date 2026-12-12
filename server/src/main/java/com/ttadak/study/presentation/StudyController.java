@@ -9,6 +9,7 @@ import com.ttadak.study.presentation.dto.StudyCellCountsRecordRequest;
 import com.ttadak.study.presentation.dto.StudyOpenRequest;
 import com.ttadak.study.presentation.dto.StudyOpenResponse;
 import com.ttadak.study.presentation.dto.StudyResultResponse;
+import com.ttadak.study.presentation.dto.StudySentenceRecordWriteRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -45,6 +46,21 @@ class StudyController extends StudyControllerDocs {
         StudyResult studyResult = studyService.recordCellCounts(
             memberId,
             request.toRecordCellCounts(studyRecordId)
+        );
+
+        return ApiResponse.success(StudyResultResponse.from(studyResult));
+    }
+
+    @Override
+    @PostMapping("/study-records/{studyRecordId}/sentence-records")
+    public ApiResponse<StudyResultResponse> writeSentenceRecord(
+        @AuthMember Long memberId,
+        @PathVariable Long studyRecordId,
+        @Valid @RequestBody StudySentenceRecordWriteRequest request
+    ) {
+        StudyResult studyResult = studyService.writeSentenceRecord(
+            memberId,
+            request.toNewSentenceRecord(studyRecordId)
         );
 
         return ApiResponse.success(StudyResultResponse.from(studyResult));

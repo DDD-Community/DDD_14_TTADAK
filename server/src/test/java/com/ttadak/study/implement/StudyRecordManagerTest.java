@@ -1,6 +1,7 @@
 package com.ttadak.study.implement;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.ttadak.section.domain.Sentence;
 import com.ttadak.section.fixture.SentenceFixture;
@@ -8,21 +9,32 @@ import com.ttadak.section.infrastructure.SentenceRepository;
 import com.ttadak.shared.Covers;
 import com.ttadak.shared.IntegrationTest;
 import com.ttadak.shared.entity.EntityStatus;
+import com.ttadak.shared.error.CustomException;
+import com.ttadak.shared.error.ErrorCode;
 import com.ttadak.study.domain.Activity;
 import com.ttadak.study.domain.CellCount;
 import com.ttadak.study.domain.SentenceCellCount;
 import com.ttadak.study.domain.SentenceRecord;
+import com.ttadak.study.domain.SentenceRecordDetail;
 import com.ttadak.study.domain.SentenceRecords;
 import com.ttadak.study.domain.StudyRecord;
 import com.ttadak.study.fixture.SentenceRecordFixture;
 import com.ttadak.study.fixture.StudyRecordFixture;
 import com.ttadak.study.infrastructure.SentenceRecordRepository;
 import com.ttadak.study.infrastructure.StudyRecordRepository;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.Test;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 @RequiredArgsConstructor
 @IntegrationTest
@@ -37,6 +49,8 @@ class StudyRecordManagerTest {
     private final StudyRecordRepository studyRecordRepository;
     private final SentenceRecordRepository sentenceRecordRepository;
     private final SentenceRepository sentenceRepository;
+    private final PlatformTransactionManager transactionManager;
+    private final SentenceRecordWriteLimiter sentenceRecordWriteLimiter;
 
     @Covers({"163:AC-1", "R-STUDY-3"})
     @Test
@@ -166,6 +180,243 @@ class StudyRecordManagerTest {
         StudyRecord saved = studyRecordRepository.findById(studyRecord.getId()).orElseThrow();
         assertThat(saved.isInProgress()).isFalse();
         assertThat(saved.getCompletedAt()).isEqualTo(NOW);
+    }
+
+    @Covers("164:AC-1")
+    @Test
+    void 새_문장을_쓰면_판의_칸_수로_문장_기록이_DB에_남는다() {
+        StudyRecord studyRecord = studyRecordRepository.save(cellCountsRecorded());
+        LocalDateTime completedAt = LocalDateTime.of(2026, 12, 12, 9, 30, 5);
+
+        WrittenSentenceRecord written = studyRecordManager.writeSentence(
+            MEMBER_ID,
+            studyRecord.getId(),
+            new NewSentence(12L, 23, 12, completedAt),
+            NOW
+        );
+
+        assertThat(written.written()).isTrue();
+        SentenceRecord saved = sentenceRecordRepository.findAll().getFirst();
+        assertThat(saved.getStudyRecordId()).isEqualTo(studyRecord.getId());
+        assertThat(saved.getSentenceId()).isEqualTo(12L);
+        assertThat(saved.getDetail().cellCount()).isEqualTo(25);
+        assertThat(saved.getDetail().firstCorrectCount()).isEqualTo(23);
+        assertThat(saved.getDurationSec()).isEqualTo(12);
+        assertThat(saved.getCompletedAt()).isEqualTo(completedAt);
+        assertThat(written.sentenceRecords().sentenceIds()).containsExactly(12L);
+    }
+
+    @Covers({"164:AC-2", "R-STUDY-6"})
+    @Test
+    void 마지막_안_씀_문장을_쓰면_끝낸_판이_DB에_남는다() {
+        StudyRecord studyRecord = studyRecordRepository.save(cellCountsRecorded());
+        sentenceRecordRepository.save(
+            SentenceRecordFixture.sentenceRecord()
+                .studyRecordId(studyRecord.getId())
+                .sentenceId(12L)
+                .create()
+        );
+
+        studyRecordManager.writeSentence(MEMBER_ID, studyRecord.getId(), new NewSentence(13L, 17, 10, NOW), NOW);
+
+        StudyRecord saved = studyRecordRepository.findById(studyRecord.getId()).orElseThrow();
+        assertThat(saved.isInProgress()).isFalse();
+        assertThat(saved.getCompletedAt()).isEqualTo(NOW);
+    }
+
+    @Covers({"164:AC-3", "R-STUDY-2"})
+    @Test
+    void 이미_쓴_문장을_다시_쓰면_기록이_늘지_않고_처음_기록이_남는다() {
+        StudyRecord studyRecord = studyRecordRepository.save(cellCountsRecorded());
+        SentenceRecord first = sentenceRecordRepository.save(
+            SentenceRecordFixture.sentenceRecord()
+                .studyRecordId(studyRecord.getId())
+                .sentenceId(12L)
+                .detail(
+                    SentenceRecordDetail.builder()
+                        .cellCount(25)
+                        .firstCorrectCount(20)
+                        .build()
+                )
+                .create()
+        );
+
+        WrittenSentenceRecord written = studyRecordManager.writeSentence(
+            MEMBER_ID,
+            studyRecord.getId(),
+            new NewSentence(12L, 25, 99, NOW),
+            NOW
+        );
+
+        assertThat(written.written()).isFalse();
+        assertThat(sentenceRecordRepository.findAll()).singleElement()
+            .satisfies(saved -> {
+                assertThat(saved.getId()).isEqualTo(first.getId());
+                assertThat(saved.getDetail().firstCorrectCount()).isEqualTo(20);
+            });
+    }
+
+    @Covers("164:AC-14")
+    @Test
+    void 같은_판을_다른_요청이_3초_넘게_잡고_있으면_기록을_남기지_않고_거절된다() throws Exception {
+        StudyRecord studyRecord = studyRecordRepository.save(cellCountsRecorded());
+        CountDownLatch locked = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        ExecutorService executor = Executors.newSingleThreadExecutor();
+        CompletableFuture<Void> holder = CompletableFuture.runAsync(
+            () -> new TransactionTemplate(transactionManager).executeWithoutResult(status -> {
+                studyRecordRepository.findWithLockByIdAndMemberIdAndStatus(
+                    studyRecord.getId(),
+                    MEMBER_ID,
+                    EntityStatus.ACTIVE
+                );
+                locked.countDown();
+                awaitQuietly(release);
+            }),
+            executor
+        );
+        locked.await(5, TimeUnit.SECONDS);
+        long startedNanos = System.nanoTime();
+
+        try {
+            assertThatThrownBy(
+                () -> studyRecordManager.writeSentence(
+                    MEMBER_ID,
+                    studyRecord.getId(),
+                    new NewSentence(12L, 23, 12, NOW),
+                    NOW
+                )
+            )
+                .isInstanceOfSatisfying(
+                    CustomException.class,
+                    ex -> assertThat(ex.getErrorCode()).isEqualTo(ErrorCode.STUDY_RECORD_BUSY)
+                );
+            assertThat(Duration.ofNanos(System.nanoTime() - startedNanos))
+                .isGreaterThanOrEqualTo(Duration.ofSeconds(3));
+        } finally {
+            release.countDown();
+            holder.get(5, TimeUnit.SECONDS);
+            executor.shutdown();
+        }
+        assertThat(sentenceRecordRepository.count()).isZero();
+    }
+
+    @Covers("164:AC-17")
+    @Test
+    void 그_회원의_요청_3개가_처리_중이면_기다리지_않고_기록을_남기지_않고_거절된다() {
+        StudyRecord studyRecord = studyRecordRepository.save(cellCountsRecorded());
+        sentenceRecordWriteLimiter.tryAcquire(MEMBER_ID);
+        sentenceRecordWriteLimiter.tryAcquire(MEMBER_ID);
+        sentenceRecordWriteLimiter.tryAcquire(MEMBER_ID);
+        long startedNanos = System.nanoTime();
+
+        try {
+            assertThatThrownBy(
+                () -> studyRecordManager.writeSentence(
+                    MEMBER_ID,
+                    studyRecord.getId(),
+                    new NewSentence(12L, 23, 12, NOW),
+                    NOW
+                )
+            )
+                .isInstanceOfSatisfying(
+                    CustomException.class,
+                    ex -> assertThat(ex.getErrorCode()).isEqualTo(ErrorCode.STUDY_RECORD_BUSY)
+                );
+            assertThat(Duration.ofNanos(System.nanoTime() - startedNanos)).isLessThan(Duration.ofSeconds(1));
+        } finally {
+            sentenceRecordWriteLimiter.release(MEMBER_ID);
+            sentenceRecordWriteLimiter.release(MEMBER_ID);
+            sentenceRecordWriteLimiter.release(MEMBER_ID);
+        }
+        assertThat(sentenceRecordRepository.count()).isZero();
+    }
+
+    @Covers("164:AC-18")
+    @Test
+    void 서버의_요청_5개가_처리_중이면_기다리지_않고_기록을_남기지_않고_거절된다() {
+        StudyRecord studyRecord = studyRecordRepository.save(cellCountsRecorded());
+        List<Long> otherMemberIds = List.of(101L, 102L, 103L, 104L, 105L);
+        otherMemberIds.forEach(sentenceRecordWriteLimiter::tryAcquire);
+        long startedNanos = System.nanoTime();
+
+        try {
+            assertThatThrownBy(
+                () -> studyRecordManager.writeSentence(
+                    MEMBER_ID,
+                    studyRecord.getId(),
+                    new NewSentence(12L, 23, 12, NOW),
+                    NOW
+                )
+            )
+                .isInstanceOfSatisfying(
+                    CustomException.class,
+                    ex -> assertThat(ex.getErrorCode()).isEqualTo(ErrorCode.STUDY_RECORD_BUSY)
+                );
+            assertThat(Duration.ofNanos(System.nanoTime() - startedNanos)).isLessThan(Duration.ofSeconds(1));
+        } finally {
+            otherMemberIds.forEach(sentenceRecordWriteLimiter::release);
+        }
+        assertThat(sentenceRecordRepository.count()).isZero();
+    }
+
+    @Covers("164:AC-17")
+    @Test
+    void 마치거나_거절된_요청은_자리를_돌려줘_그_뒤의_기록이_남는다() {
+        StudyRecord studyRecord = studyRecordRepository.save(cellCountsRecorded());
+        studyRecordManager.writeSentence(MEMBER_ID, studyRecord.getId(), new NewSentence(12L, 23, 12, NOW), NOW);
+        writeSentenceIgnoringRejection(studyRecord.getId(), 99L);
+        writeSentenceIgnoringRejection(studyRecord.getId(), 99L);
+
+        WrittenSentenceRecord written = studyRecordManager.writeSentence(
+            MEMBER_ID,
+            studyRecord.getId(),
+            new NewSentence(13L, 17, 10, NOW),
+            NOW
+        );
+
+        assertThat(written.written()).isTrue();
+        assertThat(sentenceRecordRepository.count()).isEqualTo(2);
+    }
+
+    /** 판의 칸 수에 없는 문장이라 거절되는 기록을 보낸다. */
+    private void writeSentenceIgnoringRejection(Long studyRecordId, Long sentenceId) {
+        assertThatThrownBy(
+            () -> studyRecordManager.writeSentence(
+                MEMBER_ID,
+                studyRecordId,
+                new NewSentence(sentenceId, 0, 1, NOW),
+                NOW
+            )
+        )
+            .isInstanceOfSatisfying(
+                CustomException.class,
+                ex -> assertThat(ex.getErrorCode()).isEqualTo(ErrorCode.DEFAULT_NOT_FOUND)
+            );
+    }
+
+    /** 문장 11, 12, 13의 칸 수가 0, 25, 17로 남은 회원의 진행 중인 판. */
+    private static StudyRecord cellCountsRecorded() {
+        StudyRecord studyRecord = StudyRecordFixture.studyRecord()
+            .memberId(MEMBER_ID)
+            .sectionId(SECTION_ID)
+            .create();
+        studyRecord.recordCellCounts(
+            List.of(new SentenceCellCount(11L, 0), new SentenceCellCount(12L, 25), new SentenceCellCount(13L, 17)),
+            Map.of(11L, 1, 12L, 2, 13L, 3),
+            new SentenceRecords(List.of()),
+            NOW.minusMinutes(10)
+        );
+
+        return studyRecord;
+    }
+
+    private static void awaitQuietly(CountDownLatch latch) {
+        try {
+            latch.await(10, TimeUnit.SECONDS);
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     private Sentence sentence(int seq) {
