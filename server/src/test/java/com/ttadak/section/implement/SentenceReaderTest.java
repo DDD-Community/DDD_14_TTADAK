@@ -77,4 +77,35 @@ class SentenceReaderTest {
             .containsExactly(tuple(SECTION_ID, 1));
     }
 
+    @Covers("165:AC-2")
+    @Test
+    void 회차의_문장_수는_다른_회차의_문장과_삭제된_문장을_세지_않는다() {
+        Sentence deleted = SentenceFixture.sentence()
+            .sectionId(SECTION_ID)
+            .seq(3)
+            .create();
+        deleted.delete(LocalDateTime.of(2026, 12, 12, 10, 0));
+        sentenceRepository.saveAll(
+            List.of(
+                SentenceFixture.sentence()
+                    .sectionId(SECTION_ID)
+                    .seq(1)
+                    .create(),
+                SentenceFixture.sentence()
+                    .sectionId(SECTION_ID)
+                    .seq(2)
+                    .create(),
+                deleted,
+                SentenceFixture.sentence()
+                    .sectionId(OTHER_SECTION_ID)
+                    .seq(1)
+                    .create()
+            )
+        );
+
+        int sentenceCount = sentenceReader.count(SECTION_ID);
+
+        assertThat(sentenceCount).isEqualTo(2);
+    }
+
 }

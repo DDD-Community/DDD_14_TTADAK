@@ -2,6 +2,7 @@ package com.ttadak.study.presentation;
 
 import com.ttadak.shared.response.ApiResponse;
 import com.ttadak.study.presentation.dto.StudyCellCountsRecordRequest;
+import com.ttadak.study.presentation.dto.StudyLastOpenedSeqUpdateRequest;
 import com.ttadak.study.presentation.dto.StudyOpenRequest;
 import com.ttadak.study.presentation.dto.StudyOpenResponse;
 import com.ttadak.study.presentation.dto.StudyResultResponse;
@@ -41,6 +42,22 @@ public abstract class StudyControllerDocs {
         Long memberId,
         Long studyRecordId,
         StudyCellCountsRecordRequest request
+    );
+
+    @Operation(summary = "이어 하기 위치 저장", description = """
+        회원이 연 문장의 순번을 판의 이어 하기 위치로 남긴다. 문장을 열 때(다음 문장으로 넘어갈 때, 진행 막대나 앞·뒤 문장으로 옮길 때)와 나가기(✕)를 누를 때 부른다. 다시 열면 이 위치부터 이어서 쓴다.
+
+        - 이어 하기 위치를 바꿔도 문장의 씀 여부는 바뀌지 않는다.
+        - 두 탭에서 같은 판을 쓰면 나중에 온 위치가 남는다.
+        - lastOpenedSeq가 없거나, 1보다 작거나, 회차의 문장 수보다 크면 DEFAULT_VALIDATION_FAILED(400)이고 field는 lastOpenedSeq다.
+        - 액세스 토큰이 없거나 맞지 않으면 DEFAULT_UNAUTHENTICATED(401)다.
+        - 판이 없거나, 삭제됐거나, 다른 회원의 판이면 DEFAULT_NOT_FOUND(404)다.
+        - 끝낸 판이면 STUDY_RECORD_NOT_IN_PROGRESS(409)이고 위치를 남기지 않는다. 브라우저는 다시 보내지 않는다.
+        """)
+    public abstract ApiResponse<Void> updateLastOpenedSeq(
+        Long memberId,
+        Long studyRecordId,
+        StudyLastOpenedSeqUpdateRequest request
     );
 
     @Operation(summary = "문장 기록 남기기", description = """

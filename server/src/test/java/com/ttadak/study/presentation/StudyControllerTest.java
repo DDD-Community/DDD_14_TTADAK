@@ -5,6 +5,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
+import static org.mockito.BDDMockito.willThrow;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 
 import com.ttadak.section.domain.DraftSection;
@@ -17,6 +18,7 @@ import com.ttadak.shared.error.CustomException;
 import com.ttadak.shared.error.ErrorCode;
 import com.ttadak.study.application.StudyService;
 import com.ttadak.study.application.dto.NewSentenceRecord;
+import com.ttadak.study.application.dto.OpenSentence;
 import com.ttadak.study.application.dto.OpenStudy;
 import com.ttadak.study.application.dto.OpenedStudy;
 import com.ttadak.study.application.dto.RecordCellCounts;
@@ -221,6 +223,56 @@ class StudyControllerTest {
             .hasPathSatisfying("$.error.data[0].field", v -> v.assertThat().isEqualTo("firstCorrectCount"));
     }
 
+    @Covers("165:AC-1")
+    @Test
+    void 이어_하기_위치를_남기면_빈_값을_받는다() {
+        updateLastOpenedSeq()
+            .assertThat()
+            .hasStatus(HttpStatus.OK)
+            .bodyJson()
+            .hasPathSatisfying("$.result", v -> v.assertThat().isEqualTo("SUCCESS"))
+            .hasPathSatisfying("$.data", v -> v.assertThat().isNull());
+    }
+
+    @Covers("165:AC-1")
+    @Test
+    void 이어_하기_위치_저장에_인증한_회원의_id와_경로의_판_id와_요청의_위치를_넘긴다() {
+        updateLastOpenedSeq().exchange();
+
+        then(studyService).should().updateLastOpenedSeq(MEMBER_ID, OpenSentence.of(STUDY_RECORD_ID, 3));
+    }
+
+    @Covers({"165:AC-3", "R-STUDY-5"})
+    @Test
+    void 끝난_판에_이어_하기_위치를_보내면_거절된다() {
+        willThrow(new CustomException(ErrorCode.STUDY_RECORD_NOT_IN_PROGRESS))
+            .given(studyService)
+            .updateLastOpenedSeq(eq(MEMBER_ID), any());
+
+        updateLastOpenedSeq()
+            .assertThat()
+            .hasStatus(HttpStatus.CONFLICT)
+            .bodyJson()
+            .hasPathSatisfying("$.error.code", v -> v.assertThat().isEqualTo("STUDY_RECORD_NOT_IN_PROGRESS"));
+    }
+
+    @Test
+    void 이어_하기_위치가_없는_요청은_거절된다() {
+        assertThat(
+            mvcTester.patch()
+                .uri("/api/study-records/{studyRecordId}", STUDY_RECORD_ID)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {}
+                    """)
+                .with(jwt().jwt(token -> token.subject(String.valueOf(MEMBER_ID))))
+        )
+            .hasStatus(HttpStatus.BAD_REQUEST)
+            .bodyJson()
+            .hasPathSatisfying("$.error.code", v -> v.assertThat().isEqualTo("DEFAULT_VALIDATION_FAILED"))
+            .hasPathSatisfying("$.error.data[0].field", v -> v.assertThat().isEqualTo("lastOpenedSeq"));
+    }
+
     private MockMvcTester.MockMvcRequestBuilder open(String activity) {
         return mvcTester.post()
             .uri("/api/sections/{sectionId}/study-records", SECTION_ID)
@@ -251,6 +303,16 @@ class StudyControllerTest {
             .contentType(MediaType.APPLICATION_JSON)
             .content("""
                 {"sentenceId": 9003, "firstCorrectCount": 15, "durationSec": 12, "completedAt": "2026-12-11T21:30:05"}
+                """)
+            .with(jwt().jwt(token -> token.subject(String.valueOf(MEMBER_ID))));
+    }
+
+    private MockMvcTester.MockMvcRequestBuilder updateLastOpenedSeq() {
+        return mvcTester.patch()
+            .uri("/api/study-records/{studyRecordId}", STUDY_RECORD_ID)
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("""
+                {"lastOpenedSeq": 3}
                 """)
             .with(jwt().jwt(token -> token.subject(String.valueOf(MEMBER_ID))));
     }

@@ -11,6 +11,7 @@ import com.ttadak.shared.FakeSectionSplitter;
 import com.ttadak.study.domain.Activity;
 import com.ttadak.study.presentation.dto.StudyCellCountsRecordRequest;
 import com.ttadak.study.presentation.dto.StudyCellCountsRecordRequest.CellCountRequest;
+import com.ttadak.study.presentation.dto.StudyLastOpenedSeqUpdateRequest;
 import com.ttadak.study.presentation.dto.StudyOpenRequest;
 import com.ttadak.study.presentation.dto.StudySentenceRecordWriteRequest;
 import java.time.LocalDateTime;
@@ -26,6 +27,8 @@ import tools.jackson.databind.JsonNode;
 class StudyJourneyScenarioTest {
 
     private static final String TEXT = "고구려는 광개토대왕 때 영토를 크게 넓혔습니다. 통일신라는 불교 문화를 꽃피웠습니다.";
+    private static final String FOUR_SENTENCES_TEXT = "고구려는 광개토대왕 때 영토를 크게 넓혔습니다. 백제는 근초고왕 때 전성기를 맞았습니다. "
+        + "신라는 진흥왕 때 한강 유역을 차지했습니다. 통일신라는 불교 문화를 꽃피웠습니다.";
     private static final int CELL_COUNT = 10;
 
     private final ApiClient api;
@@ -45,25 +48,12 @@ class StudyJourneyScenarioTest {
     @Test
     void 따라_쓰기를_열어_모든_문장을_쓰면_판이_끝나고_다시_열면_모든_문장이_안_씀인_새_판이_시작된다() {
         String accessToken = api.loginAndGetAccessToken("google-subject-1");
-        long sectionId = confirmedSectionId(accessToken);
+        long sectionId = confirmedSectionId(accessToken, TEXT);
 
         JsonNode opened = open(accessToken, sectionId);
         long studyRecordId = opened.path("data").path("studyRecordId").asLong();
-        List<Long> sentenceIds = opened.path("data")
-            .path("sentences")
-            .valueStream()
-            .map(sentence -> sentence.path("sentenceId").asLong())
-            .toList();
-        api.send(
-            HttpMethod.PUT,
-            "/api/study-records/" + studyRecordId + "/cell-counts",
-            accessToken,
-            new StudyCellCountsRecordRequest(
-                sentenceIds.stream()
-                    .map(sentenceId -> new CellCountRequest(sentenceId, CELL_COUNT))
-                    .toList()
-            )
-        );
+        List<Long> sentenceIds = sentenceIds(opened);
+        recordCellCounts(accessToken, studyRecordId, sentenceIds);
         List<JsonNode> written = new ArrayList<>();
         for (Long sentenceId : sentenceIds) {
             written.add(
@@ -91,6 +81,41 @@ class StudyJourneyScenarioTest {
         ).containsOnly(false);
     }
 
+    @Covers({"165:AC-5", "R-STUDY-7"})
+    @Test
+    void 이어_하기_위치를_남기고_나갔다_다시_열면_그_문장부터_이어서_쓴다() {
+        String accessToken = api.loginAndGetAccessToken("google-subject-1");
+        long sectionId = confirmedSectionId(accessToken, FOUR_SENTENCES_TEXT);
+        JsonNode opened = open(accessToken, sectionId);
+        long studyRecordId = opened.path("data").path("studyRecordId").asLong();
+        List<Long> sentenceIds = sentenceIds(opened);
+        recordCellCounts(accessToken, studyRecordId, sentenceIds);
+
+        JsonNode saved = api.send(
+            HttpMethod.PATCH,
+            "/api/study-records/" + studyRecordId,
+            accessToken,
+            new StudyLastOpenedSeqUpdateRequest(3)
+        );
+        JsonNode reopened = open(accessToken, sectionId);
+        JsonNode resumed = recordCellCounts(accessToken, studyRecordId, sentenceIds);
+        api.send(
+            HttpMethod.POST,
+            "/api/study-records/" + studyRecordId + "/sentence-records",
+            accessToken,
+            new StudySentenceRecordWriteRequest(sentenceIds.get(2), 9, 12, LocalDateTime.of(2026, 12, 12, 9, 30))
+        );
+        open(accessToken, sectionId);
+        JsonNode afterWriting = recordCellCounts(accessToken, studyRecordId, sentenceIds);
+
+        assertThat(sentenceIds).hasSize(4);
+        assertThat(saved.path("result").asString()).isEqualTo("SUCCESS");
+        assertThat(reopened.path("data").path("studyRecordId").asLong()).isEqualTo(studyRecordId);
+        assertThat(reopened.path("data").path("lastOpenedSeq").asInt()).isEqualTo(3);
+        assertThat(resumed.path("data").path("progress").path("resumeSeq").asInt()).isEqualTo(3);
+        assertThat(afterWriting.path("data").path("progress").path("resumeSeq").asInt()).isEqualTo(4);
+    }
+
     private JsonNode open(String accessToken, long sectionId) {
         return api.send(
             HttpMethod.POST,
@@ -100,16 +125,37 @@ class StudyJourneyScenarioTest {
         );
     }
 
+    private JsonNode recordCellCounts(String accessToken, long studyRecordId, List<Long> sentenceIds) {
+        return api.send(
+            HttpMethod.PUT,
+            "/api/study-records/" + studyRecordId + "/cell-counts",
+            accessToken,
+            new StudyCellCountsRecordRequest(
+                sentenceIds.stream()
+                    .map(sentenceId -> new CellCountRequest(sentenceId, CELL_COUNT))
+                    .toList()
+            )
+        );
+    }
+
+    private static List<Long> sentenceIds(JsonNode opened) {
+        return opened.path("data")
+            .path("sentences")
+            .valueStream()
+            .map(sentence -> sentence.path("sentenceId").asLong())
+            .toList();
+    }
+
     /** 글을 붙여넣어 회차 하나로 확정한 자료의 첫 회차 id. */
-    private long confirmedSectionId(String accessToken) {
-        fakeSectionSplitter.willAnswer(List.of(new SplitSection("삼국과 남북국", List.of("광개토대왕"), TEXT)));
-        JsonNode pasted = api.uploadText(accessToken, "한국사", TEXT);
+    private long confirmedSectionId(String accessToken, String text) {
+        fakeSectionSplitter.willAnswer(List.of(new SplitSection("삼국과 남북국", List.of("광개토대왕"), text)));
+        JsonNode pasted = api.uploadText(accessToken, "한국사", text);
         long materialId = pasted.path("data").path("materialId").asLong();
         api.awaitStatus(accessToken, materialId, "DRAFT");
         api.confirm(
             accessToken,
             materialId,
-            new SectionConfirmRequest(List.of(new SectionRequest("삼국과 남북국", List.of("광개토대왕"), TEXT)))
+            new SectionConfirmRequest(List.of(new SectionRequest("삼국과 남북국", List.of("광개토대왕"), text)))
         );
         JsonNode sections = api.sections(accessToken, materialId);
 

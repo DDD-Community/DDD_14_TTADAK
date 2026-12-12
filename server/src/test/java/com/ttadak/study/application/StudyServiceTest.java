@@ -17,6 +17,7 @@ import com.ttadak.shared.IntegrationTest;
 import com.ttadak.shared.error.CustomException;
 import com.ttadak.shared.error.ErrorCode;
 import com.ttadak.study.application.dto.NewSentenceRecord;
+import com.ttadak.study.application.dto.OpenSentence;
 import com.ttadak.study.application.dto.OpenStudy;
 import com.ttadak.study.application.dto.OpenedStudy;
 import com.ttadak.study.application.dto.RecordCellCounts;
@@ -236,6 +237,39 @@ class StudyServiceTest {
         }
 
         return unexpected;
+    }
+
+    @Covers("165:AC-1")
+    @Test
+    void 칸_수를_남기기_전의_판에_회차의_마지막_문장을_위치로_남기면_그_위치가_남는다() {
+        Section section = sectionOf(MEMBER_ID);
+        sentenceOf(section, 1);
+        sentenceOf(section, 2);
+        OpenedStudy opened = studyService.open(MEMBER_ID, OpenStudy.of(section.getId(), Activity.TYPING));
+        Long studyRecordId = opened.studyRecord().getId();
+
+        studyService.updateLastOpenedSeq(MEMBER_ID, OpenSentence.of(studyRecordId, 2));
+
+        assertThat(studyRecordRepository.findById(studyRecordId).orElseThrow().getLastOpenedSeq()).isEqualTo(2);
+    }
+
+    @Covers("165:AC-4")
+    @Test
+    void 다른_회원의_판에는_이어_하기_위치를_남기지_못하고_위치는_그대로다() {
+        Section othersSection = sectionOf(OTHER_MEMBER_ID);
+        sentenceOf(othersSection, 1);
+        OpenedStudy othersOpened = studyService.open(
+            OTHER_MEMBER_ID,
+            OpenStudy.of(othersSection.getId(), Activity.TYPING)
+        );
+        Long othersStudyRecordId = othersOpened.studyRecord().getId();
+
+        assertThatThrownBy(() -> studyService.updateLastOpenedSeq(MEMBER_ID, OpenSentence.of(othersStudyRecordId, 1)))
+            .isInstanceOfSatisfying(
+                CustomException.class,
+                ex -> assertThat(ex.getErrorCode()).isEqualTo(ErrorCode.DEFAULT_NOT_FOUND)
+            );
+        assertThat(studyRecordRepository.findById(othersStudyRecordId).orElseThrow().getLastOpenedSeq()).isZero();
     }
 
     /** 따라 쓰기를 열고 문장마다 칸 수 10을 남긴 판의 id. */
