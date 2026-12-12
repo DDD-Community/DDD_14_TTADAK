@@ -5,6 +5,14 @@ spring:
   flyway:
     enabled: false
 
+# 로그 수준은 JVM 전역이라 슬라이스 테스트가 켠 local의 수준이 뒤의 테스트에 남는다. 운영처럼 INFO로 되돌려 글이 바인딩 로그에 찍히지 않게 한다.
+logging:
+  config: classpath:logback-local.xml
+  level:
+    com.ttadak: info
+    org.hibernate.SQL: info
+    org.hibernate.orm.jdbc.bind: info
+
 ttadak:
   auth:
     google:
