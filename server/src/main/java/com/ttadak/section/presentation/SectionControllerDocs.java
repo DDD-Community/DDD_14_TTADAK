@@ -3,6 +3,7 @@ package com.ttadak.section.presentation;
 import com.ttadak.section.presentation.dto.DraftResponse;
 import com.ttadak.section.presentation.dto.SectionConfirmRequest;
 import com.ttadak.section.presentation.dto.SectionConfirmResponse;
+import com.ttadak.section.presentation.dto.SectionListResponse;
 import com.ttadak.section.presentation.dto.SectionResplitRequest;
 import com.ttadak.section.presentation.dto.SectionResplitResponse;
 import com.ttadak.shared.response.ApiResponse;
@@ -58,5 +59,16 @@ public abstract class SectionControllerDocs {
         - 자료가 DRAFT가 아니면(EXTRACTING, SPLITTING, REFINING, FAILED, CONFIRMED) MATERIAL_DRAFT_NOT_READY(409)다. 화면은 처리 상태 조회로 status를 다시 확인한다.
         """)
     public abstract ApiResponse<DraftResponse> findDraft(Long memberId, Long materialId);
+
+    @Operation(summary = "회차 목록 조회", description = """
+        로그인한 회원이 회차를 확정한 자기 자료의 회차 목록을 본다. 회차 확정에 성공한 뒤 회차 목록 화면이 부른다. 확정하기 전의 회차 확인 화면은 초안 조회를 부른다.
+
+        - 회차는 순서대로다. 회차의 글(content)은 주지 않는다.
+        - 회차마다 steps는 TYPING, BLANKS, RECALL의 순서로 셋이다. 지금은 모두 NOT_STARTED다.
+        - 액세스 토큰이 없거나 맞지 않으면 DEFAULT_UNAUTHENTICATED(401)다.
+        - 자료가 없거나, 삭제됐거나, 다른 회원의 자료면 DEFAULT_NOT_FOUND(404)다.
+        - 자료가 CONFIRMED가 아니면(EXTRACTING, SPLITTING, REFINING, DRAFT, FAILED) MATERIAL_NOT_CONFIRMED(409)다.
+        """)
+    public abstract ApiResponse<SectionListResponse> findSections(Long memberId, Long materialId);
 
 }

@@ -18,7 +18,9 @@ import com.ttadak.section.application.dto.ConfirmDraft;
 import com.ttadak.section.application.dto.ConfirmDraft.ConfirmSection;
 import com.ttadak.section.application.dto.ConfirmedMaterial;
 import com.ttadak.section.application.dto.MaterialDraft;
+import com.ttadak.section.application.dto.MaterialSections;
 import com.ttadak.section.domain.Section;
+import com.ttadak.section.domain.SectionSummary;
 import com.ttadak.section.domain.Sentence;
 import com.ttadak.section.domain.SplitMethod;
 import com.ttadak.section.implement.SplitSection;
@@ -327,6 +329,42 @@ class SectionServiceTest {
             .isEqualTo(ProcessingStatus.DRAFT);
     }
 
+    @Covers("93:AC-1")
+    @Test
+    void 확정한_자기_자료의_회차_목록을_조회하면_자료_이름과_순서대로의_회차를_돌려준다() {
+        Material material = materialRepository.save(
+            MaterialFixture.material()
+                .memberId(MEMBER_ID)
+                .title("한국사 요약")
+                .processingStatus(ProcessingStatus.CONFIRMED)
+                .create()
+        );
+        sectionRepository.saveAll(
+            List.of(
+                Section.confirm(material.getId(), 2, adjustedSection("신석기 시대", SECOND_TEXT)),
+                Section.confirm(material.getId(), 1, adjustedSection("구석기 시대", FIRST_TEXT))
+            )
+        );
+
+        MaterialSections materialSections = sectionService.findSections(MEMBER_ID, material.getId());
+
+        assertThat(materialSections.materialTitle()).isEqualTo("한국사 요약");
+        assertThat(materialSections.sections().sections())
+            .extracting(SectionSummary::sectionOrder, SectionSummary::title)
+            .containsExactly(tuple(1, "구석기 시대"), tuple(2, "신석기 시대"));
+    }
+
+    @Covers("93:AC-2")
+    @Test
+    void 확정하지_않은_자기_자료의_회차_목록을_조회하면_아직_확정하지_않았다며_거절된다() {
+        Long materialId = draftMaterial();
+
+        assertThatThrownBy(() -> sectionService.findSections(MEMBER_ID, materialId))
+            .isInstanceOf(CustomException.class)
+            .extracting("errorCode")
+            .isEqualTo(ErrorCode.MATERIAL_NOT_CONFIRMED);
+    }
+
     @Covers({"149:AC-1", "R-SECTION-13"})
     @Test
     void 회원이_회차_셋의_목록을_확정하면_회차마다_문장이_저장된다() {
@@ -370,6 +408,10 @@ class SectionServiceTest {
         assertThat(materialRepository.findById(materialId)).get()
             .extracting(Material::getProcessingStatus)
             .isEqualTo(ProcessingStatus.DRAFT);
+    }
+
+    private static com.ttadak.section.domain.DraftSection adjustedSection(String title, String content) {
+        return com.ttadak.section.domain.DraftSection.adjusted(title, List.of("석기"), content);
     }
 
     private Long draftMaterial() {
