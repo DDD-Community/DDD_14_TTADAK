@@ -21,6 +21,7 @@ import org.springframework.security.oauth2.jwt.JwtClaimsSet;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestConstructor;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
@@ -30,6 +31,7 @@ import org.springframework.web.bind.annotation.RestController;
 @WebMvcTest(CorsConfigTest.CorsProbeController.class)
 @Import({SecurityConfig.class, JwtConfig.class, CorsConfigTest.CorsProbeController.class})
 @TestPropertySource(properties = "ttadak.cors.allowed-origins=http://localhost:5173,https://app.example.com")
+@ActiveProfiles("test")
 @TestConstructor(autowireMode = TestConstructor.AutowireMode.ALL)
 @RequiredArgsConstructor
 class CorsConfigTest {

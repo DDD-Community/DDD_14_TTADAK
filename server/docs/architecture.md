@@ -14,7 +14,7 @@
 | DB | PostgreSQL 18 |
 | 스키마 변경 | 첫 배포 전에는 JPA가 만든다. 첫 배포부터 Flyway를 쓰고, 버전은 만든 일시다 (2026-11-23 사용자 결정) |
 | 인증과 인가 | Spring Security. 서버가 발급하는 JWT와 DB에 저장하는 리프레시 토큰. JWT와 Google ID 토큰은 Spring Security OAuth2 리소스 서버(Nimbus)로 다룬다 |
-| API 문서 | springdoc. OpenAPI 문서(`/v3/api-docs`)만 만들고 문서 화면은 없다 |
+| API 문서 | springdoc. OpenAPI 문서(`/v3/api-docs`)만 만들고 문서 화면은 없다. 운영(`prod`)에서는 문서를 끈다 |
 
 ## 구조
 서버는 하나의 애플리케이션이다. 패키지를 도메인으로 먼저 나누고, 도메인 안을 계층으로 나눈다.
