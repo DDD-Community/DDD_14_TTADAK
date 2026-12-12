@@ -29,6 +29,11 @@ public final class SentenceFixture {
         return this;
     }
 
+    public SentenceFixture text(String text) {
+        this.text = text;
+        return this;
+    }
+
     public SentenceFixture clozeRanges(List<ClozeRange> clozeRanges) {
         this.clozeRanges = clozeRanges;
         return this;

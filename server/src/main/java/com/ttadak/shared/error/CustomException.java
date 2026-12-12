@@ -38,4 +38,9 @@ public class CustomException extends RuntimeException {
         return new CustomException(ErrorCode.DEFAULT_VALIDATION_FAILED, List.of(new FieldViolation(field, reason)));
     }
 
+    /** 전용 오류 코드가 있는 사용자 입력의 오류에 그 입력의 필드를 붙인다. 이유는 오류 코드의 메시지다. */
+    public static CustomException validation(ErrorCode errorCode, String field) {
+        return new CustomException(errorCode, List.of(new FieldViolation(field, errorCode.getMessage())));
+    }
+
 }
