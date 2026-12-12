@@ -6,6 +6,8 @@
   - 프로필마다 `logback-local.xml`, `logback-prod.xml`을 두고 각 `application-*.yml`의 `logging.config`로 연결했다. prod는 루트 INFO, 색 코드 없음, UTF-8이다.
   - 허용한 출처의 응답에 `X-Trace-Id`를 노출했다. 헤더 이름은 `TraceIdHeader` 상수로 모았다.
   - `MaterialFile.toString()`과 `format()` 메시지에서 파일 이름을 빼서, 비동기 예외 처리기의 로그에 이름이 남지 않게 했다.
+  - 처리기가 인자를 식별자만 남기게 바꾸는 안을 시도했다가 되돌렸다. 실제 리스너는 `MaterialExtractedEvent[materialId=1]` 같은 이벤트 record를 인자로 받아, 타입 이름만 남기면 `materialId`가 로그에서 사라진다.
+  - `X-Trace-Id`를 `docs/api/openapi.yml`의 `info.description`에 적었다. 처음 spec은 PR 본문으로만 알리기로 했으나 사용자가 계약에 올리자고 해서 바꿨다.
   - 글과 JWT 비밀 값이 로그에 없는지 E2E로 확인했다. 오류 코드의 상태와 로그 수준을 확인하는 테스트를 더했다.
   - `code-reviewer`의 리뷰를 받았다(차단 0, 권고 2). 설명 문서를 게시하고 승인 ②를 받았다.
 - 사람이 정한 것:
