@@ -44,8 +44,8 @@ assert의 개수는 기준이 아니다. 한 결과를 설명하는 데 필요�
 ### 확인하는 요구의 표시
 - 작업하는 사람은 테스트가 확인하는 spec의 수용 기준이나 도메인의 규칙을 `@Covers`로 **적을 수 있다**.
 - 작업하는 사람은 `@Covers`에 spec의 수용 기준을 `티켓번호:AC-번호`로 **반드시** 적어야 한다. 예: `@Covers("15:AC-3")`
-- 작업하는 사람은 `@Covers`에 도메인의 규칙을 `R-MEMBER-2`처럼 **반드시** 적어야 한다.
-- 작업하는 사람은 `@Covers`에 요구를 여러 개 **적을 수 있다**. 예: `@Covers({"15:AC-3", "R-MEMBER-2"})`
+- 작업하는 사람은 `@Covers`에 도메인의 규칙을 `R-MEMBER-3`처럼 **반드시** 적어야 한다.
+- 작업하는 사람은 `@Covers`에 요구를 여러 개 **적을 수 있다**. 예: `@Covers({"15:AC-3", "R-MEMBER-3"})`
 
 값이 가리키는 수용 기준이 그 티켓의 spec에, 규칙이 `docs/domain/`에 있는지와, 테스트가 그 요구를 실제로 확인하는지는 리뷰어가 본다.
 
@@ -246,7 +246,7 @@ assertThat(
     .hasPathSatisfying("$.data", v -> v.assertThat().isNull());
 ```
 
-E2E 테스트는 실제 서버에 보내므로 `.with()`와 `print()` 없이 토큰을 헤더로 보낸다. E2E 테스트의 기준 코드는 `src/test/java/com/ttadak/e2e/SignUpScenarioTest.java`다.
+E2E 테스트는 실제 서버에 보내므로 `.with()`와 `print()` 없이 토큰을 헤더로 보낸다. E2E 테스트의 기준 코드는 `src/test/java/com/ttadak/e2e/LoginScenarioTest.java`다.
 
 ### 테스트 DB
 - 로컬과 CI의 테스트는 Flyway를 끄고 JPA가 만든 스키마를 **반드시** 써야 한다.

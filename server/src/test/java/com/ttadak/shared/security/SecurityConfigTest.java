@@ -20,6 +20,7 @@ import org.springframework.security.oauth2.jwt.JwtClaimsSet;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestConstructor;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -29,6 +30,7 @@ import org.springframework.web.bind.annotation.RestController;
 /** 표현 계층 테스트의 공통 설정(SecurityTestConfig)은 모든 요청을 허용해서, 여기서는 실제 보안 설정을 쓴다. */
 @WebMvcTest(SecurityConfigTest.SecurityProbeController.class)
 @Import({SecurityConfig.class, JwtConfig.class, SecurityConfigTest.SecurityProbeController.class})
+@ActiveProfiles("test")
 @TestConstructor(autowireMode = TestConstructor.AutowireMode.ALL)
 class SecurityConfigTest {
 
@@ -98,23 +100,6 @@ class SecurityConfigTest {
             .hasStatus(HttpStatus.UNAUTHORIZED)
             .bodyJson()
             .hasPathSatisfying("$.error.code", v -> v.assertThat().isEqualTo("DEFAULT_UNAUTHENTICATED"));
-    }
-
-    @Test
-    void 가입_API는_인증_없이_부를_수_있다() {
-        mvcTester.post()
-            .uri("/api/members")
-            .assertThat()
-            .hasStatus(HttpStatus.OK);
-    }
-
-    @Covers("41:AC-10")
-    @Test
-    void 가입_API_경로라도_가입이_아닌_요청은_인증_없이_부를_수_없다() {
-        mvcTester.get()
-            .uri("/api/members")
-            .assertThat()
-            .hasStatus(HttpStatus.UNAUTHORIZED);
     }
 
     @Covers("42:AC-6")
@@ -265,11 +250,6 @@ class SecurityConfigTest {
         @GetMapping("/probe/secured")
         ApiResponse<Long> secured(@AuthMember Long memberId) {
             return ApiResponse.success(memberId);
-        }
-
-        @PostMapping("/members")
-        ApiResponse<Void> signUp() {
-            return ApiResponse.success();
         }
 
         @PostMapping("/auth/login")
