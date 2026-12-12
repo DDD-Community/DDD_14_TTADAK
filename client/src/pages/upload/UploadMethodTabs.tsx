@@ -14,6 +14,9 @@ export type UploadMethodTabsProps = {
   tabs: UploadMethodTab[];
   /** 처음 선택할 탭. 위키 2.1.1: 진입 시 파일이 선택된 상태 */
   defaultValue?: UploadMethod;
+  /** 선택한 탭을 밖에서 정할 때. 주면 onValueChange로 바꾼다. */
+  value?: UploadMethod;
+  onValueChange?: (value: UploadMethod) => void;
   /** 탭 줄과 패널 사이 간격 등 */
   className?: string;
 };
@@ -26,9 +29,16 @@ export type UploadMethodTabsProps = {
 export const UploadMethodTabs = ({
   tabs,
   defaultValue = 'file',
+  value,
+  onValueChange,
   className,
 }: UploadMethodTabsProps) => {
-  const [selected, setSelected] = useState<UploadMethod>(defaultValue);
+  const [uncontrolled, setUncontrolled] = useState<UploadMethod>(defaultValue);
+  const selected = value ?? uncontrolled;
+  const setSelected = (next: UploadMethod) => {
+    setUncontrolled(next);
+    onValueChange?.(next);
+  };
   const tabRefs = useRef(new Map<UploadMethod, HTMLButtonElement>());
   const baseId = useId();
 
