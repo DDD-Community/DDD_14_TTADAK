@@ -10,6 +10,7 @@ import {
   isTitleValid,
   removeItem,
   renameItem,
+  mergeWithNext,
   splitItem,
   toParagraphs,
   summarize,
@@ -158,6 +159,34 @@ describe('moveItem', () => {
     expect(moveItem(items, 1, 1)).toBe(items);
     expect(moveItem(items, 0, 3)).toBe(items);
     expect(moveItem(items, 0, -1)).toBe(items);
+  });
+});
+
+describe('mergeWithNext', () => {
+  const source = makeItem({ title: '고려', keywords: ['왕건'], content: '가나\n\n다라\n마' });
+  const other = makeItem({ title: '조선', keywords: ['세종'], content: '바' });
+
+  it('나눈 두 회차를 다시 합치고, 나눈 뒤 고친 글자는 남긴다', () => {
+    const split = splitItem([source, other], source.key, 1);
+    const backKey = split[1]?.key ?? '';
+    const edited = editParagraph(split, backKey, 0, '다라바');
+
+    const merged = mergeWithNext(edited, source.key, backKey, '\n\n');
+
+    expect(merged).toHaveLength(2);
+    expect(merged[0]).toMatchObject({
+      key: source.key,
+      title: '고려',
+      content: '가나\n\n다라바\n마',
+      charCount: 6,
+    });
+    expect(merged[1]).toBe(other);
+  });
+
+  it('두 회차가 붙어 있지 않으면 그대로 둔다', () => {
+    const items = [source, other];
+    expect(mergeWithNext(items, source.key, 'none', '\n')).toBe(items);
+    expect(mergeWithNext(items, other.key, source.key, '\n')).toBe(items);
   });
 });
 

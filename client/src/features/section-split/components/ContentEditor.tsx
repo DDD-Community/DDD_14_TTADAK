@@ -5,6 +5,7 @@ import {
   type DraftItem,
   displayTitle,
   editParagraph,
+  mergeWithNext,
   SECTION_MAX_CHARS,
   splitItem,
   toParagraphs,
@@ -13,7 +14,7 @@ import iconCircleAlert from '@/shared/assets/icon-circle-alert.svg';
 import iconPencil from '@/shared/assets/icon-pencil.svg';
 import iconScissors from '@/shared/assets/icon-scissors.svg';
 import { cn } from '@/shared/lib/cn';
-import { Button, Icon, toast } from '@/shared/ui';
+import { Button, dismissToast, Icon, toast } from '@/shared/ui';
 
 export type ContentEditorProps = {
   /** 회차 확인 화면의 지금 목록. 이 화면은 사본을 고치고, 저장할 때만 돌려준다. */
@@ -49,6 +50,13 @@ export const ContentEditor = ({
   // 고치고 있는 문단. 한 번에 하나만 고친다.
   const [editing, setEditing] = useState<{ key: string; index: number }>();
   const sectionRefs = useRef(new Map<string, HTMLElement>());
+  // 나누기 토스트. 이 화면을 떠나면 되돌릴 목록이 없으니 함께 닫는다.
+  const splitToasts = useRef(new Set<number>());
+
+  useEffect(() => {
+    const toasts = splitToasts.current;
+    return () => toasts.forEach(dismissToast);
+  }, []);
 
   const selectedIndex = Math.max(
     items.findIndex((item) => item.key === selectedKey),
@@ -71,18 +79,28 @@ export const ContentEditor = ({
   };
 
   const split = (item: DraftItem, order: number, paragraphIndex: number) => {
-    const before = items;
-    setItems(splitItem(items, item.key, paragraphIndex));
-    toast({
+    const next = splitItem(items, item.key, paragraphIndex);
+    const backKey = next[next.findIndex((kept) => kept.key === item.key) + 1]?.key;
+    if (next.length === items.length || !backKey) return;
+    const paragraphs = toParagraphs(item.content);
+    const separator = item.content.slice(
+      paragraphs[paragraphIndex - 1]?.end,
+      paragraphs[paragraphIndex]?.start,
+    );
+    setItems(next);
+    // 되돌리기는 나눈 두 회차만 다시 합친다. 그 뒤에 고친 글자나 다른 나누기는 남는다.
+    const id = toast({
       message: `${order}회차를 2개로 나눴어요`,
       action: {
         label: '되돌리기',
         onClick: () => {
-          setItems(before);
+          splitToasts.current.delete(id);
+          setItems((current) => mergeWithNext(current, item.key, backKey, separator));
           setSelectedKey(item.key);
         },
       },
     });
+    splitToasts.current.add(id);
   };
 
   return (

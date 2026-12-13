@@ -16,4 +16,4 @@ export { LoadingIndicator, type LoadingIndicatorProps } from '@/shared/ui/Loadin
 export { MoreButton, type MoreButtonProps } from '@/shared/ui/MoreButton';
 export { ProgressBar, type ProgressBarProps } from '@/shared/ui/ProgressBar';
 export { Toaster } from '@/shared/ui/Toast';
-export { toast, type ToastAction, type ToastOptions } from '@/shared/ui/toast-store';
+export { dismissToast, toast, type ToastAction, type ToastOptions } from '@/shared/ui/toast-store';
