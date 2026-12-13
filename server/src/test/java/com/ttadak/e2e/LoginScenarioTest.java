@@ -11,6 +11,7 @@ import com.ttadak.member.infrastructure.MemberRepository;
 import com.ttadak.shared.Covers;
 import com.ttadak.shared.E2ETest;
 import com.ttadak.shared.FakeSocialAuthClient;
+import com.ttadak.shared.security.JwtProperties;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -32,13 +33,16 @@ class LoginScenarioTest {
     private final MemberRepository memberRepository;
     private final RefreshTokenRepository refreshTokenRepository;
     private final JdbcTemplate jdbcTemplate;
+    private final JwtProperties jwtProperties;
 
     LoginScenarioTest(
         @LocalServerPort int port,
         MemberRepository memberRepository,
         RefreshTokenRepository refreshTokenRepository,
-        JdbcTemplate jdbcTemplate
+        JdbcTemplate jdbcTemplate,
+        JwtProperties jwtProperties
     ) {
+        this.jwtProperties = jwtProperties;
         this.client = RestClient.create("http://localhost:" + port);
         this.memberRepository = memberRepository;
         this.refreshTokenRepository = refreshTokenRepository;
@@ -107,6 +111,21 @@ class LoginScenarioTest {
             .doesNotContain(idToken)
             .doesNotContain(response.path("data").path("accessToken").asString())
             .doesNotContain(response.path("data").path("refreshToken").asString());
+    }
+
+    @Covers("208:AC-9")
+    @Test
+    void 로그인하고_로그아웃해도_JWT_비밀_값이_로그에_남지_않는다(CapturedOutput output) {
+        JsonNode response = login(FakeSocialAuthClient.idToken("google-subject-1"));
+        String accessToken = response.path("data").path("accessToken").asString();
+
+        client.post()
+            .uri("/api/auth/logout")
+            .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
+            .retrieve()
+            .toBodilessEntity();
+
+        assertThat(output.getAll()).contains("[AuthService] 로그인").doesNotContain(jwtProperties.secret());
     }
 
     private JsonNode login(String idToken) {

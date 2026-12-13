@@ -10,7 +10,7 @@ public final class StudyRecordFixture {
     private Long memberId = 1L;
     private Long sectionId = 1L;
     private Activity activity = Activity.TRACE;
-    private LocalDateTime startedAt = LocalDateTime.of(2026, 12, 11, 9, 0);
+    private LocalDateTime startedAt = LocalDateTime.of(2026, 12, 8, 9, 0);
     private LocalDateTime completedAt;
 
     private StudyRecordFixture() {
@@ -27,6 +27,11 @@ public final class StudyRecordFixture {
 
     public StudyRecordFixture sectionId(Long sectionId) {
         this.sectionId = sectionId;
+        return this;
+    }
+
+    public StudyRecordFixture activity(Activity activity) {
+        this.activity = activity;
         return this;
     }
 

@@ -51,6 +51,7 @@ description: "사용자가 어떤 화면을 어떤 순서로 지나는지와, 1�
 | 4.4 | 백지(샘플 체험, A·B 투표) | SCR-TRN-04 | [보기](/policy/recall#s1) |
 | 4.5 | 백지 비교(샘플 체험) | SCR-TRN-05 | [보기](/policy/recall#s2) |
 | 4.6 | 단계 완료 | SCR-TRN-06 | [보기](/policy/progress#log-904) |
+| 4.7 | 건너뛴 문장 안내 | SCR-TRN-07 | [보기](/policy/progress#log-904) |
 | 5.1 | 퀴즈 풀기(샘플 체험) | SCR-QIZ-01 | [보기](/policy/quiz) |
 | 5.2 | 퀴즈 결과(샘플 체험) | SCR-QIZ-02 | [보기](/policy/quiz) |
 

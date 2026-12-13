@@ -14,10 +14,7 @@ spring:
     enabled: false
 
 logging:
-  level:
-    com.ttadak: debug
-    org.hibernate.SQL: debug
-    org.hibernate.orm.jdbc.bind: trace
+  config: classpath:logback-local.xml
 
 # 로컬 전용 값이다. 실제 Google로 확인하려면 GOOGLE_CLIENT_ID에 웹용 OAuth 클라이언트 ID를 넣는다.
 ttadak:

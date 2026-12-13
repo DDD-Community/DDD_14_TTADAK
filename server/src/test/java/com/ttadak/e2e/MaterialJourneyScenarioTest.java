@@ -21,10 +21,14 @@ import java.util.Comparator;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import tools.jackson.databind.JsonNode;
 
 @E2ETest
+@ExtendWith(OutputCaptureExtension.class)
 class MaterialJourneyScenarioTest {
 
     private static final String FIRST_TEXT = "고구려는 광개토대왕 때 영토를 크게 넓혔습니다. ".repeat(30).trim();
@@ -57,9 +61,9 @@ class MaterialJourneyScenarioTest {
         fakeSectionSplitter.clear();
     }
 
-    @Covers({"R-MAT-6", "R-SECTION-1", "R-SECTION-14"})
+    @Covers({"R-MAT-6", "R-SECTION-1", "R-SECTION-14", "208:AC-8"})
     @Test
-    void 파일을_올려_나눈_초안을_다시_나누고_조정해_확정하면_회차와_문장이_저장되고_자료_이름을_바꿀_수_있다() {
+    void 파일을_올려_나눈_초안을_다시_나누고_조정해_확정하면_회차와_문장이_저장되고_자료_이름을_바꿀_수_있다(CapturedOutput output) {
         fakeSectionSplitter.willAnswer(
             List.of(
                 new SplitSection("삼국 시대", List.of("광개토대왕"), FIRST_TEXT),
@@ -109,6 +113,7 @@ class MaterialJourneyScenarioTest {
         assertThat(titlesOf(sections.path("data").path("sections"))).containsExactly("조정한 첫째 회차", "조정한 둘째 회차");
         assertThat(renamed.path("data").path("title").asString()).isEqualTo("한국사 핵심 정리");
         assertSavedSentences(materialId, List.of(FIRST_TEXT, SECOND_TEXT));
+        assertThat(output.getAll()).doesNotContain("고구려는 광개토대왕", "통일신라는 불교");
     }
 
     @Covers({"R-MAT-2", "R-MAT-6", "R-SECTION-14"})

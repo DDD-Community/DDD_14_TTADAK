@@ -1,6 +1,7 @@
 package com.ttadak.shared.security;
 
 import com.ttadak.shared.error.ErrorCode;
+import com.ttadak.shared.logging.TraceIdHeader;
 import com.ttadak.shared.response.ApiResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -42,6 +43,7 @@ class SecurityConfig {
     private static final RequestMatcher PUBLIC_PATHS = new OrRequestMatcher(
         PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/api/auth/login"),
         PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/api/auth/reissue"),
+        PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, "/actuator/health"),
         PathPatternRequestMatcher.withDefaults().matcher("/v3/api-docs"),
         PathPatternRequestMatcher.withDefaults().matcher("/v3/api-docs/**")
     );
@@ -80,6 +82,7 @@ class SecurityConfig {
         configuration.setAllowedOrigins(properties.allowedOrigins());
         configuration.setAllowedMethods(List.of("GET", "POST", "PATCH", "DELETE"));
         configuration.setAllowedHeaders(List.of(HttpHeaders.AUTHORIZATION, HttpHeaders.CONTENT_TYPE));
+        configuration.setExposedHeaders(List.of(TraceIdHeader.NAME));
         configuration.setAllowCredentials(false);
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();

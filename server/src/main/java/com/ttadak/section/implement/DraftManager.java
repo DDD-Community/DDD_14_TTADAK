@@ -15,6 +15,7 @@ import com.ttadak.shared.error.ErrorCode;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
@@ -22,9 +23,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 다시 나누기를 시작하고, 회차 나누기의 결과를 자료에 남기고, 자료를 확정한다. 같은 자료의 확정과 다시 나누기는 자료를 잠가 읽어 차례로 처리한다. 나누기는 글 뽑기가 커밋된 뒤에 시작하므로 자료와 자료
- * 본문은 언제나 있다. 없으면 고칠 버그라서
- * `DEFAULT_INTERNAL_ERROR`를 던진다.
+ * 다시 나누기를 시작하고, 회차 나누기의 결과를 자료에 남기고, 자료를 확정한다. 같은 자료의 확정, 다시 나누기, 결과 저장은 자료를 잠가 읽어 삭제와 차례로 처리한다. 나누기는 글 뽑기가 커밋된 뒤에
+ * 시작하므로 지우지 않은 자료에는 자료 본문이 언제나 있다. 없으면 고칠 버그라서 `DEFAULT_INTERNAL_ERROR`를 던진다.
  */
 @Slf4j
 @RequiredArgsConstructor
@@ -70,12 +70,14 @@ public class DraftManager {
         return material;
     }
 
+    /** 회차를 나누는 사이에 지운 자료면 결과를 버린다. */
     @Transactional
     public void complete(Long materialId, Draft draft) {
-        Material material = materialRepository.findByIdAndStatus(materialId, EntityStatus.ACTIVE)
-            .orElseThrow(
-                () -> new CustomException(ErrorCode.DEFAULT_INTERNAL_ERROR, "자료 없음 - materialId=" + materialId)
-            );
+        Optional<Material> material = materialRepository.findWithLockByIdAndStatus(materialId, EntityStatus.ACTIVE);
+        if (material.isEmpty()) {
+            log.info("[DraftManager] 지운 자료의 회차 나누기 결과 버림 - materialId={}", materialId);
+            return;
+        }
         MaterialContent content = materialContentRepository.findByMaterialIdAndStatus(materialId, EntityStatus.ACTIVE)
             .orElseThrow(
                 () -> new CustomException(ErrorCode.DEFAULT_INTERNAL_ERROR, "자료 본문 없음 - materialId=" + materialId)
@@ -83,21 +85,23 @@ public class DraftManager {
 
         List<DraftSection> materialDraft = toMaterialDraft(draft);
 
-        material.completeSplitting(content, materialDraft);
+        material.get().completeSplitting(content, materialDraft);
     }
 
+    /** 회차를 나누는 사이에 지운 자료면 결과를 버린다. */
     @Transactional
     public void fail(Long materialId) {
-        Material material = materialRepository.findByIdAndStatus(materialId, EntityStatus.ACTIVE)
-            .orElseThrow(
-                () -> new CustomException(ErrorCode.DEFAULT_INTERNAL_ERROR, "자료 없음 - materialId=" + materialId)
-            );
+        Optional<Material> material = materialRepository.findWithLockByIdAndStatus(materialId, EntityStatus.ACTIVE);
+        if (material.isEmpty()) {
+            log.info("[DraftManager] 지운 자료의 회차 나누기 결과 버림 - materialId={}", materialId);
+            return;
+        }
         MaterialContent content = materialContentRepository.findByMaterialIdAndStatus(materialId, EntityStatus.ACTIVE)
             .orElseThrow(
                 () -> new CustomException(ErrorCode.DEFAULT_INTERNAL_ERROR, "자료 본문 없음 - materialId=" + materialId)
             );
 
-        material.failSplitting(content);
+        material.get().failSplitting(content);
         log.warn("[DraftManager] 회차 나누기 실패 - materialId={}", materialId);
     }
 

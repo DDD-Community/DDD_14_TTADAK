@@ -1,7 +1,10 @@
 openapi: 3.0.3
 info:
   title: 타닥 (TTADAK) API
-  description: DDD 14기 타닥 프로젝트 1사이클 API 명세서.
+  description: |
+    DDD 14기 타닥 프로젝트 1사이클 API 명세서.
+
+    모든 응답의 헤더 `X-Trace-Id`에 요청마다 다른 요청 식별자가 있다. 허용한 출처의 브라우저 코드가 읽을 수 있다. 오류를 문의할 때 이 값을 함께 알린다.
   version: 0.1.0
   contact:
     name: DDD 14기 타닥 팀

@@ -4,6 +4,8 @@ import { create } from 'zustand';
 export type DialogOptions = {
   title: string;
   description?: ReactNode;
+  /** 제목 위 그림(Dialog의 icon). */
+  icon?: ReactNode;
   confirmLabel: string;
   cancelLabel?: string;
   /** 되돌리기 어려운 확인이면 확인 버튼을 빨간색으로 그린다. */

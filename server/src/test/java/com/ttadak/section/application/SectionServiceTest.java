@@ -12,6 +12,7 @@ import com.ttadak.material.domain.MaterialContent;
 import com.ttadak.material.domain.ProcessingStatus;
 import com.ttadak.material.fixture.MaterialContentFixture;
 import com.ttadak.material.fixture.MaterialFixture;
+import com.ttadak.material.implement.MaterialManager;
 import com.ttadak.material.infrastructure.MaterialContentRepository;
 import com.ttadak.material.infrastructure.MaterialRepository;
 import com.ttadak.section.application.dto.ConfirmDraft;
@@ -32,7 +33,13 @@ import com.ttadak.shared.FakeSectionsConfirmedListener;
 import com.ttadak.shared.IntegrationTest;
 import com.ttadak.shared.error.CustomException;
 import com.ttadak.shared.error.ErrorCode;
+import java.time.LocalDateTime;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -51,8 +58,10 @@ class SectionServiceTest {
         new DraftSection("선사 시대", List.of("뗀석기"), FIRST_TEXT + "\n\n" + SECOND_TEXT)
     );
     private static final Long MEMBER_ID = 1L;
+    private static final LocalDateTime DELETED_AT = LocalDateTime.of(2026, 12, 11, 10, 0);
 
     private final SectionService sectionService;
+    private final MaterialManager materialManager;
     private final MaterialRepository materialRepository;
     private final MaterialContentRepository materialContentRepository;
     private final SectionRepository sectionRepository;
@@ -193,6 +202,51 @@ class SectionServiceTest {
         assertThat(materialRepository.findById(materialId)).get().satisfies(material -> {
             assertThat(material.getProcessingStatus()).isEqualTo(ProcessingStatus.DRAFT);
             assertThat(material.getFailureReason()).isNull();
+        });
+    }
+
+    @Covers("174:AC-4")
+    @Test
+    void 지운_자료의_회차_나누기를_시작하면_AI에_요청하지_않고_끝낸다() {
+        Long materialId = splittingMaterial();
+        materialManager.delete(MEMBER_ID, materialId, DELETED_AT);
+
+        sectionService.splitDraft(materialId, SplitMethod.AUTO);
+
+        assertThat(sectionSplitter.requests()).isEmpty();
+    }
+
+    @Covers("174:AC-5")
+    @Test
+    void 정제하는_중에_자료를_지우면_뒤에_끝난_정제의_결과를_버리고_처리_상태와_초안이_그대로다() throws InterruptedException {
+        Long materialId = refiningMaterialWithDraft(PREVIOUS_DRAFT);
+        var requested = new CountDownLatch(1);
+        var release = new CountDownLatch(1);
+        sectionSplitter.willAnswerRefineAfter(
+            requested,
+            release,
+            new SplitSection("선사 시대", List.of("뗀석기"), FIRST_TEXT + "\n\n" + SECOND_TEXT)
+        );
+
+        try (ExecutorService executor = Executors.newSingleThreadExecutor()) {
+            Future<?> splitting = executor.submit(() -> sectionService.splitDraft(materialId, SplitMethod.NONE));
+            try {
+                assertThat(requested.await(5, TimeUnit.SECONDS)).isTrue();
+                materialManager.delete(MEMBER_ID, materialId, DELETED_AT);
+            } finally {
+                release.countDown();
+            }
+
+            assertThat(splitting).succeedsWithin(10, TimeUnit.SECONDS);
+        }
+
+        assertThat(materialRepository.findById(materialId)).get().satisfies(material -> {
+            assertThat(material.isDeleted()).isTrue();
+            assertThat(material.getProcessingStatus()).isEqualTo(ProcessingStatus.REFINING);
+        });
+        assertThat(materialContentRepository.findAll()).singleElement().satisfies(content -> {
+            assertThat(content.isDeleted()).isTrue();
+            assertThat(content.getDraft()).isEqualTo(PREVIOUS_DRAFT);
         });
     }
 

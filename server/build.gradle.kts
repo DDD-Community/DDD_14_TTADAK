@@ -32,6 +32,7 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-security")
     implementation("org.springframework.boot:spring-boot-starter-security-oauth2-resource-server")
     implementation("org.springframework.boot:spring-boot-starter-validation")
+    implementation("org.springframework.boot:spring-boot-starter-actuator")
     implementation("org.springdoc:springdoc-openapi-starter-webmvc-api:3.2.1")
 
     // DB & Migration
@@ -72,6 +73,13 @@ tasks.withType<Test> {
     useJUnitPlatform()
     // 개발 PC의 시간대가 한국이어도, 앱의 시간대 설정이 빠지면 테스트가 실패하게 한다.
     systemProperty("user.timezone", "UTC")
+}
+
+// 프로필을 정하지 않은 bootRun은 local로 실행한다. 다른 실행은 프로필의 기본값이 없다.
+tasks.named<org.springframework.boot.gradle.tasks.run.BootRun>("bootRun") {
+    if (System.getenv("SPRING_PROFILES_ACTIVE").isNullOrBlank()) {
+        systemProperty("spring.profiles.active", "local")
+    }
 }
 
 // 실행하는 jar는 bootJar 하나다.

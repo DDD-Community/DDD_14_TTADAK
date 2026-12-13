@@ -21,6 +21,7 @@ import org.springframework.security.oauth2.jwt.JwtClaimsSet;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestConstructor;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
@@ -30,6 +31,7 @@ import org.springframework.web.bind.annotation.RestController;
 @WebMvcTest(CorsConfigTest.CorsProbeController.class)
 @Import({SecurityConfig.class, JwtConfig.class, CorsConfigTest.CorsProbeController.class})
 @TestPropertySource(properties = "ttadak.cors.allowed-origins=http://localhost:5173,https://app.example.com")
+@ActiveProfiles("test")
 @TestConstructor(autowireMode = TestConstructor.AutowireMode.ALL)
 @RequiredArgsConstructor
 class CorsConfigTest {
@@ -95,6 +97,33 @@ class CorsConfigTest {
             .assertThat()
             .bodyJson()
             .hasPathSatisfying("$.error.code", v -> v.assertThat().isEqualTo("DEFAULT_UNAUTHENTICATED"));
+    }
+
+    @Covers("208:AC-6")
+    @Test
+    void 허용한_출처가_액세스_토큰을_붙여_요청하면_프론트가_요청_식별자_헤더를_읽게_노출한다() {
+        String accessToken = accessToken("7");
+
+        mvcTester.get()
+            .uri("/api/probe/secured")
+            .header(HttpHeaders.ORIGIN, "http://localhost:5173")
+            .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
+            .assertThat()
+            .hasStatus(HttpStatus.OK)
+            .headers()
+            .hasValue(HttpHeaders.ACCESS_CONTROL_EXPOSE_HEADERS, "X-Trace-Id");
+    }
+
+    @Covers("208:AC-7")
+    @Test
+    void 허용한_출처가_액세스_토큰_없이_부른_거절_응답도_요청_식별자_헤더를_노출한다() {
+        mvcTester.get()
+            .uri("/api/probe/secured")
+            .header(HttpHeaders.ORIGIN, "http://localhost:5173")
+            .assertThat()
+            .hasStatus(HttpStatus.UNAUTHORIZED)
+            .headers()
+            .hasValue(HttpHeaders.ACCESS_CONTROL_EXPOSE_HEADERS, "X-Trace-Id");
     }
 
     @Covers("141:AC-4")
