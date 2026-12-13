@@ -98,8 +98,8 @@ class GlobalExceptionHandlerLogTest {
         본문과 파라미터 검증    | POST | /api/log-probe/with-parameter-rule?size=1    | {"name": "010-1234-5678", "count": 1} | DEFAULT_VALIDATION_FAILED
         깨진 JSON               | POST | /api/log-probe                               | {"name": 010-1234-5678}               | DEFAULT_MALFORMED_REQUEST
         enum 필드의 상수가 아님 | POST | /api/log-probe                               | {"kind": "010-1234-5678"}             | DEFAULT_VALIDATION_FAILED
-        파라미터 타입 불일치    | GET  | /api/log-probe?size=010-1234-5678            | ''                                    | DEFAULT_MALFORMED_REQUEST
-        파라미터 검증 실패      | GET  | /api/log-probe?size=-1&memo=010-1234-5678    | ''                                    | DEFAULT_MALFORMED_REQUEST
+        파라미터 타입 불일치    | GET  | /api/log-probe?size=010-1234-5678            | ''                                    | DEFAULT_VALIDATION_FAILED
+        파라미터 검증 실패      | GET  | /api/log-probe?size=-1&memo=010-1234-5678    | ''                                    | DEFAULT_VALIDATION_FAILED
         지원하지 않는 요청 방식 | PUT  | /api/log-probe?memo=010-1234-5678            | ''                                    | DEFAULT_METHOD_NOT_ALLOWED
         그 밖의 4xx             | GET  | /api/log-probe/status/406?memo=010-1234-5678 | ''                                    | DEFAULT_MALFORMED_REQUEST
         """)

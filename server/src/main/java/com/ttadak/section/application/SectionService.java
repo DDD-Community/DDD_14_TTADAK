@@ -5,15 +5,18 @@ import com.ttadak.material.implement.MaterialReader;
 import com.ttadak.section.application.dto.ConfirmDraft;
 import com.ttadak.section.application.dto.ConfirmedMaterial;
 import com.ttadak.section.application.dto.MaterialDraft;
+import com.ttadak.section.application.dto.MaterialSections;
 import com.ttadak.section.application.dto.ResplitDraft;
 import com.ttadak.section.domain.Draft;
 import com.ttadak.section.domain.Section;
+import com.ttadak.section.domain.Sections;
 import com.ttadak.section.domain.SplitMethod;
 import com.ttadak.section.implement.AdjustedSection;
 import com.ttadak.section.implement.DraftMaker;
 import com.ttadak.section.implement.DraftManager;
 import com.ttadak.section.implement.DraftReader;
 import com.ttadak.section.implement.SectionManager;
+import com.ttadak.section.implement.SectionReader;
 import com.ttadak.section.implement.SplitSource;
 import com.ttadak.section.implement.SplitSourceReader;
 import java.util.List;
@@ -32,6 +35,7 @@ public class SectionService {
     private final SectionManager sectionManager;
     private final MaterialReader materialReader;
     private final DraftReader draftReader;
+    private final SectionReader sectionReader;
 
     /** 자료를 SPLITTING이나 REFINING으로 바꾸고 바로 돌려준다. 초안은 커밋 뒤에 요청과 따로 만든다. */
     public Material resplit(Long memberId, ResplitDraft resplitDraft) {
@@ -40,7 +44,13 @@ public class SectionService {
 
     /** AI의 응답을 기다리므로 트랜잭션을 열지 않는다. 원문 읽기와 결과 저장은 각자의 트랜잭션에서 한다. */
     public void splitDraft(Long materialId, SplitMethod splitMethod) {
-        SplitSource splitSource = splitSourceReader.find(materialId);
+        Optional<SplitSource> foundSplitSource = splitSourceReader.find(materialId);
+
+        // 지운 자료의 회차 나누기는 시작하지 않는다.
+        if (foundSplitSource.isEmpty()) {
+            return;
+        }
+        SplitSource splitSource = foundSplitSource.get();
 
         // 나누지 않으면 AI가 실패해도 1회차를 대신 만들어, 언제나 초안이 있다.
         if (splitMethod == SplitMethod.NONE) {
@@ -78,6 +88,14 @@ public class SectionService {
         Draft draft = draftReader.find(materialId);
 
         return MaterialDraft.of(material, draft);
+    }
+
+    public MaterialSections findSections(Long memberId, Long materialId) {
+        Material material = materialReader.findConfirmed(memberId, materialId);
+
+        Sections sections = sectionReader.findAll(materialId);
+
+        return MaterialSections.of(material, sections);
     }
 
 }

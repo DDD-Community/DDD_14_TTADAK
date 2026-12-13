@@ -644,6 +644,27 @@ class MaterialTest {
         assertThat(material.isDraft()).isFalse();
     }
 
+    @Covers("93:AC-1")
+    @Test
+    void CONFIRMED인_자료는_확정_상태다() {
+        Material material = MaterialFixture.material()
+            .processingStatus(ProcessingStatus.CONFIRMED)
+            .create();
+
+        assertThat(material.isConfirmed()).isTrue();
+    }
+
+    @Covers("93:AC-2")
+    @ParameterizedTest(name = "{0}")
+    @EnumSource(value = ProcessingStatus.class, names = {"EXTRACTING", "SPLITTING", "REFINING", "DRAFT", "FAILED"})
+    void CONFIRMED가_아닌_자료는_확정_상태가_아니다(ProcessingStatus processingStatus) {
+        Material material = MaterialFixture.material()
+            .processingStatus(processingStatus)
+            .create();
+
+        assertThat(material.isConfirmed()).isFalse();
+    }
+
     @Covers({"173:AC-1", "R-MAT-11"})
     @ParameterizedTest(name = "{0}")
     @EnumSource(value = ProcessingStatus.class, names = {"DRAFT", "CONFIRMED", "FAILED"})

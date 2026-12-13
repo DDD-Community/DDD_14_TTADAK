@@ -1,4 +1,12 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import {
+  Fragment,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react';
 
 import iconCheck from '@/shared/assets/icon-check.svg';
 import { cn } from '@/shared/lib/cn';
@@ -12,6 +20,13 @@ export type DropdownMenuItem = {
   destructive?: boolean;
   /** type="radio" 메뉴에서 지금 고른 항목. 주황 글자와 체크로 그린다. */
   selected?: boolean;
+  /**
+   * 글자 앞 18px 아이콘(shared/assets의 icon-*.svg). 하나라도 있으면 Figma "회차 카드 ⋯ 메뉴"(1464:17242)
+   * 모양으로 그린다: 폭 220, 항목 높이 44, 16px 글자.
+   */
+  icon?: string;
+  /** 이 항목 위에 구분선을 긋는다. 되돌릴 수 없는 항목을 떼어 놓을 때 쓴다. */
+  dividerBefore?: boolean;
 };
 
 export type DropdownTriggerProps = {
@@ -59,6 +74,7 @@ export const DropdownMenu = ({
   const triggerId = useId();
   const menuId = useId();
   const radio = type === 'radio';
+  const withIcons = items.some((item) => item.icon !== undefined);
 
   const openMenu = (index?: number) => {
     const selectedIndex = items.findIndex((item) => item.selected);
@@ -138,35 +154,42 @@ export const DropdownMenu = ({
           role="menu"
           aria-labelledby={triggerId}
           className={cn(
-            'absolute top-full z-40 mt-2 flex w-[182px] flex-col rounded-14 border border-default bg-default p-2 shadow-menu',
+            'absolute top-full z-40 mt-2 flex flex-col border border-default bg-default p-2 shadow-menu',
+            withIcons ? 'w-55 gap-0.5 rounded-16' : 'w-[182px] rounded-14',
             align === 'end' ? 'right-0' : 'left-0',
             menuClassName,
           )}
           onKeyDown={onMenuKeyDown}
         >
           {items.map((item, index) => (
-            <button
-              key={`${index}-${item.label}`}
-              ref={(node) => {
-                itemRefs.current[index] = node;
-              }}
-              type="button"
-              role={radio ? 'menuitemradio' : 'menuitem'}
-              aria-checked={radio ? Boolean(item.selected) : undefined}
-              tabIndex={index === activeIndex ? 0 : -1}
-              className={cn(
-                'flex w-full cursor-pointer items-center justify-between rounded-8 px-3 py-2.5 text-left text-caption-14 font-semibold text-primary outline-none hover:bg-subtle focus-visible:bg-subtle',
-                item.destructive && 'text-error',
-                radio && item.selected && 'bg-subtle text-brand',
-              )}
-              onClick={() => {
-                close();
-                item.onSelect();
-              }}
-            >
-              {item.label}
-              {radio && item.selected && <Icon src={iconCheck} className="size-5" />}
-            </button>
+            <Fragment key={`${index}-${item.label}`}>
+              {item.dividerBefore && <hr aria-hidden className="border-default" />}
+              <button
+                ref={(node) => {
+                  itemRefs.current[index] = node;
+                }}
+                type="button"
+                role={radio ? 'menuitemradio' : 'menuitem'}
+                aria-checked={radio ? Boolean(item.selected) : undefined}
+                tabIndex={index === activeIndex ? 0 : -1}
+                className={cn(
+                  'flex w-full cursor-pointer items-center text-left font-semibold text-primary outline-none hover:bg-subtle focus-visible:bg-subtle',
+                  withIcons
+                    ? 'h-11 gap-2.5 rounded-10 px-3.5 text-caption-16'
+                    : 'justify-between rounded-8 px-3 py-2.5 text-caption-14',
+                  item.destructive && 'text-error',
+                  radio && item.selected && 'bg-subtle text-brand',
+                )}
+                onClick={() => {
+                  close();
+                  item.onSelect();
+                }}
+              >
+                {item.icon && <Icon src={item.icon} className="size-4.5" />}
+                {item.label}
+                {radio && item.selected && <Icon src={iconCheck} className="size-5" />}
+              </button>
+            </Fragment>
           ))}
         </div>
       )}

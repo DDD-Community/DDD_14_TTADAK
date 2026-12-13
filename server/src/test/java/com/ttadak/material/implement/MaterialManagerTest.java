@@ -8,25 +8,39 @@ import com.ttadak.material.domain.FileFormat;
 import com.ttadak.material.domain.FileText;
 import com.ttadak.material.domain.InputType;
 import com.ttadak.material.domain.Material;
+import com.ttadak.material.domain.MaterialContent;
+import com.ttadak.material.domain.MaterialDeletedEvent;
 import com.ttadak.material.domain.MaterialExtractedEvent;
+import com.ttadak.material.domain.MaterialsPurgedEvent;
 import com.ttadak.material.domain.ProcessingStatus;
 import com.ttadak.material.domain.SourceFile;
+import com.ttadak.material.fixture.MaterialContentFixture;
 import com.ttadak.material.fixture.MaterialFixture;
 import com.ttadak.material.infrastructure.MaterialContentRepository;
 import com.ttadak.material.infrastructure.MaterialRepository;
 import com.ttadak.shared.Covers;
 import com.ttadak.shared.IntegrationTest;
+import com.ttadak.shared.entity.EntityStatus;
 import com.ttadak.shared.error.CustomException;
 import com.ttadak.shared.error.ErrorCode;
 import java.text.Normalizer;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.springframework.dao.DataAccessException;
 import org.springframework.test.context.event.ApplicationEvents;
 import org.springframework.test.context.event.RecordApplicationEvents;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 @RequiredArgsConstructor
 @IntegrationTest
@@ -34,10 +48,14 @@ import org.springframework.test.context.event.RecordApplicationEvents;
 class MaterialManagerTest {
 
     private static final long MEMBER_ID = 1L;
+    private static final LocalDateTime DELETED_AT = LocalDateTime.of(2026, 12, 11, 10, 0);
+    private static final LocalDateTime PURGE_NOW = LocalDateTime.of(2027, 3, 1, 0, 0);
 
     private final MaterialManager materialManager;
     private final MaterialRepository materialRepository;
     private final MaterialContentRepository materialContentRepository;
+    private final PlatformTransactionManager transactionManager;
+    private final MaterialPurgeProperties purgeProperties;
 
     @Covers("53:AC-1")
     @Test
@@ -307,6 +325,133 @@ class MaterialManagerTest {
         assertThat(materialContentRepository.findAll()).isEmpty();
     }
 
+    @Covers("174:AC-1")
+    @Test
+    void 자료를_지우면_자료와_자료_본문이_넘긴_시각으로_삭제_상태가_된다() {
+        Material material = materialRepository.save(
+            MaterialFixture.material()
+                .memberId(MEMBER_ID)
+                .processingStatus(ProcessingStatus.CONFIRMED)
+                .create()
+        );
+        materialContentRepository.save(
+            MaterialContentFixture.materialContent()
+                .materialId(material.getId())
+                .create()
+        );
+
+        materialManager.delete(MEMBER_ID, material.getId(), DELETED_AT);
+
+        Material saved = materialRepository.findById(material.getId()).orElseThrow();
+        assertThat(saved.isDeleted()).isTrue();
+        assertThat(saved.getDeletedAt()).isEqualTo(DELETED_AT);
+        assertThat(materialContentRepository.findAll()).singleElement().satisfies(materialContent -> {
+            assertThat(materialContent.isDeleted()).isTrue();
+            assertThat(materialContent.getDeletedAt()).isEqualTo(DELETED_AT);
+        });
+    }
+
+    @Covers("174:AC-1")
+    @Test
+    void 다시_나누기가_실패한_자료를_지워도_처리_상태와_실패_이유는_그대로다() {
+        Material material = materialRepository.save(
+            MaterialFixture.material()
+                .memberId(MEMBER_ID)
+                .processingStatus(ProcessingStatus.DRAFT)
+                .failureReason(FailureReason.SPLIT_FAILED)
+                .create()
+        );
+
+        materialManager.delete(MEMBER_ID, material.getId(), DELETED_AT);
+
+        Material saved = materialRepository.findById(material.getId()).orElseThrow();
+        assertThat(saved.isDeleted()).isTrue();
+        assertThat(saved.getProcessingStatus()).isEqualTo(ProcessingStatus.DRAFT);
+        assertThat(saved.getFailureReason()).isEqualTo(FailureReason.SPLIT_FAILED);
+    }
+
+    @Covers("174:AC-1")
+    @Test
+    void 자료를_지우면_그_자료의_식별자와_지운_시각을_담은_삭제_이벤트가_한_번_나간다(ApplicationEvents events) {
+        Material material = materialRepository.save(
+            MaterialFixture.material()
+                .memberId(MEMBER_ID)
+                .create()
+        );
+
+        materialManager.delete(MEMBER_ID, material.getId(), DELETED_AT);
+
+        assertThat(events.stream(MaterialDeletedEvent.class)).containsExactly(
+            new MaterialDeletedEvent(material.getId(), DELETED_AT)
+        );
+    }
+
+    @Covers("174:AC-2")
+    @Test
+    void 자료를_지워도_같은_회원의_다른_자료와_그_자료_본문은_삭제_상태가_아니다() {
+        Material material = materialRepository.save(
+            MaterialFixture.material()
+                .memberId(MEMBER_ID)
+                .create()
+        );
+        Material other = materialRepository.save(
+            MaterialFixture.material()
+                .memberId(MEMBER_ID)
+                .create()
+        );
+        materialContentRepository.save(
+            MaterialContentFixture.materialContent()
+                .materialId(material.getId())
+                .create()
+        );
+        MaterialContent otherContent = materialContentRepository.save(
+            MaterialContentFixture.materialContent()
+                .materialId(other.getId())
+                .create()
+        );
+
+        materialManager.delete(MEMBER_ID, material.getId(), DELETED_AT);
+
+        assertThat(materialRepository.findById(other.getId()).orElseThrow().isDeleted()).isFalse();
+        assertThat(materialContentRepository.findById(otherContent.getId()).orElseThrow().isDeleted()).isFalse();
+    }
+
+    @Covers("174:AC-3")
+    @Test
+    void 자료_본문이_없는_글을_뽑는_중인_자료도_지운다() {
+        Material material = materialRepository.save(
+            MaterialFixture.material()
+                .memberId(MEMBER_ID)
+                .processingStatus(ProcessingStatus.EXTRACTING)
+                .create()
+        );
+
+        materialManager.delete(MEMBER_ID, material.getId(), DELETED_AT);
+
+        Material saved = materialRepository.findById(material.getId()).orElseThrow();
+        assertThat(saved.isDeleted()).isTrue();
+        assertThat(saved.getDeletedAt()).isEqualTo(DELETED_AT);
+    }
+
+    @Covers("174:AC-6")
+    @Test
+    void 다른_회원의_자료를_지우면_거절되고_그_자료는_삭제_상태가_아니다(ApplicationEvents events) {
+        Material material = materialRepository.save(
+            MaterialFixture.material()
+                .memberId(MEMBER_ID)
+                .create()
+        );
+        long otherMemberId = 2L;
+
+        assertThatThrownBy(() -> materialManager.delete(otherMemberId, material.getId(), DELETED_AT))
+            .isInstanceOf(CustomException.class)
+            .extracting(ex -> ((CustomException) ex).getErrorCode())
+            .isEqualTo(ErrorCode.DEFAULT_NOT_FOUND);
+
+        assertThat(materialRepository.findById(material.getId()).orElseThrow().isDeleted()).isFalse();
+        assertThat(events.stream(MaterialDeletedEvent.class)).isEmpty();
+    }
+
     @Covers({"150:AC-3", "R-MAT-3"})
     @Test
     void 공백뿐인_글을_붙여넣으면_분량_밖으로_거절되고_자료가_저장되지_않는다() {
@@ -373,6 +518,164 @@ class MaterialManagerTest {
             .isEqualTo(ErrorCode.DEFAULT_NOT_FOUND);
         Material saved = materialRepository.findById(material.getId()).orElseThrow();
         assertThat(saved.getTitle()).isEqualTo("한국사 핵심정리");
+    }
+
+    @Covers("164:AC-16")
+    @Test
+    void 다른_요청이_자료를_1초_넘게_잡고_있으면_최근_학습_시각을_바꾸지_않고_DB_오류가_난다() throws Exception {
+        LocalDateTime studiedAt = LocalDateTime.of(2026, 12, 12, 10, 0);
+        Material material = materialRepository.save(
+            MaterialFixture.material()
+                .memberId(MEMBER_ID)
+                .create()
+        );
+        CountDownLatch locked = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        ExecutorService executor = Executors.newSingleThreadExecutor();
+        CompletableFuture<Void> holder = CompletableFuture.runAsync(
+            () -> new TransactionTemplate(transactionManager).executeWithoutResult(status -> {
+                materialRepository
+                    .findWithLockByIdAndMemberIdAndStatus(material.getId(), MEMBER_ID, EntityStatus.ACTIVE);
+                locked.countDown();
+                awaitQuietly(release);
+            }),
+            executor
+        );
+        locked.await(5, TimeUnit.SECONDS);
+        long startedNanos = System.nanoTime();
+
+        try {
+            assertThatThrownBy(() -> materialManager.recordStudied(material.getId(), studiedAt))
+                .isInstanceOf(DataAccessException.class);
+            assertThat(Duration.ofNanos(System.nanoTime() - startedNanos))
+                .isGreaterThanOrEqualTo(Duration.ofSeconds(1))
+                .isLessThan(Duration.ofSeconds(3));
+        } finally {
+            release.countDown();
+            holder.get(5, TimeUnit.SECONDS);
+            executor.shutdown();
+        }
+        assertThat(materialRepository.findById(material.getId()).orElseThrow().getLastStudiedAt()).isNull();
+    }
+
+    @Covers("184:AC-1")
+    @Test
+    void 삭제_상태로_보관_기간이_지난_자료를_정리하면_자료와_자료_본문의_행이_없다() {
+        Material material = deletedMaterial(ProcessingStatus.CONFIRMED, purgeBefore().minusDays(1));
+        materialContentRepository.save(
+            MaterialContentFixture.materialContent()
+                .materialId(material.getId())
+                .create()
+        );
+
+        materialManager.purgeDeleted(PURGE_NOW);
+
+        assertThat(materialRepository.findAll()).isEmpty();
+        assertThat(materialContentRepository.findAll()).isEmpty();
+    }
+
+    @Covers("184:AC-1")
+    @Test
+    void 삭제_상태로_보관_기간이_지난_자료를_정리하면_그_자료의_식별자_전부를_담은_자료_정리_이벤트가_한_번_나간다(ApplicationEvents events) {
+        Material first = deletedMaterial(ProcessingStatus.CONFIRMED, purgeBefore().minusDays(1));
+        Material second = deletedMaterial(ProcessingStatus.DRAFT, purgeBefore().minusDays(2));
+
+        materialManager.purgeDeleted(PURGE_NOW);
+
+        assertThat(events.stream(MaterialsPurgedEvent.class)).singleElement()
+            .satisfies(
+                event -> assertThat(event.materialIds()).containsExactlyInAnyOrder(first.getId(), second.getId())
+            );
+    }
+
+    @Covers({"184:AC-2", "R-MAT-12"})
+    @ParameterizedTest(name = "지운 시각이 정리 기준 시각보다 {0}초 늦다 → 남는다: {1}")
+    @CsvSource({
+        "1, true",
+        "0, false",
+        "-1, false"
+    })
+    void 지운_시각이_정리_기준_시각과_같거나_이른_자료만_정리된다(long secondsAfterPurgeBefore, boolean remains) {
+        Material material = deletedMaterial(
+            ProcessingStatus.CONFIRMED,
+            purgeBefore().plusSeconds(secondsAfterPurgeBefore)
+        );
+
+        materialManager.purgeDeleted(PURGE_NOW);
+
+        assertThat(materialRepository.existsById(material.getId())).isEqualTo(remains);
+    }
+
+    @Covers("184:AC-3")
+    @Test
+    void 삭제_상태가_아닌_자료는_오래되어도_정리되지_않고_자료_정리_이벤트도_나가지_않는다(ApplicationEvents events) {
+        Material material = materialRepository.save(
+            MaterialFixture.material()
+                .memberId(MEMBER_ID)
+                .processingStatus(ProcessingStatus.CONFIRMED)
+                .create()
+        );
+        LocalDateTime oneYearLater = material.getCreatedAt().plusYears(1);
+
+        materialManager.purgeDeleted(oneYearLater);
+
+        assertThat(materialRepository.existsById(material.getId())).isTrue();
+        assertThat(events.stream(MaterialsPurgedEvent.class)).isEmpty();
+    }
+
+    @Covers("184:AC-4")
+    @Test
+    void 자료를_정리해도_정리하지_않을_같은_회원의_자료와_그_자료_본문의_행은_그대로다() {
+        Material purged = deletedMaterial(ProcessingStatus.CONFIRMED, purgeBefore().minusDays(1));
+        Material kept = deletedMaterial(ProcessingStatus.CONFIRMED, purgeBefore().plusDays(1));
+        materialContentRepository.save(
+            MaterialContentFixture.materialContent()
+                .materialId(purged.getId())
+                .create()
+        );
+        MaterialContent keptContent = materialContentRepository.save(
+            MaterialContentFixture.materialContent()
+                .materialId(kept.getId())
+                .create()
+        );
+
+        materialManager.purgeDeleted(PURGE_NOW);
+
+        assertThat(materialRepository.findAll()).extracting(Material::getId).containsExactly(kept.getId());
+        assertThat(materialContentRepository.findAll()).extracting(MaterialContent::getId)
+            .containsExactly(keptContent.getId());
+    }
+
+    @Covers({"184:AC-5", "R-MAT-12"})
+    @Test
+    void 자료_본문이_없는_글을_뽑는_중인_자료도_삭제_상태로_보관_기간이_지났으면_정리된다() {
+        Material material = deletedMaterial(ProcessingStatus.EXTRACTING, purgeBefore().minusDays(1));
+
+        materialManager.purgeDeleted(PURGE_NOW);
+
+        assertThat(materialRepository.existsById(material.getId())).isFalse();
+    }
+
+    private LocalDateTime purgeBefore() {
+        return PURGE_NOW.minus(purgeProperties.retention());
+    }
+
+    private Material deletedMaterial(ProcessingStatus processingStatus, LocalDateTime deletedAt) {
+        Material material = MaterialFixture.material()
+            .memberId(MEMBER_ID)
+            .processingStatus(processingStatus)
+            .create();
+        material.delete(deletedAt);
+
+        return materialRepository.save(material);
+    }
+
+    private static void awaitQuietly(CountDownLatch latch) {
+        try {
+            latch.await(10, TimeUnit.SECONDS);
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     private Material draftMaterial(Long memberId, String title) {
