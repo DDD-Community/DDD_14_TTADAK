@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { focusManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
   createMemoryHistory,
   createRootRoute,
@@ -222,6 +222,31 @@ describe('SectionSplitPage', () => {
       expect(within(summary).getByText('3회차')).toBeVisible();
       expect(within(summary).getByText('3,794자')).toBeVisible();
       expect(within(summary).getByText('약 38분')).toBeVisible();
+    });
+
+    it('회차 확인 중에 처리 상태를 다시 묻다 실패해도 목록을 그대로 둔다', async () => {
+      answerStatuses('DRAFT');
+      server.use(getGetDraftMockHandler(draftOf(section(1, '고려시대', '가'.repeat(400), []))));
+      await renderSplitPage();
+      await screen.findByRole('list', { name: '회차 목록' });
+
+      const failed = { count: 0 };
+      server.use(
+        http.get('*/materials/:materialId/status', () => {
+          failed.count += 1;
+          return HttpResponse.json({ result: 'ERROR' }, { status: 500 });
+        }),
+      );
+      act(() => {
+        focusManager.setFocused(false);
+        focusManager.setFocused(true);
+      });
+      await vi.waitFor(() => expect(failed.count).toBe(1));
+      await act(() => vi.advanceTimersByTimeAsync(50));
+
+      expect(screen.queryByRole('heading', { name: '처리 상태를 불러오지 못했어요' })).toBeNull();
+      expect(screen.getByRole('list', { name: '회차 목록' })).toBeVisible();
+      focusManager.setFocused(undefined);
     });
 
     it('회차가 하나면 자료가 짧아 1회차로 만들었다고 알린다', async () => {
