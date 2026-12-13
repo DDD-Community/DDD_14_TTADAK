@@ -15,7 +15,7 @@ public record DraftSection(
 
     private static final Pattern WORD = Pattern.compile("(?U)\\S+");
     private static final Pattern LINE_MARK = Pattern
-        .compile("(?m)^(?:#{1,6}[ \\t]+|[-*+>][ \\t]+|\\d{1,3}[.)][ \\t]+)");
+        .compile("(?m)^(?:#{1,6}[ \\t]+|[-*+>][ \\t]+)");
     private static final int MIN_LENGTH = 600;
     private static final int MAX_LENGTH = 1_800;
     private static final String PARAGRAPH_BREAK = "\n\n";
@@ -25,7 +25,7 @@ public record DraftSection(
     }
 
     /**
-     * AI가 돌려준 회차를 고친다. 글은 줄 맨 앞의 마크다운 표시와 번호를 지우고, 제목과 키워드는 회차의 제목과 키워드의 규칙에 맞게 고친다. 키워드가 모두 빠지면 글의 첫 낱말을
+     * AI가 돌려준 회차를 고친다. 글은 줄 맨 앞의 마크다운 표시를 지우고 목록의 번호는 남기며, 제목과 키워드는 회차의 제목과 키워드의 규칙에 맞게 고친다. 키워드가 모두 빠지면 글의 첫 낱말을
      * 키워드로 한다. 고친 뒤에 제목이 비거나 키워드가 없으면 결과 검사가 거른다.
      */
     public static DraftSection fromAi(String title, List<String> keywords, String content) {

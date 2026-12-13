@@ -55,17 +55,22 @@ class AiSectionSplitterTest {
         assertThat(request.systemText()).contains("1,200자", "600자 이상 1,800자 이하", "30자", "12자", "링크의 주소");
     }
 
-    @Covers("145:AC-6")
+    @Covers({"145:AC-6", "145:AC-18"})
     @Test
-    void 나누기의_지시에는_줄_맨_앞의_기호와_목록의_번호를_지우고_키워드는_낱말이라는_규칙이_있다() {
+    void 나누기의_지시에는_줄_맨_앞의_기호는_지우고_목록의_번호는_남기고_키워드는_낱말이라는_규칙이_있다() {
         aiServer.willAnswer(Map.of("sections", List.of(section("람다식", List.of("람다식"), "람다식은 쓴다."))));
 
         splitter.split(SOURCE_TEXT);
 
         FakeClaudeServer.Request request = aiServer.onlyRequest();
         assertThat(request.systemText())
-            .contains("줄 맨 앞의 #, -, *, +, >와 번호 매긴 목록의 번호", "문장 안의 숫자", "문장이나 구절은 키워드가 아니다")
-            .doesNotContain("제목의 글, 목록의 번호");
+            .contains(
+                "줄 맨 앞의 #, -, *, +, >는",
+                "번호 매긴 목록의 번호(1., 2) 같은 것)는 지우지 않고 그대로 옮긴다",
+                "문장 안의 숫자",
+                "문장이나 구절은 키워드가 아니다"
+            )
+            .doesNotContain("와 번호 매긴 목록의 번호", "기호와 번호는");
     }
 
     @Covers("145:AC-6")

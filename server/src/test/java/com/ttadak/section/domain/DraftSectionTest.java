@@ -187,11 +187,9 @@ class DraftSectionTest {
         "- 항목|항목",
         "* 항목|항목",
         "+ 항목|항목",
-        "> 인용|인용",
-        "1. 첫째|첫째",
-        "12) 열두째|열두째"
+        "> 인용|인용"
     })
-    void AI가_돌려준_글의_줄_맨_앞의_표시와_번호는_지워진다(String line, String expected) {
+    void AI가_돌려준_글의_줄_맨_앞의_표시는_지워진다(String line, String expected) {
         DraftSection section = DraftSection.fromAi("선사 시대", List.of("고인돌"), line + "\n고인돌을 남겼다.");
 
         assertThat(section.content()).isEqualTo(expected + "\n고인돌을 남겼다.");
@@ -199,17 +197,19 @@ class DraftSectionTest {
 
     @Covers("145:AC-16")
     @Test
-    void 모든_줄의_맨_앞의_표시와_번호가_지워진다() {
+    void 모든_줄의_맨_앞의_표시가_지워지고_목록의_번호는_남는다() {
         String content = "# 개요\n- 하나\n1. 첫째\n2) 둘째\n\n> 인용\n일반 문장 20MB";
 
         DraftSection section = DraftSection.fromAi("선사 시대", List.of("개요"), content);
 
-        assertThat(section.content()).isEqualTo("개요\n하나\n첫째\n둘째\n\n인용\n일반 문장 20MB");
+        assertThat(section.content()).isEqualTo("개요\n하나\n1. 첫째\n2) 둘째\n\n인용\n일반 문장 20MB");
     }
 
     @Covers("145:AC-16")
     @ParameterizedTest(name = "\"{0}\"는 그대로다")
     @ValueSource(strings = {
+        "1. 목록의 번호는 원문의 글이다",
+        "12) 괄호 번호도 같다",
         "-5도까지 내려갔다",
         "#해시태그는 표시가 아니다",
         "1.5배로 늘었다",
@@ -218,7 +218,7 @@ class DraftSectionTest {
         "    # 들여쓴 줄은 코드의 주석일 수 있다",
         "---"
     })
-    void 표시가_아닌_줄과_들여쓴_줄은_그대로다(String line) {
+    void 목록의_번호와_표시가_아닌_줄과_들여쓴_줄은_그대로다(String line) {
         DraftSection section = DraftSection.fromAi("선사 시대", List.of("고인돌"), line + "\n고인돌을 남겼다.");
 
         assertThat(section.content()).isEqualTo(line + "\n고인돌을 남겼다.");
@@ -227,7 +227,7 @@ class DraftSectionTest {
     @Covers("145:AC-16")
     @Test
     void 키워드는_표시를_지운_글에서_찾는다() {
-        DraftSection section = DraftSection.fromAi("선사 시대", List.of("고인돌", "1. 고인돌"), "1. 고인돌을 남겼다.");
+        DraftSection section = DraftSection.fromAi("선사 시대", List.of("고인돌", "- 고인돌"), "- 고인돌을 남겼다.");
 
         assertThat(section.keywords()).containsExactly("고인돌");
     }
