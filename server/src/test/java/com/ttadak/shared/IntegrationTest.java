@@ -20,7 +20,13 @@ import org.springframework.test.context.TestConstructor;
 @Retention(RetentionPolicy.RUNTIME)
 @Target(ElementType.TYPE)
 @SpringBootTest
-@Import({PostgresTestConfig.class, FakeSocialAuthConfig.class, FakeSectionSplitterConfig.class, SyncAsyncConfig.class})
+@Import({
+    PostgresTestConfig.class,
+    FakeSocialAuthConfig.class,
+    FakeSectionSplitterConfig.class,
+    FakeSectionsConfirmedListenerConfig.class,
+    SyncAsyncConfig.class
+})
 @ExtendWith(DatabaseCleaner.class)
 @TestConstructor(autowireMode = TestConstructor.AutowireMode.ALL)
 public @interface IntegrationTest {
