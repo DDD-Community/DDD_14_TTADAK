@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { useLastOpenedSeqSaver } from '@/features/transcription/api/useLastOpenedSeqSaver';
 import type { TraceStudy } from '@/features/transcription/api/useTraceStudyQuery';
 import { SectionHeading } from '@/features/transcription/components/SectionHeading';
 import { TraceCard, type TraceCardTone } from '@/features/transcription/components/TraceCard';
@@ -18,11 +19,11 @@ import { toast } from '@/shared/ui';
 
 export type TraceBoardProps = {
   study: TraceStudy;
-  /** ✕를 눌렀다. 지금 연 문장 seq를 넘긴다 */
+  /** ✕를 눌렀다. 이어 하기 위치는 보드가 남긴다. 지금 연 문장 seq를 넘긴다 */
   onExit: (openedSeq: number) => void;
   /** 완료하기를 눌렀다 */
   onComplete: () => void;
-} & Pick<TranscriptionHandlers, 'onOpened' | 'onCompleted' | 'onReachedEnd' | 'onMatched'>;
+} & Pick<TranscriptionHandlers, 'onMatched'>;
 
 // 첫 칸 정답 일치 때 주황 빛을 잠깐 보인다(TRN-07)
 const MATCH_GLOW_MS = 600;
@@ -50,20 +51,13 @@ function shake(element: HTMLElement | null) {
  * 따라 쓰기 본문(Figma 4.1.2): 회차 · 나가기, 진행 막대, 따라 쓰기 카드.
  * 입력은 카드 안의 숨긴 입력 칸이 받는다. 들어오면 바로 칠 수 있게 포커스를 준다.
  */
-export const TraceBoard = ({
-  study,
-  onExit,
-  onComplete,
-  onOpened,
-  onCompleted,
-  onReachedEnd,
-  onMatched,
-}: TraceBoardProps) => {
+export const TraceBoard = ({ study, onExit, onComplete, onMatched }: TraceBoardProps) => {
   const cardRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [glow, setGlow] = useState(false);
   const glowTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
+  const saveOpenedSeq = useLastOpenedSeqSaver(study.studyRecordId, study.lastOpenedSeq);
   const { state, current, dispatch, inputProps } = useTranscription(study.sentences, {
     lastOpenedSeq: study.lastOpenedSeq,
     onShake: () => shake(cardRef.current),
@@ -75,9 +69,9 @@ export const TraceBoard = ({
       }
       onMatched?.(sentenceId, record, wasWritten);
     },
-    onOpened,
-    onCompleted,
-    onReachedEnd,
+    onOpened: saveOpenedSeq,
+    // 남은 문장이 있는데 마지막 문장을 맞혔다(LOG-904). 다 쓰면 알리지 않고 완료하기 버튼만 바꾼다(Figma 4.1.10)
+    onReachedEnd: (remaining) => toast({ message: `${remaining}문장이 남았어요` }),
     onPasteBlocked: () =>
       toast({ message: '붙여넣기를 사용할 수 없어요. 직접 필사해주세요.', warning: true }),
   });
@@ -105,6 +99,12 @@ export const TraceBoard = ({
     inputRef.current?.focus();
   }, []);
 
+  // 처음 연 문장이 서버에 남은 위치와 다르면(쓴 문장을 건너뛰었거나 처음 들어옴) 한 번 남긴다
+  const initialSeq = useRef(state.openedSeq);
+  useEffect(() => {
+    saveOpenedSeq(initialSeq.current);
+  }, [saveOpenedSeq]);
+
   const attachInput = inputProps.ref;
   const inputRefCallback = useCallback(
     (element: HTMLInputElement | null) => {
@@ -127,7 +127,10 @@ export const TraceBoard = ({
       <SectionHeading
         sectionOrder={study.sectionOrder}
         sectionTitle={study.sectionTitle}
-        onExit={() => onExit(state.openedSeq)}
+        onExit={() => {
+          saveOpenedSeq(state.openedSeq);
+          onExit(state.openedSeq);
+        }}
       />
       <div className="mt-7.5">
         <TraceProgressBar

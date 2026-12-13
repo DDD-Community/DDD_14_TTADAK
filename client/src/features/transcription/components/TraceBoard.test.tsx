@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { OpenedStudyRecord, StudySentence } from '@/features/transcription/api/studyRecord';
@@ -8,7 +9,6 @@ import {
   openStudyRecordHandler,
   recordCellCountsHandler,
   studyResult,
-  updateLastOpenedSeqHandler,
 } from '@/features/transcription/api/studyRecord.msw';
 import { useTraceStudyQuery } from '@/features/transcription/api/useTraceStudyQuery';
 import { TraceBoard } from '@/features/transcription/components/TraceBoard';
@@ -42,10 +42,14 @@ const Harness = ({ onExit, onComplete }: { onExit: () => void; onComplete: () =>
 };
 
 const renderBoard = async (record: OpenedStudyRecord, accuracyPercent: number | null = null) => {
+  const patches: unknown[] = [];
   server.use(
     openStudyRecordHandler(record),
     recordCellCountsHandler(studyResult({ accuracyPercent })),
-    updateLastOpenedSeqHandler(),
+    http.patch('*/study-records/:studyRecordId', async ({ request }) => {
+      patches.push(await request.json());
+      return HttpResponse.json({ result: 'SUCCESS', data: null, error: null });
+    }),
   );
   const onExit = vi.fn();
   const onComplete = vi.fn();
@@ -57,7 +61,7 @@ const renderBoard = async (record: OpenedStudyRecord, accuracyPercent: number | 
     </QueryClientProvider>,
   );
   await screen.findByRole('heading', { name: /1회차/ });
-  return { onExit, onComplete };
+  return { onExit, onComplete, patches };
 };
 
 const getInput = () => screen.getByLabelText<HTMLInputElement>('따라 쓸 글');
@@ -171,5 +175,35 @@ describe('TraceBoard', () => {
     await user.click(screen.getByRole('button', { name: '나가기' }));
 
     expect(onExit).toHaveBeenCalledWith(2);
+  });
+
+  it('처음 들어오면 연 문장을 이어 하기 위치로 남기고, 문장을 열 때마다 남긴다', async () => {
+    const user = userEvent.setup();
+    const { patches } = await renderBoard(
+      opened([sentence(1, '가'), sentence(2, '나'), sentence(3, '다')]),
+    );
+
+    await waitFor(() => expect(patches).toEqual([{ lastOpenedSeq: 1 }]));
+    await user.keyboard('가');
+
+    await waitFor(() => expect(patches).toEqual([{ lastOpenedSeq: 1 }, { lastOpenedSeq: 2 }]));
+  });
+
+  it('서버에 남은 위치를 그대로 열면 다시 남기지 않는다', async () => {
+    const { patches } = await renderBoard(
+      opened([sentence(1, '가', true), sentence(2, '나')], { lastOpenedSeq: 2 }),
+    );
+
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(patches).toEqual([]);
+  });
+
+  it('남은 문장이 있는데 마지막 문장을 맞히면 남은 문장 수를 알린다', async () => {
+    const user = userEvent.setup();
+    await renderBoard(opened([sentence(1, '가'), sentence(2, '나')], { lastOpenedSeq: 2 }));
+
+    await user.keyboard('나');
+
+    expect(await screen.findByText('1문장이 남았어요')).toBeVisible();
   });
 });
