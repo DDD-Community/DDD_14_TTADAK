@@ -1,4 +1,9 @@
 export {
+  type TraceStudy,
+  traceStudyQueryKey,
+  useTraceStudyQuery,
+} from '@/features/transcription/api/useTraceStudyQuery';
+export {
   type TranscriptionHandlers,
   useTranscription,
 } from '@/features/transcription/hooks/useTranscription';
