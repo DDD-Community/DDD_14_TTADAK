@@ -28,16 +28,9 @@ const material = (overrides: Partial<MaterialSummary>): MaterialSummary => ({
   ...overrides,
 });
 
-const page = (
-  content: MaterialSummary[],
-  pageNumber = 0,
-  totalPages = 1,
-): MaterialListResponse => ({
+const page = (content: MaterialSummary[], hasNext = false): MaterialListResponse => ({
   content,
-  page: pageNumber,
-  size: 20,
-  totalElements: content.length,
-  totalPages,
+  hasNext,
 });
 
 const MATERIALS = [
@@ -55,7 +48,7 @@ const MATERIALS = [
     completedSectionCount: 2,
     lastStudiedAt: '2026-12-09T09:00:00Z',
   }),
-  material({ materialId: 3, title: '회계원리', status: 'SPLITTING', buttonState: null }),
+  material({ materialId: 3, title: '회계원리', status: 'SPLITTING', buttonState: 'PROCESSING' }),
 ];
 
 const renderHome = (onSortChange = vi.fn()) =>
@@ -104,9 +97,9 @@ describe('HomePage', () => {
     server.use(
       getListMaterialsMockHandler(({ request }) => {
         const pageNumber = Number(new URL(request.url).searchParams.get('page'));
-        return pageNumber === 0
-          ? page([material({ materialId: 1, title: '첫 페이지 자료' })], 0, 2)
-          : page([material({ materialId: 2, title: '둘째 페이지 자료' })], 1, 2);
+        return pageNumber === 1
+          ? page([material({ materialId: 1, title: '첫 페이지 자료' })], true)
+          : page([material({ materialId: 2, title: '둘째 페이지 자료' })]);
       }),
     );
     renderHome();
@@ -124,7 +117,7 @@ describe('HomePage', () => {
     server.use(
       getListMaterialsMockHandler(({ request }) => {
         const pageNumber = Number(new URL(request.url).searchParams.get('page'));
-        if (pageNumber === 1 && failNext)
+        if (pageNumber === 2 && failNext)
           throw HttpResponse.json(
             {
               result: 'ERROR',
@@ -133,9 +126,9 @@ describe('HomePage', () => {
             },
             { status: 500 },
           );
-        return pageNumber === 0
-          ? page([material({ materialId: 1, title: '첫 페이지 자료' })], 0, 2)
-          : page([material({ materialId: 2, title: '둘째 페이지 자료' })], 1, 2);
+        return pageNumber === 1
+          ? page([material({ materialId: 1, title: '첫 페이지 자료' })], true)
+          : page([material({ materialId: 2, title: '둘째 페이지 자료' })]);
       }),
     );
     renderHome();

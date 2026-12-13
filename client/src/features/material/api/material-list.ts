@@ -24,7 +24,7 @@ export const useMaterialList = (sort: MaterialSort) =>
     queryKey: getMaterialListInfiniteQueryKey(sort),
     queryFn: ({ pageParam, signal }) =>
       listMaterials({ sort, page: pageParam, size: MATERIAL_PAGE_SIZE }, undefined, signal),
-    initialPageParam: 0,
+    initialPageParam: 1,
     getNextPageParam: getNextPage,
     placeholderData: keepPreviousData,
     select: (data) => data.pages.flatMap((page) => page.content ?? []),

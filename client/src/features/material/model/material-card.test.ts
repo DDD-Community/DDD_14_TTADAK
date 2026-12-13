@@ -72,8 +72,8 @@ describe('toMaterialCardView', () => {
     });
   });
 
-  it('글자 수를 모르면 회차 수만 쓴다', () => {
-    expect(toMaterialCardView(confirmed({ charCount: null }), NOW).meta).toBe('4회차');
+  it('글자 수가 0이면 회차 수만 쓴다', () => {
+    expect(toMaterialCardView(confirmed({ charCount: 0 }), NOW).meta).toBe('4회차');
   });
 
   it.each(['EXTRACTING', 'SPLITTING', 'REFINING'] as const)(
@@ -81,7 +81,7 @@ describe('toMaterialCardView', () => {
     (status) => {
       expect(
         toMaterialCardView(
-          confirmed({ status, buttonState: null, sectionCount: 0, charCount: null }),
+          confirmed({ status, buttonState: 'PROCESSING', sectionCount: 0, charCount: 0 }),
           NOW,
         ),
       ).toEqual({
@@ -98,7 +98,9 @@ describe('toMaterialCardView', () => {
   );
 
   it('실패: 안내 문구와 자세히 보기', () => {
-    expect(toMaterialCardView(confirmed({ status: 'FAILED', buttonState: null }), NOW)).toEqual({
+    expect(
+      toMaterialCardView(confirmed({ status: 'FAILED', buttonState: 'VIEW_DETAIL' }), NOW),
+    ).toEqual({
       state: 'failed',
       meta: '나누지 못했어요',
       progress: null,
@@ -110,10 +112,10 @@ describe('toMaterialCardView', () => {
     });
   });
 
-  it('확정 전(DRAFT): 임시로 회차 확인하기', () => {
+  it('확정 전(DRAFT): 확정하기', () => {
     expect(
-      toMaterialCardView(confirmed({ status: 'DRAFT', buttonState: null }), NOW),
-    ).toMatchObject({ state: 'draft', actionLabel: '회차 확인하기', showMenu: true });
+      toMaterialCardView(confirmed({ status: 'DRAFT', buttonState: 'CONFIRM' }), NOW),
+    ).toMatchObject({ state: 'draft', actionLabel: '확정하기', showMenu: true });
   });
 });
 

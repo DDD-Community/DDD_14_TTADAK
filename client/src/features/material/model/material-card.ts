@@ -25,8 +25,9 @@ const EMPTY = {
   showMenu: true,
 } as const;
 
-const formatMeta = (sectionCount: number, charCount: number | null | undefined) =>
-  charCount == null
+// 글자 수가 0이거나 없으면 "0자"를 쓰지 않는다.
+const formatMeta = (sectionCount: number, charCount: number | undefined) =>
+  !charCount
     ? `${sectionCount}회차`
     : `${sectionCount}회차 · ${charCount.toLocaleString('ko-KR')}자`;
 
@@ -80,9 +81,9 @@ export const toMaterialCardView = (
       return confirmedView(material, now);
     case 'FAILED':
       return { ...EMPTY, state: 'failed', meta: '나누지 못했어요', actionLabel: '자세히 보기' };
-    // 시안에 없는 상태라 임시 문구다(plan 미결).
+    // 버튼 이름은 API 계약(buttonState CONFIRM)을 따른다. 카드 모양은 시안에 없다.
     case 'DRAFT':
-      return { ...EMPTY, state: 'draft', actionLabel: '회차 확인하기' };
+      return { ...EMPTY, state: 'draft', actionLabel: '확정하기' };
     default:
       return {
         ...EMPTY,

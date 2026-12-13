@@ -35,11 +35,8 @@ describe('useMaterialList', () => {
         requests.push(params.toString());
         const page = Number(params.get('page'));
         return {
-          content: [material(page * 2 + 1), material(page * 2 + 2)],
-          page,
-          size: 2,
-          totalElements: 4,
-          totalPages: 2,
+          content: [material(page * 2 - 1), material(page * 2)],
+          hasNext: page < 2,
         };
       }),
     );
@@ -57,8 +54,8 @@ describe('useMaterialList', () => {
     );
     expect(result.current.hasNextPage).toBe(false);
     expect(requests).toEqual([
-      `sort=TITLE&page=0&size=${MATERIAL_PAGE_SIZE}`,
       `sort=TITLE&page=1&size=${MATERIAL_PAGE_SIZE}`,
+      `sort=TITLE&page=2&size=${MATERIAL_PAGE_SIZE}`,
     ]);
   });
 });
