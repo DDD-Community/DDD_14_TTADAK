@@ -28,7 +28,7 @@ const Body = ({ children }: { children: ReactNode }) => (
 
 /**
  * 확정한 자료의 회차 목록(Figma 4.0, 위키 4.1). 회차마다 단계 칩과 시작하기·이어서 하기·다시하기 버튼을 보여 준다.
- * 아직 다른 화면과 잇지 않아 주소를 직접 열어서만 들어오고, 버튼을 눌러도 이동하지 않는다.
+ * 내 자료의 카드 버튼과 회차 확정 뒤 이동으로 들어온다. 이 화면의 버튼을 눌러도 아직 이동하지 않는다.
  */
 export const SectionListPage = ({ materialId }: SectionListPageProps) => {
   const query = useSectionsQuery(materialId);
