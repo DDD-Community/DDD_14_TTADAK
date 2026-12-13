@@ -35,6 +35,8 @@ public class MaterialManager {
 
     // 만든 지 3분이 지나도 글을 뽑는 중이면 멈춘 것으로 본다
     private static final Duration EXTRACTION_TIME_LIMIT = Duration.ofMinutes(3);
+    /** 최근 학습 시각의 갱신이 자료 행의 잠금을 기다리는 시간의 상한(ADR-0015, 2026-12-12 사용자 결정). */
+    private static final String STUDIED_LOCK_TIMEOUT = "1s";
 
     private final MaterialRepository materialRepository;
     private final MaterialContentRepository materialContentRepository;
@@ -147,6 +149,16 @@ public class MaterialManager {
                 stuckMaterials.stream().map(Material::getId).toList()
             );
         }
+    }
+
+    /**
+     * 자료의 최근 학습 시각을 받은 시각으로 바꾼다. 지금 값이 더 늦으면 겹친 요청의 늦은 시각을 덮지 않도록 두고, 삭제된 자료는 바꾸지 않는다(ADR-0015). 이 행 하나만 잠그고,
+     * 다른 요청이 그 행을 1초 넘게 잡고 있으면 기다리지 않고 DB 오류로 멈춘다.
+     */
+    @Transactional
+    public void recordStudied(Long materialId, LocalDateTime now) {
+        materialRepository.setLocalLockTimeout(STUDIED_LOCK_TIMEOUT);
+        materialRepository.updateLastStudiedAtIfEarlierAndActive(materialId, now);
     }
 
     /**

@@ -189,7 +189,7 @@ components:
           type: string
           format: date-time
           nullable: true
-          description: 최근 학습 시각. 마지막으로 문장을 마친 시각이다. 필사한 적이 없으면 null
+          description: 최근 학습 시각. 서버가 이 자료의 문장 기록을 마지막으로 남긴 시각이고, 브라우저가 보낸 문장을 마친 시각(completedAt)이 아니다. 문장 기록과 따로 저장해, 드물게 마지막 문장 기록의 시각이 빠진다. 필사한 적이 없으면 null
         createdAt:
           type: string
           format: date-time
