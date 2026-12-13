@@ -21,3 +21,5 @@ export {
   MIN_TEXT_LENGTH,
   type PasteTextCheck,
 } from '@/features/upload/lib/pasteText';
+export { useUploadMaterialMutation } from '@/features/upload/api/useUploadMaterialMutation';
+export { uploadErrorMessage } from '@/features/upload/lib/uploadError';
