@@ -85,7 +85,11 @@ export const UploadPage = () => {
       { data },
       {
         onSuccess: ({ materialId }) => {
-          if (materialId === undefined) return;
+          // 응답에 자료 id가 없으면 갈 곳이 없다. 아무 일 없던 것처럼 두지 않고 실패로 알린다.
+          if (materialId === undefined) {
+            toast({ message: uploadErrorMessage(undefined), warning: true });
+            return;
+          }
           void navigate({
             to: '/materials/$materialId/split',
             params: { materialId },
