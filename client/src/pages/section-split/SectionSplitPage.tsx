@@ -1,4 +1,3 @@
-import { useQueryClient } from '@tanstack/react-query';
 import { Link, Navigate, useNavigate, useRouterState } from '@tanstack/react-router';
 import { type ReactNode, useEffect, useRef } from 'react';
 
@@ -22,8 +21,6 @@ import {
 import { AppHeader } from '@/pages/app-header/AppHeader';
 import type { SplitEntry } from '@/pages/section-split/splitEntry';
 import type { SplitMethod } from '@/shared/api/generated/model/splitMethod';
-import { getGetMaterialStatusQueryKey } from '@/shared/api/generated/material/material';
-import { getGetDraftQueryKey } from '@/shared/api/generated/section/section';
 import iconCircleAlert from '@/shared/assets/icon-circle-alert.svg';
 import { Button, dialog, Icon, toast } from '@/shared/ui';
 
@@ -60,26 +57,13 @@ export const SectionSplitPage = ({ materialId }: SectionSplitPageProps) => {
   const draftQuery = useDraftQuery(materialId, status === 'DRAFT');
   const draft = draftQuery.data;
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
   const confirm = useConfirmDraftMutation();
   const splitAgain = useSplitAgainMutation();
-  const statusKey = getGetMaterialStatusQueryKey(materialId);
-
-  // 202 뒤에는 서버가 나누는 중이다. 바로 나누는 중 화면으로 바꾸고 2초마다 다시 묻는다.
-  // 앞 초안은 지워 두어, 다시 나눈 뒤 새 초안을 받기 전에 앞 목록이 잠깐 보이지 않게 한다.
-  const showSplitting = () => {
-    queryClient.setQueryData(statusKey, (old) =>
-      old ? { ...old, status: 'SPLITTING' as const } : old,
-    );
-    queryClient.removeQueries({ queryKey: getGetDraftQueryKey(materialId) });
-    void queryClient.invalidateQueries({ queryKey: statusKey });
-  };
 
   const requestSplit = (splitMethod: SplitMethod) => {
     splitAgain.mutate(
       { materialId, data: { splitMethod } },
       {
-        onSuccess: showSplitting,
         onError: (error) => toast({ message: splitErrorMessage(error), warning: true }),
       },
     );
@@ -118,14 +102,15 @@ export const SectionSplitPage = ({ materialId }: SectionSplitPageProps) => {
       cancelLabel: '취소',
       confirmLabel: '전체 다시 나누기',
       onConfirm: async () => {
+        // 202 뒤 바로 나누는 중으로 바뀌므로, 끝났을 때 알릴 수 있게 먼저 표시해 둔다.
+        regenerating.current = true;
         try {
           await splitAgain.mutateAsync({ materialId, data: { splitMethod: 'AUTO' } });
         } catch (error) {
+          regenerating.current = false;
           toast({ message: splitErrorMessage(error), warning: true });
           throw error;
         }
-        regenerating.current = true;
-        showSplitting();
       },
     });
   };
@@ -144,11 +129,7 @@ export const SectionSplitPage = ({ materialId }: SectionSplitPageProps) => {
           toast({ message: '회차를 확정했어요' });
           void navigate({ to: CONFIRMED_DESTINATION });
         },
-        onError: (error) => {
-          toast({ message: confirmErrorMessage(error), warning: true });
-          // 이미 확정했거나 다시 나누는 중이면(409) 처리 상태를 다시 물어 화면을 맞춘다.
-          void queryClient.invalidateQueries({ queryKey: statusKey });
-        },
+        onError: (error) => toast({ message: confirmErrorMessage(error), warning: true }),
       },
     );
   };
