@@ -6,6 +6,7 @@ import {
   makeItem,
   clampTitle,
   isTitleValid,
+  removeItem,
   renameItem,
   summarize,
   toConfirmBody,
@@ -92,5 +93,14 @@ describe('제목', () => {
     ];
     const renamed = renameItem(items, items[1].key, '  조선 후기 ');
     expect(renamed.map((item) => item.title)).toEqual(['고려', '조선 후기']);
+  });
+});
+
+describe('removeItem', () => {
+  it('고른 회차만 빼고 순서를 지킨다', () => {
+    const items = ['가', '나', '다'].map((title) =>
+      makeItem({ title, keywords: [title], content: title }),
+    );
+    expect(removeItem(items, items[1].key).map((item) => item.title)).toEqual(['가', '다']);
   });
 });
