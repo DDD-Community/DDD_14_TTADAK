@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.ttadak.material.domain.InputType;
 import com.ttadak.material.domain.Material;
+import com.ttadak.material.fixture.PdfFixture;
 import com.ttadak.material.infrastructure.MaterialRepository;
 import com.ttadak.section.domain.Section;
 import com.ttadak.section.domain.Sentence;
@@ -18,7 +19,9 @@ import com.ttadak.shared.E2ETest;
 import com.ttadak.shared.FakeSectionSplitter;
 import java.nio.charset.StandardCharsets;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -86,6 +89,7 @@ class MaterialJourneyScenarioTest {
         JsonNode resplit = api.resplit(accessToken, materialId, SplitMethod.AUTO);
         JsonNode secondDraftStatus = api.awaitStatus(accessToken, materialId, "DRAFT");
         JsonNode secondDraft = api.draft(accessToken, materialId);
+        JsonNode draftList = api.materials(accessToken);
         JsonNode confirmed = api.confirm(
             accessToken,
             materialId,
@@ -98,6 +102,7 @@ class MaterialJourneyScenarioTest {
         );
         JsonNode sections = api.sections(accessToken, materialId);
         JsonNode renamed = api.rename(accessToken, materialId, "한국사 핵심 정리");
+        JsonNode confirmedList = api.materials(accessToken);
 
         assertThat(uploaded.path("data").path("status").asString()).isEqualTo("EXTRACTING");
         assertThat(firstDraftStatus.path("data").path("isSplitSucceeded").asBoolean()).isTrue();
@@ -112,6 +117,11 @@ class MaterialJourneyScenarioTest {
         assertThat(confirmed.path("data").path("sectionCount").asInt()).isEqualTo(2);
         assertThat(titlesOf(sections.path("data").path("sections"))).containsExactly("조정한 첫째 회차", "조정한 둘째 회차");
         assertThat(renamed.path("data").path("title").asString()).isEqualTo("한국사 핵심 정리");
+        assertThat(draftList.path("data").path("content").get(0).path("buttonState").asString()).isEqualTo("CONFIRM");
+        JsonNode confirmedCard = confirmedList.path("data").path("content").get(0);
+        assertThat(confirmedCard.path("title").asString()).isEqualTo("한국사 핵심 정리");
+        assertThat(confirmedCard.path("sectionCount").asInt()).isEqualTo(2);
+        assertThat(confirmedCard.path("buttonState").asString()).isEqualTo("START");
         assertSavedSentences(materialId, List.of(FIRST_TEXT, SECOND_TEXT));
         assertThat(output.getAll()).doesNotContain("고구려는 광개토대왕", "통일신라는 불교");
     }
@@ -151,6 +161,70 @@ class MaterialJourneyScenarioTest {
         assertThat(material.getInputType()).isEqualTo(InputType.TEXT);
         assertThat(material.getSourceFiles()).isEmpty();
         assertSavedSentences(materialId, List.of(SHORT_TEXT));
+    }
+
+    @Covers("R-MAT-10")
+    @Test
+    void 초안을_나누지_않음으로_다시_나누면_회차_하나인_초안이_되고_확정된다() {
+        fakeSectionSplitter.willAnswer(
+            List.of(
+                new SplitSection("삼국 시대", List.of("광개토대왕"), FIRST_TEXT),
+                new SplitSection("남북국 시대", List.of("불교"), SECOND_TEXT)
+            )
+        );
+        String source = FIRST_TEXT + " " + SECOND_TEXT;
+        fakeSectionSplitter.willAnswerRefine(new SplitSection("한 번에 보기", List.of("영토"), source));
+        String accessToken = api.loginAndGetAccessToken("google-subject-1");
+        JsonNode pasted = api.uploadText(accessToken, "한국사", source);
+        long materialId = pasted.path("data").path("materialId").asLong();
+        api.awaitStatus(accessToken, materialId, "DRAFT");
+
+        api.resplit(accessToken, materialId, SplitMethod.NONE);
+        api.awaitStatus(accessToken, materialId, "DRAFT");
+        JsonNode draft = api.draft(accessToken, materialId);
+        JsonNode confirmed = api.confirm(
+            accessToken,
+            materialId,
+            new SectionConfirmRequest(List.of(new SectionRequest("한 번에 보기", List.of("영토"), source)))
+        );
+
+        assertThat(titlesOf(draft.path("data").path("sections"))).containsExactly("한 번에 보기");
+        assertThat(confirmed.path("data").path("sectionCount").asInt()).isEqualTo(1);
+        assertSavedSentences(materialId, List.of(source));
+    }
+
+    @Covers("R-MAT-6")
+    @Test
+    void 여러_파일을_올리면_파일_이름_순서로_이은_원문을_나눠_확정된다() {
+        // PDF는 쪽의 글자가 50자보다 적으면 스캔본으로 본다.
+        String first = "Goguryeo greatly expanded its territory in the reign of King Gwanggaeto the Great.";
+        String second = "백제는 근초고왕 때 전성기를 맞았습니다.";
+        String third = "통일신라는 불교 문화를 꽃피웠습니다.";
+        String joined = String.join("\n", first, second, third);
+        fakeSectionSplitter.willAnswer(List.of(new SplitSection("삼국과 남북국", List.of("전성기"), joined)));
+        String accessToken = api.loginAndGetAccessToken("google-subject-1");
+        Map<String, byte[]> files = new LinkedHashMap<>();
+        files.put("3-silla.md", third.getBytes(StandardCharsets.UTF_8));
+        byte[] pdf = PdfFixture.pdf()
+            .page(page -> page.text(50, 100, first))
+            .create();
+        files.put("1-goguryeo.pdf", pdf);
+        files.put("2-baekje.txt", second.getBytes(StandardCharsets.UTF_8));
+
+        JsonNode uploaded = api.uploadFiles(accessToken, "삼국 정리", files);
+        long materialId = uploaded.path("data").path("materialId").asLong();
+        api.awaitStatus(accessToken, materialId, "DRAFT");
+        JsonNode confirmed = api.confirm(
+            accessToken,
+            materialId,
+            new SectionConfirmRequest(List.of(new SectionRequest("삼국과 남북국", List.of("전성기"), joined)))
+        );
+
+        assertThat(fakeSectionSplitter.requests()).singleElement()
+            .asString()
+            .containsSubsequence(first, second, third);
+        assertThat(confirmed.path("data").path("status").asString()).isEqualTo("CONFIRMED");
+        assertSavedSentences(materialId, List.of(joined));
     }
 
     @Covers({"R-MAT-6", "R-MAT-10", "R-SECTION-9"})
