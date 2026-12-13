@@ -76,7 +76,7 @@ description: "따닥은 공부 자료를 올리면 회차로 나눠 주고, 따�
 
 | 항목 | 결정 | 까닭 |
 | --- | --- | --- |
-| FE | React + Vite + TypeScript, 배포는 Cloudflare Pages로 거의 정함(파이프라인은 아직 없음) | 6차 회의(12/08), FE(#63). Vercel은 세팅 때 유료 표시가 떠서 바꿈 |
+| FE | React + Vite + TypeScript, 배포는 Cloudflare Pages(12/11 확정, 파이프라인은 아직 없음) | 6차 회의(12/08), FE(#63). Vercel은 세팅 때 유료 표시가 떠서 바꿈 |
 | DB | PostgreSQL | 나중에 자료 안 검색·여러 자료 교차 질문을 같은 DB(pgvector)로 풀 수 있음 |
 | AI 모델 | 후보(Hugging Face 무료 모델·Gemini·Claude·OpenAI)를 써 보고 품질·비용 비교 뒤 결정 | 바로 고르기보다 결과를 비교 |
 | 저장소 | 한 레포에 server/·client/·wiki/. main 하나, PR로만 병합 | BE·FE·위키가 같은 규칙을 씀 |
@@ -109,6 +109,7 @@ description: "따닥은 공부 자료를 올리면 회차로 나눠 주고, 따�
 
 | | |
 | --- | --- |
+| 2026-12-11 | FE 배포 Cloudflare Pages 확정(12/11 사용자 결정, 처리방침 제7조) |
 | 2026-12-09 | FE 배포를 6차 회의 결정(Cloudflare Pages로 거의 정함)으로 고침 |
 | 2026-12-08 | 1사이클 범위만 남김: 내 자료는 따라 쓰기, 빈칸·백지·퀴즈는 샘플 체험(12/19 UT, PM 결정). AI 모델은 BE가 12/13까지 정함 |
 | 2026-12-08 | 6차 회의 일정 반영(API 연결 12/14, 배포 12/16–17) |

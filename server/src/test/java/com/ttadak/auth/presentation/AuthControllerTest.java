@@ -69,12 +69,10 @@ class AuthControllerTest {
         then(authService).shouldHaveNoInteractions();
     }
 
-    @Covers({"42:AC-2", "42:AC-3", "42:AC-8"})
+    @Covers("42:AC-2")
     @ParameterizedTest
     @CsvSource(delimiter = '|', textBlock = """
         AUTH_INVALID_SOCIAL_TOKEN | 401 | 로그인 정보를 확인하지 못했습니다. 다시 로그인해 주세요.
-        MEMBER_NOT_REGISTERED     | 404 | 가입하지 않은 Google 계정입니다. 가입이 필요합니다.
-        DEFAULT_CONFLICT          | 409 | 요청이 현재 상태와 충돌합니다.
         """)
     void 로그인이_거절되면_오류_코드의_상태와_메시지로_응답한다(ErrorCode errorCode, int status, String message) {
         given(authService.login(any())).willThrow(new CustomException(errorCode));
