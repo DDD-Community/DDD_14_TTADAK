@@ -15,7 +15,8 @@ import {
   remainingCount,
   transcriptionAccuracy,
 } from '@/features/transcription/model/trace/transcription';
-import { toast } from '@/shared/ui';
+import { hasSeenTutorial, markTutorialSeen } from '@/shared/lib/tutorialSeen';
+import { toast, TutorialOverlay } from '@/shared/ui';
 
 export type TraceBoardProps = {
   study: TraceStudy;
@@ -27,6 +28,9 @@ export type TraceBoardProps = {
 
 // 첫 칸 정답 일치 때 주황 빛을 잠깐 보인다(TRN-07)
 const MATCH_GLOW_MS = 600;
+
+/** 처음 안내를 본 적이 있는지 남길 때 쓰는 이름 */
+const TUTORIAL_ID = 'trace';
 
 const prefersReducedMotion = () =>
   typeof window.matchMedia === 'function' &&
@@ -84,22 +88,38 @@ export const TraceBoard = ({ study, onExit, onComplete, onMatched }: TraceBoardP
     if (hint) toast({ message: '한/영키를 확인해주세요', warning: true });
   }, [hint]);
 
-  // 이어 하기(Figma 4.1.5). 앞 방문에 연 문장이 있으면 들어올 때 한 번 알린다
+  // 처음 안내(Figma 4.1.1). 이 브라우저에서 닫은 적이 없으면 들어올 때 보인다
+  const [tutorialOpen, setTutorialOpen] = useState(() => !hasSeenTutorial(TUTORIAL_ID));
+
+  // 이어 하기(Figma 4.1.5). 앞 방문에 연 문장이 있으면 들어올 때 연 문장을 한 번 알린다.
+  // 처음 안내가 떠 있으면 시작 버튼과 겹쳐서 닫은 뒤에 알린다. 이미 다 쓴 판은 알리지 않는다
   const typable = state.sentences.filter((sentence) => sentence.target !== '');
-  // 이미 다 쓴 판은 이어 할 문장이 없어 알리지 않는다
-  const resumedAt =
+  const [resumedAt] = useState(() =>
     study.lastOpenedSeq > 0 && !study.completed
-      ? typable.findIndex((s) => s.seq === state.openedSeq)
-      : -1;
+      ? typable.findIndex((sentence) => sentence.seq === state.openedSeq)
+      : -1,
+  );
   const announced = useRef(false);
   useEffect(() => {
-    if (announced.current || resumedAt < 0) return;
+    if (announced.current || resumedAt < 0 || tutorialOpen) return;
     announced.current = true;
     toast({ message: `지난번 ${resumedAt + 1}번째 문장부터 이어서 할게요.` });
-  }, [resumedAt]);
+  }, [resumedAt, tutorialOpen]);
 
-  useEffect(() => {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const tutorialTarget = (name: string) => () =>
+    rootRef.current?.querySelector(`[data-tutorial="${name}"]`) ?? null;
+  const closeTutorial = () => {
+    markTutorialSeen(TUTORIAL_ID);
+    setTutorialOpen(false);
     inputRef.current?.focus();
+  };
+
+  // 안내가 떠 있으면 입력 칸에 포커스를 주지 않는다. 한글 조합은 키를 막아도 입력 칸에 들어갈 수 있다.
+  // 들어올 때 한 번만 본다. 안내를 닫을 때는 closeTutorial이 포커스를 준다
+  const tutorialAtStart = useRef(tutorialOpen);
+  useEffect(() => {
+    if (!tutorialAtStart.current) inputRef.current?.focus();
   }, []);
 
   // 처음 연 문장이 서버에 남은 위치와 다르면(쓴 문장을 건너뛰었거나 처음 들어옴) 한 번 남긴다
@@ -126,7 +146,43 @@ export const TraceBoard = ({ study, onExit, onComplete, onMatched }: TraceBoardP
   const tone: TraceCardTone = hasError ? 'error' : glow || percent === 100 ? 'done' : 'default';
 
   return (
-    <div className="flex flex-col">
+    <div ref={rootRef} className="flex flex-col">
+      <TutorialOverlay
+        open={tutorialOpen}
+        label="따라 쓰기 안내"
+        actionLabel="따라쓰기 시작하기"
+        actionTarget={tutorialTarget('footer')}
+        onClose={closeTutorial}
+        steps={[
+          {
+            target: tutorialTarget('lines'),
+            title: '회색 글자 위에 그대로 따라 쳐요',
+            description:
+              '맞게 친 글자는 진하게 바뀌어요. 문장을 넘길 때는 Enter나 Space를 치면 넘어가요',
+            placement: 'right',
+          },
+          {
+            target: tutorialTarget('progress'),
+            title: '진행 상황을 알 수 있어요',
+            description: '지금까지 얼마나 썼는지 볼 수 있어요.',
+            placement: 'bottom',
+            align: 'end',
+          },
+          {
+            target: tutorialTarget('moves'),
+            title: '다시 쓰거나 건너뛸 수 있어요',
+            description:
+              '이전·다음 문장 버튼으로 오가요. 건너뛴 문장은 단계가 끝날 때 알려 드려요.',
+            placement: 'top',
+          },
+          {
+            target: tutorialTarget('stats'),
+            title: '정확도와 남은 문장을 알려줘요',
+            description: '정확도는 처음 친 글자로 세요.',
+            placement: 'top',
+          },
+        ]}
+      />
       <SectionHeading
         sectionOrder={study.sectionOrder}
         sectionTitle={study.sectionTitle}

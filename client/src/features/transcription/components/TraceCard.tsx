@@ -84,32 +84,38 @@ export const TraceCard = ({
         원문을 보며 그대로 따라 쳐 보세요.
       </p>
       {/* 문단이 길면 이 영역만 스크롤한다 */}
-      <div className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto text-body-24 font-bold">
-        {paragraph.map((sentence) => {
-          if (sentence.seq === state.openedSeq && current) {
-            return <CurrentSentence key={sentence.seq} text={sentence.text} sentence={current} />;
-          }
-          return (
-            <p
-              key={sentence.seq}
-              className={cn(
-                'whitespace-pre-wrap break-keep',
-                sentence.seq < state.openedSeq ? 'text-primary' : 'text-tertiary',
-              )}
-            >
-              {sentence.text}
-            </p>
-          );
-        })}
+      <div className="min-h-0 flex-1 overflow-y-auto text-body-24 font-bold">
+        {/* 처음 안내가 강조할 문단 자리. 가장 긴 줄 폭만큼만 차지한다 */}
+        <div data-tutorial="lines" className="flex w-fit max-w-full flex-col gap-2.5">
+          {paragraph.map((sentence) => {
+            if (sentence.seq === state.openedSeq && current) {
+              return <CurrentSentence key={sentence.seq} text={sentence.text} sentence={current} />;
+            }
+            return (
+              <p
+                key={sentence.seq}
+                className={cn(
+                  'whitespace-pre-wrap break-keep',
+                  sentence.seq < state.openedSeq ? 'text-primary' : 'text-tertiary',
+                )}
+              >
+                {sentence.text}
+              </p>
+            );
+          })}
+        </div>
       </div>
       {input}
       {/* Figma: 카드 옆에서 32, 아래에서 40. 카드 안쪽 여백(80)보다 바깥으로 나와 있다 */}
-      <div className="flex flex-wrap items-center justify-between gap-3 md:-mx-12 md:pr-2.5 md:pl-5">
-        <div className="flex gap-10">
+      <div
+        data-tutorial="footer"
+        className="flex flex-wrap items-center justify-between gap-3 md:-mx-12 md:pr-2.5 md:pl-5"
+      >
+        <div data-tutorial="stats" className="flex gap-10">
           <Stat value={accuracy === null ? '–' : `${accuracy}%`} label="정확도" />
           <Stat value={`${remaining}개`} label="남은 문장" />
         </div>
-        <div className="flex gap-3">
+        <div data-tutorial="moves" className="flex gap-3">
           <Button variant="secondary" disabled={isFirst} onClick={onPrev}>
             이전 문장
           </Button>

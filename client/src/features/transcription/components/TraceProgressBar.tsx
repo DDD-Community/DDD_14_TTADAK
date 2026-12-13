@@ -56,7 +56,7 @@ export const TraceProgressBar = ({ sentences, openedSeq, percent, onSeek }: Prop
   };
 
   return (
-    <div className="flex items-center gap-4">
+    <div data-tutorial="progress" className="flex items-center gap-4">
       <div
         role="slider"
         tabIndex={0}

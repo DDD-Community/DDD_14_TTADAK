@@ -1,8 +1,8 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { OpenedStudyRecord, StudySentence } from '@/features/transcription/api/studyRecord';
 import {
@@ -12,6 +12,7 @@ import {
 } from '@/features/transcription/api/studyRecord.msw';
 import { useTraceStudyQuery } from '@/features/transcription/api/useTraceStudyQuery';
 import { TraceBoard } from '@/features/transcription/components/TraceBoard';
+import { markTutorialSeen } from '@/shared/lib/tutorialSeen';
 import { Toaster } from '@/shared/ui';
 import { useToastStore } from '@/shared/ui/toast-store';
 import { server } from '@/test/server';
@@ -74,7 +75,12 @@ const stat = (label: string) => screen.getByText(label).previousElementSibling?.
 
 describe('TraceBoard', () => {
   // 토스트 저장소는 전역이라 테스트끼리 섞이지 않게 비운다
-  afterEach(() => useToastStore.setState({ toasts: [] }));
+  afterEach(() => {
+    useToastStore.setState({ toasts: [] });
+    window.localStorage.clear();
+  });
+  // 처음 안내는 아래 따로 확인한다. 나머지 테스트는 본 적이 있는 것으로 둔다
+  beforeEach(() => markTutorialSeen('trace'));
 
   it('회차와 문단을 보이고, 들어오면 바로 칠 수 있게 입력 칸에 포커스를 준다', async () => {
     await renderBoard(
@@ -236,5 +242,51 @@ describe('TraceBoard', () => {
     // 안내는 첫 렌더에 띄우므로, 보드가 그려진 뒤 없으면 뜨지 않은 것이다
     expect(screen.getByRole('button', { name: '완료하기' })).toBeVisible();
     expect(screen.queryByText(/이어서 할게요/)).not.toBeInTheDocument();
+  });
+
+  describe('처음 안내', () => {
+    beforeEach(() => window.localStorage.clear());
+
+    it('처음 들어오면 안내를 보이고, 입력 칸에는 포커스를 주지 않는다', async () => {
+      await renderBoard(opened([sentence(1, '가나'), sentence(2, '다라')]));
+
+      const dialog = screen.getByRole('dialog', { name: '따라 쓰기 안내' });
+      // 강조할 자리는 다음 프레임에 재어 안내 카드가 그려진다
+      expect(await within(dialog).findByText('회색 글자 위에 그대로 따라 쳐요')).toBeVisible();
+      expect(within(dialog).getAllByRole('listitem')).toHaveLength(4);
+      expect(screen.getByRole('button', { name: '따라쓰기 시작하기' })).toHaveFocus();
+      expect(getInput()).not.toHaveFocus();
+    });
+
+    it('아무 키나 누르면 닫고, 그 키는 치지 않으며 바로 칠 수 있게 입력 칸에 포커스를 준다', async () => {
+      const user = userEvent.setup();
+      await renderBoard(opened([sentence(1, '가나'), sentence(2, '다라')]));
+
+      await user.keyboard('가');
+
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(getInput()).toHaveFocus();
+      expect(getInput()).toHaveValue('');
+      await user.keyboard('가나');
+      expect(stat('남은 문장')).toBe('1개');
+    });
+
+    it('아무 곳이나 누르면 닫고, 한 번 닫으면 다시 들어와도 보이지 않는다', async () => {
+      await renderBoard(opened([sentence(1, '가나')]));
+
+      fireEvent.click(screen.getByRole('dialog'));
+
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(window.localStorage.getItem('ttadak.tutorial-seen.trace')).toBe('1');
+    });
+
+    it('이어 하기 안내는 처음 안내를 닫은 뒤에 띄운다', async () => {
+      await renderBoard(opened([sentence(1, '가', true), sentence(2, '나')], { lastOpenedSeq: 2 }));
+
+      expect(screen.queryByText(/이어서 할게요/)).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole('dialog'));
+
+      expect(await screen.findByText('지난번 2번째 문장부터 이어서 할게요.')).toBeVisible();
+    });
   });
 });
