@@ -12,9 +12,6 @@ public record MemberProfileResponse(
     @Schema(description = "회원 id", example = "1")
     Long memberId,
 
-    @Schema(description = "닉네임", example = "따닥이")
-    String nickname,
-
     @Schema(description = "이메일. 가입 때 저장한 값 그대로다", example = "ttadak@gmail.com")
     String email,
 
@@ -28,7 +25,6 @@ public record MemberProfileResponse(
     public static MemberProfileResponse from(Member member) {
         return MemberProfileResponse.builder()
             .memberId(member.getId())
-            .nickname(member.getNickname().value())
             .email(member.getEmail())
             .provider(member.getSocialAccount().provider())
             .createdAt(member.getCreatedAt())

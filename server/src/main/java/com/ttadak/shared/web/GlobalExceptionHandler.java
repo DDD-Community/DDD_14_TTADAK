@@ -8,6 +8,7 @@ import com.ttadak.shared.response.ErrorMessage;
 import com.ttadak.shared.response.ResultType;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.NonNull;
@@ -140,8 +141,8 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     }
 
     /**
-     * 요청 본문의 enum 필드에 상수가 아닌 값이 오면 그 필드 하나로 검증 실패를 응답한다. 본문을 읽지 못해 다른 필드의 검증은 실행되지 않는다. 그 밖의 읽기 실패는 형식
-     * 오류다.
+     * 본문을 읽는 중에 우리 코드가 거절하면(본문 크기 한도 등) 그 오류 코드로 응답한다. 요청 본문의 enum 필드에 상수가 아닌 값이 오면 그 필드 하나로 검증 실패를 응답한다. 본문을
+     * 읽지 못해 다른 필드의 검증은 실행되지 않는다. 그 밖의 읽기 실패는 형식 오류다.
      */
     @Override
     protected @Nullable ResponseEntity<Object> handleHttpMessageNotReadable(
@@ -150,6 +151,24 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         @NonNull HttpStatusCode status,
         @NonNull WebRequest request
     ) {
+        Optional<CustomException> rejection = customCauseOf(ex);
+        if (rejection.isPresent()) {
+            ErrorCode errorCode = rejection.get().getErrorCode();
+            logByLevel(
+                errorCode.getLogLevel(),
+                "[GlobalExceptionHandler] 본문 읽기 거절 - code=%s".formatted(errorCode.name()),
+                null
+            );
+
+            return super.handleExceptionInternal(
+                ex,
+                ApiResponse.error(errorCode),
+                headers,
+                errorCode.getStatus(),
+                request
+            );
+        }
+
         if (ex.getCause() instanceof MismatchedInputException cause
             && cause.getTargetType() != null
             && cause.getTargetType().isEnum()) {
@@ -224,6 +243,18 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             .map(JacksonException.Reference::getPropertyName)
             .filter(name -> name != null)
             .collect(Collectors.joining("."));
+    }
+
+    private static Optional<CustomException> customCauseOf(Exception ex) {
+        Throwable cause = ex.getCause();
+        while (cause != null) {
+            if (cause instanceof CustomException customException) {
+                return Optional.of(customException);
+            }
+            cause = cause.getCause();
+        }
+
+        return Optional.empty();
     }
 
     private static boolean isMultipart(WebRequest request) {

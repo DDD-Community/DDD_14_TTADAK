@@ -251,6 +251,20 @@ class ErrorResponseTest {
             .hasPathSatisfying("$.error.code", v -> v.assertThat().isEqualTo("DEFAULT_UNSUPPORTED_MEDIA_TYPE"));
     }
 
+    @Covers("152:AC-1")
+    @Test
+    void 본문_길이가_1MB를_넘는_JSON_요청은_413_DEFAULT_PAYLOAD_TOO_LARGE다() {
+        mvcTester.post()
+            .uri("/api/probe/validate")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(new byte[1_048_577])
+            .assertThat()
+            .hasStatus(HttpStatus.CONTENT_TOO_LARGE)
+            .bodyJson()
+            .hasPathSatisfying("$.result", v -> v.assertThat().isEqualTo("ERROR"))
+            .hasPathSatisfying("$.error.code", v -> v.assertThat().isEqualTo("DEFAULT_PAYLOAD_TOO_LARGE"));
+    }
+
     @Test
     void 폼으로_보낸_값이_검증을_통과하지_못하면_그_필드로_검증_실패를_응답한다() {
         mvcTester.post()

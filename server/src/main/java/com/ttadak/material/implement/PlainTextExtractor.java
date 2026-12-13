@@ -15,7 +15,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class PlainTextExtractor implements FileTextExtractor {
 
-    // 앞 8KB에 0x00이 있으면 글 파일이 아니다 (LOG-106 시그니처)
+    // 앞 8KB에 0x00이 있으면 글 파일이 아니다
     private static final int SIGNATURE_CHECK_SIZE = 8 * 1024;
     private static final byte NULL_BYTE = 0x00;
     private static final byte[] UTF8_BOM = {(byte) 0xEF, (byte) 0xBB, (byte) 0xBF};
@@ -27,18 +27,19 @@ public class PlainTextExtractor implements FileTextExtractor {
     }
 
     /**
-     * 인코딩을 UTF-8 BOM → UTF-8 → CP949 순으로 판별해 읽고 (LOG-202 인코딩), NFC로 맞춘다 (LOG-301 문자 정리). 앞 8KB에 0x00이 있거나 어느
-     * 인코딩으로도 읽지 못하면 {@link EncodingNotDetectedException}을 던진다.
+     * 인코딩을 UTF-8 BOM → UTF-8 → CP949 순으로 판별해 읽고, NFC로 맞춘다. 앞 8KB에 0x00이 있거나 어느
+     * 인코딩으로도 읽지 못하면 {@code ENCODING_FAILED}로 실패한다.
      */
     @Override
     public String extract(byte[] content) {
         validateSignature(content);
 
         String text = hasUtf8Bom(content)
-            ? decode(content, UTF8_BOM.length, StandardCharsets.UTF_8).orElseThrow(EncodingNotDetectedException::new)
+            ? decode(content, UTF8_BOM.length, StandardCharsets.UTF_8)
+                .orElseThrow(() -> UnextractableFileException.encodingNotDetected("인코딩을 판별하지 못함"))
             : decode(content, 0, StandardCharsets.UTF_8)
                 .or(() -> decode(content, 0, CP949))
-                .orElseThrow(EncodingNotDetectedException::new);
+                .orElseThrow(() -> UnextractableFileException.encodingNotDetected("인코딩을 판별하지 못함"));
 
         return Normalizer.normalize(text, Normalizer.Form.NFC);
     }
@@ -47,7 +48,7 @@ public class PlainTextExtractor implements FileTextExtractor {
         int checkLength = Math.min(content.length, SIGNATURE_CHECK_SIZE);
         for (int i = 0; i < checkLength; i++) {
             if (content[i] == NULL_BYTE) {
-                throw new EncodingNotDetectedException();
+                throw UnextractableFileException.encodingNotDetected("인코딩을 판별하지 못함");
             }
         }
     }
