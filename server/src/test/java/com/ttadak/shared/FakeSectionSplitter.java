@@ -45,6 +45,15 @@ public class FakeSectionSplitter implements SectionSplitter {
         });
     }
 
+    /** 요청을 받으면 {@code requested}를 열고, {@code release}가 열릴 때까지 기다렸다가 답한다. */
+    public void willAnswerRefineAfter(CountDownLatch requested, CountDownLatch release, SplitSection section) {
+        refineAnswers.add(() -> {
+            requested.countDown();
+            awaitRelease(release);
+            return section;
+        });
+    }
+
     public void willFailRefine() {
         refineAnswers.add(() -> {
             throw new IllegalStateException("AI 요청 실패");

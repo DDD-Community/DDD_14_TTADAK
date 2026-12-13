@@ -1,4 +1,5 @@
 export { Icon, type IconProps } from '@/shared/ui/Icon';
+export { Chip, type ChipProps } from '@/shared/ui/Chip';
 export { Button, type ButtonProps, type ButtonSize, type ButtonVariant } from '@/shared/ui/Button';
 export { Dialog, type DialogProps } from '@/shared/ui/Dialog';
 export { dialog, type DialogOptions } from '@/shared/ui/dialog-store';
@@ -19,4 +20,4 @@ export { LoadingIndicator, type LoadingIndicatorProps } from '@/shared/ui/Loadin
 export { MoreButton, type MoreButtonProps } from '@/shared/ui/MoreButton';
 export { ProgressBar, type ProgressBarProps } from '@/shared/ui/ProgressBar';
 export { Toaster } from '@/shared/ui/Toast';
-export { toast, type ToastAction, type ToastOptions } from '@/shared/ui/toast-store';
+export { dismissToast, toast, type ToastAction, type ToastOptions } from '@/shared/ui/toast-store';

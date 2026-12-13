@@ -281,6 +281,95 @@ class SentenceSplitterTest {
         assertThat(SentenceSplitter.split("식물은 빛을 쓴다")).containsExactly("식물은 빛을 쓴다");
     }
 
+    @Covers("181:AC-1")
+    @ParameterizedTest(name = "\"{0}\"")
+    @ValueSource(strings = {
+        "같은 타입의 Bean이 여러 개일 때 어떻게 주입되는가? (@Qualifier, @Primary)",
+        "Prototype Bean을 Singleton Bean에 주입하면 어떻게 되는가? (Scoped Proxy)",
+        "@RequestBody와 @ResponseBody의 동작 원리는? (HttpMessageConverter)",
+        "@SpringBootApplication 내부 구성은? (@EnableAutoConfiguration, @ComponentScan)",
+        "readOnly = true의 효과는? (성능 최적화 관점)",
+        "트랜잭션이 적용되지 않는 경우는? (private 메서드, Self-invocation 등)"})
+    void 끝_부호_뒤에_괄호_보충만_남으면_그_끝_부호에서_끊지_않는다(String paragraph) {
+        assertThat(SentenceSplitter.split(paragraph)).containsExactly(paragraph);
+    }
+
+    @Covers("181:AC-1")
+    @Test
+    void 괄호_보충은_문단의_마지막_문장에만_붙고_앞의_문장은_그대로_나뉜다() {
+        assertThat(SentenceSplitter.split("Bean은 싱글톤이다. 왜 그런가? (메모리 절약)"))
+            .containsExactly("Bean은 싱글톤이다.", "왜 그런가? (메모리 절약)");
+    }
+
+    @Covers("181:AC-1")
+    @Test
+    void 괄호_보충_뒤에_공백만_남아도_그_끝_부호에서_끊지_않는다() {
+        assertThat(SentenceSplitter.split("왜 그런가? (메모리 절약)  "))
+            .containsExactly("왜 그런가? (메모리 절약)");
+    }
+
+    @Covers("181:AC-2")
+    @ParameterizedTest(name = "{0} {1}")
+    @CsvSource(delimiter = '|', value = {
+        "어떻게 되는가?|(Scoped Proxy) 프록시가 대신 주입된다.",
+        "첫째 단계다.|(2) 둘째 단계다."})
+    void 끝_부호_뒤의_소괄호_묶음_뒤에_글이_이어지면_끝_부호_뒤에서_끊는다(String first, String second) {
+        assertThat(SentenceSplitter.split(first + " " + second)).containsExactly(first, second);
+    }
+
+    @Covers("181:AC-3")
+    @Test
+    void 괄호_보충을_붙인_문장이_90자이면_문장_하나다() {
+        String sentence = spaced(80) + "? (메모리 절약)";
+
+        assertThat(sentence).hasSize(90);
+        assertThat(SentenceSplitter.split(sentence)).containsExactly(sentence);
+    }
+
+    @Covers("181:AC-3")
+    @Test
+    void 괄호_보충을_붙인_문장이_91자이면_자를_자리에서_가장_가까운_공백에서_두_문장으로_나눈다() {
+        String sentence = spaced(81) + "? (메모리 절약)";
+
+        assertThat(sentence).hasSize(91);
+        assertThat(SentenceSplitter.split(sentence))
+            .containsExactly(sentence.substring(0, 44), sentence.substring(45));
+    }
+
+    @Test
+    void 문단_안에서_닫히지_않는_소괄호는_괄호_보충이_아니어서_끝_부호_뒤에서_끊는다() {
+        assertThat(SentenceSplitter.split("왜 그런가? (메모리 절약"))
+            .containsExactly("왜 그런가?", "(메모리 절약");
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = {"[메모리 절약]", "「메모리 절약」", "『메모리 절약』", "“메모리 절약”", "‘메모리 절약’", "\"메모리 절약\""})
+    void 소괄호가_아닌_괄호와_따옴표의_묶음은_괄호_보충이_아니어서_끝_부호_뒤에서_끊는다(String enclosure) {
+        assertThat(SentenceSplitter.split("왜 그런가? " + enclosure))
+            .containsExactly("왜 그런가?", enclosure);
+    }
+
+    @Test
+    void 끝_부호_뒤의_소괄호_묶음이_200자이면_괄호_보충이어서_끝_부호에서_끊지_않는다() {
+        String enclosure = "(" + spaced(198) + ")";
+
+        assertThat(enclosure).hasSize(200);
+        assertThat(SentenceSplitter.split("왜 그런가? " + enclosure))
+            .first()
+            .asString()
+            .startsWith("왜 그런가? (");
+    }
+
+    @Test
+    void 끝_부호_뒤의_소괄호_묶음이_201자이면_괄호_보충이_아니어서_끝_부호_뒤에서_끊는다() {
+        String enclosure = "(" + spaced(199) + ")";
+
+        assertThat(enclosure).hasSize(201);
+        assertThat(SentenceSplitter.split("왜 그런가? " + enclosure))
+            .first()
+            .isEqualTo("왜 그런가?");
+    }
+
     /** 길이가 {@code length}자이고 열 글자마다 다섯째가 공백이며 점으로 끝나는 문장. 쉼표는 없다. */
     private static String spacedSentence(int length) {
         return spaced(length - 1) + ".";

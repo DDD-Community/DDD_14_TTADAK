@@ -18,7 +18,6 @@ import org.springframework.web.filter.OncePerRequestFilter;
 class MdcFilter extends OncePerRequestFilter {
 
     private static final String TRACE_ID = "traceId";
-    private static final String TRACE_ID_HEADER = "X-Trace-Id";
     private static final int TRACE_ID_LENGTH = 16;
 
     @Override
@@ -27,7 +26,7 @@ class MdcFilter extends OncePerRequestFilter {
         String traceId = newTraceId();
         // 오류 알림을 넣을 때 알림이 읽는 값을 여기서 더한다.
         MDC.put(TRACE_ID, traceId);
-        response.setHeader(TRACE_ID_HEADER, traceId);
+        response.setHeader(TraceIdHeader.NAME, traceId);
 
         try {
             filterChain.doFilter(request, response);

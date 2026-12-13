@@ -12,13 +12,16 @@ import com.ttadak.material.domain.MaterialContent;
 import com.ttadak.material.domain.ProcessingStatus;
 import com.ttadak.material.fixture.MaterialContentFixture;
 import com.ttadak.material.fixture.MaterialFixture;
+import com.ttadak.material.implement.MaterialManager;
 import com.ttadak.material.infrastructure.MaterialContentRepository;
 import com.ttadak.material.infrastructure.MaterialRepository;
 import com.ttadak.section.application.dto.ConfirmDraft;
 import com.ttadak.section.application.dto.ConfirmDraft.ConfirmSection;
 import com.ttadak.section.application.dto.ConfirmedMaterial;
 import com.ttadak.section.application.dto.MaterialDraft;
+import com.ttadak.section.application.dto.MaterialSections;
 import com.ttadak.section.domain.Section;
+import com.ttadak.section.domain.SectionSummary;
 import com.ttadak.section.domain.Sentence;
 import com.ttadak.section.domain.SplitMethod;
 import com.ttadak.section.implement.SplitSection;
@@ -30,7 +33,13 @@ import com.ttadak.shared.FakeSectionsConfirmedListener;
 import com.ttadak.shared.IntegrationTest;
 import com.ttadak.shared.error.CustomException;
 import com.ttadak.shared.error.ErrorCode;
+import java.time.LocalDateTime;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -42,15 +51,18 @@ import org.springframework.jdbc.core.JdbcTemplate;
 @IntegrationTest
 class SectionServiceTest {
 
-    private static final String FIRST_TEXT = "구석기 시대에는 뗀석기를 썼다.";
-    private static final String SECOND_TEXT = "신석기 시대에는 간석기를 썼다.";
+    /** 회차 하나가 600자보다 짧으면 이웃한 회차와 합쳐지므로, 회차 하나의 글을 600자보다 길게 둔다. */
+    private static final String FIRST_TEXT = "구석기 시대에는 뗀석기를 썼다. ".repeat(40).strip();
+    private static final String SECOND_TEXT = "신석기 시대에는 간석기를 썼다. ".repeat(40).strip();
     private static final String THIRD_TEXT = "청동기 시대에는 청동기를 썼다.";
     private static final List<DraftSection> PREVIOUS_DRAFT = List.of(
         new DraftSection("선사 시대", List.of("뗀석기"), FIRST_TEXT + "\n\n" + SECOND_TEXT)
     );
     private static final Long MEMBER_ID = 1L;
+    private static final LocalDateTime DELETED_AT = LocalDateTime.of(2026, 12, 11, 10, 0);
 
     private final SectionService sectionService;
+    private final MaterialManager materialManager;
     private final MaterialRepository materialRepository;
     private final MaterialContentRepository materialContentRepository;
     private final SectionRepository sectionRepository;
@@ -194,6 +206,51 @@ class SectionServiceTest {
         });
     }
 
+    @Covers("174:AC-4")
+    @Test
+    void 지운_자료의_회차_나누기를_시작하면_AI에_요청하지_않고_끝낸다() {
+        Long materialId = splittingMaterial();
+        materialManager.delete(MEMBER_ID, materialId, DELETED_AT);
+
+        sectionService.splitDraft(materialId, SplitMethod.AUTO);
+
+        assertThat(sectionSplitter.requests()).isEmpty();
+    }
+
+    @Covers("174:AC-5")
+    @Test
+    void 정제하는_중에_자료를_지우면_뒤에_끝난_정제의_결과를_버리고_처리_상태와_초안이_그대로다() throws InterruptedException {
+        Long materialId = refiningMaterialWithDraft(PREVIOUS_DRAFT);
+        var requested = new CountDownLatch(1);
+        var release = new CountDownLatch(1);
+        sectionSplitter.willAnswerRefineAfter(
+            requested,
+            release,
+            new SplitSection("선사 시대", List.of("뗀석기"), FIRST_TEXT + "\n\n" + SECOND_TEXT)
+        );
+
+        try (ExecutorService executor = Executors.newSingleThreadExecutor()) {
+            Future<?> splitting = executor.submit(() -> sectionService.splitDraft(materialId, SplitMethod.NONE));
+            try {
+                assertThat(requested.await(5, TimeUnit.SECONDS)).isTrue();
+                materialManager.delete(MEMBER_ID, materialId, DELETED_AT);
+            } finally {
+                release.countDown();
+            }
+
+            assertThat(splitting).succeedsWithin(10, TimeUnit.SECONDS);
+        }
+
+        assertThat(materialRepository.findById(materialId)).get().satisfies(material -> {
+            assertThat(material.isDeleted()).isTrue();
+            assertThat(material.getProcessingStatus()).isEqualTo(ProcessingStatus.REFINING);
+        });
+        assertThat(materialContentRepository.findAll()).singleElement().satisfies(content -> {
+            assertThat(content.isDeleted()).isTrue();
+            assertThat(content.getDraft()).isEqualTo(PREVIOUS_DRAFT);
+        });
+    }
+
     @Covers("85:AC-1")
     @Test
     void DRAFT인_자기_자료의_초안을_조회하면_자료_이름과_초안을_돌려준다() {
@@ -327,6 +384,42 @@ class SectionServiceTest {
             .isEqualTo(ProcessingStatus.DRAFT);
     }
 
+    @Covers("93:AC-1")
+    @Test
+    void 확정한_자기_자료의_회차_목록을_조회하면_자료_이름과_순서대로의_회차를_돌려준다() {
+        Material material = materialRepository.save(
+            MaterialFixture.material()
+                .memberId(MEMBER_ID)
+                .title("한국사 요약")
+                .processingStatus(ProcessingStatus.CONFIRMED)
+                .create()
+        );
+        sectionRepository.saveAll(
+            List.of(
+                Section.confirm(material.getId(), 2, adjustedSection("신석기 시대", SECOND_TEXT)),
+                Section.confirm(material.getId(), 1, adjustedSection("구석기 시대", FIRST_TEXT))
+            )
+        );
+
+        MaterialSections materialSections = sectionService.findSections(MEMBER_ID, material.getId());
+
+        assertThat(materialSections.materialTitle()).isEqualTo("한국사 요약");
+        assertThat(materialSections.sections().sections())
+            .extracting(SectionSummary::sectionOrder, SectionSummary::title)
+            .containsExactly(tuple(1, "구석기 시대"), tuple(2, "신석기 시대"));
+    }
+
+    @Covers("93:AC-2")
+    @Test
+    void 확정하지_않은_자기_자료의_회차_목록을_조회하면_아직_확정하지_않았다며_거절된다() {
+        Long materialId = draftMaterial();
+
+        assertThatThrownBy(() -> sectionService.findSections(MEMBER_ID, materialId))
+            .isInstanceOf(CustomException.class)
+            .extracting("errorCode")
+            .isEqualTo(ErrorCode.MATERIAL_NOT_CONFIRMED);
+    }
+
     @Covers({"149:AC-1", "R-SECTION-13"})
     @Test
     void 회원이_회차_셋의_목록을_확정하면_회차마다_문장이_저장된다() {
@@ -334,8 +427,8 @@ class SectionServiceTest {
         ConfirmDraft confirmDraft = ConfirmDraft.of(
             materialId,
             List.of(
-                ConfirmSection.of("구석기 시대", List.of("뗀석기"), (FIRST_TEXT + " ").repeat(40)),
-                ConfirmSection.of("신석기 시대", List.of("간석기"), (SECOND_TEXT + " ").repeat(40)),
+                ConfirmSection.of("구석기 시대", List.of("뗀석기"), FIRST_TEXT),
+                ConfirmSection.of("신석기 시대", List.of("간석기"), SECOND_TEXT),
                 ConfirmSection.of("청동기 시대", List.of("청동기"), (THIRD_TEXT + " ").repeat(40))
             )
         );
@@ -370,6 +463,10 @@ class SectionServiceTest {
         assertThat(materialRepository.findById(materialId)).get()
             .extracting(Material::getProcessingStatus)
             .isEqualTo(ProcessingStatus.DRAFT);
+    }
+
+    private static com.ttadak.section.domain.DraftSection adjustedSection(String title, String content) {
+        return com.ttadak.section.domain.DraftSection.adjusted(title, List.of("석기"), content);
     }
 
     private Long draftMaterial() {

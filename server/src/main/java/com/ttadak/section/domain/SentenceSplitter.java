@@ -18,6 +18,7 @@ public final class SentenceSplitter {
     private static final int MIN_LETTER_COUNT = 4;
     private static final int STRAIGHT_QUOTE = '"';
     private static final int PERIOD = '.';
+    private static final int OPEN_PAREN = '(';
     private static final Pattern LEADING_NUMBER = Pattern.compile("\\s*(\\d+|[가-힣]|[a-zA-Z]|[Ⅰ-Ⅻⅰ-ⅻ]+)");
     private static final Pattern INITIAL = Pattern.compile("[A-Z]\\.");
     private static final Set<String> ABBREVIATIONS = Set.of(
@@ -157,7 +158,8 @@ public final class SentenceSplitter {
                 end++;
             }
             boolean isInsideEnclosure = enclosed[i] && enclosed[end - 1];
-            if (isSentenceEnd(i, end) && !isInsideEnclosure && !(isSinglePeriod && isKeptPeriod(i))) {
+            boolean isKept = isInsideEnclosure || (isSinglePeriod && isKeptPeriod(i)) || isBeforeParenSupplement(end);
+            if (isSentenceEnd(i, end) && !isKept) {
                 addTrimmed(sentences, start, end);
                 start = end;
             }
@@ -177,6 +179,27 @@ public final class SentenceSplitter {
         return markStart > 0 && isHangul(codePoints[markStart - 1]) && isHangul(codePoints[end]);
     }
 
+    /** 끝 부호 뒤에 공백을 두고 소괄호 묶음 하나만 남아 문단이 끝나면 괄호 보충이다. 괄호 보충은 앞 문장의 글이다. */
+    private boolean isBeforeParenSupplement(int end) {
+        int open = skipSpaces(end);
+        if (open == end || open == codePoints.length || codePoints[open] != OPEN_PAREN) {
+            return false;
+        }
+
+        int close = findClose(open);
+
+        return close >= 0 && skipSpaces(close + 1) == codePoints.length;
+    }
+
+    private int skipSpaces(int from) {
+        int index = from;
+        while (index < codePoints.length && isSpace(codePoints[index])) {
+            index++;
+        }
+
+        return index;
+    }
+
     /** 문단 맨 앞의 번호, 숫자 사이, 영어 약어와 이니셜의 점에서는 끊지 않는다(LOG-604). */
     private boolean isKeptPeriod(int period) {
         return isLeadingNumber(period) || isBetweenNumbers(period) || isAbbreviation(period);
@@ -193,10 +216,7 @@ public final class SentenceSplitter {
             return false;
         }
 
-        int next = period + 1;
-        while (next < codePoints.length && isSpace(codePoints[next])) {
-            next++;
-        }
+        int next = skipSpaces(period + 1);
 
         return next < codePoints.length && Character.isDigit(codePoints[next]);
     }
