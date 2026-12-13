@@ -110,6 +110,80 @@ describe('UploadPage', () => {
     expect(screen.getByRole('textbox', { name: '붙여넣을 내용' })).toHaveValue('선사 시대의 생활');
   });
 
+  describe('텍스트 붙여넣기', () => {
+    const openPasteTab = async () => {
+      const user = userEvent.setup();
+      await renderUploadPage();
+      await user.click(screen.getByRole('tab', { name: '텍스트 붙여넣기' }));
+      return { user, textbox: screen.getByRole('textbox', { name: '붙여넣을 내용' }) };
+    };
+    // 긴 글은 type 대신 change 이벤트로 한 번에 넣는다(붙여넣기와 같다).
+    const paste = (textbox: HTMLElement, text: string) =>
+      fireEvent.change(textbox, { target: { value: text } });
+
+    it('글을 넣으면 글자 수와 첫 줄로 채운 자료 이름을 보여 주고 회차 나누기를 켠다', async () => {
+      const { textbox } = await openPasteTab();
+
+      paste(textbox, `선사 시대의 생활\n${'구석기 시대 사람들은 뗀석기를 썼다.'.repeat(3)}`);
+
+      expect(screen.getByText('69자')).toBeVisible();
+      expect(screen.getByRole('textbox', { name: '자료 이름' })).toHaveValue('선사 시대의 생활');
+      expect(screen.getByRole('button', { name: '회차 나누기' })).toBeEnabled();
+    });
+
+    it('29자면 30자 이상 넣으라고 안내하고 회차 나누기를 끈다', async () => {
+      const { textbox } = await openPasteTab();
+
+      paste(textbox, '가'.repeat(29));
+
+      expect(screen.getByText('29자 · 30자 이상 넣어 주세요')).toBeVisible();
+      expect(screen.getByRole('button', { name: '회차 나누기' })).toBeDisabled();
+
+      paste(textbox, '가'.repeat(30));
+
+      expect(screen.getByText('30자')).toBeVisible();
+      expect(screen.getByRole('button', { name: '회차 나누기' })).toBeEnabled();
+    });
+
+    it('100,001자면 최대 글자 수를 알리고 회차 나누기를 끈다', async () => {
+      const { textbox } = await openPasteTab();
+
+      paste(textbox, '가'.repeat(100_000));
+      expect(screen.getByText('100,000자')).toBeVisible();
+      expect(screen.getByRole('button', { name: '회차 나누기' })).toBeEnabled();
+
+      paste(textbox, '가'.repeat(100_001));
+      expect(screen.getByText('최대 100,000자까지 넣을 수 있어요')).toBeVisible();
+      expect(textbox).toHaveAttribute('aria-invalid', 'true');
+      expect(screen.getByRole('button', { name: '회차 나누기' })).toBeDisabled();
+    });
+
+    it('고친 자료 이름은 글을 고쳐도 남고, 글을 모두 지우면 버린다', async () => {
+      const { user, textbox } = await openPasteTab();
+      paste(textbox, `고조선\n${'가'.repeat(40)}`);
+
+      const name = screen.getByRole('textbox', { name: '자료 이름' });
+      await user.clear(name);
+      await user.type(name, '8조법');
+      paste(textbox, `고조선과 철기\n${'가'.repeat(40)}`);
+      expect(screen.getByRole('textbox', { name: '자료 이름' })).toHaveValue('8조법');
+
+      paste(textbox, '');
+      expect(screen.queryByRole('textbox', { name: '자료 이름' })).not.toBeInTheDocument();
+      paste(textbox, `삼국 시대\n${'가'.repeat(40)}`);
+      expect(screen.getByRole('textbox', { name: '자료 이름' })).toHaveValue('삼국 시대');
+    });
+
+    it('자료 이름을 비우면 회차 나누기를 끈다', async () => {
+      const { user, textbox } = await openPasteTab();
+      paste(textbox, `고조선\n${'가'.repeat(40)}`);
+
+      await user.clear(screen.getByRole('textbox', { name: '자료 이름' }));
+
+      expect(screen.getByRole('button', { name: '회차 나누기' })).toBeDisabled();
+    });
+  });
+
   describe('파일 올리기 영역', () => {
     const pdf = new File(['%PDF'], '한국사.pdf', { type: 'application/pdf' });
     // jsdom에는 DataTransfer가 없어 끌기 이벤트에 필요한 값만 흉내 낸다.

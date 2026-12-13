@@ -2,7 +2,9 @@ import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 
 import {
+  checkPasteText,
   defaultMaterialName,
+  defaultPasteName,
   FileCheckAlert,
   FileDragOverlay,
   FileDropzone,
@@ -40,6 +42,13 @@ export const UploadPage = () => {
   const materialName = nameDraft ?? defaultMaterialName(files);
   // 목록이 있고 걸린 파일이 없을 때만 하단 바(Figma 2.2.1). 오류가 있으면 본문 끝에 꺼진 버튼을 둔다(Figma 1234:22362).
   const showBottomBar = method === 'file' && hasFiles && !failed;
+  // 붙여넣기 탭은 파일 탭과 입력·자료 이름을 따로 둔다. 탭을 바꿔도 각자 남는다(UploadMethodTabs).
+  const [pasteText, setPasteText] = useState('');
+  const [pasteNameDraft, setPasteNameDraft] = useState<string | null>(null);
+  const pasteCheck = checkPasteText(pasteText);
+  const hasPasteText = pasteCheck !== 'empty';
+  const pasteName = pasteNameDraft ?? defaultPasteName(pasteText);
+  const canSplitPaste = pasteCheck === 'ok' && pasteName.trim() !== '';
   const dragging = useWindowFileDrop({ enabled: method === 'file' && !checking, onDrop: check });
 
   const handleRemove = (file: File) => {
@@ -50,6 +59,12 @@ export const UploadPage = () => {
       message: `${file.name}를 뺐어요`,
       action: { label: '되돌리기', onClick: () => restore(file) },
     });
+  };
+
+  const handlePasteChange = (text: string) => {
+    setPasteText(text);
+    // 글을 모두 지우면 고친 이름도 버리고, 다음에 붙여넣은 글의 첫 줄을 다시 기본값으로 쓴다.
+    if (checkPasteText(text) === 'empty') setPasteNameDraft(null);
   };
 
   return (
@@ -118,14 +133,39 @@ export const UploadPage = () => {
                 </>
               ),
             },
-            { value: 'paste', label: '텍스트 붙여넣기', panel: <PasteTextField /> },
+            {
+              value: 'paste',
+              label: '텍스트 붙여넣기',
+              panel: (
+                <>
+                  <PasteTextField value={pasteText} onChange={handlePasteChange} />
+                  {/* 글이 들어오면 칸 아래 32에 자료 이름(Figma 2.1.2 1234:21872). */}
+                  {hasPasteText && (
+                    <Input
+                      label="자료 이름"
+                      value={pasteName}
+                      maxLength={MAX_NAME_LENGTH}
+                      showCount
+                      className="mt-8"
+                      onChange={(event) => setPasteNameDraft(event.target.value)}
+                    />
+                  )}
+                </>
+              ),
+            },
           ]}
         />
         {!showBottomBar && (
           // 파일이나 글이 들어오기 전과 오류 상태에서는 누를 수 없다(위키 2.1·2.2.2).
-          // 목록이 있을 때 오류 안내 위치에서는 자료 이름 아래 44(Figma 1234:22362). TODO(#103): 붙여넣은 글이 있으면 켠다.
-          <div className={cn('flex justify-end', hasFiles ? 'mt-11' : 'mt-12')}>
-            <Button disabled className="w-40">
+          // 자료 이름이 있으면 그 아래 44(Figma 1234:22362, 2.1.2 1234:21875).
+          <div
+            className={cn(
+              'flex justify-end',
+              (method === 'file' ? hasFiles : hasPasteText) ? 'mt-11' : 'mt-12',
+            )}
+          >
+            {/* TODO(#104): 자료 업로드 API를 부르고 3.1 회차 나누는 중으로 넘어간다. */}
+            <Button disabled={method === 'file' || !canSplitPaste} className="w-40">
               회차 나누기
             </Button>
           </div>
