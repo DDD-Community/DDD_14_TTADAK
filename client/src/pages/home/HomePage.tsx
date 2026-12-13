@@ -1,5 +1,7 @@
+import { useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 
+import { useLogout } from '@/features/auth';
 import {
   toMaterialCardView,
   useLastStudiedMaterialId,
@@ -46,6 +48,14 @@ export const HomePage = ({ sort, onSortChange }: HomePageProps) => {
   const [renaming, setRenaming] = useState<{ id: number; title: string } | null>(null);
   const rename = useRenameMaterial();
   const remove = useRemoveMaterial();
+  const navigate = useNavigate();
+  const { logout, isPending: isLoggingOut } = useLogout();
+
+  // 서버 요청이 실패해도 useLogout이 이 기기의 토큰을 지우므로, 결과와 상관없이 로그인 화면으로 간다.
+  const handleLogout = () => {
+    if (isLoggingOut) return;
+    logout({ onSettled: () => void navigate({ to: '/login', replace: true }) });
+  };
 
   const confirmDelete = (materialId: number) =>
     dialog({
@@ -135,6 +145,7 @@ export const HomePage = ({ sort, onSortChange }: HomePageProps) => {
     <>
       <Header
         loggedIn
+        onLogoutClick={handleLogout}
         tabs={[
           {
             key: 'materials',

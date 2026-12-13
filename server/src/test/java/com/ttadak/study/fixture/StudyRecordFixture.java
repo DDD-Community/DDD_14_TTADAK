@@ -7,10 +7,11 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 public final class StudyRecordFixture {
 
+    private Long id;
     private Long memberId = 1L;
     private Long sectionId = 1L;
-    private Activity activity = Activity.TRACE;
-    private LocalDateTime startedAt = LocalDateTime.of(2026, 12, 8, 9, 0);
+    private Activity activity = Activity.TYPING;
+    private LocalDateTime now = LocalDateTime.of(2026, 12, 12, 9, 0);
     private LocalDateTime completedAt;
 
     private StudyRecordFixture() {
@@ -18,6 +19,11 @@ public final class StudyRecordFixture {
 
     public static StudyRecordFixture studyRecord() {
         return new StudyRecordFixture();
+    }
+
+    public StudyRecordFixture id(Long id) {
+        this.id = id;
+        return this;
     }
 
     public StudyRecordFixture memberId(Long memberId) {
@@ -41,7 +47,8 @@ public final class StudyRecordFixture {
     }
 
     public StudyRecord create() {
-        StudyRecord studyRecord = StudyRecord.start(memberId, sectionId, activity, startedAt);
+        StudyRecord studyRecord = StudyRecord.start(memberId, sectionId, activity, now);
+        ReflectionTestUtils.setField(studyRecord, "id", id);
         ReflectionTestUtils.setField(studyRecord, "completedAt", completedAt);
 
         return studyRecord;

@@ -22,7 +22,7 @@
 ## 구조
 
 ```text
-routes/index.tsx                    validateSearch로 ?sort= 검사
+routes/_authenticated/index.tsx     validateSearch로 ?sort= 검사
 routes/-components/HomeRoute.tsx    search → HomePage(sort, onSortChange)
 pages/home/
 ├─ HomePage.tsx                     제목·정렬 메뉴·카드 그리드·무한 스크롤·이름 창·삭제 확인

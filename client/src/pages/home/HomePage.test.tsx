@@ -1,14 +1,27 @@
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+  RouterProvider,
+} from '@tanstack/react-router';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { useAuthStore } from '@/features/auth';
+import { getLogoutMockHandler } from '@/shared/api/generated/auth/auth.msw';
 import {
   getDeleteMaterialMockHandler,
   getListMaterialsMockHandler,
   getUpdateMaterialMockHandler,
 } from '@/shared/api/generated/material/material.msw';
-import type { MaterialListResponse, MaterialSummary } from '@/shared/api/generated/model';
+import type {
+  MaterialListResponse,
+  MaterialSort,
+  MaterialSummary,
+} from '@/shared/api/generated/model';
 import { intersect } from '@/test/intersection-observer';
 import { renderWithProviders } from '@/test/render';
 import { server } from '@/test/server';
@@ -53,15 +66,42 @@ const MATERIALS = [
   material({ materialId: 3, title: '회계원리', status: 'SPLITTING', buttonState: 'PROCESSING' }),
 ];
 
-const renderHome = (onSortChange = vi.fn()) =>
-  renderWithProviders(<HomePage sort="RECENTLY_STUDIED" onSortChange={onSortChange} />);
+type RenderHomeOptions = { sort?: MaterialSort; onSortChange?: (sort: MaterialSort) => void };
+
+// pages는 app의 라우터를 쓸 수 없어, 홈과 로그인 자리만 있는 라우터를 만든다.
+const renderHome = ({
+  sort = 'RECENTLY_STUDIED',
+  onSortChange = vi.fn(),
+}: RenderHomeOptions = {}) => {
+  const rootRoute = createRootRoute();
+  const router = createRouter({
+    routeTree: rootRoute.addChildren([
+      createRoute({
+        getParentRoute: () => rootRoute,
+        path: '/',
+        component: () => <HomePage sort={sort} onSortChange={onSortChange} />,
+      }),
+      createRoute({
+        getParentRoute: () => rootRoute,
+        path: '/login',
+        component: () => <h1>로그인</h1>,
+      }),
+    ]),
+    history: createMemoryHistory({ initialEntries: ['/'] }),
+  });
+  return { router, ...renderWithProviders(<RouterProvider router={router} />) };
+};
+
+afterEach(() => {
+  useAuthStore.getState().clearTokens();
+});
 
 describe('HomePage', () => {
   it('불러오는 동안 로딩을 보여 주고, 받으면 자료 카드를 그린다', async () => {
     server.use(getListMaterialsMockHandler(page(MATERIALS)));
     renderHome();
 
-    expect(screen.getByText('자료를 불러오는 중…')).toBeInTheDocument();
+    expect(await screen.findByText('자료를 불러오는 중…')).toBeInTheDocument();
     expect(await screen.findByRole('heading', { level: 2, name: '한국사_핵심정리' })).toBeVisible();
     expect(screen.getByRole('heading', { level: 1, name: '내 자료' })).toBeInTheDocument();
     expect(screen.getAllByRole('article')).toHaveLength(3);
@@ -160,7 +200,7 @@ describe('HomePage', () => {
           : page([latest, older]);
       }),
     );
-    renderWithProviders(<HomePage sort="TITLE" onSortChange={vi.fn()} />);
+    renderHome({ sort: 'TITLE' });
 
     await waitFor(() =>
       expect(screen.getByRole('button', { name: '한국사_핵심정리' })).toHaveAttribute(
@@ -182,7 +222,7 @@ describe('HomePage', () => {
     const user = userEvent.setup();
     const onSortChange = vi.fn();
     server.use(getListMaterialsMockHandler(page(MATERIALS)));
-    renderHome(onSortChange);
+    renderHome({ onSortChange });
 
     await user.click(await screen.findByRole('button', { name: '정렬: 최근 학습 순' }));
     await user.click(screen.getByRole('menuitemradio', { name: '최근 추가 순' }));
@@ -442,5 +482,34 @@ describe('HomePage', () => {
       expect(await screen.findByText('자료를 찾을 수 없어요')).toBeVisible();
       expect(dialog).toBeVisible();
     });
+  });
+});
+
+describe('HomePage 로그아웃', () => {
+  const failingLogout = http.post('*/auth/logout', () =>
+    HttpResponse.json(
+      {
+        result: 'ERROR',
+        data: null,
+        error: { status: 500, code: 'DEFAULT_INTERNAL_ERROR', message: '서버 오류' },
+      },
+      { status: 500 },
+    ),
+  );
+
+  it.each([
+    ['성공하면', getLogoutMockHandler()],
+    ['실패해도', failingLogout],
+  ])('로그아웃 요청이 %s 토큰을 지우고 로그인 화면으로 간다', async (_, logoutHandler) => {
+    useAuthStore.getState().setTokens({ accessToken: 'access', refreshToken: 'refresh' });
+    server.use(getListMaterialsMockHandler(page(MATERIALS)), logoutHandler);
+    const user = userEvent.setup();
+    const { router } = renderHome();
+
+    await user.click(await screen.findByRole('button', { name: '로그아웃' }));
+
+    expect(await screen.findByRole('heading', { name: '로그인' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/login');
+    expect(useAuthStore.getState().refreshToken).toBeNull();
   });
 });

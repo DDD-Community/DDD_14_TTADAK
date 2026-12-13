@@ -14,6 +14,7 @@
 | `pnpm docs:check`               | 문서 링크·ADR 번호·환경 변수·디자인 토큰 정합성 검사                     |
 | `pnpm api:generate`             | 서버 openapi로 API 함수·훅 생성 → [client-api](docs/specs/client-api.md) |
 | `pnpm dev`                      | 개발 서버 (http://localhost:5173)                                        |
+| `pnpm dev:all`                  | 로컬 DB·서버·개발 서버를 함께 실행                                       |
 
 ## 완료의 정의
 
