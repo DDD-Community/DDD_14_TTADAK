@@ -12,6 +12,8 @@ export type MaterialCardItemProps = {
   view: MaterialCardView;
   active: boolean;
   onAction: () => void;
+  /** 카드를 눌러 고른다. 처리 중 카드는 고를 수 없다(HOM-06). */
+  onSelect: () => void;
   onRename: () => void;
   onDelete: () => void;
 };
@@ -39,6 +41,7 @@ export const MaterialCardItem = ({
   view,
   active,
   onAction,
+  onSelect,
   onRename,
   onDelete,
 }: MaterialCardItemProps) => {
@@ -48,6 +51,7 @@ export const MaterialCardItem = ({
     <MaterialCard
       title={title}
       active={active}
+      onSelect={view.state === 'processing' ? undefined : onSelect}
       meta={
         view.meta &&
         (metaStyle ? (

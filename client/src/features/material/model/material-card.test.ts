@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest';
 
 import type { MaterialSummary } from '@/shared/api/generated/model';
 
-import { pickActiveMaterialId, toMaterialCardView } from '@/features/material/model/material-card';
+import {
+  pickLastStudiedMaterialId,
+  toMaterialCardView,
+} from '@/features/material/model/material-card';
 
 const NOW = new Date(2026, 11, 11, 15, 0);
 
@@ -119,7 +122,7 @@ describe('toMaterialCardView', () => {
   });
 });
 
-describe('pickActiveMaterialId', () => {
+describe('pickLastStudiedMaterialId', () => {
   it('최근 학습 시각이 가장 늦은 자료를 고른다', () => {
     const materials = [
       confirmed({ materialId: 1, lastStudiedAt: '2026-12-10T09:00:00+09:00' }),
@@ -127,11 +130,11 @@ describe('pickActiveMaterialId', () => {
       confirmed({ materialId: 3, lastStudiedAt: null }),
     ];
 
-    expect(pickActiveMaterialId(materials)).toBe(2);
+    expect(pickLastStudiedMaterialId(materials)).toBe(2);
   });
 
   it('학습 기록이 없으면 null', () => {
-    expect(pickActiveMaterialId([confirmed({ materialId: 1 })])).toBeNull();
+    expect(pickLastStudiedMaterialId([confirmed({ materialId: 1 })])).toBeNull();
   });
 
   it('날짜로 읽을 수 없는 학습 시각은 건너뛴다', () => {
@@ -140,6 +143,6 @@ describe('pickActiveMaterialId', () => {
       confirmed({ materialId: 2, lastStudiedAt: '2026-12-10T09:00:00+09:00' }),
     ];
 
-    expect(pickActiveMaterialId(materials)).toBe(2);
+    expect(pickLastStudiedMaterialId(materials)).toBe(2);
   });
 });

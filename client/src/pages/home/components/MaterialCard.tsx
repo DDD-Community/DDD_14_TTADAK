@@ -19,6 +19,8 @@ export type MaterialCardProps = {
   menu?: ReactNode;
   /** 주황 테두리로 강조한다. */
   active?: boolean;
+  /** 있으면 카드를 눌러 고를 수 있다. 안의 버튼·메뉴를 누른 것은 고르기로 치지 않는다. */
+  onSelect?: () => void;
   className?: string;
 };
 
@@ -35,18 +37,37 @@ export const MaterialCard = ({
   action,
   menu,
   active = false,
+  onSelect,
   className,
 }: MaterialCardProps) => (
+  // 키보드로는 제목 버튼으로 고른다. 카드 전체의 클릭은 마우스용이다.
   <article
+    onClick={(event) => {
+      const { target } = event;
+      if (target instanceof Element && !target.closest('button, [role="menu"]')) onSelect?.();
+    }}
     className={cn(
-      'flex h-full flex-col rounded-40 border-[1.5px] bg-default p-8',
+      'flex h-full flex-col rounded-40 border bg-default p-8',
       active ? 'border-brand' : 'border-default',
+      onSelect && 'cursor-pointer',
       className,
     )}
   >
     <div className="flex items-start justify-between gap-3">
-      <h2 className="min-w-0 flex-1 truncate pt-1.5 text-title-20 font-bold text-primary">
-        {title}
+      {/* 말줄임은 안쪽에 둔다. h2에서 자르면 제목 버튼의 포커스 테두리가 잘린다. */}
+      <h2 className="min-w-0 flex-1 pt-1.5 text-title-20 font-bold text-primary">
+        {onSelect ? (
+          <button
+            type="button"
+            aria-current={active || undefined}
+            onClick={onSelect}
+            className="block max-w-full cursor-pointer truncate rounded-3 focus-visible:ring-3 focus-visible:ring-accent focus-visible:outline-none"
+          >
+            {title}
+          </button>
+        ) : (
+          <span className="block truncate">{title}</span>
+        )}
       </h2>
       {menu}
     </div>

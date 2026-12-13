@@ -1,4 +1,4 @@
-import { act, screen, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
@@ -32,6 +32,8 @@ const page = (content: MaterialSummary[], hasNext = false): MaterialListResponse
   content,
   hasNext,
 });
+
+const STUDIED_AT = '2026-12-10T09:00:00Z';
 
 const MATERIALS = [
   material({
@@ -74,6 +76,101 @@ describe('HomePage', () => {
     expect(within(second).getByRole('button', { name: '이어서 하기' })).not.toHaveClass('bg-brand');
   });
 
+  it('다른 카드를 누르면 그 카드를 강조한다', async () => {
+    const user = userEvent.setup();
+    server.use(getListMaterialsMockHandler(page(MATERIALS)));
+    renderHome();
+    const [first, second] = await screen.findAllByRole('article');
+
+    await user.click(within(second).getByText('4회차 · 12,400자'));
+
+    expect(within(second).getByRole('button', { name: '이어서 하기' })).toHaveClass('bg-brand');
+    expect(within(second).getByRole('button', { name: '행정법 총론' })).toHaveAttribute(
+      'aria-current',
+      'true',
+    );
+    expect(within(first).getByRole('button', { name: '이어서 하기' })).not.toHaveClass('bg-brand');
+  });
+
+  it('⋯ 메뉴를 여는 것은 고르기로 치지 않는다', async () => {
+    const user = userEvent.setup();
+    server.use(getListMaterialsMockHandler(page(MATERIALS)));
+    renderHome();
+
+    await user.click(await screen.findByRole('button', { name: '행정법 총론 더보기' }));
+
+    expect(screen.getByRole('button', { name: '행정법 총론' })).not.toHaveAttribute('aria-current');
+  });
+
+  it('키보드로는 제목에서 고르고, 카드의 버튼을 누르면 고르지 않는다', async () => {
+    const user = userEvent.setup();
+    server.use(getListMaterialsMockHandler(page(MATERIALS)));
+    renderHome();
+    const [, second] = await screen.findAllByRole('article');
+    const title = within(second).getByRole('button', { name: '행정법 총론' });
+
+    await user.click(within(second).getByRole('button', { name: '이어서 하기' }));
+    expect(title).not.toHaveAttribute('aria-current');
+
+    title.focus();
+    await user.keyboard('{Enter}');
+    expect(title).toHaveAttribute('aria-current', 'true');
+  });
+
+  it('학습 기록이 없으면 60개까지만 더 받는다', async () => {
+    let requests = 0;
+    server.use(
+      getListMaterialsMockHandler(() => {
+        const start = requests++ * 20;
+        const content = Array.from({ length: 20 }, (_, i) =>
+          material({ materialId: start + i + 1, title: `자료 ${start + i + 1}` }),
+        );
+        return page(content, true);
+      }),
+    );
+    renderHome();
+
+    expect(await screen.findByText('자료 60', {}, { timeout: 5000 })).toBeInTheDocument();
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    expect(requests).toBe(3);
+  });
+
+  it('처리 중 카드는 고를 수 없다', async () => {
+    server.use(getListMaterialsMockHandler(page(MATERIALS)));
+    renderHome();
+
+    expect(await screen.findByRole('heading', { name: '회계원리' })).toBeVisible();
+    expect(screen.queryByRole('button', { name: '회계원리' })).not.toBeInTheDocument();
+  });
+
+  it('정렬과 상관없이 가장 최근에 학습한 자료를 강조한다', async () => {
+    // 이름 순 목록에는 더 예전에 학습한 자료만 있고, 최근 학습 순은 둘째 페이지에서야 학습 기록이 나온다.
+    const older = material({
+      materialId: 2,
+      title: '행정법 총론',
+      lastStudiedAt: '2026-12-01T09:00:00Z',
+    });
+    const latest = material({ materialId: 1, lastStudiedAt: STUDIED_AT });
+    server.use(
+      getListMaterialsMockHandler(({ request }) => {
+        const params = new URL(request.url).searchParams;
+        if (params.get('sort') === 'TITLE') return page([older, latest]);
+        return params.get('page') === '1'
+          ? page([material({ materialId: 3, title: '새 자료' })], true)
+          : page([latest, older]);
+      }),
+    );
+    renderWithProviders(<HomePage sort="TITLE" onSortChange={vi.fn()} />);
+
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: '한국사_핵심정리' })).toHaveAttribute(
+        'aria-current',
+        'true',
+      ),
+    );
+    expect(screen.getByRole('button', { name: '행정법 총론' })).not.toHaveAttribute('aria-current');
+  });
+
   it('처리 중 카드의 버튼은 누를 수 없다', async () => {
     server.use(getListMaterialsMockHandler(page(MATERIALS)));
     renderHome();
@@ -98,7 +195,10 @@ describe('HomePage', () => {
       getListMaterialsMockHandler(({ request }) => {
         const pageNumber = Number(new URL(request.url).searchParams.get('page'));
         return pageNumber === 1
-          ? page([material({ materialId: 1, title: '첫 페이지 자료' })], true)
+          ? page(
+              [material({ materialId: 1, title: '첫 페이지 자료', lastStudiedAt: STUDIED_AT })],
+              true,
+            )
           : page([material({ materialId: 2, title: '둘째 페이지 자료' })]);
       }),
     );
@@ -127,7 +227,10 @@ describe('HomePage', () => {
             { status: 500 },
           );
         return pageNumber === 1
-          ? page([material({ materialId: 1, title: '첫 페이지 자료' })], true)
+          ? page(
+              [material({ materialId: 1, title: '첫 페이지 자료', lastStudiedAt: STUDIED_AT })],
+              true,
+            )
           : page([material({ materialId: 2, title: '둘째 페이지 자료' })]);
       }),
     );

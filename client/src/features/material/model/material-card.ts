@@ -97,8 +97,8 @@ export const toMaterialCardView = (
   }
 };
 
-/** 강조할 카드: 최근 학습 시각이 가장 늦은 자료. 학습 기록이 없으면 null. */
-export const pickActiveMaterialId = (materials: MaterialSummary[]): number | null => {
+/** 최근 학습 시각이 가장 늦은 자료. 학습 기록이 없으면 null. */
+export const pickLastStudiedMaterialId = (materials: MaterialSummary[]): number | null => {
   let active: { id: number; time: number } | null = null;
   for (const { materialId, lastStudiedAt } of materials) {
     if (materialId === undefined || !lastStudiedAt) continue;

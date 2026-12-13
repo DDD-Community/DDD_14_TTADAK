@@ -1,8 +1,8 @@
 import { useState } from 'react';
 
 import {
-  pickActiveMaterialId,
   toMaterialCardView,
+  useLastStudiedMaterialId,
   useMaterialList,
   useRemoveMaterial,
   useRenameMaterial,
@@ -37,7 +37,12 @@ export const HomePage = ({ sort, onSortChange }: HomePageProps) => {
   const [now] = useState(() => new Date());
   const list = useMaterialList(sort);
   const materials = list.data ?? [];
-  const activeId = pickActiveMaterialId(materials);
+  // 강조할 카드. 고르기 전에는 가장 최근에 학습한 자료다. 고른 자료가 지워지면 다시 그 자료로 돌아간다.
+  const lastStudiedId = useLastStudiedMaterialId();
+  const [selectedId, setSelectedId] = useState<number>();
+  const activeId = materials.some(({ materialId }) => materialId === selectedId)
+    ? selectedId
+    : lastStudiedId;
   const [renaming, setRenaming] = useState<{ id: number; title: string } | null>(null);
   const rename = useRenameMaterial();
   const remove = useRemoveMaterial();
@@ -103,6 +108,7 @@ export const HomePage = ({ sort, onSortChange }: HomePageProps) => {
                   view={toMaterialCardView(material, now)}
                   active={materialId === activeId}
                   onAction={noop}
+                  onSelect={() => setSelectedId(materialId)}
                   onRename={() => {
                     if (materialId !== undefined) setRenaming({ id: materialId, title });
                   }}
