@@ -7,7 +7,7 @@ import {
 } from '@tanstack/react-router';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { http, HttpResponse } from 'msw';
+import { delay, http, HttpResponse } from 'msw';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { useAuthStore } from '@/features/auth';
@@ -86,6 +86,11 @@ const renderHome = ({
         path: '/login',
         component: () => <h1>로그인</h1>,
       }),
+      createRoute({
+        getParentRoute: () => rootRoute,
+        path: '/upload',
+        component: () => <h1>자료 넣기 화면</h1>,
+      }),
     ]),
     history: createMemoryHistory({ initialEntries: ['/'] }),
   });
@@ -102,6 +107,8 @@ describe('HomePage', () => {
     renderHome();
 
     expect(await screen.findByText('자료를 불러오는 중…')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /정렬/ })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '자료 넣기' })).toBeInTheDocument();
     expect(await screen.findByRole('heading', { level: 2, name: '한국사_핵심정리' })).toBeVisible();
     expect(screen.getByRole('heading', { level: 1, name: '내 자료' })).toBeInTheDocument();
     expect(screen.getAllByRole('article')).toHaveLength(3);
@@ -304,7 +311,11 @@ describe('HomePage', () => {
     );
     renderHome();
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('자료를 불러오지 못했어요');
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('자료를 불러오지 못했어요');
+    expect(alert).toHaveTextContent('인터넷 연결을 확인하고 다시 시도해 주세요.');
+    expect(screen.getByRole('button', { name: /정렬/ })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '자료 넣기' })).toBeInTheDocument();
 
     server.use(getListMaterialsMockHandler(page(MATERIALS)));
     await user.click(screen.getByRole('button', { name: '다시 시도' }));
@@ -317,7 +328,26 @@ describe('HomePage', () => {
     renderHome();
 
     expect(await screen.findByText('아직 넣은 자료가 없어요')).toBeVisible();
+    expect(screen.getByText('자료를 넣으면 회차로 나눠 필사할 수 있어요')).toBeVisible();
     expect(screen.queryByRole('button', { name: /정렬/ })).not.toBeInTheDocument();
+    // 빈 화면에는 가운데의 [자료 넣기] 하나만 있다.
+    expect(screen.getAllByRole('link', { name: '자료 넣기' })).toHaveLength(1);
+  });
+
+  it.each([
+    ['빈 화면', [], '아직 넣은 자료가 없어요'],
+    ['목록 화면', MATERIALS, '행정법 총론'],
+  ])('%s의 [자료 넣기]를 누르면 /upload로 간다', async (_, content, loadedText) => {
+    server.use(getListMaterialsMockHandler(page(content)));
+    const user = userEvent.setup();
+    const { router } = renderHome();
+    // 로딩 중에도 링크가 있어, 받은 화면이 보인 뒤에 누른다.
+    await screen.findByText(loadedText);
+
+    await user.click(await screen.findByRole('link', { name: '자료 넣기' }));
+
+    expect(await screen.findByRole('heading', { name: '자료 넣기 화면' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/upload');
   });
 
   describe('이름 바꾸기', () => {
@@ -511,5 +541,26 @@ describe('HomePage 로그아웃', () => {
     expect(await screen.findByRole('heading', { name: '로그인' })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/login');
     expect(useAuthStore.getState().refreshToken).toBeNull();
+  });
+
+  it('요청 중에 다시 눌러도 한 번만 보낸다', async () => {
+    let requests = 0;
+    useAuthStore.getState().setTokens({ accessToken: 'access', refreshToken: 'refresh' });
+    server.use(
+      getListMaterialsMockHandler(page(MATERIALS)),
+      getLogoutMockHandler(async () => {
+        requests += 1;
+        await delay(100);
+      }),
+    );
+    const user = userEvent.setup();
+    renderHome();
+    const button = await screen.findByRole('button', { name: '로그아웃' });
+
+    await user.click(button);
+    await user.click(button);
+
+    expect(await screen.findByRole('heading', { name: '로그인' })).toBeInTheDocument();
+    expect(requests).toBe(1);
   });
 });

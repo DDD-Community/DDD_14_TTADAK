@@ -26,8 +26,12 @@
 | `ProgressBar`           | `ProgressBar.tsx`                   | 자료 올리기 / 진행 막대 채움 (681:381)                                         | `value`, `max`, `label`. `role="progressbar"`                                                                                                                                                                                       |
 | `Header`                | `Header.tsx`                        | 헤더/기본 (753:1793)                                                           | `tabs: { key, label, href, icon?, active? }[]`(보일 탭은 밖에서 정함), `loggedIn`, `onLoginClick`, `onLogoutClick`, `trailing`(학습 단계 탭 자리), `renderLink`. 지금 탭 밑줄은 `aria-current="page"`로 그린다                      |
 | `InfiniteScrollTrigger` | `InfiniteScrollTrigger.tsx`         | -                                                                              | 목록 끝에 둔다. `useInfiniteQuery` 결과를 그대로 넘긴다(`hasNextPage`, `isFetchingNextPage`, `fetchNextPage`, `isFetchNextPageError`), `rootMargin`(기본 `200px`). 받는 동안 `LoadingIndicator`, 다음 페이지가 없으면 그리지 않는다 |
+| `StateView`             | `StateView.tsx`                     | 내 자료 빈 화면·조회 실패                                                      | `icon`, `title`, `description?`, `action?`. 남은 높이의 가운데에 쌓는다(아이콘·글·버튼 사이 24px, 제목과 설명 사이 8px). 부모가 `flex flex-col`이어야 한다. 오류면 `role="alert"`를 넘긴다                                          |
+| `FileIconCluster`       | `FileIconCluster.tsx`               | 파일 아이콘 (166×84)                                                           | props 없음. 파일 아이콘 세 개, 글자 색을 따른다. 끌어다 놓기 덮개와 조회 실패에서 쓴다                                                                                                                                              |
 
 ## 동작 규칙
+
+- `buttonClassName({ variant, size })`(`button-class.ts`): 화면을 옮기는 링크(`Link`)를 버튼 모양으로 그릴 때 쓴다. 그래서 hover·pressed는 `:enabled` 대신 `:not(:disabled)`에 건다.
 
 - Dialog: 열면 첫 버튼(취소)에 포커스가 가고, 포커스는 창 안에 갇힌다. ESC·취소·뒤 배경 클릭으로 닫힌다. `confirmLoading` 동안은 닫히지 않는다. 열려 있는 동안 뒤 화면은 스크롤되지 않는다(`index.css`).
 - Toast: 마우스를 올리거나(터치 제외) 포커스가 있으면 시간이 멈춘다. action 버튼은 한 번 누르면 토스트를 닫는다. 모달 Dialog가 열려 있으면 그 안으로 옮겨 그린다(밖은 inert라 누를 수 없기 때문). 한꺼번에 3개까지 쌓인다.

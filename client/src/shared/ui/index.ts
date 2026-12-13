@@ -1,6 +1,9 @@
 export { Icon, type IconProps } from '@/shared/ui/Icon';
 export { Chip, type ChipProps } from '@/shared/ui/Chip';
-export { Button, type ButtonProps, type ButtonSize, type ButtonVariant } from '@/shared/ui/Button';
+export { Button, type ButtonProps } from '@/shared/ui/Button';
+export { buttonClassName, type ButtonSize, type ButtonVariant } from '@/shared/ui/button-class';
+export { FileIconCluster } from '@/shared/ui/FileIconCluster';
+export { StateView, type StateViewProps } from '@/shared/ui/StateView';
 export { Dialog, type DialogProps } from '@/shared/ui/Dialog';
 export { dialog, type DialogOptions } from '@/shared/ui/dialog-store';
 export { DialogHost } from '@/shared/ui/DialogHost';
