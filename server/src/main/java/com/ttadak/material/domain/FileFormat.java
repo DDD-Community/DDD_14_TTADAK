@@ -18,7 +18,7 @@ public enum FileFormat {
         this.extensions = Set.of(extensions);
     }
 
-    /** 파일 이름의 마지막 확장자로 형식을 정한다. 대소문자는 가리지 않는다 (LOG-101 형식 판별). */
+    /** 파일 이름의 마지막 확장자로 형식을 정한다. 대소문자는 가리지 않는다. */
     public static Optional<FileFormat> fromFileName(String fileName) {
         int dotIndex = fileName.lastIndexOf('.');
         if (dotIndex < 0) {
