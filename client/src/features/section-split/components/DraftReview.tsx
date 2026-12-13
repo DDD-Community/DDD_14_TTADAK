@@ -15,7 +15,7 @@ import { Button } from '@/shared/ui';
 export type DraftReviewProps = {
   draft: NonNullable<GetDraft200>;
   source?: SplitSource;
-  /** 전체 다시 나누기(#109). 없으면 버튼을 누를 수 없다. */
+  /** 전체 다시 나누기. 확인 창은 쓰는 곳이 띄운다. 없으면 버튼을 누를 수 없다. */
   onRegenerate?: () => void;
   /** 이대로 시작하기. 지금 화면의 회차 목록을 받는다. 없으면 버튼을 누를 수 없다. */
   onConfirm?: (items: DraftItem[]) => void;

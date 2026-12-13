@@ -1,6 +1,5 @@
-import { useQueryClient } from '@tanstack/react-query';
 import { Link, Navigate, useNavigate, useRouterState } from '@tanstack/react-router';
-import type { ReactNode } from 'react';
+import { type ReactNode, useEffect, useRef } from 'react';
 
 import {
   confirmErrorMessage,
@@ -22,8 +21,8 @@ import {
 import { AppHeader } from '@/pages/app-header/AppHeader';
 import type { SplitEntry } from '@/pages/section-split/splitEntry';
 import type { SplitMethod } from '@/shared/api/generated/model/splitMethod';
-import { getGetMaterialStatusQueryKey } from '@/shared/api/generated/material/material';
-import { Button, toast } from '@/shared/ui';
+import iconCircleAlert from '@/shared/assets/icon-circle-alert.svg';
+import { Button, dialog, Icon, toast } from '@/shared/ui';
 
 export type SectionSplitPageProps = {
   materialId: number;
@@ -58,25 +57,62 @@ export const SectionSplitPage = ({ materialId }: SectionSplitPageProps) => {
   const draftQuery = useDraftQuery(materialId, status === 'DRAFT');
   const draft = draftQuery.data;
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
   const confirm = useConfirmDraftMutation();
   const splitAgain = useSplitAgainMutation();
-  const statusKey = getGetMaterialStatusQueryKey(materialId);
 
   const requestSplit = (splitMethod: SplitMethod) => {
     splitAgain.mutate(
       { materialId, data: { splitMethod } },
       {
-        onSuccess: () => {
-          // 202 뒤에는 서버가 나누는 중이다. 바로 나누는 중 화면으로 바꾸고 2초마다 다시 묻는다.
-          queryClient.setQueryData(statusKey, (old) =>
-            old ? { ...old, status: 'SPLITTING' as const } : old,
-          );
-          void queryClient.invalidateQueries({ queryKey: statusKey });
-        },
         onError: (error) => toast({ message: splitErrorMessage(error), warning: true }),
       },
     );
+  };
+
+  // 전체 다시 나누기가 끝났을 때 실패면 서버가 앞 초안을 남긴다(LOG-508). 앞 목록을 다시 보여 주며 알린다.
+  const regenerating = useRef(false);
+  const splitSucceeded = statusQuery.data?.isSplitSucceeded;
+  useEffect(() => {
+    if (!regenerating.current || status !== 'DRAFT') return;
+    regenerating.current = false;
+    if (splitSucceeded === false) {
+      toast({
+        message: '회차를 다시 나누지 못했어요. 앞의 회차 목록을 그대로 두었어요.',
+        warning: true,
+      });
+    }
+  }, [status, splitSucceeded]);
+
+  const handleRegenerate = () => {
+    void dialog({
+      title: '회차를 처음부터 다시 나눌까요?',
+      icon: (
+        <span className="flex size-14 items-center justify-center rounded-full bg-brand-light">
+          <Icon src={iconCircleAlert} className="text-brand" />
+        </span>
+      ),
+      // Figma 3.2.1 두 줄(둘째 줄 끝의 마침표 두 개는 오타로 보고 하나만 쓴다).
+      description: (
+        <>
+          바꾼 순서와 수정한 제목이 모두 사라져요.
+          <br />
+          고친 글자는 남아요.
+        </>
+      ),
+      cancelLabel: '취소',
+      confirmLabel: '전체 다시 나누기',
+      onConfirm: async () => {
+        // 202 뒤 바로 나누는 중으로 바뀌므로, 끝났을 때 알릴 수 있게 먼저 표시해 둔다.
+        regenerating.current = true;
+        try {
+          await splitAgain.mutateAsync({ materialId, data: { splitMethod: 'AUTO' } });
+        } catch (error) {
+          regenerating.current = false;
+          toast({ message: splitErrorMessage(error), warning: true });
+          throw error;
+        }
+      },
+    });
   };
 
   const handleRetry = () => {
@@ -93,11 +129,7 @@ export const SectionSplitPage = ({ materialId }: SectionSplitPageProps) => {
           toast({ message: '회차를 확정했어요' });
           void navigate({ to: CONFIRMED_DESTINATION });
         },
-        onError: (error) => {
-          toast({ message: confirmErrorMessage(error), warning: true });
-          // 이미 확정했거나 다시 나누는 중이면(409) 처리 상태를 다시 물어 화면을 맞춘다.
-          void queryClient.invalidateQueries({ queryKey: statusKey });
-        },
+        onError: (error) => toast({ message: confirmErrorMessage(error), warning: true }),
       },
     );
   };
@@ -183,6 +215,7 @@ export const SectionSplitPage = ({ materialId }: SectionSplitPageProps) => {
             key={draftQuery.dataUpdatedAt}
             draft={draft}
             source={entry?.source}
+            onRegenerate={handleRegenerate}
             onConfirm={handleConfirm}
             confirming={confirm.isPending}
           />
