@@ -91,14 +91,9 @@ export const SectionSplitPage = ({ materialId }: SectionSplitPageProps) => {
           <Icon src={iconCircleAlert} className="text-brand" />
         </span>
       ),
-      // Figma 3.2.1 두 줄(둘째 줄 끝의 마침표 두 개는 오타로 보고 하나만 쓴다).
-      description: (
-        <>
-          바꾼 순서와 수정한 제목이 모두 사라져요.
-          <br />
-          고친 글자는 남아요.
-        </>
-      ),
+      // Figma 3.2.1의 둘째 줄 "고친 글자는 남아요."는 쓰지 않는다. 글자 고치기를 1사이클에서 뺐다
+      // (client/docs/plans/2026-12-11-upload-section-split-plan.md, 12/13 결정). 글자 고치기가 생기면 되살린다.
+      description: '바꾼 순서와 수정한 제목이 모두 사라져요.',
       cancelLabel: '취소',
       confirmLabel: '전체 다시 나누기',
       onConfirm: async () => {
