@@ -86,8 +86,11 @@ export const TraceBoard = ({ study, onExit, onComplete, onMatched }: TraceBoardP
 
   // 이어 하기(Figma 4.1.5). 앞 방문에 연 문장이 있으면 들어올 때 한 번 알린다
   const typable = state.sentences.filter((sentence) => sentence.target !== '');
+  // 이미 다 쓴 판은 이어 할 문장이 없어 알리지 않는다
   const resumedAt =
-    study.lastOpenedSeq > 0 ? typable.findIndex((s) => s.seq === state.openedSeq) : -1;
+    study.lastOpenedSeq > 0 && !study.completed
+      ? typable.findIndex((s) => s.seq === state.openedSeq)
+      : -1;
   const announced = useRef(false);
   useEffect(() => {
     if (announced.current || resumedAt < 0) return;
@@ -149,8 +152,15 @@ export const TraceBoard = ({ study, onExit, onComplete, onMatched }: TraceBoardP
           accuracy={transcriptionAccuracy(state)}
           remaining={remainingCount(state)}
           completed={completed}
-          onPrev={() => dispatch({ type: 'prev' })}
-          onNext={() => dispatch({ type: 'next' })}
+          // 버튼을 눌러도 바로 이어서 칠 수 있게 입력 칸으로 포커스를 돌린다
+          onPrev={() => {
+            dispatch({ type: 'prev' });
+            inputRef.current?.focus();
+          }}
+          onNext={() => {
+            dispatch({ type: 'next' });
+            inputRef.current?.focus();
+          }}
           onComplete={onComplete}
           onFocusRequest={() => inputRef.current?.focus()}
           input={

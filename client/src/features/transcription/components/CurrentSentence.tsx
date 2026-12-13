@@ -18,8 +18,12 @@ const CELL_CLASS: Record<CellStatus, string> = {
 
 // 문장을 열면(문장마다 key가 달라 새로 붙는다) 그 줄이 카드 안에서 보이게 스크롤한다. 함수가 같아 렌더마다 다시 부르지 않는다
 const scrollIntoViewOnMount = (element: HTMLParagraphElement | null) => {
-  if (element && typeof element.scrollIntoView === 'function') {
-    element.scrollIntoView({ block: 'nearest' });
+  // scrollIntoView는 창까지 스크롤해 낮은 화면에서 페이지가 튄다. 문단 영역만 옮긴다
+  const area = element?.parentElement;
+  if (!element || !area) return;
+  if (element.offsetTop < area.scrollTop) area.scrollTop = element.offsetTop;
+  else if (element.offsetTop + element.offsetHeight > area.scrollTop + area.clientHeight) {
+    area.scrollTop = element.offsetTop + element.offsetHeight - area.clientHeight;
   }
 };
 

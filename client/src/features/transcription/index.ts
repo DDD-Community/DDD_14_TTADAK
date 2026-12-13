@@ -1,6 +1,5 @@
 export {
   type TraceStudy,
-  traceStudyQueryKey,
   useTraceStudyQuery,
 } from '@/features/transcription/api/useTraceStudyQuery';
 export { TraceBoard, type TraceBoardProps } from '@/features/transcription/components/TraceBoard';

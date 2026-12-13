@@ -1,6 +1,6 @@
 # 따라 쓰기 로직
 
-필사 따라 쓰기(SCR-TRN-02)의 판정·진행·정확도 로직과, 화면이 이 로직에 붙는 경계다. 화면 구현은 따로 쓰는 UI spec이 정한다.
+필사 따라 쓰기(SCR-TRN-02)의 판정·진행·정확도 로직과, 화면이 이 로직에 붙는 경계다. 화면 구현은 [따라 쓰기 화면](transcription-trace-ui.md)이 정한다.
 
 - 정책 원문: 위키 [따라 쓰기](../../../wiki/docs/policy/typing.md)(LOG-701–713), [진행·이어서 하기](../../../wiki/docs/policy/progress.md)(LOG-901–913). 정책 값이 다르면 위키가 맞다.
 - 용어: 서버 도메인 [학습](../../../server/docs/domain/study.md)·[회차](../../../server/docs/domain/section.md)과 맞춘다. 규칙은 아래 [용어](#용어).
@@ -60,7 +60,7 @@ features/transcription/
 - feature 이름은 `transcription`(필사)이다. 따라 쓰기는 서버 `Activity`의 `TRACE`라서 하위 폴더 이름을 `trace`로 둔다.
 - `model/trace/` 안의 `Transcription*` 이름(`TranscriptionState`, `useTranscription` 등)은 지금 따라 쓰기 판만 가리킨다. 빈칸·백지가 붙으면 그 판의 이름을 따로 붙이고, 그때 공통부를 뽑으며 이 이름을 다시 정한다.
 - `model/`에는 스토어가 아니라 순수 로직을 둔다. 상태는 한 화면에서만 쓰는 지역 상태라 zustand를 쓰지 않고 훅(`useTranscription`)이 든다([client-architecture](client-architecture.md)의 "클라이언트 상태는 zustand"는 여러 곳에서 함께 쓰는 상태에 해당한다).
-- 밖(pages)에는 `features/transcription/index.ts`로 `useTranscription`과 `TranscriptionHandlers`, 타입(`TranscriptionSentence`·`TranscriptionState`·`SentenceState`·`Cell`·`CellStatus`·`SentenceRecordValues`·`ShakeReason`), 셀렉터(`transcriptionAccuracy`, `progressPercent`, `remainingCount`, `hanEngHint`), 화면 컴포넌트 `TraceBoard`와 API 훅 `useTraceStudyQuery`만 공개한다. 셀렉터가 상태 타입을 받으므로 상태 타입도 공개한다. 판정 코어(`toTarget`·`judge`·`accuracy`)는 빈칸이 쓰게 되면 그때 공개한다.
+- 밖(pages)에는 `features/transcription/index.ts`로 `useTranscription`과 `TranscriptionHandlers`, 타입(`TranscriptionSentence`·`TranscriptionState`·`SentenceState`·`Cell`·`CellStatus`·`SentenceRecordValues`·`ShakeReason`), 셀렉터(`transcriptionAccuracy`, `progressPercent`, `remainingCount`, `hanEngHint`), 화면 컴포넌트 `TraceBoard`(`TraceBoardProps`)와 API 훅 `useTraceStudyQuery`(`TraceStudy`)만 공개한다. 셀렉터가 상태 타입을 받으므로 상태 타입도 공개한다. 판정 코어(`toTarget`·`judge`·`accuracy`)는 빈칸이 쓰게 되면 그때 공개한다.
 - `target`·`judge`·`accuracy`는 단계를 모른다. 빈칸은 이 셋을 쓰고, 무엇을 가릴지(마스킹)와 힌트 단계는 빈칸 쪽 표시 층에서 더한다.
 - `sentence`·`transcription`은 따라 쓰기 전용이다. 빈칸이 같은 흐름을 쓰게 되면 그때 공통부를 뽑는다.
 - 모든 step은 순수 함수다. 시각은 액션에 `at`(ms)으로 받는다.

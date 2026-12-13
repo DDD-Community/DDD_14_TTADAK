@@ -11,6 +11,7 @@ type Props = {
 };
 
 /**
+ * shared/ui의 ProgressBar는 누를 수 없는 progressbar(높이 6)라, 누르고 옮기는 slider로 따로 둔다.
  * 진행 막대(Figma 4.1.2 "진행": 막대 높이 10, Gray/150 바탕, Brand 채움, 오른쪽 숫자 Caption/16 SemiBold).
  * 영상 재생바처럼 눌러 그 자리의 문장으로 간다(TRN-22). 자리는 칠 글 글자 수로 나눠, 채움과 같은 눈금이다.
  * 키보드로는 좌우 화살표로 앞뒤 문장, Home·End로 첫·마지막 문장에 간다.
@@ -60,7 +61,7 @@ export const TraceProgressBar = ({ sentences, openedSeq, percent, onSeek }: Prop
         aria-label="문장 위치"
         aria-valuemin={1}
         aria-valuemax={Math.max(typable.length, 1)}
-        aria-valuenow={index + 1}
+        aria-valuenow={Math.max(index + 1, 1)}
         aria-valuetext={`${typable.length}문장 중 ${index + 1}번째, 진행률 ${percent}%`}
         onPointerDown={handlePointerDown}
         onKeyDown={handleKeyDown}

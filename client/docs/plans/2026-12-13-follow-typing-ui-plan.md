@@ -41,8 +41,8 @@
 - [x] 1. API 층: 계약 타입, `openStudyRecord`·`recordCellCounts`·`updateLastOpenedSeq`, 화면 열기 쿼리(열기 → 칸 수 남기기), 앞 방문 정확도 변환, MSW 핸들러와 테스트 고정 데이터. 테스트: 열기 쿼리가 칸 수를 계약대로 보냄, 정확도 변환
 - [x] 2. 화면: Figma 4.2를 브라우저로 보며 라우트·페이지·컴포넌트(칸 5종, 문단 카드, 진행 막대, 정확도·남은 문장, 이전·다음, 흔들기, 문장 끝 테두리, 한/영 안내, 붙여넣기 안내) 구현. 테스트: 치면 다음 문장, 붙여넣기 안내, 정확도 `–`/숫자, 진행 막대 이동
 - [x] 3. 위치 저장·나가기·임시 완료 처리. 테스트: 문장을 열면 PATCH, 처음 연 문장이 `lastOpenedSeq`와 다르면 한 번 저장, `openedSeq: 0`은 저장 안 함, 409는 다시 안 보냄
-- [ ] 4. UI spec(`client/docs/specs/transcription-trace-ui.md`) 작성, 로직 spec 공개 목록 갱신
-- [ ] 5. `pnpm verify`, client-verify-ui(playwright-cli `route`로 API 응답을 흉내), 독립 리뷰
+- [x] 4. UI spec(`client/docs/specs/transcription-trace-ui.md`) 작성, 로직 spec 공개 목록 갱신
+- [x] 5. `pnpm verify`, client-verify-ui(playwright-cli `route`로 API 응답을 흉내), 독립 리뷰
 - [ ] 6. 실제 한글 입력기 확인 3가지(Chrome·Safari) — 사람 확인 필요
 
 커밋은 단계 1·2·3·4–5 관심사별로 나눈다.
@@ -61,6 +61,7 @@
 - 2026-12-13: `feat/194-follow-typing`(main 머지 포함)에서 `feat/201-follow-typing-ui` 브랜치를 땀. 위키·로직 spec·계약 초안을 읽고 plan 작성
 - 2026-12-14: 정확도를 #195 결정대로 고쳐 #202에 넣고(`6e53ea6`), 브랜치를 그 위로 옮김. 정한 것을 반영해 plan을 다시 씀. 이슈 #201 범위 수정
 - 2026-12-14: 단계 1 API 층 커밋. Figma "1사이클 UI 최종" 4.1.2·4.1.5·4.1.6·4.1.7·4.1.8·4.1.10을 브라우저로 읽고 단계 2 화면 구현. 원문을 그대로 보이며 칸을 칠하려고 `toTargetSegments`(원문 조각 ↔ 칠 글)를 더함. playwright-cli `route`로 1920·1280·390 폭 확인(`client/.screenshots/trace-0*.png`)
+- 2026-12-14: 단계 3 위치 저장·남은 문장 안내, 단계 4 UI spec. `pnpm verify` 통과(테스트 339). 독립 리뷰 필수 1(버튼 뒤 포커스)·권장 10: 필수와 권장 6 반영. 남긴 것: StrictMode 개발 중 판 열기 두 번(서버가 같은 판을 돌려줘 안전), PATCH 순서 뒤바뀜(빠르게 옮길 때만, 다음 열기에서 바로잡힘), 스크린리더 알림(Figma·위키에 없어 따로 정해야 함), 막대 누르기·테두리 색·한/영 토스트·흔들기 테스트(로직 테스트가 덮고 화면은 브라우저로 확인)
 
 ## 정의되지 않은 것
 

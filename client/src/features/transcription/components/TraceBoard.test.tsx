@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { OpenedStudyRecord, StudySentence } from '@/features/transcription/api/studyRecord';
 import {
@@ -13,6 +13,7 @@ import {
 import { useTraceStudyQuery } from '@/features/transcription/api/useTraceStudyQuery';
 import { TraceBoard } from '@/features/transcription/components/TraceBoard';
 import { Toaster } from '@/shared/ui';
+import { useToastStore } from '@/shared/ui/toast-store';
 import { server } from '@/test/server';
 
 const sentence = (seq: number, text: string, written = false, paragraphSeq = 1): StudySentence => ({
@@ -41,11 +42,15 @@ const Harness = ({ onExit, onComplete }: { onExit: () => void; onComplete: () =>
   return data ? <TraceBoard study={data} onExit={onExit} onComplete={onComplete} /> : null;
 };
 
-const renderBoard = async (record: OpenedStudyRecord, accuracyPercent: number | null = null) => {
+const renderBoard = async (
+  record: OpenedStudyRecord,
+  accuracyPercent: number | null = null,
+  completed = false,
+) => {
   const patches: unknown[] = [];
   server.use(
     openStudyRecordHandler(record),
-    recordCellCountsHandler(studyResult({ accuracyPercent })),
+    recordCellCountsHandler({ ...studyResult({ accuracyPercent }), completed }),
     http.patch('*/study-records/:studyRecordId', async ({ request }) => {
       patches.push(await request.json());
       return HttpResponse.json({ result: 'SUCCESS', data: null, error: null });
@@ -68,6 +73,9 @@ const getInput = () => screen.getByLabelText<HTMLInputElement>('따라 쓸 글')
 const stat = (label: string) => screen.getByText(label).previousElementSibling?.textContent;
 
 describe('TraceBoard', () => {
+  // 토스트 저장소는 전역이라 테스트끼리 섞이지 않게 비운다
+  afterEach(() => useToastStore.setState({ toasts: [] }));
+
   it('회차와 문단을 보이고, 들어오면 바로 칠 수 있게 입력 칸에 포커스를 준다', async () => {
     await renderBoard(
       opened([
@@ -117,6 +125,8 @@ describe('TraceBoard', () => {
 
     await user.keyboard('빛 물');
 
+    // 맞게 친 조각은 맞음으로 칠한다
+    expect(screen.getByText('빛')).toHaveAttribute('data-status', 'ok');
     const line = screen.getByText('①').parentElement;
     expect(line).toHaveTextContent('① 빛(光) / 물…');
   });
@@ -205,5 +215,26 @@ describe('TraceBoard', () => {
     await user.keyboard('나');
 
     expect(await screen.findByText('1문장이 남았어요')).toBeVisible();
+  });
+
+  it('이전·다음 문장 버튼을 눌러도 입력 칸에 포커스가 남아 바로 칠 수 있다', async () => {
+    const user = userEvent.setup();
+    await renderBoard(opened([sentence(1, '가'), sentence(2, '나'), sentence(3, '다')]));
+
+    await user.click(screen.getByRole('button', { name: '다음 문장' }));
+    expect(getInput()).toHaveFocus();
+    await user.click(screen.getByRole('button', { name: '이전 문장' }));
+    expect(getInput()).toHaveFocus();
+
+    await user.keyboard('가');
+    expect(stat('남은 문장')).toBe('2개');
+  });
+
+  it('이미 다 쓴 판에 다시 들어오면 이어 하기를 알리지 않는다', async () => {
+    await renderBoard(opened([sentence(1, '가', true)], { lastOpenedSeq: 1 }), 100, true);
+
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(screen.queryByText(/이어서 할게요/)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '완료하기' })).toBeVisible();
   });
 });

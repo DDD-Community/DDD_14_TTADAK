@@ -33,7 +33,9 @@ export const TraceStudyPage = ({ sectionId }: TraceStudyPageProps) => {
               <Button variant="secondary" onClick={goHome}>
                 내 자료로
               </Button>
-              <Button onClick={() => void query.refetch()}>다시 시도</Button>
+              <Button loading={query.isFetching} onClick={() => void query.refetch()}>
+                다시 시도
+              </Button>
             </div>
           </div>
         )}
