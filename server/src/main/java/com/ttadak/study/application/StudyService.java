@@ -5,6 +5,7 @@ import com.ttadak.section.domain.Sentence;
 import com.ttadak.section.implement.SectionReader;
 import com.ttadak.section.implement.SentenceReader;
 import com.ttadak.study.application.dto.NewSentenceRecord;
+import com.ttadak.study.application.dto.OpenSentence;
 import com.ttadak.study.application.dto.OpenStudy;
 import com.ttadak.study.application.dto.OpenedStudy;
 import com.ttadak.study.application.dto.RecordCellCounts;
@@ -67,6 +68,15 @@ public class StudyService {
         );
 
         return StudyResult.of(studyRecord, sentenceRecords);
+    }
+
+    /** 연 문장의 순번을 판의 이어 하기 위치로 남긴다. 판을 읽은 트랜잭션에서 저장해야 바뀐 칼럼만 UPDATE된다. */
+    @Transactional
+    public void updateLastOpenedSeq(Long memberId, OpenSentence openSentence) {
+        StudyRecord studyRecord = studyRecordReader.find(memberId, openSentence.studyRecordId());
+        int sentenceCount = sentenceReader.count(studyRecord.getSectionId());
+
+        studyRecordManager.openSentence(studyRecord, openSentence.seq(), sentenceCount);
     }
 
     /**

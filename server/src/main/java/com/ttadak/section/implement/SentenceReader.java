@@ -18,4 +18,9 @@ public class SentenceReader {
         return sentenceRepository.findAllBySectionIdAndStatusOrderBySeq(sectionId, EntityStatus.ACTIVE);
     }
 
+    /** 회차의 문장 수. 문장의 순번은 1부터 빈틈없이 이어지므로 마지막 순번과 같다. */
+    public int count(Long sectionId) {
+        return sentenceRepository.countBySectionIdAndStatus(sectionId, EntityStatus.ACTIVE);
+    }
+
 }

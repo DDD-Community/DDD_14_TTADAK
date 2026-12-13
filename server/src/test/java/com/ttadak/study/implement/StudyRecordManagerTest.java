@@ -379,6 +379,107 @@ class StudyRecordManagerTest {
         assertThat(sentenceRecordRepository.count()).isEqualTo(2);
     }
 
+    @Covers("165:AC-1")
+    @Test
+    void 남긴_이어_하기_위치가_DB에_남는다() {
+        StudyRecord studyRecord = studyRecordRepository.save(cellCountsRecorded());
+
+        studyRecordManager.openSentence(studyRecord, 3, 3);
+
+        StudyRecord saved = studyRecordRepository.findById(studyRecord.getId()).orElseThrow();
+        assertThat(saved.getLastOpenedSeq()).isEqualTo(3);
+    }
+
+    @Covers("165:AC-6")
+    @Test
+    void 위치를_남기는_사이에_다른_요청이_판을_끝내도_판은_끝난_상태로_남는다() throws Exception {
+        StudyRecord studyRecord = studyRecordRepository.save(cellCountsRecorded());
+        sentenceRecordRepository.save(
+            SentenceRecordFixture.sentenceRecord()
+                .studyRecordId(studyRecord.getId())
+                .sentenceId(12L)
+                .create()
+        );
+        CountDownLatch read = new CountDownLatch(1);
+        CountDownLatch completed = new CountDownLatch(1);
+        ExecutorService executor = Executors.newSingleThreadExecutor();
+        CompletableFuture<Void> opener = CompletableFuture.runAsync(
+            () -> new TransactionTemplate(transactionManager).executeWithoutResult(status -> {
+                StudyRecord inProgress = studyRecordRepository.findById(studyRecord.getId()).orElseThrow();
+                read.countDown();
+                awaitQuietly(completed);
+                studyRecordManager.openSentence(inProgress, 2, 3);
+            }),
+            executor
+        );
+
+        try {
+            read.await(5, TimeUnit.SECONDS);
+            studyRecordManager.writeSentence(MEMBER_ID, studyRecord.getId(), new NewSentence(13L, 17, 10, NOW), NOW);
+        } finally {
+            completed.countDown();
+            opener.get(5, TimeUnit.SECONDS);
+            executor.shutdown();
+        }
+
+        StudyRecord saved = studyRecordRepository.findById(studyRecord.getId()).orElseThrow();
+        assertThat(saved.isInProgress()).isFalse();
+        assertThat(saved.getCompletedAt()).isEqualTo(NOW);
+        assertThat(saved.getCellCounts()).containsExactly(
+            new CellCount(11L, 1, 0),
+            new CellCount(12L, 2, 25),
+            new CellCount(13L, 3, 17)
+        );
+    }
+
+    @Test
+    void 위치를_남기는_사이에_다른_요청이_칸_수를_남겨도_칸_수가_남는다() throws Exception {
+        StudyRecord studyRecord = studyRecordRepository.save(
+            StudyRecordFixture.studyRecord()
+                .memberId(MEMBER_ID)
+                .sectionId(SECTION_ID)
+                .create()
+        );
+        List<Sentence> sentences = List.of(sentence(1), sentence(2));
+        CountDownLatch read = new CountDownLatch(1);
+        CountDownLatch recorded = new CountDownLatch(1);
+        ExecutorService executor = Executors.newSingleThreadExecutor();
+        CompletableFuture<Void> opener = CompletableFuture.runAsync(
+            () -> new TransactionTemplate(transactionManager).executeWithoutResult(status -> {
+                StudyRecord noCellCounts = studyRecordRepository.findById(studyRecord.getId()).orElseThrow();
+                read.countDown();
+                awaitQuietly(recorded);
+                studyRecordManager.openSentence(noCellCounts, 2, 2);
+            }),
+            executor
+        );
+
+        try {
+            read.await(5, TimeUnit.SECONDS);
+            studyRecordManager.recordCellCounts(
+                studyRecordRepository.findById(studyRecord.getId()).orElseThrow(),
+                List.of(
+                    new SubmittedCellCount(sentences.get(0).getId(), 5),
+                    new SubmittedCellCount(sentences.get(1).getId(), 25)
+                ),
+                sentences,
+                new SentenceRecords(List.of()),
+                NOW
+            );
+        } finally {
+            recorded.countDown();
+            opener.get(5, TimeUnit.SECONDS);
+            executor.shutdown();
+        }
+
+        StudyRecord saved = studyRecordRepository.findById(studyRecord.getId()).orElseThrow();
+        assertThat(saved.getCellCounts()).containsExactly(
+            new CellCount(sentences.get(0).getId(), 1, 5),
+            new CellCount(sentences.get(1).getId(), 2, 25)
+        );
+        assertThat(saved.getLastOpenedSeq()).isEqualTo(2);
+    }
+
     /** 판의 칸 수에 없는 문장이라 거절되는 기록을 보낸다. */
     private void writeSentenceIgnoringRejection(Long studyRecordId, Long sentenceId) {
         assertThatThrownBy(

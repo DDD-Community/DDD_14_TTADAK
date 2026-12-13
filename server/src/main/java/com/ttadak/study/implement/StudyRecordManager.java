@@ -78,6 +78,13 @@ public class StudyRecordManager {
         studyRecordRepository.save(studyRecord);
     }
 
+    /** 연 문장의 순번을 판의 이어 하기 위치로 남긴다. */
+    @Transactional
+    public void openSentence(StudyRecord studyRecord, int seq, int sentenceCount) {
+        studyRecord.openSentence(seq, sentenceCount);
+        studyRecordRepository.save(studyRecord);
+    }
+
     /**
      * 판에 문장 기록을 남긴다. 동시에 처리하는 요청의 자리가 없거나, 같은 판의 앞 요청을 기다리다 상한을 넘기면 기록을 남기지 않고 거절한다(ADR-0015). 롤백된 트랜잭션의
      * 예외를 잡도록 트랜잭션을 열지 않는다.
