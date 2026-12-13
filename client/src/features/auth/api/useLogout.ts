@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { type MutateOptions, useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { useAuthStore } from '@/features/auth/store/authStore';
 import type { ApiRequestError } from '@/shared/api/error';
@@ -16,5 +16,8 @@ export const useLogout = () => {
     },
   });
 
-  return { ...mutation, logout: () => mutation.mutate() };
+  return {
+    ...mutation,
+    logout: (options?: MutateOptions<void, ApiRequestError>) => mutation.mutate(undefined, options),
+  };
 };
