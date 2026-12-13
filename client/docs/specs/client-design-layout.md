@@ -49,19 +49,24 @@ Figma `Radius/*` 변수를 그대로 옮겼다. 화면마다 Figma에 적힌 값
 
 Figma 효과 스타일과 부품에 들어간 그림자를 옮겼다. Tailwind 기본 그림자(`shadow-sm`, `inset-shadow-sm` 등)는 꺼져 있다.
 
-| 토큰              | 클래스          | 값                     | Figma                        | 쓰임         |
-| ----------------- | --------------- | ---------------------- | ---------------------------- | ------------ |
-| `--shadow-dialog` | `shadow-dialog` | `0 12px 40px #000` 12% | 확인 모달 (변수 아님)        | Dialog       |
-| `--shadow-menu`   | `shadow-menu`   | `0 8px 24px #000` 8%   | 더보기·정렬 메뉴 (변수 아님) | DropdownMenu |
-| `--shadow-toast`  | `shadow-toast`  | `0 8px 24px #000` 18%  | 토스트 (변수 아님)           | Toast        |
+| 토큰              | 클래스          | 값                     | Figma                        | 쓰임           |
+| ----------------- | --------------- | ---------------------- | ---------------------------- | -------------- |
+| `--shadow-dialog` | `shadow-dialog` | `0 12px 40px #000` 12% | 확인 모달 (변수 아님)        | Dialog         |
+| `--shadow-menu`   | `shadow-menu`   | `0 8px 24px #000` 8%   | 더보기·정렬 메뉴 (변수 아님) | DropdownMenu   |
+| `--shadow-toast`  | `shadow-toast`  | `0 8px 24px #000` 18%  | 토스트 (변수 아님)           | Toast          |
+| `--shadow-drag`   | `shadow-drag`   | `0 16px 40px #000` 14% | Shadow/Medium                | 끄는 회차 카드 |
 
 focus 테두리(Figma `Focus/Purple`, 보라 3px)는 그림자 토큰 대신 `ring-3 ring-accent`로 그린다. 모달 뒤 배경은 Figma "모달 뒤 흐림"대로 검정 60%와 흐림 10px(`backdrop:bg-pure-black/60 backdrop:backdrop-blur-[10px]`)이다.
 
 ## 애니메이션
 
-| 토큰                 | 클래스             | 값                                     | Figma                           | 쓰임                         |
-| -------------------- | ------------------ | -------------------------------------- | ------------------------------- | ---------------------------- |
-| `--animate-keypress` | `animate-keypress` | `keypress 0.667s ease-in-out infinite` | 로딩 인디케이터 모션 (731:2744) | 키캡 칸이 차례로 눌리는 모양 |
+| 토큰                       | 클래스                   | 값                                               | Figma                           | 쓰임                                                   |
+| -------------------------- | ------------------------ | ------------------------------------------------ | ------------------------------- | ------------------------------------------------------ |
+| `--animate-keypress`       | `animate-keypress`       | `keypress 0.667s ease-in-out infinite`           | 로딩 인디케이터 모션 (731:2744) | 키캡 칸이 차례로 눌리는 모양                           |
+| `--animate-split-progress` | `animate-split-progress` | `split-progress 3.6s ease-in-out infinite`       | 3.1 진행 채움 (1198:46786)      | 회차 나누는 중 진행 막대                               |
+| `--animate-skeleton`       | `animate-skeleton`       | `skeleton 1.2s ease-in-out infinite`             | 3.1 자리 카드 (1198:46812)      | 나누는 중 자리 카드의 깜빡임                           |
+| `--animate-pop-shake`      | `animate-pop-shake`      | `pop-shake 2s infinite both`                     | 3.3 X 그림 (1198:46708)         | 나누기 실패 그림이 2초마다 튀어 오르며 흔들림          |
+| `--animate-rise`           | `animate-rise`           | `rise 0.32s cubic-bezier(0.22, 1, 0.36, 1) both` | 3.3 본문 (1198:46690)           | 실패 화면 글·버튼이 차례로 올라옴(한 번, delay로 차례) |
 
 `prefers-reduced-motion`이면 `motion-reduce:animate-none`으로 멈춘다.
 

@@ -92,7 +92,7 @@ export const tabs: Tab[] = [
         items: [{ text: '수용 기준 · 주 경로', link: '/policy/acceptance' }],
       },
       {
-        text: '7 약관 (초안)',
+        text: '7 약관',
         items: [
           { text: '개인정보 처리방침', link: '/policy/privacy' },
           { text: '서비스 이용약관', link: '/policy/terms' },
