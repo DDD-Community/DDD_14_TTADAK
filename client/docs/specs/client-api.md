@@ -52,7 +52,7 @@ client/
 
 | 하려는 것                                   | 쓰는 것                                                                     |
 | ------------------------------------------- | --------------------------------------------------------------------------- |
-| 화면에서 바로 조회·변경                     | 생성 훅 (`useGetMyProfile()`, `useUpdateNickname()`)                        |
+| 화면에서 바로 조회·변경                     | 생성 훅 (`useGetMyProfile()`, `useUpdateMaterial()`)                        |
 | 캐시 정책(staleTime 등)을 정해 재사용       | `features/<name>/api/`에서 생성 훅이나 `get*QueryOptions()`를 감싼다        |
 | 라우터 loader·`queryClient`에서 조회        | `get*QueryOptions()` + `queryClient.ensureQueryData()`                      |
 | 변경 뒤 캐시 무효화                         | `features/<name>/api/`의 mutation `onSuccess`에서 `get*QueryKey()`로 무효화 |
@@ -60,6 +60,16 @@ client/
 
 - `axios`를 직접 import하지 않는다. lint(`no-restricted-imports`)가 막는다.
 - query key는 손으로 쓰지 않고 `get*QueryKey()`를 쓴다.
+
+### 무한 목록
+
+Orval 설정은 그대로 두고, 생성 함수를 `features/<name>/api/`에서 `useInfiniteQuery`로 감싼다. 예: `features/material/api/material-list.ts`.
+
+- query key: 생성 key 뒤에 `'infinite'`를 붙인다(`[...getListMaterialsQueryKey({ sort }), 'infinite']`). 일반 쿼리와 캐시 모양(`InfiniteData`)이 달라 나누고, 앞부분이 같아 `getListMaterialsQueryKey()`로 함께 무효화된다.
+- `queryFn`의 `signal`은 생성 함수의 세 번째 인자로 넘긴다(`listMaterials(params, undefined, signal)`).
+- `getNextPageParam`은 `@/shared/api/pagination`의 `getNextPage`(`page`는 1부터, 응답의 `hasNext`가 true면 다음 번호)를 쓴다.
+- 화면에서는 목록 끝에 `<InfiniteScrollTrigger />`(`@/shared/ui`)를 둔다.
+- 테스트는 `@/test/render`의 `renderWithProviders`(QueryClient·DialogHost·Toaster)로 그린다.
 
 ## 테스트 (MSW)
 
@@ -99,3 +109,5 @@ server.use(getGetMyProfileMockHandler({ memberId: 1, email: 'user@example.com' }
 - 2026-12-10: 인증 헤더와 401 재발급 추가. 헤더는 상대 경로 요청에 모두 붙이고, 재발급은 서버 code로 판단 ([ADR 0009](../adr/0009-google-login.md)).
 - 2026-12-08: 최초 작성. Orval로 API 클라이언트 생성, `src/shared/lib/api.ts`를 `src/shared/api/client.ts`로 옮김 ([ADR 0008](../adr/0008-api-client-orval.md)).
 - 2026-12-08: 성공 응답의 예시에서도 `data`만 남기도록 함.
+- 2026-12-11: 무한 목록(`useInfiniteQuery` 감싸기) 규칙 추가 (#65).
+- 2026-12-13: 페이지 응답을 `totalPages`에서 `hasNext`로 바꾼 서버 계약(#192) 반영.

@@ -1,7 +1,4 @@
-import iconCopy from '@/shared/assets/icon-copy.svg';
-import iconFileText from '@/shared/assets/icon-file-text.svg';
-import iconFolder from '@/shared/assets/icon-folder.svg';
-import { Icon } from '@/shared/ui';
+import { FileIconCluster } from '@/shared/ui';
 
 // 0.2초 ease-out으로 나타난다(Figma 프로토타입 Smart Animate).
 const FADE_IN = 'transition-opacity duration-200 ease-out starting:opacity-0';
@@ -21,12 +18,7 @@ export const FileDragOverlay = () => (
     <div
       className={`fixed inset-0 z-40 flex flex-col items-center justify-center gap-5.5 text-white ${FADE_IN}`}
     >
-      {/* 아이콘 위치·기울기는 Figma "파일 아이콘"(166×84) 값 */}
-      <div className="relative h-21 w-41.5">
-        <Icon src={iconFileText} className="absolute top-[52px] left-[11.5px] size-8 -rotate-15" />
-        <Icon src={iconCopy} className="absolute top-7 left-[65px] size-9" />
-        <Icon src={iconFolder} className="absolute top-[52px] left-[122.5px] size-8 rotate-15" />
-      </div>
+      <FileIconCluster />
       <div className="flex flex-col items-center gap-1">
         <p className="text-body-24 font-bold">파일을 여기에 놓으세요</p>
         <p className="text-caption-16 font-semibold">PDF · DOCX · TXT · MD 파일, 20MB까지</p>
