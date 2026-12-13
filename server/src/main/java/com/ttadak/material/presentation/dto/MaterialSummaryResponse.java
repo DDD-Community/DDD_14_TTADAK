@@ -1,9 +1,9 @@
 package com.ttadak.material.presentation.dto;
 
+import com.ttadak.material.domain.ButtonState;
 import com.ttadak.material.domain.Material;
+import com.ttadak.material.domain.MaterialCard;
 import com.ttadak.material.domain.ProcessingStatus;
-import com.ttadak.section.domain.ButtonState;
-import com.ttadak.section.domain.MaterialCard;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.LocalDateTime;
 import lombok.AccessLevel;

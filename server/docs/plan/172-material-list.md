@@ -20,7 +20,7 @@
 - 표현: `MaterialController.findMaterials(memberId, sort, page, size)` → `FindMaterialPage.of(sort, OffsetLimit.of(page, size))` → `MaterialService.findMaterials` → `MaterialSummaryResponse.from`을 `PageResponse.of(content, hasNext)`로 묶음
   - 세 값은 `@RequestParam`으로 받는다. 기본값은 `RECENTLY_STUDIED`, 1, 20. `page`는 1 이상이고 `size`는 10 이상 30 이하다(2026-12-11 사용자 결정). `@Min`과 `@Max`는 컨트롤러와 `MaterialControllerDocs`에 같게 둔다. `page`와 `size`는 공용 `OffsetLimit`(`shared/page`)으로 묶어 넘긴다.
   - 정렬 enum `MaterialSort(RECENTLY_STUDIED, RECENTLY_ADDED, TITLE)`은 자료의 구현 계층에 둔다. 조회 조건이고 도메인의 개념이 아니다.
-- 응용: `MaterialService.findMaterials(memberId, FindMaterialPage)`. 자료 목록의 주인이 자료라서 자료 도메인에 두고, 회차 도메인의 `SectionReader`를 부른다(ADR-0013)
+- 응용: `MaterialService.findMaterials(memberId, FindMaterialPage)`. 자료 목록의 주인이 자료라서 자료 도메인에 두고, 회차 도메인의 `SectionReader`를 부른다. 자료 도메인은 회차 도메인의 `SectionReader` 말고는 참조하지 않는다(ADR-0013)
   1. `MaterialReader.findAll(memberId, sort, offsetLimit)` → `MaterialSlice(materials, hasNext)`
   2. `SectionReader.findCards(materials)` → `List<MaterialCard>`
   3. `MaterialCards.of(cards, hasNext)`를 돌려준다
@@ -30,7 +30,7 @@
   - `SectionReader.findCards`: 자료들의 id로 회차 수와 회차 글자 수의 합을 한 번의 묶음 조회로 구하고, DRAFT인 자료는 자료 본문의 초안에서 회차 수를 따로 한 번의 묶음 조회로 구해, 자료마다 `MaterialCard`를 만든다. 확정하지 않았고 초안도 아닌 자료는 0이다. #154가 같은 이름의 클래스를 만들어, 늦게 병합하는 쪽이 둘을 합친다.
   - 인프라: `MaterialQueryDslRepository.findAll`(QueryDSL. `MaterialRepository`가 상속한다), `SectionRepository`에 자료별 합계의 묶음 조회, `MaterialContentRepository`에 자료별 초안의 묶음 조회(초안 칼럼만 읽는 projection)
 - 공통: 전역 예외 처리기는 요청 본문, multipart 폼과 같이 `@RequestParam`의 검증 실패와 타입 불일치도 필드로 응답한다.
-- 도메인: `MaterialCard`(회차 도메인의 record)가 자료와 회차 합계로 `sectionCount`, `charCount`, `completedSectionCount`, 버튼 이름을 스스로 답한다. 버튼 이름은 자료의 처리 상태로 답하고(null이 없다), 응답 DTO는 값만 옮긴다. 자료는 최근 학습 시각이 있는지(`isStudied`)와 확정했는지(`isConfirmed`)를 답한다.
+- 도메인: `MaterialCard`(자료 도메인의 record)가 자료와 회차 합계로 `sectionCount`, `charCount`, `completedSectionCount`, 버튼 이름을 스스로 답한다. 버튼 이름은 자료의 처리 상태로 답하고(null이 없다), 응답 DTO는 값만 옮긴다. 자료는 최근 학습 시각이 있는지(`isStudied`)와 확정했는지(`isConfirmed`)를 답한다.
 - DTO
   - 입력: `FindMaterialPage(sort, offsetLimit)`
   - 응용 결과: `MaterialCards(cards, hasNext)`

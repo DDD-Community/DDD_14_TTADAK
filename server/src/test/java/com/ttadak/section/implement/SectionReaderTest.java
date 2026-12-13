@@ -4,13 +4,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 
 import com.ttadak.material.domain.Material;
+import com.ttadak.material.domain.MaterialCard;
 import com.ttadak.material.domain.ProcessingStatus;
 import com.ttadak.material.fixture.MaterialContentFixture;
 import com.ttadak.material.fixture.MaterialFixture;
 import com.ttadak.material.infrastructure.MaterialContentRepository;
 import com.ttadak.material.infrastructure.MaterialRepository;
 import com.ttadak.section.domain.DraftSection;
-import com.ttadak.section.domain.MaterialCard;
 import com.ttadak.section.domain.Section;
 import com.ttadak.section.domain.SectionSummary;
 import com.ttadak.section.domain.Sections;

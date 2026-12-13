@@ -1,6 +1,6 @@
 package com.ttadak.material.application.dto;
 
-import com.ttadak.section.domain.MaterialCard;
+import com.ttadak.material.domain.MaterialCard;
 import java.util.List;
 import lombok.AccessLevel;
 import lombok.Builder;

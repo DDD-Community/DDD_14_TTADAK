@@ -25,6 +25,7 @@
 | 실패한 파일 이름 | failedFileName | 원본 파일 중 글 뽑기 실패로 표시한 파일의 이름. 자료는 저장하지 않는다. 처리 상태가 FAILED가 아니거나 표시한 원본 파일이 없으면 없다 |
 | 목록에 오는 처리 상태 | LISTED | 1사이클의 내 자료 목록에 오는 처리 상태. SPLITTING, REFINING, DRAFT, CONFIRMED다. EXTRACTING은 오지 않는다(HOM-12). 실패 이유가 SPLIT_FAILED인 FAILED 자료도 목록에 온다(HOM-06) |
 | 최근 학습 시각 | lastStudiedAt | 마지막으로 문장을 마친 시각. 홈 정렬에 쓴다 |
+| 자료 카드 | MaterialCard | 내 자료 화면의 자료 하나. 자료와 회차 수를 갖고, 확정한 자료는 회차 글자 수의 합도 갖는다. 회차 수는 확정한 자료는 확정한 회차의 수이고 초안인 자료는 초안의 회차 수다(HOM-03 자료 카드) |
 
 ## 애그리거트
 ### 자료 (`Material`, 루트: 자료)

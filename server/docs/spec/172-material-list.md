@@ -1,7 +1,7 @@
 # Spec: 내 자료 목록 조회 API 구현
 
 - 상태: 승인
-- 관련: `docs/domain/section.md`의 자료 카드, `docs/domain/material.md`, ADR-0007, `docs/api/openapi.yml`의 `listMaterials`, HOM-02 순서, HOM-03 자료 카드, HOM-06 처리 중인 자료, HOM-12 글 뽑기 중·실패 카드, LOG-907 버튼 이름, LOG-911 최근 학습 시각
+- 관련: `docs/domain/material.md`의 자료 카드, ADR-0007, `docs/api/openapi.yml`의 `listMaterials`, HOM-02 순서, HOM-03 자료 카드, HOM-06 처리 중인 자료, HOM-12 글 뽑기 중·실패 카드, LOG-907 버튼 이름, LOG-911 최근 학습 시각
 
 ## 목표
 회원이 내 자료 화면에서 자기 자료를 카드로 본다. 정렬을 바꾸고 다음 페이지를 이어서 받는다.

@@ -1,9 +1,9 @@
 package com.ttadak.section.implement;
 
 import com.ttadak.material.domain.Material;
+import com.ttadak.material.domain.MaterialCard;
 import com.ttadak.material.infrastructure.ContentDraft;
 import com.ttadak.material.infrastructure.MaterialContentRepository;
-import com.ttadak.section.domain.MaterialCard;
 import com.ttadak.section.domain.SectionSummary;
 import com.ttadak.section.domain.Sections;
 import com.ttadak.section.infrastructure.MaterialSectionTotal;

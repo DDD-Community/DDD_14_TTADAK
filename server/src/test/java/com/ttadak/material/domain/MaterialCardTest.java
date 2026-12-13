@@ -1,10 +1,7 @@
-package com.ttadak.section.domain;
+package com.ttadak.material.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.ttadak.material.domain.FailureReason;
-import com.ttadak.material.domain.Material;
-import com.ttadak.material.domain.ProcessingStatus;
 import com.ttadak.material.fixture.MaterialFixture;
 import com.ttadak.shared.Covers;
 import java.time.LocalDateTime;
