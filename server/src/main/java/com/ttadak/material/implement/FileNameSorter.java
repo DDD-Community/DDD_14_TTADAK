@@ -7,7 +7,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * 올린 파일을 파일 이름의 자연 정렬 순서로 놓는다. 이름의 숫자는 수의 크기로 비교해 `2주차`가 `10주차`보다 앞이다 (LOG-104 파일 순서).
+ * 올린 파일을 파일 이름의 자연 정렬 순서로 놓는다. 이름의 숫자는 수의 크기로 비교해 `2주차`가 `10주차`보다 앞이다.
  */
 public final class FileNameSorter {
 

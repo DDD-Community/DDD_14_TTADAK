@@ -3,6 +3,7 @@ package com.ttadak.material.implement;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.ttadak.material.domain.FailureReason;
 import com.ttadak.material.domain.FileFormat;
 import com.ttadak.shared.Covers;
 import java.io.ByteArrayInputStream;
@@ -573,7 +574,8 @@ class DocxExtractorTest {
     @MethodSource("unreadableDocx")
     void 열리지_않는_docx는_파일을_읽지_못한다(String name, byte[] content) {
         assertThatThrownBy(() -> docxExtractor.extract(content))
-            .isInstanceOf(FileNotReadableException.class);
+            .isInstanceOf(UnextractableFileException.class)
+            .hasFieldOrPropertyWithValue("reason", FailureReason.EXTRACTION_FAILED);
     }
 
     static Stream<Arguments> unreadableDocx() {
@@ -606,7 +608,8 @@ class DocxExtractorTest {
         byte[] content = withEmf(docx("<w:p><w:r><w:t>본문</w:t></w:r></w:p>"), size, NO_MARK);
 
         assertThatThrownBy(() -> docxExtractor.extract(content))
-            .isInstanceOf(ContentTooLargeException.class);
+            .isInstanceOf(UnextractableFileException.class)
+            .hasFieldOrPropertyWithValue("reason", FailureReason.CONTENT_TOO_LARGE);
     }
 
     @Covers("55:AC-16")
@@ -629,7 +632,8 @@ class DocxExtractorTest {
         byte[] content = withEmf(docx, rest, BYTES_PER_MARK);
 
         assertThatThrownBy(() -> docxExtractor.extract(content))
-            .isInstanceOf(ContentTooLargeException.class);
+            .isInstanceOf(UnextractableFileException.class)
+            .hasFieldOrPropertyWithValue("reason", FailureReason.CONTENT_TOO_LARGE);
     }
 
     @Covers("55:AC-17")
@@ -642,7 +646,8 @@ class DocxExtractorTest {
         byte[] content = withSplitMarker(withEmfs);
 
         assertThatThrownBy(() -> docxExtractor.extract(content))
-            .isInstanceOf(ContentTooLargeException.class);
+            .isInstanceOf(UnextractableFileException.class)
+            .hasFieldOrPropertyWithValue("reason", FailureReason.CONTENT_TOO_LARGE);
     }
 
     @Covers("55:AC-13")

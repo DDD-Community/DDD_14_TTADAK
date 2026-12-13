@@ -28,4 +28,13 @@ public class MaterialReader {
         return material;
     }
 
+    public Material findConfirmed(Long memberId, Long materialId) {
+        Material material = find(memberId, materialId);
+        if (!material.isConfirmed()) {
+            throw new CustomException(ErrorCode.MATERIAL_NOT_CONFIRMED);
+        }
+
+        return material;
+    }
+
 }

@@ -212,6 +212,10 @@ public class Material extends BaseEntity {
         return processingStatus == ProcessingStatus.DRAFT;
     }
 
+    public boolean isConfirmed() {
+        return processingStatus == ProcessingStatus.CONFIRMED;
+    }
+
     public FailureReason failureReasonIfFailed() {
         if (processingStatus == ProcessingStatus.FAILED) {
             return failureReason;

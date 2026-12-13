@@ -40,7 +40,7 @@ import org.junit.jupiter.api.Test;
 class MaterialServiceTest {
 
     private static final long MEMBER_ID = 1L;
-    // 30자 이상이라 분량 안이다 (LOG-411 분량)
+    // 30자 이상이라 분량 안이다
     private static final String TEXT = "광합성은 식물이 빛 에너지를 화학 에너지로 바꾸는 과정이다.";
 
     private final MaterialService materialService;
@@ -75,7 +75,7 @@ class MaterialServiceTest {
     @Covers("53:AC-10")
     @Test
     void 파일_검사에서_거절된_업로드는_자료를_만들지_않는다() {
-        NewMaterial newMaterial = NewMaterial.of("생물", List.of(file("1주차.pdf", TEXT)));
+        NewMaterial newMaterial = NewMaterial.of("생물", List.of(file("1주차.hwp", TEXT)));
 
         assertThatThrownBy(() -> materialService.upload(newMaterial, MEMBER_ID))
             .isInstanceOf(CustomException.class);

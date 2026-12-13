@@ -22,6 +22,7 @@ repositories {
 // Spring Boot 의존성 관리 밖에 있는 라이브러리의 버전
 val archunitVersion = "1.5.1"
 val poiVersion = "5.4.1"
+val pdfboxVersion = "3.0.8"
 val lombok = "org.projectlombok:lombok"
 
 dependencies {
@@ -42,6 +43,9 @@ dependencies {
     implementation("org.apache.poi:poi-ooxml:$poiVersion")
     // POI가 쓰는 zip 읽기. 열기 전에 같은 방식으로 풀린 크기를 센다. 테스트(testcontainers가 1.28.0을 가져옴)와 운영이 같은 버전을 쓰게 적는다
     implementation("org.apache.commons:commons-compress:1.28.0")
+
+    // PDF 글 뽑기
+    implementation("org.apache.pdfbox:pdfbox:$pdfboxVersion")
 
     // Lombok
     compileOnly(lombok)
