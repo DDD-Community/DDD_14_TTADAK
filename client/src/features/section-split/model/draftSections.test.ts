@@ -2,12 +2,16 @@ import { describe, expect, it } from 'vitest';
 
 import {
   displayTitle,
+  editParagraph,
   fromDraft,
   makeItem,
   clampTitle,
   isTitleValid,
   removeItem,
   renameItem,
+  mergeWithNext,
+  splitItem,
+  toParagraphs,
   summarize,
   toConfirmBody,
 } from '@/features/section-split/model/draftSections';
@@ -102,5 +106,89 @@ describe('removeItem', () => {
       makeItem({ title, keywords: [title], content: title }),
     );
     expect(removeItem(items, items[1].key).map((item) => item.title)).toEqual(['가', '다']);
+  });
+});
+
+describe('toParagraphs', () => {
+  it('줄바꿈으로 끊고 빈 줄은 문단으로 치지 않는다', () => {
+    const content = '첫 문단\n\n둘째 문단\n   \n셋째';
+    expect(toParagraphs(content)).toEqual([
+      { text: '첫 문단', start: 0, end: 4 },
+      { text: '둘째 문단', start: 6, end: 11 },
+      { text: '셋째', start: 16, end: 18 },
+    ]);
+  });
+});
+
+describe('splitItem', () => {
+  const source = makeItem({ title: '고려', keywords: ['왕건'], content: '가나\n\n다라\n마' });
+  const other = makeItem({ title: '조선', keywords: ['세종'], content: '바' });
+
+  it('고른 문단 앞에서 둘로 나누고 새 회차는 제목을 비우고 키워드를 물려받는다', () => {
+    const [front, back, rest] = splitItem([source, other], source.key, 1);
+
+    expect(front).toMatchObject({ key: source.key, title: '고려', content: '가나', charCount: 2 });
+    expect(back).toMatchObject({
+      title: '',
+      keywords: ['왕건'],
+      content: '다라\n마',
+      charCount: 3,
+    });
+    expect(back?.key).not.toBe(source.key);
+    expect(rest).toBe(other);
+  });
+
+  it('첫 문단 앞이나 마지막 문단 뒤에서는 나누지 않는다', () => {
+    expect(splitItem([source], source.key, 0)).toEqual([source]);
+    expect(splitItem([source], source.key, 3)).toEqual([source]);
+  });
+});
+
+describe('mergeWithNext', () => {
+  const source = makeItem({ title: '고려', keywords: ['왕건'], content: '가나\n\n다라\n마' });
+  const other = makeItem({ title: '조선', keywords: ['세종'], content: '바' });
+
+  it('나눈 두 회차를 다시 합치고, 나눈 뒤 고친 글자는 남긴다', () => {
+    const split = splitItem([source, other], source.key, 1);
+    const backKey = split[1]?.key ?? '';
+    const edited = editParagraph(split, backKey, 0, '다라바');
+
+    const merged = mergeWithNext(edited, source.key, backKey, '\n\n');
+
+    expect(merged).toHaveLength(2);
+    expect(merged[0]).toMatchObject({
+      key: source.key,
+      title: '고려',
+      content: '가나\n\n다라바\n마',
+      charCount: 6,
+    });
+    expect(merged[1]).toBe(other);
+  });
+
+  it('두 회차가 붙어 있지 않으면 그대로 둔다', () => {
+    const items = [source, other];
+    expect(mergeWithNext(items, source.key, 'none', '\n')).toBe(items);
+    expect(mergeWithNext(items, other.key, source.key, '\n')).toBe(items);
+  });
+});
+
+describe('editParagraph', () => {
+  const source = makeItem({ title: '고려', keywords: ['왕건'], content: '가나\n\n다라\n마' });
+
+  it('고른 문단만 바꾸고 글자 수를 다시 센다', () => {
+    const [edited] = editParagraph([source], source.key, 1, '다라바사');
+
+    expect(edited).toMatchObject({
+      key: source.key,
+      content: '가나\n\n다라바사\n마',
+      charCount: 7,
+    });
+  });
+
+  it('줄바꿈은 빈칸으로 바꾸고, 비우거나 같으면 그대로 둔다', () => {
+    expect(editParagraph([source], source.key, 0, '가\n나')[0]?.content).toBe('가 나\n\n다라\n마');
+    const items = [source];
+    expect(editParagraph(items, source.key, 0, '  ')).toBe(items);
+    expect(editParagraph(items, source.key, 0, '가나')[0]).toBe(source);
   });
 });

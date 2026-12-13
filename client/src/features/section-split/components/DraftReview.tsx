@@ -1,5 +1,6 @@
 import { useState } from 'react';
 
+import { ContentEditor } from '@/features/section-split/components/ContentEditor';
 import { SectionCard } from '@/features/section-split/components/SectionCard';
 import { SplitHeading, type SplitSource } from '@/features/section-split/components/SplitHeading';
 import { SplitSummary } from '@/features/section-split/components/SplitSummary';
@@ -13,6 +14,7 @@ import {
 } from '@/features/section-split/model/draftSections';
 import type { GetDraft200 } from '@/shared/api/generated/model/getDraft200';
 import iconPencil from '@/shared/assets/icon-pencil.svg';
+import iconScissors from '@/shared/assets/icon-scissors.svg';
 import iconTrash from '@/shared/assets/icon-trash.svg';
 import { objectParticle } from '@/shared/lib/korean';
 import { Button, dialog, DropdownMenu, Icon, MoreButton, toast } from '@/shared/ui';
@@ -42,10 +44,32 @@ export const DraftReview = ({
   const [items, setItems] = useState(() => fromDraft(draft));
   // 제목을 고치는 회차. 고치는 동안에는 다른 버튼을 누를 수 없다(LOG-509).
   const [editingKey, setEditingKey] = useState<string>();
+  // 직접 내용 수정하기를 연 회차. 열려 있으면 회차 목록 대신 편집 화면을 보인다(3.2.6).
+  const [contentKey, setContentKey] = useState<string>();
   const summary = summarize(items);
   // 짧은 자료 안내는 처음 받은 초안으로 정한다. 빼서 1회차가 남은 것과는 다르다.
   const single = draft.sections?.length === 1;
   const locked = editingKey !== undefined || confirming;
+
+  if (contentKey !== undefined) {
+    return (
+      <ContentEditor
+        items={items}
+        initialKey={contentKey}
+        source={source}
+        onSave={(next) => {
+          setItems(next);
+          setContentKey(undefined);
+        }}
+        onCancel={() => setContentKey(undefined)}
+      />
+    );
+  }
+
+  const openContentEditor = (key: string) => {
+    setContentKey(key);
+    window.scrollTo({ top: 0 });
+  };
 
   return (
     <>
@@ -128,6 +152,11 @@ export const DraftReview = ({
                     label={`${order}회차 더보기`}
                     items={[
                       { label: '제목 수정', icon: iconPencil, onSelect: startEditing },
+                      {
+                        label: '직접 내용 수정하기',
+                        icon: iconScissors,
+                        onSelect: () => openContentEditor(item.key),
+                      },
                       {
                         label: '이 회차 빼기',
                         icon: iconTrash,
