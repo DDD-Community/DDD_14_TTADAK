@@ -1,8 +1,6 @@
 spring:
   application:
     name: ttadak
-  profiles:
-    active: local
   jpa:
     open-in-view: false
   web:
@@ -13,6 +11,20 @@ spring:
       # 파일 하나와 합계의 한도는 20MB다(LOG-102 용량). FileValidator가 거절하고, 요청 한도는 폼 값과 경계의 여유로 5MB를 더 둔다.
       max-file-size: 20MB
       max-request-size: 25MB
+
+server:
+  shutdown: graceful
+  forward-headers-strategy: native
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: false
 
 ttadak:
   auth:

@@ -8,8 +8,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface MemberRepository extends JpaRepository<Member, Long> {
 
-    boolean existsBySocialAccountAndStatus(SocialAccount socialAccount, EntityStatus status);
-
     Optional<Member> findBySocialAccountAndStatus(SocialAccount socialAccount, EntityStatus status);
 
     Optional<Member> findByIdAndStatus(Long id, EntityStatus status);
