@@ -21,4 +21,9 @@ public interface SentenceRepository extends JpaRepository<Sentence, Long> {
         """)
     int softDeleteBySectionIdInAndStatus(Collection<Long> sectionIds, EntityStatus status, LocalDateTime deletedAt);
 
+    /** 회차의 문장 행을 DB에서 지운다. 삭제 상태인지 보지 않는다. */
+    @Modifying
+    @Query("delete from Sentence s where s.sectionId in :sectionIds")
+    int deleteBySectionIdIn(Collection<Long> sectionIds);
+
 }

@@ -30,4 +30,16 @@ public interface SentenceRecordRepository extends JpaRepository<SentenceRecord, 
         LocalDateTime deletedAt
     );
 
+    /** 회차의 학습 기록에 딸린 문장 기록 행을 DB에서 지운다. 삭제 상태인지 보지 않고, 문장 기록이 많아 엔티티로 읽지 않는다. */
+    @Modifying
+    @Query("""
+        delete from SentenceRecord sr
+        where sr.studyRecordId in (
+            select studyRecord.id
+            from StudyRecord studyRecord
+            where studyRecord.sectionId in :sectionIds
+        )
+        """)
+    int deleteByStudyRecordSectionIdIn(Collection<Long> sectionIds);
+
 }

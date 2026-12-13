@@ -5,6 +5,7 @@ import com.ttadak.section.domain.DraftSection;
 import com.ttadak.section.domain.Section;
 import com.ttadak.section.domain.SectionsConfirmedEvent;
 import com.ttadak.section.domain.SectionsDeletedEvent;
+import com.ttadak.section.domain.SectionsPurgedEvent;
 import com.ttadak.section.infrastructure.SectionRepository;
 import com.ttadak.section.infrastructure.SentenceRepository;
 import com.ttadak.shared.entity.EntityStatus;
@@ -53,6 +54,20 @@ public class SectionManager {
         sectionRepository.softDeleteByIdInAndStatus(sectionIds, EntityStatus.ACTIVE, deletedAt);
         eventPublisher.publishEvent(new SectionsDeletedEvent(sectionIds, deletedAt));
         log.info("[SectionManager] 회차 삭제 - materialId={}, sectionCount={}", materialId, sectionIds.size());
+    }
+
+    /** 자료들의 회차와 그 회차의 문장의 행을 DB에서 지우고 회차 정리 이벤트를 낸다. 지울 회차가 없으면 이벤트를 내지 않는다. */
+    @Transactional
+    public void purge(List<Long> materialIds) {
+        List<Long> sectionIds = sectionRepository.findIdsByMaterialIdIn(materialIds);
+        if (sectionIds.isEmpty()) {
+            return;
+        }
+
+        sentenceRepository.deleteBySectionIdIn(sectionIds);
+        sectionRepository.deleteByIdIn(sectionIds);
+        eventPublisher.publishEvent(new SectionsPurgedEvent(sectionIds));
+        log.info("[SectionManager] 회차 정리 - sectionCount={}", sectionIds.size());
     }
 
 }

@@ -39,4 +39,9 @@ public interface MaterialContentRepository extends JpaRepository<MaterialContent
         """)
     int softDeleteByMaterialIdAndStatus(Long materialId, EntityStatus status, LocalDateTime deletedAt);
 
+    /** 원문과 초안이 커서 엔티티로 읽지 않고 자료 본문의 행을 DB에서 지운다. 삭제 상태인지 보지 않는다. */
+    @Modifying
+    @Query("delete from MaterialContent mc where mc.materialId in :materialIds")
+    int deleteByMaterialIdIn(Collection<Long> materialIds);
+
 }
