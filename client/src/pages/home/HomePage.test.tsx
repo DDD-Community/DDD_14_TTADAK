@@ -91,6 +91,11 @@ const renderHome = ({
         path: '/upload',
         component: () => <h1>자료 넣기 화면</h1>,
       }),
+      createRoute({
+        getParentRoute: () => rootRoute,
+        path: '/materials/$materialId',
+        component: () => <h1>회차 목록</h1>,
+      }),
     ]),
     history: createMemoryHistory({ initialEntries: ['/'] }),
   });
@@ -151,18 +156,49 @@ describe('HomePage', () => {
 
   it('키보드로는 제목에서 고르고, 카드의 버튼을 누르면 고르지 않는다', async () => {
     const user = userEvent.setup();
-    server.use(getListMaterialsMockHandler(page(MATERIALS)));
+    // 확정한 자료의 버튼은 회차 목록으로 가서, 이동하지 않는 실패 카드의 버튼으로 본다.
+    server.use(
+      getListMaterialsMockHandler(
+        page([
+          material({ materialId: 1, title: '한국사_핵심정리', lastStudiedAt: STUDIED_AT }),
+          material({
+            materialId: 4,
+            title: '행정법 총론',
+            status: 'FAILED',
+            buttonState: 'VIEW_DETAIL',
+          }),
+        ]),
+      ),
+    );
     renderHome();
     const [, second] = await screen.findAllByRole('article');
     const title = within(second).getByRole('button', { name: '행정법 총론' });
 
-    await user.click(within(second).getByRole('button', { name: '이어서 하기' }));
+    await user.click(within(second).getByRole('button', { name: '자세히 보기' }));
     expect(title).not.toHaveAttribute('aria-current');
 
     title.focus();
     await user.keyboard('{Enter}');
     expect(title).toHaveAttribute('aria-current', 'true');
   });
+
+  it.each([
+    ['START', '시작하기'],
+    ['CONTINUE', '이어서 하기'],
+    ['RESTART', '다시 하기'],
+  ] as const)(
+    '확정한 자료의 %s 버튼을 누르면 그 자료의 회차 목록으로 간다',
+    async (buttonState, label) => {
+      const user = userEvent.setup();
+      server.use(getListMaterialsMockHandler(page([material({ materialId: 7, buttonState })])));
+      const { router } = renderHome();
+
+      await user.click(await screen.findByRole('button', { name: label }));
+
+      expect(await screen.findByRole('heading', { name: '회차 목록' })).toBeVisible();
+      expect(router.state.location.pathname).toBe('/materials/7');
+    },
+  );
 
   it('학습 기록이 없으면 60개까지만 더 받는다', async () => {
     let requests = 0;

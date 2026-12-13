@@ -1,8 +1,9 @@
-import { Link } from '@tanstack/react-router';
+import { Link, useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 
 import {
   toMaterialCardView,
+  type MaterialCardState,
   useLastStudiedMaterialId,
   useMaterialList,
   useRemoveMaterial,
@@ -35,8 +36,9 @@ export type HomePageProps = {
   onSortChange: (sort: MaterialSort) => void;
 };
 
-// TODO(#65): 카드 버튼이 가는 화면(필사·회차 확정·실패)은 각 이슈에서 만든다.
-const noop = () => {};
+// 확정한 자료의 버튼(시작하기·이어서 하기·다시 하기)은 회차 목록으로 간다(LOG-907, 12/11 PM 결정).
+// 다른 상태의 카드 버튼(처리 중 로딩 등)과 같은 Button 모양·상태를 쓰려고 링크가 아니라 버튼에서 이동한다.
+const OPENS_SECTION_LIST = new Set<MaterialCardState>(['start', 'continue', 'restart']);
 
 const UploadLink = ({ variant, size }: Parameters<typeof buttonClassName>[0] & object) => (
   <Link to="/upload" className={buttonClassName({ variant, size })}>
@@ -48,6 +50,7 @@ const UploadLink = ({ variant, size }: Parameters<typeof buttonClassName>[0] & o
 export const HomePage = ({ sort, onSortChange }: HomePageProps) => {
   // 상대 시각의 기준. 렌더마다 바뀌지 않게 처음 그릴 때 한 번 정한다.
   const [now] = useState(() => new Date());
+  const navigate = useNavigate();
   const list = useMaterialList(sort);
   const materials = list.data ?? [];
   // 강조할 카드. 고르기 전에는 가장 최근에 학습한 자료다. 고른 자료가 지워지면 다시 그 자료로 돌아간다.
@@ -124,13 +127,18 @@ export const HomePage = ({ sort, onSortChange }: HomePageProps) => {
           {materials.map((material) => {
             const { materialId } = material;
             const title = material.title ?? '';
+            const view = toMaterialCardView(material, now);
             return (
               <li key={materialId}>
                 <MaterialCardItem
                   title={title}
-                  view={toMaterialCardView(material, now)}
+                  view={view}
                   active={materialId === activeId}
-                  onAction={noop}
+                  onAction={() => {
+                    // TODO: 처리 중·실패·확정 전 카드의 버튼은 회차 나누기 화면과 이을 때 붙인다.
+                    if (materialId === undefined || !OPENS_SECTION_LIST.has(view.state)) return;
+                    void navigate({ to: '/materials/$materialId', params: { materialId } });
+                  }}
                   onSelect={() => setSelectedId(materialId)}
                   onRename={() => {
                     if (materialId !== undefined) setRenaming({ id: materialId, title });
