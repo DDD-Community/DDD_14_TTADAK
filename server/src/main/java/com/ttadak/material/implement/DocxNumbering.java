@@ -16,7 +16,7 @@ import org.apache.poi.xwpf.usermodel.XWPFStyles;
 import org.w3c.dom.Node;
 
 /**
- * 문서 하나의 번호 정의와 스타일을 읽고, 문단을 문서 안의 순서대로 받아 Word 화면에 보이는 자동 번호의 글자를 만든다 (LOG-204 docx). 목록(`num`)마다, 단계마다
+ * 문서 하나의 번호 정의와 스타일을 읽고, 문단을 문서 안의 순서대로 받아 Word 화면에 보이는 자동 번호의 글자를 만든다. 목록(`num`)마다, 단계마다
  * 따로 센다. 다시 세기 단계(`lvlRestart`), 법률 번호(`isLgl`), 숨긴 번호, 번호 정의 하나를 가리키는 목록 여럿을 이어서 세기는 다루지 않는다.
  */
 final class DocxNumbering {

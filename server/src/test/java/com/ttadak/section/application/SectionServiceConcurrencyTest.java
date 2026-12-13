@@ -2,6 +2,8 @@ package com.ttadak.section.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.ttadak.material.application.MaterialService;
+import com.ttadak.material.application.dto.RenameMaterial;
 import com.ttadak.material.domain.DraftSection;
 import com.ttadak.material.domain.FileText;
 import com.ttadak.material.domain.Material;
@@ -40,11 +42,13 @@ import org.springframework.data.domain.Sort;
 class SectionServiceConcurrencyTest {
 
     private static final int REQUEST_COUNT = 5;
+    private static final int RACE_ROUND_COUNT = 20;
     private static final Long MEMBER_ID = 1L;
     private static final String FIRST_TEXT = "구석기 시대에는 뗀석기를 썼다.";
     private static final String SECOND_TEXT = "신석기 시대에는 간석기를 썼다.";
 
     private final SectionService sectionService;
+    private final MaterialService materialService;
     private final MaterialRepository materialRepository;
     private final MaterialContentRepository materialContentRepository;
     private final SectionRepository sectionRepository;
@@ -169,6 +173,49 @@ class SectionServiceConcurrencyTest {
 
         assertThat(unexpected).isEmpty();
         assertThat(succeeded).hasSize(1);
+    }
+
+    @Covers({"173:AC-7", "R-MAT-6"})
+    @Test
+    void 같은_자료의_이름_바꾸기와_확정이_동시에_오면_둘_다_성공하고_확정한_자료의_이름이_바뀐다() throws InterruptedException {
+        for (int round = 0; round < RACE_ROUND_COUNT; round++) {
+            Long materialId = draftMaterial();
+            ConfirmDraft confirmDraft = confirmDraft(materialId);
+            RenameMaterial renameMaterial = RenameMaterial.of(materialId, "한국사 총정리");
+            var start = new CountDownLatch(1);
+            var done = new CountDownLatch(2);
+            Queue<Throwable> failures = new ConcurrentLinkedQueue<>();
+
+            try (ExecutorService executor = Executors.newFixedThreadPool(2)) {
+                executor.submit(() -> {
+                    try {
+                        start.await();
+                        materialService.rename(MEMBER_ID, renameMaterial);
+                    } catch (Throwable ex) {
+                        failures.add(ex);
+                    } finally {
+                        done.countDown();
+                    }
+                });
+                executor.submit(() -> {
+                    try {
+                        start.await();
+                        sectionService.confirm(MEMBER_ID, confirmDraft);
+                    } catch (Throwable ex) {
+                        failures.add(ex);
+                    } finally {
+                        done.countDown();
+                    }
+                });
+                start.countDown();
+                assertThat(done.await(10, TimeUnit.SECONDS)).isTrue();
+            }
+
+            assertThat(failures).isEmpty();
+            Material saved = materialRepository.findById(materialId).orElseThrow();
+            assertThat(saved.getProcessingStatus()).isEqualTo(ProcessingStatus.CONFIRMED);
+            assertThat(saved.getTitle()).isEqualTo("한국사 총정리");
+        }
     }
 
     private ProcessingStatus processingStatusOf(Long materialId) {

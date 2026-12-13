@@ -20,6 +20,7 @@ import org.springframework.security.oauth2.jwt.JwtClaimsSet;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestConstructor;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -29,6 +30,7 @@ import org.springframework.web.bind.annotation.RestController;
 /** 표현 계층 테스트의 공통 설정(SecurityTestConfig)은 모든 요청을 허용해서, 여기서는 실제 보안 설정을 쓴다. */
 @WebMvcTest(SecurityConfigTest.SecurityProbeController.class)
 @Import({SecurityConfig.class, JwtConfig.class, SecurityConfigTest.SecurityProbeController.class})
+@ActiveProfiles("test")
 @TestConstructor(autowireMode = TestConstructor.AutowireMode.ALL)
 class SecurityConfigTest {
 

@@ -106,4 +106,35 @@ class MaterialReaderTest {
             .isEqualTo(ErrorCode.MATERIAL_DRAFT_NOT_READY);
     }
 
+    @Covers("93:AC-1")
+    @Test
+    void 회원이_CONFIRMED인_자기_자료를_확정_상태로_찾으면_그_자료를_돌려준다() {
+        Material mine = materialRepository.save(
+            MaterialFixture.material()
+                .memberId(1L)
+                .processingStatus(ProcessingStatus.CONFIRMED)
+                .create()
+        );
+
+        Material found = materialReader.findConfirmed(1L, mine.getId());
+
+        assertThat(found.getId()).isEqualTo(mine.getId());
+    }
+
+    @Covers("93:AC-2")
+    @Test
+    void CONFIRMED가_아닌_자기_자료를_확정_상태로_찾으면_아직_확정하지_않았다며_거절된다() {
+        Material mine = materialRepository.save(
+            MaterialFixture.material()
+                .memberId(1L)
+                .processingStatus(ProcessingStatus.DRAFT)
+                .create()
+        );
+
+        assertThatThrownBy(() -> materialReader.findConfirmed(1L, mine.getId()))
+            .isInstanceOf(CustomException.class)
+            .extracting("errorCode")
+            .isEqualTo(ErrorCode.MATERIAL_NOT_CONFIRMED);
+    }
+
 }

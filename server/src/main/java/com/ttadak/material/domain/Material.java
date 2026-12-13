@@ -93,6 +93,16 @@ public class Material extends BaseEntity {
         return material;
     }
 
+    /** 글을 뽑거나 회차를 나누는 중인 자료는 이름을 바꾸지 못한다 (R-MAT-11). */
+    public void rename(String title) {
+        if (isProcessing()) {
+            throw new CustomException(ErrorCode.MATERIAL_PROCESSING);
+        }
+        validateTitle(title);
+
+        this.title = title.strip();
+    }
+
     /** 회차를 나누거나 정제하는 중이 아니면 아무것도 바꾸지 않는다. 정리가 실패로 바꾼 뒤에 끝난 초안 만들기의 결과는 버린다. */
     public void completeSplitting(MaterialContent materialContent, List<DraftSection> draft) {
         if (!isMakingDraft()) {
@@ -202,6 +212,10 @@ public class Material extends BaseEntity {
         return processingStatus == ProcessingStatus.DRAFT;
     }
 
+    public boolean isConfirmed() {
+        return processingStatus == ProcessingStatus.CONFIRMED;
+    }
+
     public FailureReason failureReasonIfFailed() {
         if (processingStatus == ProcessingStatus.FAILED) {
             return failureReason;
@@ -222,6 +236,10 @@ public class Material extends BaseEntity {
             return true;
         }
         return processingStatus == ProcessingStatus.FAILED && failureReason == FailureReason.SPLIT_FAILED;
+    }
+
+    private boolean isProcessing() {
+        return processingStatus == ProcessingStatus.EXTRACTING || isMakingDraft();
     }
 
     private boolean isMakingDraft() {

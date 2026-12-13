@@ -3,6 +3,7 @@ package com.ttadak.material.implement;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.ttadak.material.domain.FailureReason;
 import com.ttadak.material.domain.FileFormat;
 import com.ttadak.shared.Covers;
 import java.nio.charset.Charset;
@@ -79,7 +80,8 @@ class PlainTextExtractorTest {
         byte[] content = {(byte) 0xFF, (byte) 0xFF};
 
         assertThatThrownBy(() -> plainTextExtractor.extract(content))
-            .isInstanceOf(EncodingNotDetectedException.class);
+            .isInstanceOf(UnextractableFileException.class)
+            .hasFieldOrPropertyWithValue("reason", FailureReason.ENCODING_FAILED);
     }
 
     @Covers({"53:AC-13", "54:AC-5"})
@@ -88,7 +90,8 @@ class PlainTextExtractorTest {
         byte[] content = "abc".getBytes(StandardCharsets.UTF_16LE);
 
         assertThatThrownBy(() -> plainTextExtractor.extract(content))
-            .isInstanceOf(EncodingNotDetectedException.class);
+            .isInstanceOf(UnextractableFileException.class)
+            .hasFieldOrPropertyWithValue("reason", FailureReason.ENCODING_FAILED);
     }
 
     @Covers({"53:AC-13", "54:AC-5"})
@@ -97,7 +100,8 @@ class PlainTextExtractorTest {
         byte[] content = asciiWithZeroAt(SIGNATURE_CHECK_SIZE - 1);
 
         assertThatThrownBy(() -> plainTextExtractor.extract(content))
-            .isInstanceOf(EncodingNotDetectedException.class);
+            .isInstanceOf(UnextractableFileException.class)
+            .hasFieldOrPropertyWithValue("reason", FailureReason.ENCODING_FAILED);
     }
 
     @Covers({"53:AC-13", "54:AC-5"})
