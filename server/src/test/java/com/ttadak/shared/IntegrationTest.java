@@ -25,6 +25,7 @@ import org.springframework.test.context.TestConstructor;
     FakeSocialAuthConfig.class,
     FakeSectionSplitterConfig.class,
     FakeSectionsConfirmedListenerConfig.class,
+    FakeSectionsDeletedListenerConfig.class,
     SyncAsyncConfig.class
 })
 @ExtendWith(DatabaseCleaner.class)

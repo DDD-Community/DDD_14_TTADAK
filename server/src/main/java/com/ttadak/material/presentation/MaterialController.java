@@ -13,6 +13,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -63,6 +64,14 @@ class MaterialController extends MaterialControllerDocs {
         Material material = materialService.findStatus(memberId, materialId);
 
         return ApiResponse.success(MaterialStatusResponse.from(material));
+    }
+
+    @Override
+    @DeleteMapping("/{materialId}")
+    public ApiResponse<Void> delete(@AuthMember Long memberId, @PathVariable Long materialId) {
+        materialService.delete(memberId, materialId);
+
+        return ApiResponse.success();
     }
 
 }
