@@ -12,3 +12,15 @@
   - `.claude/hooks/pre-commit`의 허용 목록에 있는 `.env.sample`은 지우지 않는다. `.gitignore`가 이 파일을 이미 무시한다.
 - 남은 일:
   - PR 리뷰와 병합
+
+## #241 업로드 한도 초과 요청의 연결 끊김 수정
+- 한 일:
+  - `server.tomcat.max-swallow-size`를 50MB로 설정하고 30MB 업로드의 재현 테스트를 더했다. 설정 전에는 `IOException`으로 실패했고, 설정 후 `./gradlew build`가 통과했다.
+  - AI 리뷰는 차단 0건, 권고 0건이다.
+  - 설명 문서: https://claude.ai/artifact/YTTvxUY99DDRbP7QQ482Jf
+- 사람이 정한 것:
+  - `max-swallow-size`는 50MB다. AI의 처음 안은 100MB였다.
+- 남은 일:
+  - PR 리뷰와 병합
+  - 50MB를 넘는 요청은 연결이 끊길 수 있다(실행해 확인하지 않은 추정).
+  - 배포의 nginx `client_max_body_size`(기본 1MB) 확인. #212에 적을지 정하지 않았다.
