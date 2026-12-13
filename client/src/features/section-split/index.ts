@@ -15,6 +15,10 @@ export {
   type SectionCardSkeletonProps,
 } from '@/features/section-split/components/SectionCardSkeleton';
 export {
+  SplitSummary,
+  type SplitSummaryProps,
+} from '@/features/section-split/components/SplitSummary';
+export {
   SplitHeading,
   type SplitHeadingProps,
   type SplitSource,
