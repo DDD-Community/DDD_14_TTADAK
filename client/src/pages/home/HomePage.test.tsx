@@ -16,21 +16,20 @@ import { HomePage } from '@/pages/home/HomePage';
 import { getLogoutMockHandler } from '@/shared/api/generated/auth/auth.msw';
 import { server } from '@/test/server';
 
-// pages는 app의 라우터를 쓸 수 없어, 홈 화면과 `/` 자리만 있는 라우터를 만든다.
-// 로그아웃의 이동을 알아볼 수 있게 홈 화면은 다른 경로에 둔다.
+// pages는 app의 라우터를 쓸 수 없어, 홈과 로그인 자리만 있는 라우터를 만든다.
 const renderHome = () => {
   useAuthStore.getState().setTokens({ accessToken: 'access', refreshToken: 'refresh' });
   const rootRoute = createRootRoute();
   const router = createRouter({
     routeTree: rootRoute.addChildren([
-      createRoute({ getParentRoute: () => rootRoute, path: '/home', component: HomePage }),
+      createRoute({ getParentRoute: () => rootRoute, path: '/', component: HomePage }),
       createRoute({
         getParentRoute: () => rootRoute,
-        path: '/',
-        component: () => <h1>시작</h1>,
+        path: '/login',
+        component: () => <h1>로그인</h1>,
       }),
     ]),
-    history: createMemoryHistory({ initialEntries: ['/home'] }),
+    history: createMemoryHistory({ initialEntries: ['/'] }),
   });
   render(
     <QueryClientProvider client={new QueryClient()}>
@@ -51,19 +50,19 @@ describe('HomePage', () => {
     expect(await screen.findByRole('heading', { name: '타닥' })).toBeInTheDocument();
   });
 
-  it('로그아웃하면 토큰을 지우고 `/`로 간다', async () => {
+  it('로그아웃하면 토큰을 지우고 로그인 화면으로 간다', async () => {
     server.use(getLogoutMockHandler());
     const user = userEvent.setup();
     const router = renderHome();
 
     await user.click(await screen.findByRole('button', { name: '로그아웃' }));
 
-    expect(await screen.findByRole('heading', { name: '시작' })).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe('/');
+    expect(await screen.findByRole('heading', { name: '로그인' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/login');
     expect(useAuthStore.getState().refreshToken).toBeNull();
   });
 
-  it('로그아웃 요청이 실패해도 토큰을 지우고 `/`로 간다', async () => {
+  it('로그아웃 요청이 실패해도 토큰을 지우고 로그인 화면으로 간다', async () => {
     server.use(
       http.post('*/auth/logout', () =>
         HttpResponse.json(
@@ -81,8 +80,8 @@ describe('HomePage', () => {
 
     await user.click(await screen.findByRole('button', { name: '로그아웃' }));
 
-    expect(await screen.findByRole('heading', { name: '시작' })).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe('/');
+    expect(await screen.findByRole('heading', { name: '로그인' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/login');
     expect(useAuthStore.getState().refreshToken).toBeNull();
   });
 });
