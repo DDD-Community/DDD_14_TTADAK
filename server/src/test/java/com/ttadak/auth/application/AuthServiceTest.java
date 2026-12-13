@@ -35,13 +35,11 @@ class AuthServiceTest {
         memberRepository.save(
             MemberFixture.member()
                 .subject("google-subject-other")
-                .nickname("먼저온회원")
                 .create()
         );
         Member member = memberRepository.save(
             MemberFixture.member()
                 .subject("google-subject-1")
-                .nickname("따닥이")
                 .create()
         );
         var socialAccount = LoginSocialAccount
@@ -57,15 +55,26 @@ class AuthServiceTest {
         assertThat(memberRepository.count()).isEqualTo(2);
     }
 
-    @Covers("42:AC-2")
+    @Covers("138:AC-1")
     @Test
-    void ID_토큰을_확인하지_못하면_로그인이_거절되고_리프레시_토큰이_저장되지_않는다() {
-        memberRepository.save(
-            MemberFixture.member()
-                .subject("google-subject-1")
-                .nickname("따닥이")
-                .create()
-        );
+    void 처음_온_Google_계정으로_로그인하면_회원이_생기고_그_회원의_액세스_토큰과_리프레시_토큰을_받는다() throws ParseException {
+        var socialAccount = LoginSocialAccount
+            .of(SocialProvider.GOOGLE, FakeSocialAuthClient.idToken("google-subject-1"));
+
+        IssuedTokens tokens = authService.login(socialAccount);
+
+        Member member = memberRepository.findAll().getFirst();
+        assertThat(memberRepository.count()).isEqualTo(1);
+        assertThat(SignedJWT.parse(tokens.accessToken()).getJWTClaimsSet().getSubject())
+            .isEqualTo(String.valueOf(member.getId()));
+        assertThat(refreshTokenRepository.findAll()).singleElement()
+            .extracting(RefreshToken::getMemberId)
+            .isEqualTo(member.getId());
+    }
+
+    @Covers({"42:AC-2", "138:AC-6"})
+    @Test
+    void ID_토큰을_확인하지_못하면_처음_온_Google_계정이어도_로그인이_거절되고_회원과_리프레시_토큰이_저장되지_않는다() {
         var socialAccount = LoginSocialAccount.of(SocialProvider.GOOGLE, "forged-id-token");
 
         assertThatThrownBy(() -> authService.login(socialAccount))
@@ -73,6 +82,7 @@ class AuthServiceTest {
             .extracting("errorCode")
             .isEqualTo(ErrorCode.AUTH_INVALID_SOCIAL_TOKEN);
 
+        assertThat(memberRepository.count()).isZero();
         assertThat(refreshTokenRepository.count()).isZero();
     }
 
