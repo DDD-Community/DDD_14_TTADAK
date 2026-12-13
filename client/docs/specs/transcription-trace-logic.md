@@ -38,7 +38,7 @@
 
 ## 방식 결정
 
-상태는 리듀서 + 이펙트(`(state, action) → { state, effects }`)로 둔다. 규칙은 순수 함수에 두고, 흔들기·일치처럼 한 번 일어나는 일은 이름 있는 이펙트로 낸다. 대안(값만 내는 리듀서, 엔진 클래스, zustand 스토어)과 고른 이유는 [ADR 0009](../adr/0009-transcription-reducer-effects.md)에 있다.
+상태는 리듀서 + 이펙트(`(state, action) → { state, effects }`)로 둔다. 규칙은 순수 함수에 두고, 흔들기·일치처럼 한 번 일어나는 일은 이름 있는 이펙트로 낸다. 대안(값만 내는 리듀서, 엔진 클래스, zustand 스토어)과 고른 이유는 [ADR 0010](../adr/0010-transcription-reducer-effects.md)에 있다.
 
 `useReducer`로는 이펙트를 받을 수 없어 전용 훅을 만든다(아래 [입력 어댑터 훅](#입력-어댑터-훅)).
 
@@ -271,5 +271,5 @@ LOG-910의 보내기와 다시 보내기는 이 모듈 범위가 아니다. 따�
 
 ## 변경 이력
 
-- 2026-12-11: 최초 작성과 구현. 상태를 리듀서 + 이펙트로 둠 ([ADR 0009](../adr/0009-transcription-reducer-effects.md)). 구현하며 정한 것: `sentenceAccuracy`를 `sentence.ts`에 둠, 정확도 중복 세기 방지, 진행률 1%·100% 규칙, `durationSec` 반올림, 공개 목록 확장.
+- 2026-12-11: 최초 작성과 구현. 상태를 리듀서 + 이펙트로 둠 ([ADR 0010](../adr/0010-transcription-reducer-effects.md)). 구현하며 정한 것: `sentenceAccuracy`를 `sentence.ts`에 둠, 정확도 중복 세기 방지, 진행률 1%·100% 규칙, `durationSec` 반올림, 공개 목록 확장.
 - 2026-12-14: 정확도를 #195 결정(LOG-710, 12/12)대로 바꿈. 마치지 않고 떠난 문장은 빼고, 이미 씀인 문장은 처음 결과를 유지. 기준을 처음 판정으로 정해 `AccuracyBasis`와 `currentCorrect`를 없앰.
