@@ -15,6 +15,7 @@ import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
 import com.tngtech.archunit.library.dependencies.SliceAssignment;
 import com.tngtech.archunit.library.dependencies.SliceIdentifier;
+import java.util.List;
 
 /** {@code docs/architecture.md}의 의존 방향. 아직 클래스가 없는 계층이 있어서 검사할 클래스가 없는 규칙도 통과시킨다. */
 @AnalyzeClasses(packages = ArchitectureTest.ROOT, importOptions = ImportOption.DoNotIncludeTests.class)
@@ -107,6 +108,15 @@ class ArchitectureTest {
         .beFreeOfCycles()
         .allowEmptyShould(true);
 
+    @ArchTest
+    static final ArchRule 위_도메인은_아래_도메인을_응용_계층에서_Reader로만_부른다 = noClasses().that()
+        .resideInAPackage(ROOT + "..")
+        .should(dependOnLowerDomainOtherThanReader())
+        .allowEmptyShould(true);
+
+    /** 위에서 아래의 차례. {@code docs/architecture.md}의 "도메인" 그림과 같다. */
+    private static final List<String> DOMAIN_ORDER = List.of("member", "material", "section", "study");
+
     private static SliceAssignment domains() {
         return new SliceAssignment() {
 
@@ -153,6 +163,52 @@ class ArchitectureTest {
             }
 
         };
+    }
+
+    /** 아래 도메인의 기록을 바꾸는 일은 이벤트로 하므로(ADR-0008), 위 도메인은 아래 도메인을 읽기만 한다. */
+    private static ArchCondition<JavaClass> dependOnLowerDomainOtherThanReader() {
+        DescribedPredicate<JavaClass> application = JavaClass.Predicates.resideInAPackage(ROOT + "..application..");
+        DescribedPredicate<JavaClass> implement = JavaClass.Predicates.resideInAPackage(ROOT + "..implement..");
+
+        return new ArchCondition<>("depend on a lower domain other than its Reader") {
+
+            @Override
+            public void check(JavaClass origin, ConditionEvents events) {
+                int originOrder = domainOrder(origin);
+                if (originOrder < 0) {
+                    return;
+                }
+                boolean isApplication = application.test(origin);
+
+                origin.getDirectDependenciesFromSelf()
+                    .stream()
+                    .filter(dependency -> {
+                        JavaClass target = dependency.getTargetClass().getBaseComponentType();
+                        if (domainOrder(target) <= originOrder) {
+                            return false;
+                        }
+                        boolean isReader = implement.test(target)
+                            && outermost(target).getSimpleName().endsWith("Reader");
+
+                        return !(isApplication && isReader);
+                    })
+                    .forEach(
+                        dependency -> events
+                            .add(SimpleConditionEvent.satisfied(dependency, dependency.getDescription()))
+                    );
+            }
+
+        };
+    }
+
+    private static int domainOrder(JavaClass javaClass) {
+        String packageName = javaClass.getPackageName();
+        if (!packageName.startsWith(ROOT + ".")) {
+            return -1;
+        }
+        String domain = packageName.substring(ROOT.length() + 1).split("\\.")[0];
+
+        return DOMAIN_ORDER.indexOf(domain);
     }
 
     private static JavaClass outermost(JavaClass javaClass) {
