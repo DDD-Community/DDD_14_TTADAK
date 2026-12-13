@@ -9,4 +9,6 @@ public interface SentenceRepository extends JpaRepository<Sentence, Long> {
 
     List<Sentence> findAllBySectionIdAndStatusOrderBySeq(Long sectionId, EntityStatus status);
 
+    int countBySectionIdAndStatus(Long sectionId, EntityStatus status);
+
 }

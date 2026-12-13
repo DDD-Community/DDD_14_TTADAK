@@ -1,5 +1,6 @@
 package com.ttadak.study.domain;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -11,6 +12,19 @@ public record SentenceRecords(
 
     public SentenceRecords {
         values = List.copyOf(values);
+    }
+
+    public boolean contains(Long sentenceId) {
+        return values.stream()
+            .anyMatch(sentenceRecord -> sentenceRecord.getSentenceId().equals(sentenceId));
+    }
+
+    /** 이 문장 기록을 더한 문장 기록. */
+    public SentenceRecords with(SentenceRecord sentenceRecord) {
+        List<SentenceRecord> added = new ArrayList<>(values);
+        added.add(sentenceRecord);
+
+        return new SentenceRecords(added);
     }
 
     public Set<Long> sentenceIds() {

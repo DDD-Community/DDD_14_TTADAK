@@ -46,6 +46,8 @@ public enum ErrorCode {
     // STUDY
     STUDY_ACTIVITY_NOT_AVAILABLE  (HttpStatus.BAD_REQUEST, "지금은 따라 쓰기만 열 수 있습니다.", LogLevel.INFO),
     STUDY_RECORD_NOT_IN_PROGRESS  (HttpStatus.CONFLICT, "이미 끝난 학습입니다.", LogLevel.INFO),
+    STUDY_CELL_COUNTS_NOT_RECORDED (HttpStatus.CONFLICT, "칸 수를 먼저 남겨야 합니다.", LogLevel.INFO),
+    STUDY_RECORD_BUSY             (HttpStatus.CONFLICT, "기록을 저장하는 요청이 많습니다. 잠시 뒤 다시 보내 주세요.", LogLevel.INFO),
     // @formatter:on
 
     ;

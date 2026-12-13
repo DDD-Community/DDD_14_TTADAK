@@ -80,4 +80,60 @@ class StudyRecordReaderTest {
             );
     }
 
+    @Covers("164:AC-9")
+    @Test
+    void 기록을_남길_회원의_판을_찾는다() {
+        StudyRecord saved = studyRecordRepository.save(
+            StudyRecordFixture.studyRecord()
+                .memberId(MEMBER_ID)
+                .create()
+        );
+
+        StudyRecord found = studyRecordReader.findForWrite(MEMBER_ID, saved.getId());
+
+        assertThat(found.getId()).isEqualTo(saved.getId());
+    }
+
+    @Covers("164:AC-9")
+    @Test
+    void 기록을_남길_판이_없으면_찾지_못한다() {
+        assertThatThrownBy(() -> studyRecordReader.findForWrite(MEMBER_ID, 999L))
+            .isInstanceOfSatisfying(
+                CustomException.class,
+                ex -> assertThat(ex.getErrorCode()).isEqualTo(ErrorCode.DEFAULT_NOT_FOUND)
+            );
+    }
+
+    @Covers("164:AC-9")
+    @Test
+    void 기록을_남길_판이_삭제됐으면_찾지_못한다() {
+        StudyRecord deleted = StudyRecordFixture.studyRecord()
+            .memberId(MEMBER_ID)
+            .create();
+        deleted.delete(LocalDateTime.of(2026, 12, 12, 10, 0));
+        studyRecordRepository.save(deleted);
+
+        assertThatThrownBy(() -> studyRecordReader.findForWrite(MEMBER_ID, deleted.getId()))
+            .isInstanceOfSatisfying(
+                CustomException.class,
+                ex -> assertThat(ex.getErrorCode()).isEqualTo(ErrorCode.DEFAULT_NOT_FOUND)
+            );
+    }
+
+    @Covers("164:AC-9")
+    @Test
+    void 기록을_남길_판이_다른_회원의_판이면_찾지_못한다() {
+        StudyRecord othersRecord = studyRecordRepository.save(
+            StudyRecordFixture.studyRecord()
+                .memberId(OTHER_MEMBER_ID)
+                .create()
+        );
+
+        assertThatThrownBy(() -> studyRecordReader.findForWrite(MEMBER_ID, othersRecord.getId()))
+            .isInstanceOfSatisfying(
+                CustomException.class,
+                ex -> assertThat(ex.getErrorCode()).isEqualTo(ErrorCode.DEFAULT_NOT_FOUND)
+            );
+    }
+
 }

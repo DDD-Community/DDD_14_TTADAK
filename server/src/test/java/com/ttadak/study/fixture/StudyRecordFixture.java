@@ -3,9 +3,11 @@ package com.ttadak.study.fixture;
 import com.ttadak.study.domain.Activity;
 import com.ttadak.study.domain.StudyRecord;
 import java.time.LocalDateTime;
+import org.springframework.test.util.ReflectionTestUtils;
 
 public final class StudyRecordFixture {
 
+    private Long id;
     private Long memberId = 1L;
     private Long sectionId = 1L;
     private Activity activity = Activity.TYPING;
@@ -16,6 +18,11 @@ public final class StudyRecordFixture {
 
     public static StudyRecordFixture studyRecord() {
         return new StudyRecordFixture();
+    }
+
+    public StudyRecordFixture id(Long id) {
+        this.id = id;
+        return this;
     }
 
     public StudyRecordFixture memberId(Long memberId) {
@@ -29,7 +36,10 @@ public final class StudyRecordFixture {
     }
 
     public StudyRecord create() {
-        return StudyRecord.start(memberId, sectionId, activity, now);
+        StudyRecord studyRecord = StudyRecord.start(memberId, sectionId, activity, now);
+        ReflectionTestUtils.setField(studyRecord, "id", id);
+
+        return studyRecord;
     }
 
 }

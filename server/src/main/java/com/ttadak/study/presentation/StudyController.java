@@ -6,11 +6,14 @@ import com.ttadak.study.application.StudyService;
 import com.ttadak.study.application.dto.OpenedStudy;
 import com.ttadak.study.application.dto.StudyResult;
 import com.ttadak.study.presentation.dto.StudyCellCountsRecordRequest;
+import com.ttadak.study.presentation.dto.StudyLastOpenedSeqUpdateRequest;
 import com.ttadak.study.presentation.dto.StudyOpenRequest;
 import com.ttadak.study.presentation.dto.StudyOpenResponse;
 import com.ttadak.study.presentation.dto.StudyResultResponse;
+import com.ttadak.study.presentation.dto.StudySentenceRecordWriteRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -45,6 +48,33 @@ class StudyController extends StudyControllerDocs {
         StudyResult studyResult = studyService.recordCellCounts(
             memberId,
             request.toRecordCellCounts(studyRecordId)
+        );
+
+        return ApiResponse.success(StudyResultResponse.from(studyResult));
+    }
+
+    @Override
+    @PatchMapping("/study-records/{studyRecordId}")
+    public ApiResponse<Void> updateLastOpenedSeq(
+        @AuthMember Long memberId,
+        @PathVariable Long studyRecordId,
+        @Valid @RequestBody StudyLastOpenedSeqUpdateRequest request
+    ) {
+        studyService.updateLastOpenedSeq(memberId, request.toOpenSentence(studyRecordId));
+
+        return ApiResponse.success();
+    }
+
+    @Override
+    @PostMapping("/study-records/{studyRecordId}/sentence-records")
+    public ApiResponse<StudyResultResponse> writeSentenceRecord(
+        @AuthMember Long memberId,
+        @PathVariable Long studyRecordId,
+        @Valid @RequestBody StudySentenceRecordWriteRequest request
+    ) {
+        StudyResult studyResult = studyService.writeSentenceRecord(
+            memberId,
+            request.toNewSentenceRecord(studyRecordId)
         );
 
         return ApiResponse.success(StudyResultResponse.from(studyResult));

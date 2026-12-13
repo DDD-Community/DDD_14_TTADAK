@@ -5,6 +5,7 @@ import com.ttadak.material.domain.FileFormat;
 import com.ttadak.material.domain.Material;
 import com.ttadak.material.domain.ProcessingStatus;
 import com.ttadak.material.domain.SourceFile;
+import java.time.LocalDateTime;
 import java.util.List;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -15,6 +16,7 @@ public final class MaterialFixture {
     private List<SourceFile> sourceFiles = List.of(new SourceFile(1, "한국사_핵심정리.pdf", FileFormat.PDF));
     private ProcessingStatus processingStatus = ProcessingStatus.EXTRACTING;
     private FailureReason failureReason;
+    private LocalDateTime lastStudiedAt;
 
     private MaterialFixture() {
     }
@@ -48,10 +50,16 @@ public final class MaterialFixture {
         return this;
     }
 
+    public MaterialFixture lastStudiedAt(LocalDateTime lastStudiedAt) {
+        this.lastStudiedAt = lastStudiedAt;
+        return this;
+    }
+
     public Material create() {
         Material material = Material.upload(memberId, title, sourceFiles);
         ReflectionTestUtils.setField(material, "processingStatus", processingStatus);
         ReflectionTestUtils.setField(material, "failureReason", failureReason);
+        ReflectionTestUtils.setField(material, "lastStudiedAt", lastStudiedAt);
 
         return material;
     }

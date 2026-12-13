@@ -5,6 +5,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
+import static org.mockito.BDDMockito.willThrow;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 
 import com.ttadak.section.domain.DraftSection;
@@ -16,6 +17,8 @@ import com.ttadak.shared.Covers;
 import com.ttadak.shared.error.CustomException;
 import com.ttadak.shared.error.ErrorCode;
 import com.ttadak.study.application.StudyService;
+import com.ttadak.study.application.dto.NewSentenceRecord;
+import com.ttadak.study.application.dto.OpenSentence;
 import com.ttadak.study.application.dto.OpenStudy;
 import com.ttadak.study.application.dto.OpenedStudy;
 import com.ttadak.study.application.dto.RecordCellCounts;
@@ -157,6 +160,119 @@ class StudyControllerTest {
             .hasPathSatisfying("$.error.message", v -> v.assertThat().isEqualTo("이미 끝난 학습입니다."));
     }
 
+    @Covers("164:AC-1")
+    @Test
+    void 문장_기록을_남기면_판이_끝났는지와_쓴_글자_수와_진행_값을_받는다() {
+        given(studyService.writeSentenceRecord(eq(MEMBER_ID), any())).willReturn(studyResult());
+
+        writeSentenceRecord()
+            .assertThat()
+            .hasStatus(HttpStatus.OK)
+            .bodyJson()
+            .hasPathSatisfying("$.result", v -> v.assertThat().isEqualTo("SUCCESS"))
+            .hasPathSatisfying("$.data.completed", v -> v.assertThat().isEqualTo(false))
+            .hasPathSatisfying("$.data.writtenCharCount", v -> v.assertThat().isNull())
+            .hasPathSatisfying("$.data.progress.progressPercent", v -> v.assertThat().isEqualTo(59))
+            .hasPathSatisfying("$.data.progress.remainingSentenceCount", v -> v.assertThat().isEqualTo(1))
+            .hasPathSatisfying("$.data.progress.accuracyPercent", v -> v.assertThat().isEqualTo(92))
+            .hasPathSatisfying("$.data.progress.resumeSeq", v -> v.assertThat().isEqualTo(3));
+    }
+
+    @Covers("164:AC-1")
+    @Test
+    void 문장_기록_남기기에_인증한_회원의_id와_경로의_판_id와_요청의_문장_결과를_넘긴다() {
+        given(studyService.writeSentenceRecord(eq(MEMBER_ID), any())).willReturn(studyResult());
+
+        writeSentenceRecord().exchange();
+
+        ArgumentCaptor<NewSentenceRecord> captor = ArgumentCaptor.forClass(NewSentenceRecord.class);
+        then(studyService).should().writeSentenceRecord(eq(MEMBER_ID), captor.capture());
+        assertThat(captor.getValue()).isEqualTo(
+            NewSentenceRecord.of(STUDY_RECORD_ID, 9003L, 15, 12, LocalDateTime.of(2026, 12, 11, 21, 30, 5))
+        );
+    }
+
+    @Covers("164:AC-6")
+    @Test
+    void 칸_수를_남기지_않은_판에_문장_기록을_보내면_거절된다() {
+        given(studyService.writeSentenceRecord(eq(MEMBER_ID), any()))
+            .willThrow(new CustomException(ErrorCode.STUDY_CELL_COUNTS_NOT_RECORDED));
+
+        writeSentenceRecord()
+            .assertThat()
+            .hasStatus(HttpStatus.CONFLICT)
+            .bodyJson()
+            .hasPathSatisfying("$.error.code", v -> v.assertThat().isEqualTo("STUDY_CELL_COUNTS_NOT_RECORDED"))
+            .hasPathSatisfying("$.error.message", v -> v.assertThat().isEqualTo("칸 수를 먼저 남겨야 합니다."));
+    }
+
+    @Test
+    void 처음에_맞은_칸_수가_없는_문장_기록은_거절된다() {
+        assertThat(
+            mvcTester.post()
+                .uri("/api/study-records/{studyRecordId}/sentence-records", STUDY_RECORD_ID)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"sentenceId": 9003, "durationSec": 12, "completedAt": "2026-12-11T21:30:05"}
+                    """)
+                .with(jwt().jwt(token -> token.subject(String.valueOf(MEMBER_ID))))
+        )
+            .hasStatus(HttpStatus.BAD_REQUEST)
+            .bodyJson()
+            .hasPathSatisfying("$.error.code", v -> v.assertThat().isEqualTo("DEFAULT_VALIDATION_FAILED"))
+            .hasPathSatisfying("$.error.data[0].field", v -> v.assertThat().isEqualTo("firstCorrectCount"));
+    }
+
+    @Covers("165:AC-1")
+    @Test
+    void 이어_하기_위치를_남기면_빈_값을_받는다() {
+        updateLastOpenedSeq()
+            .assertThat()
+            .hasStatus(HttpStatus.OK)
+            .bodyJson()
+            .hasPathSatisfying("$.result", v -> v.assertThat().isEqualTo("SUCCESS"))
+            .hasPathSatisfying("$.data", v -> v.assertThat().isNull());
+    }
+
+    @Covers("165:AC-1")
+    @Test
+    void 이어_하기_위치_저장에_인증한_회원의_id와_경로의_판_id와_요청의_위치를_넘긴다() {
+        updateLastOpenedSeq().exchange();
+
+        then(studyService).should().updateLastOpenedSeq(MEMBER_ID, OpenSentence.of(STUDY_RECORD_ID, 3));
+    }
+
+    @Covers({"165:AC-3", "R-STUDY-5"})
+    @Test
+    void 끝난_판에_이어_하기_위치를_보내면_거절된다() {
+        willThrow(new CustomException(ErrorCode.STUDY_RECORD_NOT_IN_PROGRESS))
+            .given(studyService)
+            .updateLastOpenedSeq(eq(MEMBER_ID), any());
+
+        updateLastOpenedSeq()
+            .assertThat()
+            .hasStatus(HttpStatus.CONFLICT)
+            .bodyJson()
+            .hasPathSatisfying("$.error.code", v -> v.assertThat().isEqualTo("STUDY_RECORD_NOT_IN_PROGRESS"));
+    }
+
+    @Test
+    void 이어_하기_위치가_없는_요청은_거절된다() {
+        assertThat(
+            mvcTester.patch()
+                .uri("/api/study-records/{studyRecordId}", STUDY_RECORD_ID)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {}
+                    """)
+                .with(jwt().jwt(token -> token.subject(String.valueOf(MEMBER_ID))))
+        )
+            .hasStatus(HttpStatus.BAD_REQUEST)
+            .bodyJson()
+            .hasPathSatisfying("$.error.code", v -> v.assertThat().isEqualTo("DEFAULT_VALIDATION_FAILED"))
+            .hasPathSatisfying("$.error.data[0].field", v -> v.assertThat().isEqualTo("lastOpenedSeq"));
+    }
+
     private MockMvcTester.MockMvcRequestBuilder open(String activity) {
         return mvcTester.post()
             .uri("/api/sections/{sectionId}/study-records", SECTION_ID)
@@ -177,6 +293,26 @@ class StudyControllerTest {
                   {"sentenceId": 9002, "cellCount": 25},
                   {"sentenceId": 9003, "cellCount": 17}
                 ]}
+                """)
+            .with(jwt().jwt(token -> token.subject(String.valueOf(MEMBER_ID))));
+    }
+
+    private MockMvcTester.MockMvcRequestBuilder writeSentenceRecord() {
+        return mvcTester.post()
+            .uri("/api/study-records/{studyRecordId}/sentence-records", STUDY_RECORD_ID)
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("""
+                {"sentenceId": 9003, "firstCorrectCount": 15, "durationSec": 12, "completedAt": "2026-12-11T21:30:05"}
+                """)
+            .with(jwt().jwt(token -> token.subject(String.valueOf(MEMBER_ID))));
+    }
+
+    private MockMvcTester.MockMvcRequestBuilder updateLastOpenedSeq() {
+        return mvcTester.patch()
+            .uri("/api/study-records/{studyRecordId}", STUDY_RECORD_ID)
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("""
+                {"lastOpenedSeq": 3}
                 """)
             .with(jwt().jwt(token -> token.subject(String.valueOf(MEMBER_ID))));
     }

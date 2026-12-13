@@ -44,7 +44,7 @@ public class SentenceRecord extends BaseEntity {
         Long sentenceId,
         int durationSec,
         SentenceRecordDetail detail,
-        LocalDateTime now
+        LocalDateTime completedAt
     ) {
         SentenceRecord sentenceRecord = new SentenceRecord();
 
@@ -52,7 +52,7 @@ public class SentenceRecord extends BaseEntity {
         sentenceRecord.sentenceId = requireNonNull(sentenceId, "sentenceId");
         sentenceRecord.durationSec = durationSec;
         sentenceRecord.detail = requireNonNull(detail, "detail");
-        sentenceRecord.completedAt = requireNonNull(now, "now");
+        sentenceRecord.completedAt = requireNonNull(completedAt, "completedAt");
 
         return sentenceRecord;
     }
