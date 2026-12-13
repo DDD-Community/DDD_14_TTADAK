@@ -153,7 +153,8 @@ export const SectionSplitPage = ({ materialId }: SectionSplitPageProps) => {
     );
   };
 
-  if (statusQuery.isError) {
+  // 이미 회차 확인을 보고 있으면 뒤에서 다시 묻다 한 번 실패해도 고치던 목록을 지우지 않는다.
+  if (statusQuery.isError && !(status === 'DRAFT' && draft)) {
     return (
       <>
         <AppHeader showSteps />
