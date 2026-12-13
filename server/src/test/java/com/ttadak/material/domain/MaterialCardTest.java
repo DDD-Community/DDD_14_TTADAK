@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.ttadak.material.fixture.MaterialFixture;
 import com.ttadak.shared.Covers;
-import java.time.LocalDateTime;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -20,7 +19,7 @@ class MaterialCardTest {
             .characterCount(5000)
             .create();
 
-        MaterialCard card = new MaterialCard(material, 3, 3600);
+        MaterialCard card = new MaterialCard(material, 3, 3600, false);
 
         assertThat(card.sectionCount()).isEqualTo(3);
         assertThat(card.characterCount()).isEqualTo(3600);
@@ -36,32 +35,31 @@ class MaterialCardTest {
             .characterCount(5000)
             .create();
 
-        MaterialCard card = new MaterialCard(material, 0, 0);
+        MaterialCard card = new MaterialCard(material, 0, 0, false);
 
         assertThat(card.characterCount()).isEqualTo(5000);
     }
 
-    @Covers("172:AC-8")
+    @Covers("175:AC-1")
     @Test
-    void 최근_학습_시각이_있는_확정한_자료의_카드의_버튼은_이어서_하기다() {
+    void 학습을_시작한_확정한_자료의_카드의_버튼은_최근_학습_시각이_없어도_이어서_하기다() {
         Material material = MaterialFixture.material()
             .processingStatus(ProcessingStatus.CONFIRMED)
-            .lastStudiedAt(LocalDateTime.of(2026, 12, 11, 9, 0))
             .create();
 
-        MaterialCard card = new MaterialCard(material, 3, 3600);
+        MaterialCard card = new MaterialCard(material, 3, 3600, true);
 
         assertThat(card.buttonState()).isEqualTo(ButtonState.CONTINUE);
     }
 
-    @Covers("172:AC-8")
+    @Covers("175:AC-2")
     @Test
-    void 최근_학습_시각이_없는_확정한_자료의_카드의_버튼은_시작하기다() {
+    void 학습을_시작하지_않은_확정한_자료의_카드의_버튼은_시작하기다() {
         Material material = MaterialFixture.material()
             .processingStatus(ProcessingStatus.CONFIRMED)
             .create();
 
-        MaterialCard card = new MaterialCard(material, 3, 3600);
+        MaterialCard card = new MaterialCard(material, 3, 3600, false);
 
         assertThat(card.buttonState()).isEqualTo(ButtonState.START);
     }
@@ -76,7 +74,7 @@ class MaterialCardTest {
             .failureReason(failureReason)
             .create();
 
-        MaterialCard card = new MaterialCard(material, 0, 0);
+        MaterialCard card = new MaterialCard(material, 0, 0, false);
 
         assertThat(card.buttonState()).isEqualTo(ButtonState.CONFIRM);
     }
@@ -89,7 +87,7 @@ class MaterialCardTest {
             .processingStatus(processingStatus)
             .create();
 
-        MaterialCard card = new MaterialCard(material, 0, 0);
+        MaterialCard card = new MaterialCard(material, 0, 0, false);
 
         assertThat(card.buttonState()).isEqualTo(ButtonState.PROCESSING);
     }
@@ -102,7 +100,7 @@ class MaterialCardTest {
             .failureReason(FailureReason.SPLIT_FAILED)
             .create();
 
-        MaterialCard card = new MaterialCard(material, 0, 0);
+        MaterialCard card = new MaterialCard(material, 0, 0, false);
 
         assertThat(card.buttonState()).isEqualTo(ButtonState.VIEW_DETAIL);
     }

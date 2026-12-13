@@ -1,5 +1,6 @@
 package com.ttadak.material.presentation;
 
+import com.ttadak.material.application.MaterialCardService;
 import com.ttadak.material.application.MaterialService;
 import com.ttadak.material.application.dto.FindMaterialPage;
 import com.ttadak.material.application.dto.MaterialCards;
@@ -39,6 +40,7 @@ import org.springframework.web.bind.annotation.RestController;
 class MaterialController extends MaterialControllerDocs {
 
     private final MaterialService materialService;
+    private final MaterialCardService materialCardService;
 
     @Override
     @ResponseStatus(HttpStatus.ACCEPTED)
@@ -84,7 +86,7 @@ class MaterialController extends MaterialControllerDocs {
         @RequestParam(defaultValue = "20") @Min(value = 10, message = "페이지 크기는 10 이상이어야 합니다.") @Max(value = 30, message = "페이지 크기는 30 이하여야 합니다.") int size
     ) {
         FindMaterialPage findMaterialPage = FindMaterialPage.of(sort, OffsetLimit.of(page, size));
-        MaterialCards materialCards = materialService.findMaterials(memberId, findMaterialPage);
+        MaterialCards materialCards = materialCardService.findMaterials(memberId, findMaterialPage);
 
         List<MaterialSummaryResponse> content = materialCards.cards()
             .stream()
