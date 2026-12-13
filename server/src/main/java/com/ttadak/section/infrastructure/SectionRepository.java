@@ -31,4 +31,12 @@ public interface SectionRepository extends JpaRepository<Section, Long> {
 
     List<SectionSummary> findAllByMaterialIdAndStatusOrderBySectionOrder(Long materialId, EntityStatus status);
 
+    @Query("""
+        SELECT new com.ttadak.section.infrastructure.MaterialSectionTotal(s.materialId, COUNT(s), SUM(s.characterCount))
+        FROM Section s
+        WHERE s.materialId IN :materialIds AND s.status = :status
+        GROUP BY s.materialId
+        """)
+    List<MaterialSectionTotal> findTotalsByMaterialIdInAndStatus(Collection<Long> materialIds, EntityStatus status);
+
 }

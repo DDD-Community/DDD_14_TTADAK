@@ -3,19 +3,26 @@ package com.ttadak.study.fixture;
 import com.ttadak.study.domain.Activity;
 import com.ttadak.study.domain.StudyRecord;
 import java.time.LocalDateTime;
+import org.springframework.test.util.ReflectionTestUtils;
 
 public final class StudyRecordFixture {
 
     private Long memberId = 1L;
     private Long sectionId = 1L;
     private Activity activity = Activity.TRACE;
-    private LocalDateTime now = LocalDateTime.of(2026, 12, 8, 9, 0);
+    private LocalDateTime startedAt = LocalDateTime.of(2026, 12, 8, 9, 0);
+    private LocalDateTime completedAt;
 
     private StudyRecordFixture() {
     }
 
     public static StudyRecordFixture studyRecord() {
         return new StudyRecordFixture();
+    }
+
+    public StudyRecordFixture memberId(Long memberId) {
+        this.memberId = memberId;
+        return this;
     }
 
     public StudyRecordFixture sectionId(Long sectionId) {
@@ -28,8 +35,16 @@ public final class StudyRecordFixture {
         return this;
     }
 
+    public StudyRecordFixture completedAt(LocalDateTime completedAt) {
+        this.completedAt = completedAt;
+        return this;
+    }
+
     public StudyRecord create() {
-        return StudyRecord.start(memberId, sectionId, activity, now);
+        StudyRecord studyRecord = StudyRecord.start(memberId, sectionId, activity, startedAt);
+        ReflectionTestUtils.setField(studyRecord, "completedAt", completedAt);
+
+        return studyRecord;
     }
 
 }

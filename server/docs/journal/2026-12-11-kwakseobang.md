@@ -139,6 +139,45 @@
   - 기존 API 계약 설명에 "화면의 이동"과 "서버 안의 처리"를 적은 문장이 있는지 훑지 않았다.
   - "겹친 요청"과 "동시에 온 요청"의 용어를 통일할지 정하지 않았다.
 
+## #172 내 자료 목록 조회 API 구현
+- 한 일:
+  - 내 자료 목록 조회 API(`GET /materials`)와 요청 파라미터의 검증 실패를 필드로 응답하는 처리기를 구현했다. spec과 plan을 썼다.
+  - 브랜치가 #180(squash)의 병합 전 커밋 17개를 품고 있어서, `git rebase --onto origin/main f6fa1a7`로 #172의 커밋 13개만 main 위로 옮겼다. 충돌은 없었다.
+  - #180의 정책을 spec(AC-9, AC-10), plan, `docs/domain/section.md`에 맞췄다. DRAFT 카드의 `sectionCount`는 초안의 회차 수이고, 나누는 중과 나누기 실패 카드의 `buttonState`는 `PROCESSING`과 `VIEW_DETAIL`이다.
+  - `ButtonState`에 두 값을 더하고 `MaterialCard.buttonState()`가 `Optional` 없이 처리 상태로 답하게 했다. `SectionReader`가 DRAFT 자료의 초안 회차 수를 `ContentDraft` projection으로 읽는다.
+  - 설명 문서를 새 기준으로 다시 게시하고, 마지막 리뷰 뒤의 변경으로 추가 리뷰를 받았다(차단 1, 권고 1). 차단은 API 설명(`SectionControllerDocs`)이 `buttonState`를 null이라고 적은 것이라 계약에 맞춰 고쳤다.
+- 사람이 정한 것:
+  - `page`는 1부터 센다. `size`는 10 이상 30 이하이고 기본은 20이다. 처음에는 `size`의 상한을 두지 않기로 했다가 PR #192 리뷰 뒤에 바꿨다.
+  - 위의 반영 순서(rebase, 문서, 코드, 설명 문서)와 추가 리뷰. 승인 ①(spec, domain)과 승인 ②를 받았다. PR은 Draft로 올린다.
+  - `architecture.md`의 위 도메인 엔티티 규칙에 "바로 위 줄의 예외다"를 더한다. 계약의 `GET /materials` 태그는 구현에 맞춘다(자료 목록을 `material`로 옮겨 `Material`이다).
+  - `member_id` 인덱스 티켓은 지금 만들지 않고 나중에 정한다.
+  - 검증 어노테이션(`@Valid`, `@Min`)은 컨트롤러에 두고 `XxxControllerDocs`에도 똑같이 둔다. 서로 다르면 HV000151이 난다. 컨벤션의 "API 문서"를 고쳤다.
+  - 컨트롤러는 `page`와 `size`를 지금처럼 받고 공용 `OffsetLimit`(`shared/page`)으로 묶어 넘긴다.
+  - 자료 목록의 컨트롤러, 서비스, API 문서를 `material`로 옮긴다. 자료가 주인이고 회차는 따라오는 값이다(PR 리뷰).
+  - 도메인 사이의 순환은 도메인 계층 사이에서만 막는다. 응용 계층과 구현 계층은 다른 도메인의 구현 계층을 참조할 수 있다. 회원과 인증의 예외는 없앤다(ADR-0013, 초안).
+  - QueryDSL을 도입해 정렬마다 있던 쿼리 셋을 하나로 합친다. 최근 추가 순은 id의 내림차순이다.
+  - 목록에 오는 처리 상태는 도메인(`ProcessingStatus.LISTED`)에 둔다. 인프라 계층은 규칙을 정하지 않고 적용만 한다.
+  - 조회 메서드의 이름은 `MaterialReader`와 `MaterialQueryDslRepository` 모두 `findAll`이다. 삭제되지 않은 조건을 인프라 메서드 이름에 적는 규칙은 이 메서드에 적용하지 않는다.
+  - Draft라서 커밋을 다시 나눈다. force push는 사람이 한다.
+- AI가 정한 것:
+  - 초안의 회차 수는 자료 본문에서 초안 칼럼만 읽는 projection으로 센다. 나누는 중인 자료에 이전 초안이 남아도 0이다(계약의 "그 밖에는 0").
+  - DRAFT인데 초안이 없는 자료를 막는 코드는 두지 않는다. DRAFT가 되는 길(`completeSplitting`, 초안이 남은 `failSplitting`)이 초안을 보장해 만들 수 없는 상황이다. 처음에는 `DraftReader`를 따라 `DEFAULT_INTERNAL_ERROR`를 던지게 했다가 뺐다.
+  - `MaterialCard.buttonState()`는 `default` 없는 `switch`로 덮는다. EXTRACTING도 `PROCESSING`에 두지만 목록은 EXTRACTING을 읽지 않는다.
+  - QueryDSL은 OpenFeign이 이어받은 판(`io.github.openfeign.querydsl` 7.8)을 쓴다. 원조(`com.querydsl`)는 5.1.0 뒤로 릴리스가 없다. Hibernate 7.4에서 컴파일과 테스트로 확인했다.
+- 막혔거나 교정받은 것:
+  - 이 브랜치의 코드는 #180 이전 계약(null인 `buttonState`, 0인 DRAFT 회차 수)으로 만들어져 있었다. 사람이 "새 API 스펙을 봤는지" 물어서 알았다. 작업을 이어갈 때 `git fetch` 뒤 `origin/main`과의 차이를 먼저 보지 않았다.
+  - 고칠 때 테스트를 먼저 실행해 red를 확인하지 않았다. 테스트를 고친 뒤 구현까지 하고 처음 실행했다.
+  - 커밋할 때 `Can't find lefthook in PATH`가 나와 커밋 훅이 돌지 않았다. 검사는 `./gradlew build`로 했다.
+  - 임시 클래스를 지우다 `material/application` 디렉터리를 통째로 지워 추적 파일 여섯 개가 사라졌다. `git checkout`으로 복구했다. 임시 파일은 파일 하나씩 지운다.
+  - 회차 쪽에 있다는 PR 리뷰를 받고 순환 의존 규칙부터 다시 따졌다. 이 서버의 규칙이 일반적인 모듈 구조보다 엄격했다.
+- 남은 일:
+  - PR의 리뷰와 병합. PR 뒤의 수정은 새 커밋으로 올린다.
+  - `material` 테이블에 `member_id` 인덱스가 없다. 자료 20만 행에서 목록 쿼리가 8.4ms(Seq Scan), 인덱스를 두면 0.16ms였다. 첫 배포 때 마이그레이션에서 정한다.
+  - 추가 리뷰의 권고(DRAFT가 없는 페이지에서 초안 조회 건너뛰기)는 반영하지 않았다. 확정 회차 합계의 조회도 빈 목록에서 그대로 실행하는 모양이고 비용을 측정하지 않았다. 사람이 원하면 반영한다.
+  - 초안 JSON을 통째로 읽어 길이만 센다. DB에서 배열 길이만 구하는 쿼리가 필요한지는 측정하지 않았다.
+  - `MaterialCard`, `ButtonState`, `SectionReader`는 `section`에 남아 있다. 카드를 `material`로 옮기면 `architecture.md`의 "아래 도메인의 도메인 객체는 위 도메인의 엔티티를 가질 수 있다" 예외가 필요 없다. 카드를 누가 만들지부터 정해야 한다.
+  - ADR-0013의 승인. 승인 전 상태는 초안이다.
+  - 자료에 회차 수와 글자 수의 합을 저장하는 안은 지금 하지 않는다.
 ## #141 프론트 출처의 CORS 허용 설정 추가
 - 한 일:
   - spec과 plan을 쓰고 승인 ①을 받았다. 허용 출처를 `ttadak.cors.allowed-origins`로 받고, 로컬에 `http://localhost:5173`을 등록했다.
@@ -158,6 +197,29 @@
   - 배포 환경의 출처는 배포 도메인이 정해지면 환경 변수 `TTADAK_CORS_ALLOWED_ORIGINS`로 넣는다.
   - 개발자 셸이나 CI에 `TTADAK_CORS_ALLOWED_ORIGINS`가 설정돼 있으면 AC-5 테스트가 실패할 수 있다. 설정하는 곳이 있는지 확인하지 못했다.
 
+## #175 내 자료 목록의 버튼 상태 연동
+- 한 일:
+  - 확정한 자료의 `buttonState`를 최근 학습 시각이 아닌 학습 기록으로 정하게 했다. spec과 plan을 쓰고 승인 ①을 받았다.
+  - plan의 작업 8개를 TDD로 구현했다. `./gradlew build`가 통과했다.
+  - `code-reviewer`의 리뷰를 받았다(차단 0, 권고 2). 지적 1(삭제 상태 조건의 테스트)을 반영했고, 조건을 빼면 새 테스트 둘이 실패하는 것을 확인했다.
+  - 설명 문서를 게시하고 승인 ②를 받았다. 이 브랜치는 PR #192(`feat/172-material-list`) 위에 쌓았다.
+  - 커밋을 정리한 뒤 rebase하다 #172의 주석 정리와 `MaterialCard`, `SectionReader`가 충돌했다. 양쪽을 합치고 `./gradlew build`를 다시 실행해 통과했다.
+- 사람이 정한 것:
+  - 지적 2: `172:AC-8`을 이 티켓의 spec이 대체한다고 spec에 한 줄 적는다(승인 ① 재승인). #172 문서는 고치지 않는다.
+  - 티켓 #175의 본문에서 의존 #166을 빼고 `StudyReader`를 이 티켓이 만든다고 고친다.
+  - PR은 Draft로 올린다.
+- AI가 정한 것:
+  - `StudyReader`를 새로 만들고, 목록 조회를 `MaterialCardService`로 옮겼다. 올리기·고치기와 의존이 겹치지 않아서다(plan).
+  - 기능 코드를 커밋 하나로 묶었다. `MaterialCard`의 생성자 변경이 `SectionReader`와 서비스까지 이어져 나누면 중간 커밋의 빌드가 깨진다.
+  - 학습 기록이 없는 자료 id를 찾는 쿼리는 학습 기록과 회차의 삭제 상태를 모두 거른다.
+- 막혔거나 교정받은 것:
+  - 이 컴퓨터에 lefthook이 없어 커밋 훅이 실행되지 않았다.
+  - 워크트리 세션이 `;`와 `$(…)`가 든 명령을 거절했다. 명령을 하나씩 나눠 실행했다.
+- 남은 일:
+  - PR #192가 병합되면 PR의 대상을 `main`으로 바꾼다. 그 전에는 `Closes #175`가 닫지 않는다.
+  - `study_record.section_id`에 인덱스가 없다. 쿼리 계획은 측정하지 않았다.
+  - 판을 시작하는 API가 아직 없어, 실제 화면에서 `CONTINUE`가 나오려면 필사 티켓이 필요하다.
+  - TRN-26 [Q1]이 정해지면 모든 회차의 따라 쓰기를 마친 자료의 버튼 이름을 맞춘다.
 ## #158 E2E 시나리오 추가 모음
 - 한 일:
   - 자료 올리기부터 회차 확정까지의 여정(파일과 붙여넣기), 글 뽑기 실패 뒤 다시 올리기, 확정한 자료의 거절, 재로그인 뒤 유지, 인증 거절의 응답 비교, 다른 회원 자료의 404를 E2E로 더했다. 서버 코드는 바꾸지 않았다.

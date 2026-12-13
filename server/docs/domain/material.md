@@ -23,7 +23,9 @@
 | 나누기 방식 | splitMethod | 회차를 나눌 때 고르는 방법. AUTO(AI로 나누기), NONE(나누지 않기). 자료는 저장하지 않는다 |
 | 마지막 나누기 성공 여부 | isSplitSucceeded | 처리 상태와 실패 이유로 정하는 값. 자료는 저장하지 않는다. EXTRACTING, SPLITTING, REFINING이면 없다. 실패 이유가 없는 DRAFT와 CONFIRMED면 참이다. FAILED와 실패 이유가 있는 DRAFT면 거짓이다 |
 | 실패한 파일 이름 | failedFileName | 원본 파일 중 글 뽑기 실패로 표시한 파일의 이름. 자료는 저장하지 않는다. 처리 상태가 FAILED가 아니거나 표시한 원본 파일이 없으면 없다 |
+| 목록에 오는 처리 상태 | LISTED | 1사이클의 내 자료 목록에 오는 처리 상태. SPLITTING, REFINING, DRAFT, CONFIRMED다. EXTRACTING은 오지 않는다(HOM-12). 실패 이유가 SPLIT_FAILED인 FAILED 자료도 목록에 온다(HOM-06) |
 | 최근 학습 시각 | lastStudiedAt | 마지막으로 문장을 마친 시각. 홈 정렬에 쓴다 |
+| 자료 카드 | MaterialCard | 내 자료 화면의 자료 하나. 자료와 회차 수와 학습을 시작했는지를 갖고, 확정한 자료는 회차 글자 수의 합도 갖는다. 회차 수는 확정한 자료는 확정한 회차의 수이고 초안인 자료는 초안의 회차 수다(HOM-03 자료 카드). 확정한 자료의 버튼은 학습을 시작했으면 이어서 하기, 시작하지 않았으면 시작하기다(LOG-907 버튼 이름) |
 
 ## 애그리거트
 ### 자료 (`Material`, 루트: 자료)
