@@ -125,6 +125,20 @@ class GoogleIdTokenClientTest {
         assertRejected(idToken);
     }
 
+    @Covers("138:AC-6")
+    @Test
+    void 발급된_지_5분이_넘은_ID_토큰은_만료_전이어도_거절된다() {
+        Instant issuedAt = Instant.now().minus(Duration.ofMinutes(6));
+        String idToken = sign(
+            googleKey,
+            claims().issueTime(Date.from(issuedAt))
+                .expirationTime(Date.from(issuedAt.plus(Duration.ofHours(1))))
+                .build()
+        );
+
+        assertRejected(idToken);
+    }
+
     @Covers("41:AC-4")
     @Test
     void 모르는_키로_서명한_ID_토큰이_여러_번_와도_거절되고_Google의_공개_키를_매번_다시_받지_않는다() {

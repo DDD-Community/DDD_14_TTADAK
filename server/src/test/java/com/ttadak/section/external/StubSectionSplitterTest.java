@@ -95,4 +95,25 @@ class StubSectionSplitterTest {
         assertThat(draft.isSplitOf(sourceText)).isTrue();
     }
 
+    @Test
+    void 정제하면_글은_원문이고_제목은_1회차이고_키워드는_첫_낱말이다() {
+        String sourceText = "구석기 시대에는 뗀석기를 썼다.\n\n" + "가".repeat(2000);
+
+        SplitSection section = client.refine(sourceText);
+
+        assertThat(section).isEqualTo(new SplitSection("1회차", List.of("구석기"), sourceText));
+    }
+
+    @Test
+    void 가짜_AI가_정제한_회차_하나는_결과_검사를_통과한다() {
+        String sourceText = "구석기 시대에는 뗀석기를 썼다.\n\n신석기 시대에는 간석기를 썼다.";
+        SplitSection section = client.refine(sourceText);
+
+        Draft draft = Draft.of(
+            List.of(DraftSection.fromAi(section.title(), section.keywords(), section.content()))
+        );
+
+        assertThat(draft.isSplitOf(sourceText)).isTrue();
+    }
+
 }

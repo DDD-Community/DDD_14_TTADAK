@@ -3,6 +3,8 @@ package com.ttadak.section.domain;
 import static java.util.Objects.requireNonNull;
 
 import com.ttadak.shared.entity.BaseEntity;
+import com.ttadak.shared.error.CustomException;
+import com.ttadak.shared.error.ErrorCode;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
@@ -28,11 +30,11 @@ public class Sentence extends BaseEntity {
     @Column(nullable = false)
     private int seq;
 
-    @Column(nullable = false, length = 1500)
-    private String text;
+    @Column(nullable = false)
+    private int paragraphSeq;
 
     @Column(nullable = false, length = 1500)
-    private String typingText;
+    private String text;
 
     @Column(name = "char_count", nullable = false)
     private int characterCount;
@@ -43,18 +45,25 @@ public class Sentence extends BaseEntity {
     public static Sentence confirm(
         Long sectionId,
         int seq,
+        int paragraphSeq,
         String text,
-        String typingText,
-        int characterCount,
         List<ClozeRange> clozeRanges
     ) {
+        requireNonNull(text, "text");
+        if (text.isBlank()) {
+            throw new CustomException(
+                ErrorCode.DEFAULT_INTERNAL_ERROR,
+                "빈 문장 - sectionId=" + sectionId + ", seq=" + seq
+            );
+        }
+
         Sentence sentence = new Sentence();
 
         sentence.sectionId = requireNonNull(sectionId, "sectionId");
         sentence.seq = seq;
-        sentence.text = requireNonNull(text, "text");
-        sentence.typingText = requireNonNull(typingText, "typingText");
-        sentence.characterCount = characterCount;
+        sentence.paragraphSeq = paragraphSeq;
+        sentence.text = text;
+        sentence.characterCount = CharacterCount.of(text);
         sentence.clozeRanges = clozeRanges == null ? null : List.copyOf(clozeRanges);
 
         return sentence;

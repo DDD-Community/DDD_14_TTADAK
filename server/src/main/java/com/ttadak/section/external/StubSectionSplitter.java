@@ -11,7 +11,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * 실제 AI 모델 대신 쓰는 가짜 AI. 원문을 빈 줄로 나눈 문단의 경계에서 회차의 글자 수를 목표 분량에 가깝게 자르고, 제목은 순서, 키워드는 회차의 첫 낱말로
- * 붙인다.
+ * 붙인다. 정제할 때는 원문을 고치지 않고 회차 하나로 돌려준다.
  */
 @ConditionalOnProperty(prefix = "ttadak.ai.stub", name = "enabled", matchIfMissing = true)
 @Component
@@ -34,6 +34,13 @@ class StubSectionSplitter implements SectionSplitter {
             sections.add(new SplitSection(title, List.of(keyword), content));
         }
         return sections;
+    }
+
+    @Override
+    public SplitSection refine(String sourceText) {
+        String keyword = firstWord(sourceText);
+
+        return new SplitSection("1회차", List.of(keyword), sourceText);
     }
 
     private static List<String> paragraphs(String sourceText) {
@@ -70,7 +77,7 @@ class StubSectionSplitter implements SectionSplitter {
     }
 
     private static String firstWord(String content) {
-        String firstWord = content.split("\\s+", 2)[0];
+        String firstWord = content.strip().split("\\s+", 2)[0];
 
         return CharacterCount.keepFirst(firstWord, MAX_KEYWORD_LENGTH);
     }

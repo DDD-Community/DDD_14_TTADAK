@@ -21,26 +21,18 @@ import lombok.NoArgsConstructor;
 public class Member extends BaseEntity {
 
     @Embedded
-    private Nickname nickname;
-
-    @Embedded
     private SocialAccount socialAccount;
 
     @Column(nullable = false)
     private String email;
 
-    public static Member signUp(Nickname nickname, SocialAccount socialAccount, String email) {
+    public static Member signUp(SocialAccount socialAccount, String email) {
         Member member = new Member();
 
-        member.nickname = requireNonNull(nickname, "nickname");
         member.socialAccount = requireNonNull(socialAccount, "socialAccount");
         member.email = requireNonBlank(requireNonNull(email, "email"));
 
         return member;
-    }
-
-    public void changeNickname(Nickname nickname) {
-        this.nickname = requireNonNull(nickname, "nickname");
     }
 
     private static String requireNonBlank(String email) {
