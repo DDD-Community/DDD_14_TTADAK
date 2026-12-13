@@ -45,3 +45,6 @@ export const useToastStore = create<ToastState>((set) => ({
 
 /** 토스트를 띄운다. 앱에 <Toaster />가 한 번 있어야 보인다. 닫을 때 쓸 id를 돌려준다. */
 export const toast = (options: ToastOptions) => useToastStore.getState().show(options);
+
+/** toast()가 돌려준 id의 토스트를 닫는다. 이미 닫혔으면 아무 일도 없다. */
+export const dismissToast = (id: number) => useToastStore.getState().dismiss(id);
