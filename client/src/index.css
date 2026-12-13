@@ -123,6 +123,39 @@
   /* 애니메이션: Figma 로딩 인디케이터의 키캡 눌림. 2초에 세 번 눌리는 동작을 한 번(2/3초)으로 줄였다. */
   --animate-keypress: keypress 0.667s ease-in-out infinite;
 
+  /* Figma 3.1 회차 나누는 중(1198:46764): 진행 채움이 3.6초 동안 늘어나고, 자리 카드가 1.2초마다 흐려졌다 돌아온다. */
+  --animate-split-progress: split-progress 3.6s ease-in-out infinite;
+  --animate-skeleton: skeleton 1.2s ease-in-out infinite;
+
+  @keyframes split-progress {
+    0% {
+      width: 35%;
+    }
+    22.22% {
+      width: 46.875%;
+    }
+    38.89% {
+      width: 55%;
+    }
+    66.67% {
+      width: 80%;
+    }
+    94.44%,
+    100% {
+      width: 100%;
+    }
+  }
+
+  @keyframes skeleton {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.45;
+    }
+  }
+
   @keyframes keypress {
     0%,
     2% {

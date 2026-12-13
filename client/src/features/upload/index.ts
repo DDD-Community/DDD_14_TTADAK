@@ -13,7 +13,11 @@ export {
 export { useFileCheck } from '@/features/upload/hooks/useFileCheck';
 export { useScrolledOrFits } from '@/features/upload/hooks/useScrolledOrFits';
 export { useWindowFileDrop } from '@/features/upload/hooks/useWindowFileDrop';
-export { defaultMaterialName, MAX_NAME_LENGTH } from '@/features/upload/lib/fileList';
+export {
+  defaultMaterialName,
+  fileTypeLabel,
+  MAX_NAME_LENGTH,
+} from '@/features/upload/lib/fileList';
 export {
   checkPasteText,
   defaultPasteName,
