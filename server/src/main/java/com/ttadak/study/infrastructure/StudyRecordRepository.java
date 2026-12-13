@@ -32,6 +32,12 @@ public interface StudyRecordRepository extends JpaRepository<StudyRecord, Long> 
         EntityStatus status
     );
 
+    List<StudyRecord> findBySectionIdInAndActivityAndStatus(
+        Collection<Long> sectionIds,
+        Activity activity,
+        EntityStatus status
+    );
+
     @Query("""
         SELECT DISTINCT s.materialId
         FROM StudyRecord r, Section s

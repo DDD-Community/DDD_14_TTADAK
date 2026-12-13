@@ -1284,7 +1284,9 @@ paths:
         - CONFIRMED: 모든 회차를 순서대로 돌려준다.
         - 그 밖의 status(EXTRACTING, SPLITTING, REFINING, DRAFT, FAILED): 409 MATERIAL_NOT_CONFIRMED로 거절한다.
         - 회차의 항목은 초안 조회의 항목과 이름이 같다. sectionId와 steps가 더 있고 content가 없다.
-        - steps는 회차 카드의 단계 칩(따라쓰기, 빈칸, 백지)에 쓴다. 회차마다 TYPING, BLANKS, RECALL의 순서로 셋을 준다. 학습 기록을 아직 반영하지 않아, 지금은 모든 단계가 NOT_STARTED다.
+        - steps는 회차 카드의 단계 칩(따라쓰기, 빈칸, 백지)에 쓴다. 회차마다 TYPING, BLANKS, RECALL의 순서로 셋을 준다.
+        - TYPING의 status는 회차의 따라 쓰기 판으로 정한다. 진행 중인 판이 있으면 IN_PROGRESS다. 칸 수를 남기기 전의 판과, 완료한 따라 쓰기를 다시 열어 시작한 판도 같다(LOG-907, LOG-909). 진행 중인 판이 없고 완료한 판이 있으면 COMPLETED다. 판이 없으면 NOT_STARTED다.
+        - BLANKS와 RECALL의 status는 1사이클에 늘 NOT_STARTED다(TRN-02).
       operationId: getSections
       security:
         - BearerAuth: []
@@ -1342,7 +1344,7 @@ paths:
                         - activity: TYPING
                           status: COMPLETED
                         - activity: BLANKS
-                          status: IN_PROGRESS
+                          status: NOT_STARTED
                         - activity: RECALL
                           status: NOT_STARTED
                 error: null
