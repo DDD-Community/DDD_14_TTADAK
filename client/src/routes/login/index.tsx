@@ -1,5 +1,6 @@
-import { createFileRoute } from '@tanstack/react-router';
+import { createFileRoute, redirect } from '@tanstack/react-router';
 
+import { ensureSignedIn } from '@/features/auth';
 import { LoginPage } from '@/pages/login/LoginPage';
 import { toSafeRedirect } from '@/shared/lib/safe-redirect';
 
@@ -13,5 +14,10 @@ export const Route = createFileRoute('/login/')({
   validateSearch: (search: Record<string, unknown>): LoginSearch => ({
     redirect: toSafeRedirect(search.redirect),
   }),
+  beforeLoad: async ({ context }) => {
+    // 확인에 실패하면 다시 로그인할 수 있게 로그인 화면을 보여 준다.
+    const signedIn = await ensureSignedIn(context.queryClient).catch(() => false);
+    if (signedIn) throw redirect({ to: '/', replace: true });
+  },
   component: LoginPage,
 });

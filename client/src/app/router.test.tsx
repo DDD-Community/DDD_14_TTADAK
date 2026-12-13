@@ -131,6 +131,23 @@ describe('로그인 가드', () => {
     expect(router.state.location.href).toBe('/');
   });
 
+  it('로그인한 사용자가 /login에 들어오면 /로 보낸다', async () => {
+    signIn();
+    const router = renderAt('/login?redirect=%2Fupload');
+
+    expect(await screen.findByRole('heading', { name: '타닥' })).toBeInTheDocument();
+    expect(router.state.location.href).toBe('/');
+  });
+
+  it('/login에서 내 정보 확인이 실패하면 로그인 화면을 보여 준다', async () => {
+    useAuthStore.getState().setTokens({ accessToken: 'access', refreshToken: 'refresh' });
+    server.use(http.get('*/members/me', () => HttpResponse.error()));
+    const router = renderAt('/login');
+
+    expect(await screen.findByRole('heading', { name: '로그인' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/login');
+  });
+
   it('토큰이 있는데 내 정보 확인이 서버 오류로 실패하면 에러 화면을 보여 준다', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     vi.spyOn(console, 'warn').mockImplementation(() => {});
