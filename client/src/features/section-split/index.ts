@@ -1,4 +1,9 @@
+export { useDraftQuery } from '@/features/section-split/api/useDraftQuery';
 export { useMaterialStatusPolling } from '@/features/section-split/api/useMaterialStatusPolling';
+export {
+  DraftReview,
+  type DraftReviewProps,
+} from '@/features/section-split/components/DraftReview';
 export {
   SectionCardSkeleton,
   type SectionCardSkeletonProps,

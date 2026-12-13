@@ -1,4 +1,5 @@
 export { Icon, type IconProps } from '@/shared/ui/Icon';
+export { Chip, type ChipProps } from '@/shared/ui/Chip';
 export { Button, type ButtonProps, type ButtonSize, type ButtonVariant } from '@/shared/ui/Button';
 export { Dialog, type DialogProps } from '@/shared/ui/Dialog';
 export { dialog, type DialogOptions } from '@/shared/ui/dialog-store';
