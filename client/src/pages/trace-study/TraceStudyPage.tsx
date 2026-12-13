@@ -44,7 +44,8 @@ export const TraceStudyPage = ({ sectionId }: TraceStudyPageProps) => {
             key={query.data.studyRecordId}
             study={query.data}
             onExit={goHome}
-            onComplete={goHome}
+            // 회차 목록(4.1) 화면이 아직 없어 내 자료로 간다
+            onGoToList={goHome}
           />
         )}
       </main>

@@ -38,15 +38,20 @@ const opened = (
   ...overrides,
 });
 
-const Harness = ({ onExit, onComplete }: { onExit: () => void; onComplete: () => void }) => {
+type HarnessProps = { onExit: () => void; onGoToList: () => void; onStartNext?: () => void };
+
+const Harness = ({ onExit, onGoToList, onStartNext }: HarnessProps) => {
   const { data } = useTraceStudyQuery(3);
-  return data ? <TraceBoard study={data} onExit={onExit} onComplete={onComplete} /> : null;
+  return data ? (
+    <TraceBoard study={data} onExit={onExit} onGoToList={onGoToList} onStartNext={onStartNext} />
+  ) : null;
 };
 
 const renderBoard = async (
   record: OpenedStudyRecord,
   accuracyPercent: number | null = null,
   completed = false,
+  onStartNext?: () => void,
 ) => {
   const patches: unknown[] = [];
   server.use(
@@ -58,16 +63,16 @@ const renderBoard = async (
     }),
   );
   const onExit = vi.fn();
-  const onComplete = vi.fn();
+  const onGoToList = vi.fn();
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={queryClient}>
-      <Harness onExit={onExit} onComplete={onComplete} />
+      <Harness onExit={onExit} onGoToList={onGoToList} onStartNext={onStartNext} />
       <Toaster />
     </QueryClientProvider>,
   );
   await screen.findByRole('heading', { name: /1회차/ });
-  return { onExit, onComplete, patches };
+  return { onExit, onGoToList, patches };
 };
 
 const getInput = () => screen.getByLabelText<HTMLInputElement>('따라 쓸 글');
@@ -172,14 +177,75 @@ describe('TraceBoard', () => {
     expect(screen.getByRole('button', { name: '다음 문장' })).toBeEnabled();
   });
 
-  it('모든 문장을 쓰면 다음 문장 대신 완료하기를 보인다', async () => {
-    const user = userEvent.setup();
-    const { onComplete } = await renderBoard(opened([sentence(1, '가')]));
+  describe('단계 끝 화면', () => {
+    it('모든 문장을 쓰면 완료하기가 되고, 누르면 단계 완료와 쓴 글자 수를 보인다', async () => {
+      const user = userEvent.setup();
+      const { onGoToList } = await renderBoard(
+        opened([sentence(1, '가나다'), sentence(2, '라마')]),
+      );
 
-    await user.keyboard('가');
-    await user.click(screen.getByRole('button', { name: '완료하기' }));
+      await user.keyboard('가나다라마');
+      await user.click(screen.getByRole('button', { name: '완료하기' }));
 
-    expect(onComplete).toHaveBeenCalledOnce();
+      const title = screen.getByRole('heading', { name: '따라 쓰기 단계를 마쳤어요' });
+      expect(title).toHaveFocus();
+      expect(screen.getByText('내가 쓴 글자 수').nextElementSibling).toHaveTextContent('5자');
+      expect(screen.getByText('따라쓰기').closest('li')).toHaveTextContent('(마침)');
+      // 빈칸 화면이 아직 없어 누를 수 없다
+      expect(screen.getByRole('button', { name: '빈칸 필사 시작하기' })).toBeDisabled();
+      await user.click(screen.getByRole('button', { name: '회차 목록으로' }));
+      expect(onGoToList).toHaveBeenCalledOnce();
+    });
+
+    it('다음 단계로 갈 수 있으면 빈칸 필사 시작하기를 누를 수 있다', async () => {
+      const user = userEvent.setup();
+      const onStartNext = vi.fn();
+      await renderBoard(opened([sentence(1, '가')]), null, false, onStartNext);
+
+      await user.keyboard('가');
+      await user.click(screen.getByRole('button', { name: '완료하기' }));
+      await user.click(screen.getByRole('button', { name: '빈칸 필사 시작하기' }));
+
+      expect(onStartNext).toHaveBeenCalledOnce();
+    });
+
+    it('마지막 문장을 맞혔는데 안 쓴 문장이 남으면 남은 문장 수를 보이고 글자 수는 보이지 않는다', async () => {
+      const user = userEvent.setup();
+      await renderBoard(opened([sentence(1, '가'), sentence(2, '나')], { lastOpenedSeq: 2 }));
+
+      await user.keyboard('나');
+
+      expect(await screen.findByRole('heading', { name: '1문장이 남았어요' })).toHaveFocus();
+      expect(screen.queryByText('내가 쓴 글자 수')).not.toBeInTheDocument();
+      expect(screen.getByText('따라쓰기').closest('li')).toHaveAttribute('aria-current', 'step');
+    });
+
+    it('마지막 문장에서 다음 문장을 누르면 건너뛴 문장 화면을 보인다', async () => {
+      const user = userEvent.setup();
+      await renderBoard(opened([sentence(1, '가'), sentence(2, '나')], { lastOpenedSeq: 2 }));
+
+      await user.click(screen.getByRole('button', { name: '다음 문장' }));
+
+      expect(screen.getByRole('heading', { name: '2문장이 남았어요' })).toBeVisible();
+    });
+
+    it('남은 문장 쓰기를 누르면 맨 앞 안 쓴 문장을 열고 바로 칠 수 있다', async () => {
+      const user = userEvent.setup();
+      await renderBoard(
+        opened([sentence(1, '가', true), sentence(2, '나'), sentence(3, '다')], {
+          lastOpenedSeq: 3,
+        }),
+      );
+      await user.keyboard('다');
+
+      await user.click(screen.getByRole('button', { name: '남은 문장 쓰기' }));
+
+      expect(getInput()).toHaveFocus();
+      expect(screen.getByRole('slider')).toHaveAttribute('aria-valuenow', '2');
+      await user.keyboard('나');
+      await user.click(screen.getByRole('button', { name: '완료하기' }));
+      expect(screen.getByRole('heading', { name: '따라 쓰기 단계를 마쳤어요' })).toBeVisible();
+    });
   });
 
   it('✕를 누르면 지금 연 문장을 넘긴다', async () => {
@@ -212,15 +278,6 @@ describe('TraceBoard', () => {
 
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(patches).toEqual([]);
-  });
-
-  it('남은 문장이 있는데 마지막 문장을 맞히면 남은 문장 수를 알린다', async () => {
-    const user = userEvent.setup();
-    await renderBoard(opened([sentence(1, '가'), sentence(2, '나')], { lastOpenedSeq: 2 }));
-
-    await user.keyboard('나');
-
-    expect(await screen.findByText('1문장이 남았어요')).toBeVisible();
   });
 
   it('이전·다음 문장 버튼을 눌러도 입력 칸에 포커스가 남아 바로 칠 수 있다', async () => {

@@ -4,6 +4,7 @@ import { useLastOpenedSeqSaver } from '@/features/transcription/api/useLastOpene
 import type { TraceStudy } from '@/features/transcription/api/useTraceStudyQuery';
 import { SectionHeading } from '@/features/transcription/components/SectionHeading';
 import { TraceCard, type TraceCardTone } from '@/features/transcription/components/TraceCard';
+import { TraceEnd } from '@/features/transcription/components/TraceEnd';
 import { TraceProgressBar } from '@/features/transcription/components/TraceProgressBar';
 import {
   type TranscriptionHandlers,
@@ -22,8 +23,10 @@ export type TraceBoardProps = {
   study: TraceStudy;
   /** ✕를 눌렀다. 이어 하기 위치는 보드가 남긴다. 지금 연 문장 seq를 넘긴다 */
   onExit: (openedSeq: number) => void;
-  /** 완료하기를 눌렀다 */
-  onComplete: () => void;
+  /** 단계 끝 화면의 회차 목록으로 */
+  onGoToList: () => void;
+  /** 단계 완료 화면의 빈칸 필사 시작하기. 없으면 누를 수 없다 */
+  onStartNext?: () => void;
 } & Pick<TranscriptionHandlers, 'onMatched'>;
 
 // 첫 칸 정답 일치 때 주황 빛을 잠깐 보인다(TRN-07)
@@ -55,10 +58,18 @@ function shake(element: HTMLElement | null) {
  * 따라 쓰기 본문(Figma 4.1.2): 회차 · 나가기, 진행 막대, 따라 쓰기 카드.
  * 입력은 카드 안의 숨긴 입력 칸이 받는다. 들어오면 바로 칠 수 있게 포커스를 준다.
  */
-export const TraceBoard = ({ study, onExit, onComplete, onMatched }: TraceBoardProps) => {
+export const TraceBoard = ({
+  study,
+  onExit,
+  onGoToList,
+  onStartNext,
+  onMatched,
+}: TraceBoardProps) => {
   const cardRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [glow, setGlow] = useState(false);
+  // 단계 끝 화면(Figma 4.1.11·4.1.12). 보드 자리에 그리고, 남은 문장 쓰기로 돌아오면 치던 상태를 그대로 쓴다
+  const [ended, setEnded] = useState(false);
   const glowTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const saveOpenedSeq = useLastOpenedSeqSaver(study.studyRecordId, study.lastOpenedSeq);
@@ -74,8 +85,9 @@ export const TraceBoard = ({ study, onExit, onComplete, onMatched }: TraceBoardP
       onMatched?.(sentenceId, record, wasWritten);
     },
     onOpened: saveOpenedSeq,
-    // 남은 문장이 있는데 마지막 문장을 맞혔다(LOG-904). 다 쓰면 알리지 않고 완료하기 버튼만 바꾼다(Figma 4.1.10)
-    onReachedEnd: (remaining) => toast({ message: `${remaining}문장이 남았어요` }),
+    // 마지막 문장을 마치거나 넘겼는데 안 쓴 문장이 남았다(LOG-904). 건너뛴 문장 화면을 보인다.
+    // 다 쓰면 바로 넘기지 않고 완료하기 버튼만 바꾼다(Figma 4.1.10)
+    onReachedEnd: () => setEnded(true),
     onPasteBlocked: () =>
       toast({ message: '붙여넣기를 사용할 수 없어요. 직접 필사해주세요.', warning: true }),
   });
@@ -128,6 +140,13 @@ export const TraceBoard = ({ study, onExit, onComplete, onMatched }: TraceBoardP
     saveOpenedSeq(initialSeq.current);
   }, [saveOpenedSeq]);
 
+  // 남은 문장 쓰기로 보드에 돌아오면 바로 칠 수 있게 입력 칸에 포커스를 준다
+  const wasEnded = useRef(ended);
+  useEffect(() => {
+    if (wasEnded.current && !ended) inputRef.current?.focus();
+    wasEnded.current = ended;
+  }, [ended]);
+
   const attachInput = inputProps.ref;
   const inputRefCallback = useCallback(
     (element: HTMLInputElement | null) => {
@@ -144,6 +163,29 @@ export const TraceBoard = ({ study, onExit, onComplete, onMatched }: TraceBoardP
   const hasError =
     current?.cells.some((cell) => cell.status === 'bad' || cell.status === 'over') ?? false;
   const tone: TraceCardTone = hasError ? 'error' : glow || percent === 100 ? 'done' : 'default';
+
+  if (ended) {
+    return (
+      <TraceEnd
+        sectionOrder={study.sectionOrder}
+        sectionTitle={study.sectionTitle}
+        remaining={remainingCount(state)}
+        // 서버 writtenCharCount와 같은 정의(모든 문장의 칸 수 합). 문장 기록(#222)을 보내면 서버 값으로 바꾼다
+        writtenCharCount={state.sentences.reduce(
+          (sum, sentence) => sum + sentence.target.length,
+          0,
+        )}
+        onGoToList={onGoToList}
+        onStartNext={onStartNext}
+        onResume={() => {
+          // 같은 차례의 맨 앞 안 쓴 문장을 연다(LOG-904). 앞서 쓴 기록은 그대로다
+          const first = typable.find((sentence) => !sentence.written);
+          if (first) dispatch({ type: 'goTo', seq: first.seq });
+          setEnded(false);
+        }}
+      />
+    );
+  }
 
   return (
     <div ref={rootRef} className="flex flex-col">
@@ -217,7 +259,7 @@ export const TraceBoard = ({ study, onExit, onComplete, onMatched }: TraceBoardP
             dispatch({ type: 'next' });
             inputRef.current?.focus();
           }}
-          onComplete={onComplete}
+          onComplete={() => setEnded(true)}
           onFocusRequest={() => inputRef.current?.focus()}
           input={
             <input
