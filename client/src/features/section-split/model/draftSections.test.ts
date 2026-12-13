@@ -5,6 +5,7 @@ import {
   fromDraft,
   makeItem,
   summarize,
+  toConfirmBody,
 } from '@/features/section-split/model/draftSections';
 
 describe('fromDraft', () => {
@@ -45,5 +46,20 @@ describe('summarize', () => {
 
     // 회차마다 6분씩이지만 합 1,298자로 계산하면 13분이다.
     expect(summarize(items)).toEqual({ sectionCount: 2, charCount: 1298, estimatedMinutes: 13 });
+  });
+});
+
+describe('toConfirmBody', () => {
+  it('화면 순서대로 보내고 빈 제목은 "n회차"로 채운다', () => {
+    const items = [
+      makeItem({ title: '고려', keywords: ['왕건'], content: '가나' }),
+      makeItem({ title: ' ', keywords: ['세종'], content: '다라' }),
+    ];
+    expect(toConfirmBody(items)).toEqual({
+      sections: [
+        { title: '고려', keywords: ['왕건'], content: '가나' },
+        { title: '2회차', keywords: ['세종'], content: '다라' },
+      ],
+    });
   });
 });
