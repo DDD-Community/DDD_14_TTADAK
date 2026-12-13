@@ -9,19 +9,30 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as IndexRouteImport } from './routes/index'
+import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as UploadRouteImport } from './routes/upload'
+import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index'
+import { Route as LoginIndexRouteImport } from './routes/login/index'
 import { Route as MaterialsMaterialIdSplitRouteImport } from './routes/materials.$materialId.split'
 import { Route as SectionsSectionIdTraceRouteImport } from './routes/sections.$sectionId.trace'
 
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
+const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
+  id: '/_authenticated',
   getParentRoute: () => rootRouteImport,
 } as any)
 const UploadRoute = UploadRouteImport.update({
   id: '/upload',
   path: '/upload',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedIndexRoute = AuthenticatedIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const LoginIndexRoute = LoginIndexRouteImport.update({
+  id: '/login/',
+  path: '/login/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MaterialsMaterialIdSplitRoute =
@@ -37,21 +48,25 @@ const SectionsSectionIdTraceRoute = SectionsSectionIdTraceRouteImport.update({
 } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute
+  '/': typeof AuthenticatedIndexRoute
   '/upload': typeof UploadRoute
+  '/login/': typeof LoginIndexRoute
   '/materials/$materialId/split': typeof MaterialsMaterialIdSplitRoute
   '/sections/$sectionId/trace': typeof SectionsSectionIdTraceRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute
   '/upload': typeof UploadRoute
+  '/': typeof AuthenticatedIndexRoute
+  '/login': typeof LoginIndexRoute
   '/materials/$materialId/split': typeof MaterialsMaterialIdSplitRoute
   '/sections/$sectionId/trace': typeof SectionsSectionIdTraceRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/': typeof IndexRoute
+  '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/upload': typeof UploadRoute
+  '/_authenticated/': typeof AuthenticatedIndexRoute
+  '/login/': typeof LoginIndexRoute
   '/materials/$materialId/split': typeof MaterialsMaterialIdSplitRoute
   '/sections/$sectionId/trace': typeof SectionsSectionIdTraceRoute
 }
@@ -60,36 +75,41 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/upload'
+    | '/login/'
     | '/materials/$materialId/split'
     | '/sections/$sectionId/trace'
   fileRoutesByTo: FileRoutesByTo
   to:
-    | '/'
     | '/upload'
+    | '/'
+    | '/login'
     | '/materials/$materialId/split'
     | '/sections/$sectionId/trace'
   id:
     | '__root__'
-    | '/'
+    | '/_authenticated'
     | '/upload'
+    | '/_authenticated/'
+    | '/login/'
     | '/materials/$materialId/split'
     | '/sections/$sectionId/trace'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute
+  AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   UploadRoute: typeof UploadRoute
+  LoginIndexRoute: typeof LoginIndexRoute
   MaterialsMaterialIdSplitRoute: typeof MaterialsMaterialIdSplitRoute
   SectionsSectionIdTraceRoute: typeof SectionsSectionIdTraceRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/': {
-      id: '/'
-      path: '/'
+    '/_authenticated': {
+      id: '/_authenticated'
+      path: ''
       fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
+      preLoaderRoute: typeof AuthenticatedRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/upload': {
@@ -97,6 +117,20 @@ declare module '@tanstack/react-router' {
       path: '/upload'
       fullPath: '/upload'
       preLoaderRoute: typeof UploadRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/': {
+      id: '/_authenticated/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof AuthenticatedIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/login/': {
+      id: '/login/'
+      path: '/login'
+      fullPath: '/login/'
+      preLoaderRoute: typeof LoginIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/materials/$materialId/split': {
@@ -116,9 +150,21 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AuthenticatedRouteRouteChildren {
+  AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
+}
+
+const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedIndexRoute: AuthenticatedIndexRoute,
+}
+
+const AuthenticatedRouteRouteWithChildren =
+  AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
-  IndexRoute: IndexRoute,
+  AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   UploadRoute: UploadRoute,
+  LoginIndexRoute: LoginIndexRoute,
   MaterialsMaterialIdSplitRoute: MaterialsMaterialIdSplitRoute,
   SectionsSectionIdTraceRoute: SectionsSectionIdTraceRoute,
 }

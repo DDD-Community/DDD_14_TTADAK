@@ -65,7 +65,12 @@
   },
   "overrides": [
     {
-      "files": ["src/shared/api/client.ts", "src/shared/api/error.ts", "src/shared/lib/cn.ts"],
+      "files": [
+        "src/shared/api/client.ts",
+        "src/shared/api/auth-interceptors.ts",
+        "src/shared/api/error.ts",
+        "src/shared/lib/cn.ts"
+      ],
       "rules": {
         "no-restricted-imports": "off"
       }

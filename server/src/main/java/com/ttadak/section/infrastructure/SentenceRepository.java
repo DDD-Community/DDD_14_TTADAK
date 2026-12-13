@@ -4,11 +4,16 @@ import com.ttadak.section.domain.Sentence;
 import com.ttadak.shared.entity.EntityStatus;
 import java.time.LocalDateTime;
 import java.util.Collection;
+import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
 public interface SentenceRepository extends JpaRepository<Sentence, Long> {
+
+    List<Sentence> findAllBySectionIdAndStatusOrderBySeq(Long sectionId, EntityStatus status);
+
+    int countBySectionIdAndStatus(Long sectionId, EntityStatus status);
 
     @Modifying
     @Query("""
