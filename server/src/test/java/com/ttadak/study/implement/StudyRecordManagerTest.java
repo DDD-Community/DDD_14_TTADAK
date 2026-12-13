@@ -41,9 +41,11 @@ import org.springframework.transaction.support.TransactionTemplate;
 class StudyRecordManagerTest {
 
     private static final Long MEMBER_ID = 1L;
+    private static final Long OTHER_MEMBER_ID = 2L;
     private static final Long SECTION_ID = 10L;
     private static final Long OTHER_SECTION_ID = 20L;
     private static final LocalDateTime NOW = LocalDateTime.of(2026, 12, 12, 10, 0);
+    private static final LocalDateTime DELETED_AT = LocalDateTime.of(2026, 12, 11, 10, 0);
 
     private final StudyRecordManager studyRecordManager;
     private final StudyRecordRepository studyRecordRepository;
@@ -480,6 +482,128 @@ class StudyRecordManagerTest {
         assertThat(saved.getLastOpenedSeq()).isEqualTo(2);
     }
 
+    @Covers("174:AC-1")
+    @Test
+    void 회차의_학습_기록을_지우면_그_회차의_학습_기록과_문장_기록이_넘긴_시각으로_삭제_상태가_된다() {
+        StudyRecord mine = studyRecordRepository.save(
+            StudyRecordFixture.studyRecord()
+                .memberId(MEMBER_ID)
+                .sectionId(SECTION_ID)
+                .create()
+        );
+        StudyRecord others = studyRecordRepository.save(
+            StudyRecordFixture.studyRecord()
+                .memberId(OTHER_MEMBER_ID)
+                .sectionId(SECTION_ID)
+                .create()
+        );
+        sentenceRecordRepository.save(
+            SentenceRecordFixture.sentenceRecord()
+                .studyRecordId(mine.getId())
+                .sentenceId(1L)
+                .create()
+        );
+        sentenceRecordRepository.save(
+            SentenceRecordFixture.sentenceRecord()
+                .studyRecordId(others.getId())
+                .sentenceId(1L)
+                .create()
+        );
+
+        studyRecordManager.delete(List.of(SECTION_ID), DELETED_AT);
+
+        assertThat(studyRecordRepository.findAll()).hasSize(2).allSatisfy(studyRecord -> {
+            assertThat(studyRecord.isDeleted()).isTrue();
+            assertThat(studyRecord.getDeletedAt()).isEqualTo(DELETED_AT);
+        });
+        assertThat(sentenceRecordRepository.findAll()).hasSize(2).allSatisfy(sentenceRecord -> {
+            assertThat(sentenceRecord.isDeleted()).isTrue();
+            assertThat(sentenceRecord.getDeletedAt()).isEqualTo(DELETED_AT);
+        });
+    }
+
+    @Covers("174:AC-2")
+    @Test
+    void 회차의_학습_기록을_지워도_다른_회차의_학습_기록과_문장_기록은_삭제_상태가_아니다() {
+        Long otherSectionId = 2L;
+        StudyRecord studyRecord = studyRecordRepository.save(
+            StudyRecordFixture.studyRecord()
+                .sectionId(SECTION_ID)
+                .create()
+        );
+        StudyRecord otherStudyRecord = studyRecordRepository.save(
+            StudyRecordFixture.studyRecord()
+                .sectionId(otherSectionId)
+                .create()
+        );
+        sentenceRecordRepository.save(
+            SentenceRecordFixture.sentenceRecord()
+                .studyRecordId(studyRecord.getId())
+                .create()
+        );
+        SentenceRecord otherSentenceRecord = sentenceRecordRepository.save(
+            SentenceRecordFixture.sentenceRecord()
+                .studyRecordId(otherStudyRecord.getId())
+                .create()
+        );
+
+        studyRecordManager.delete(List.of(SECTION_ID), DELETED_AT);
+
+        assertThat(studyRecordRepository.findById(otherStudyRecord.getId()).orElseThrow().isDeleted()).isFalse();
+        assertThat(sentenceRecordRepository.findById(otherSentenceRecord.getId()).orElseThrow().isDeleted()).isFalse();
+    }
+
+    @Covers("184:AC-1")
+    @Test
+    void 회차의_학습_기록을_정리하면_그_회차의_학습_기록과_문장_기록의_행이_없다() {
+        StudyRecord mine = deletedStudyRecord(MEMBER_ID, SECTION_ID);
+        StudyRecord others = deletedStudyRecord(OTHER_MEMBER_ID, SECTION_ID);
+        sentenceRecordRepository.save(
+            SentenceRecordFixture.sentenceRecord()
+                .studyRecordId(mine.getId())
+                .create()
+        );
+        sentenceRecordRepository.save(
+            SentenceRecordFixture.sentenceRecord()
+                .studyRecordId(others.getId())
+                .create()
+        );
+
+        studyRecordManager.purge(List.of(SECTION_ID));
+
+        assertThat(studyRecordRepository.findAll()).isEmpty();
+        assertThat(sentenceRecordRepository.findAll()).isEmpty();
+    }
+
+    @Covers("184:AC-4")
+    @Test
+    void 회차의_학습_기록을_정리해도_다른_회차의_학습_기록과_문장_기록의_행은_그대로다() {
+        Long otherSectionId = 2L;
+        StudyRecord studyRecord = deletedStudyRecord(MEMBER_ID, SECTION_ID);
+        StudyRecord otherStudyRecord = studyRecordRepository.save(
+            StudyRecordFixture.studyRecord()
+                .sectionId(otherSectionId)
+                .create()
+        );
+        sentenceRecordRepository.save(
+            SentenceRecordFixture.sentenceRecord()
+                .studyRecordId(studyRecord.getId())
+                .create()
+        );
+        SentenceRecord otherSentenceRecord = sentenceRecordRepository.save(
+            SentenceRecordFixture.sentenceRecord()
+                .studyRecordId(otherStudyRecord.getId())
+                .create()
+        );
+
+        studyRecordManager.purge(List.of(SECTION_ID));
+
+        assertThat(studyRecordRepository.findAll()).extracting(StudyRecord::getId)
+            .containsExactly(otherStudyRecord.getId());
+        assertThat(sentenceRecordRepository.findAll()).extracting(SentenceRecord::getId)
+            .containsExactly(otherSentenceRecord.getId());
+    }
+
     /** 판의 칸 수에 없는 문장이라 거절되는 기록을 보낸다. */
     private void writeSentenceIgnoringRejection(Long studyRecordId, Long sentenceId) {
         assertThatThrownBy(
@@ -539,6 +663,16 @@ class StudyRecordManagerTest {
         );
 
         return studyRecord;
+    }
+
+    private StudyRecord deletedStudyRecord(Long memberId, Long sectionId) {
+        StudyRecord studyRecord = StudyRecordFixture.studyRecord()
+            .memberId(memberId)
+            .sectionId(sectionId)
+            .create();
+        studyRecord.delete(DELETED_AT);
+
+        return studyRecordRepository.save(studyRecord);
     }
 
 }

@@ -76,6 +76,8 @@ class MaterialAccessScenarioTest {
             responses.put("다시 나누기, " + kind, api.resplit(token, 1L, SplitMethod.AUTO));
             responses.put("확정, " + kind, api.confirm(token, 1L, confirmRequest));
             responses.put("회차 목록 조회, " + kind, api.sections(token, 1L));
+            responses.put("자료 목록 조회, " + kind, api.materials(token));
+            responses.put("자료 삭제, " + kind, api.delete(token, 1L));
         }
 
         JsonNode expected = responses.values().iterator().next();
@@ -85,7 +87,7 @@ class MaterialAccessScenarioTest {
     }
 
     @Test
-    void 다른_회원의_자료를_조회하거나_나누거나_확정하거나_이름을_바꾸면_없는_자료와_같은_응답을_받는다() {
+    void 다른_회원의_자료를_조회하거나_나누거나_확정하거나_이름을_바꾸거나_삭제하면_없는_자료와_같은_응답을_받는다() {
         fakeSectionSplitter.willAnswer(List.of(new SplitSection("삼국과 남북국", List.of("광개토대왕"), SHORT_TEXT)));
         String ownerToken = api.loginAndGetAccessToken("google-subject-owner");
         String otherToken = api.loginAndGetAccessToken("google-subject-other");
@@ -104,6 +106,7 @@ class MaterialAccessScenarioTest {
         others.put("확정", api.confirm(otherToken, materialId, confirmRequest));
         others.put("회차 목록 조회", api.sections(otherToken, materialId));
         others.put("이름 바꾸기", api.rename(otherToken, materialId, "남의 이름"));
+        others.put("삭제", api.delete(otherToken, materialId));
         Map<String, JsonNode> missings = new LinkedHashMap<>();
         missings.put("상태 조회", api.status(otherToken, missingId));
         missings.put("초안 조회", api.draft(otherToken, missingId));
@@ -111,11 +114,15 @@ class MaterialAccessScenarioTest {
         missings.put("확정", api.confirm(otherToken, missingId, confirmRequest));
         missings.put("회차 목록 조회", api.sections(otherToken, missingId));
         missings.put("이름 바꾸기", api.rename(otherToken, missingId, "남의 이름"));
+        missings.put("삭제", api.delete(otherToken, missingId));
+        JsonNode otherList = api.materials(otherToken);
 
         others.forEach((name, response) -> {
             assertThat(response.path("error").path("code").asString()).as(name).isEqualTo("DEFAULT_NOT_FOUND");
             assertThat(response).as(name).isEqualTo(missings.get(name));
         });
+        assertThat(otherList.path("result").asString()).isEqualTo("SUCCESS");
+        assertThat(otherList.path("data").path("content")).isEmpty();
         JsonNode ownerStatus = api.status(ownerToken, materialId);
         assertThat(ownerStatus.path("data").path("status").asString()).isEqualTo("DRAFT");
     }

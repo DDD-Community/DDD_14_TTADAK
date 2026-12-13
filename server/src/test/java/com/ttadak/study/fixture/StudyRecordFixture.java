@@ -12,6 +12,7 @@ public final class StudyRecordFixture {
     private Long sectionId = 1L;
     private Activity activity = Activity.TYPING;
     private LocalDateTime now = LocalDateTime.of(2026, 12, 12, 9, 0);
+    private LocalDateTime completedAt;
 
     private StudyRecordFixture() {
     }
@@ -35,9 +36,20 @@ public final class StudyRecordFixture {
         return this;
     }
 
+    public StudyRecordFixture activity(Activity activity) {
+        this.activity = activity;
+        return this;
+    }
+
+    public StudyRecordFixture completedAt(LocalDateTime completedAt) {
+        this.completedAt = completedAt;
+        return this;
+    }
+
     public StudyRecord create() {
         StudyRecord studyRecord = StudyRecord.start(memberId, sectionId, activity, now);
         ReflectionTestUtils.setField(studyRecord, "id", id);
+        ReflectionTestUtils.setField(studyRecord, "completedAt", completedAt);
 
         return studyRecord;
     }

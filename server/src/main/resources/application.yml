@@ -15,6 +15,9 @@ spring:
 server:
   shutdown: graceful
   forward-headers-strategy: native
+  tomcat:
+    # 거절한 요청의 남은 본문을 이 크기까지 받는다. 넘으면 연결이 끊겨 클라이언트가 오류 응답을 받지 못한다(기본 2MB).
+    max-swallow-size: 50MB
 
 management:
   endpoints:
@@ -27,6 +30,10 @@ management:
         enabled: false
 
 ttadak:
+  material:
+    purge:
+      # 삭제 상태로 보관하는 기간이다. 임시값이고, PM이 값을 정하면 바꾼다.
+      retention: 30d
   auth:
     google:
       client-id: ${GOOGLE_CLIENT_ID:}
@@ -37,3 +44,14 @@ ttadak:
       secret: ${JWT_SECRET}
       access-token-validity: 30m
       refresh-token-validity: 14d
+  ai:
+    # 키가 없으면 서버가 시작하지 않는다. 테스트는 ttadak.ai.enabled를 끄고 가짜 AI를 쓴다.
+    claude:
+      api-key: ${ANTHROPIC_API_KEY:}
+      model: claude-haiku-5-5
+      # 응답 하나의 출력 토큰 한도. 회차의 글 전체가 출력이라 넉넉히 둔다.
+      max-tokens: 32000
+      # 생각의 강도. 기본값(medium)은 5천 자의 자료도 2분을 넘겼다(2026-12-10 실측).
+      effort: low
+      timeout: 2m
+      base-url: https://api.anthropic.com
