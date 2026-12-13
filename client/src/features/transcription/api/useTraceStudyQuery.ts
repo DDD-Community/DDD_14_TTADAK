@@ -20,6 +20,8 @@ async function fetchTraceStudy(sectionId: number, signal: AbortSignal) {
     sectionTitle: opened.sectionTitle,
     lastOpenedSeq: opened.lastOpenedSeq,
     completed: result.completed,
+    /** 열 때 이미 끝난 판이면 서버가 준 쓴 글자 수. 아니면 null */
+    writtenCharCount: result.writtenCharCount,
     sentences: toTranscriptionSentences(opened.sentences, result.progress.accuracyPercent),
   };
 }

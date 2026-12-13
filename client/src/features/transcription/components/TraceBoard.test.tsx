@@ -52,11 +52,12 @@ const renderBoard = async (
   accuracyPercent: number | null = null,
   completed = false,
   onStartNext?: () => void,
+  writtenCharCount: number | null = null,
 ) => {
   const patches: unknown[] = [];
   server.use(
     openStudyRecordHandler(record),
-    recordCellCountsHandler({ ...studyResult({ accuracyPercent }), completed }),
+    recordCellCountsHandler({ ...studyResult({ accuracyPercent }), completed, writtenCharCount }),
     http.patch('*/study-records/:studyRecordId', async ({ request }) => {
       patches.push(await request.json());
       return HttpResponse.json({ result: 'SUCCESS', data: null, error: null });
@@ -177,19 +178,44 @@ describe('TraceBoard', () => {
     expect(screen.getByRole('button', { name: '다음 문장' })).toBeEnabled();
   });
 
-  describe('단계 끝 화면', () => {
-    it('모든 문장을 쓰면 완료하기가 되고, 누르면 단계 완료와 쓴 글자 수를 보인다', async () => {
+  describe('단계 완료 화면', () => {
+    // 완료 화면에 들어가면 칸 수 남기기를 다시 불러 서버의 쓴 글자 수를 받는다
+    const answerWrittenCharCount = (writtenCharCount: number | null) => {
+      const bodies: unknown[] = [];
+      server.use(
+        http.put('*/study-records/:studyRecordId/cell-counts', async ({ request }) => {
+          bodies.push(await request.json());
+          return HttpResponse.json({
+            result: 'SUCCESS',
+            data: { ...studyResult(), writtenCharCount },
+            error: null,
+          });
+        }),
+      );
+      return bodies;
+    };
+
+    it('모든 문장을 쓰면 완료하기가 되고, 누르면 단계 완료와 서버의 쓴 글자 수를 보인다', async () => {
       const user = userEvent.setup();
       const { onGoToList } = await renderBoard(
         opened([sentence(1, '가나다'), sentence(2, '라마')]),
       );
+      const bodies = answerWrittenCharCount(1234);
 
       await user.keyboard('가나다라마');
       await user.click(screen.getByRole('button', { name: '완료하기' }));
 
-      const title = screen.getByRole('heading', { name: '따라 쓰기 단계를 마쳤어요' });
-      expect(title).toHaveFocus();
-      expect(screen.getByText('내가 쓴 글자 수').nextElementSibling).toHaveTextContent('5자');
+      expect(screen.getByRole('heading', { name: '따라 쓰기 단계를 마쳤어요' })).toHaveFocus();
+      const count = screen.getByText('내가 쓴 글자 수').nextElementSibling;
+      await waitFor(() => expect(count).toHaveTextContent('1,234자'));
+      expect(bodies).toEqual([
+        {
+          cellCounts: [
+            { sentenceId: 10, cellCount: 3 },
+            { sentenceId: 20, cellCount: 2 },
+          ],
+        },
+      ]);
       expect(screen.getByText('따라쓰기').closest('li')).toHaveTextContent('(마침)');
       // 빈칸 화면이 아직 없어 누를 수 없다
       expect(screen.getByRole('button', { name: '빈칸 필사 시작하기' })).toBeDisabled();
@@ -209,42 +235,78 @@ describe('TraceBoard', () => {
       expect(onStartNext).toHaveBeenCalledOnce();
     });
 
-    it('마지막 문장을 맞혔는데 안 쓴 문장이 남으면 남은 문장 수를 보이고 글자 수는 보이지 않는다', async () => {
+    it('마지막 문장을 맞혔는데 안 쓴 문장이 남아도 단계 완료 화면과 쓴 글자 수를 보인다', async () => {
       const user = userEvent.setup();
       await renderBoard(opened([sentence(1, '가'), sentence(2, '나')], { lastOpenedSeq: 2 }));
+      answerWrittenCharCount(1);
 
       await user.keyboard('나');
 
-      expect(await screen.findByRole('heading', { name: '1문장이 남았어요' })).toHaveFocus();
-      expect(screen.queryByText('내가 쓴 글자 수')).not.toBeInTheDocument();
-      expect(screen.getByText('따라쓰기').closest('li')).toHaveAttribute('aria-current', 'step');
+      expect(
+        await screen.findByRole('heading', { name: '따라 쓰기 단계를 마쳤어요' }),
+      ).toHaveFocus();
+      const count = screen.getByText('내가 쓴 글자 수').nextElementSibling;
+      await waitFor(() => expect(count).toHaveTextContent('1자'));
+      expect(screen.queryByText(/문장이 남았어요/)).not.toBeInTheDocument();
     });
 
-    it('마지막 문장에서 다음 문장을 누르면 건너뛴 문장 화면을 보인다', async () => {
+    it('마지막 문장에서 다음 문장을 눌러도 단계 완료 화면으로 간다', async () => {
       const user = userEvent.setup();
       await renderBoard(opened([sentence(1, '가'), sentence(2, '나')], { lastOpenedSeq: 2 }));
+      answerWrittenCharCount(0);
 
       await user.click(screen.getByRole('button', { name: '다음 문장' }));
 
-      expect(screen.getByRole('heading', { name: '2문장이 남았어요' })).toBeVisible();
+      expect(screen.getByRole('heading', { name: '따라 쓰기 단계를 마쳤어요' })).toBeVisible();
+      const count = screen.getByText('내가 쓴 글자 수').nextElementSibling;
+      await waitFor(() => expect(count).toHaveTextContent('0자'));
     });
 
-    it('남은 문장 쓰기를 누르면 맨 앞 안 쓴 문장을 열고 바로 칠 수 있다', async () => {
+    it('열 때 이미 끝난 판은 다시 부르지 않고 열 때 받은 쓴 글자 수를 보인다', async () => {
       const user = userEvent.setup();
-      await renderBoard(
-        opened([sentence(1, '가', true), sentence(2, '나'), sentence(3, '다')], {
-          lastOpenedSeq: 3,
-        }),
-      );
-      await user.keyboard('다');
+      const record = opened([sentence(1, '가', true)]);
+      await renderBoard(record, null, true, undefined, 7);
+      const bodies = answerWrittenCharCount(999);
 
-      await user.click(screen.getByRole('button', { name: '남은 문장 쓰기' }));
-
-      expect(getInput()).toHaveFocus();
-      expect(screen.getByRole('slider')).toHaveAttribute('aria-valuenow', '2');
-      await user.keyboard('나');
       await user.click(screen.getByRole('button', { name: '완료하기' }));
-      expect(screen.getByRole('heading', { name: '따라 쓰기 단계를 마쳤어요' })).toBeVisible();
+
+      expect(screen.getByText('내가 쓴 글자 수').nextElementSibling).toHaveTextContent('7자');
+      expect(bodies).toEqual([]);
+    });
+
+    it('쓴 글자 수를 받는 동안은 불러오는 중으로 읽히고, 받지 못하면 칸을 숨긴다', async () => {
+      const user = userEvent.setup();
+      await renderBoard(opened([sentence(1, '가')]));
+      let fail = () => {};
+      server.use(
+        http.put(
+          '*/study-records/:studyRecordId/cell-counts',
+          () =>
+            new Promise<Response>((resolve) => {
+              fail = () => resolve(HttpResponse.json(null, { status: 500 }));
+            }),
+        ),
+      );
+
+      await user.keyboard('가');
+      await user.click(screen.getByRole('button', { name: '완료하기' }));
+
+      expect(screen.getByText('내가 쓴 글자 수').nextElementSibling).toHaveTextContent(
+        '불러오는 중',
+      );
+      await waitFor(() => fail());
+      await waitFor(() => expect(screen.queryByText('내가 쓴 글자 수')).not.toBeInTheDocument());
+    });
+
+    it('서버가 쓴 글자 수를 주지 않으면 글자 수 칸을 숨긴다', async () => {
+      const user = userEvent.setup();
+      await renderBoard(opened([sentence(1, '가')]));
+      answerWrittenCharCount(null);
+
+      await user.keyboard('가');
+      await user.click(screen.getByRole('button', { name: '완료하기' }));
+
+      await waitFor(() => expect(screen.queryByText('내가 쓴 글자 수')).not.toBeInTheDocument());
     });
   });
 

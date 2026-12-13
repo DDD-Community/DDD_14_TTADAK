@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useLastOpenedSeqSaver } from '@/features/transcription/api/useLastOpenedSeqSaver';
+import { useWrittenCharCount } from '@/features/transcription/api/useWrittenCharCount';
 import type { TraceStudy } from '@/features/transcription/api/useTraceStudyQuery';
 import { SectionHeading } from '@/features/transcription/components/SectionHeading';
 import { TraceCard, type TraceCardTone } from '@/features/transcription/components/TraceCard';
@@ -23,7 +24,7 @@ export type TraceBoardProps = {
   study: TraceStudy;
   /** ✕를 눌렀다. 이어 하기 위치는 보드가 남긴다. 지금 연 문장 seq를 넘긴다 */
   onExit: (openedSeq: number) => void;
-  /** 단계 끝 화면의 회차 목록으로 */
+  /** 단계 완료 화면의 회차 목록으로 */
   onGoToList: () => void;
   /** 단계 완료 화면의 빈칸 필사 시작하기. 없으면 누를 수 없다 */
   onStartNext?: () => void;
@@ -68,7 +69,7 @@ export const TraceBoard = ({
   const cardRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [glow, setGlow] = useState(false);
-  // 단계 끝 화면(Figma 4.1.11·4.1.12). 보드 자리에 그리고, 남은 문장 쓰기로 돌아오면 치던 상태를 그대로 쓴다
+  // 단계 완료 화면(Figma 4.1.11). 보드 자리에 그린다
   const [ended, setEnded] = useState(false);
   const glowTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
@@ -85,7 +86,7 @@ export const TraceBoard = ({
       onMatched?.(sentenceId, record, wasWritten);
     },
     onOpened: saveOpenedSeq,
-    // 마지막 문장을 마치거나 넘겼는데 안 쓴 문장이 남았다(LOG-904). 건너뛴 문장 화면을 보인다.
+    // 마지막 문장을 마치거나 넘겼는데 안 쓴 문장이 남아도 단계 완료 화면으로 간다(12/14 결정, 위키 LOG-904와 다름).
     // 다 쓰면 바로 넘기지 않고 완료하기 버튼만 바꾼다(Figma 4.1.10)
     onReachedEnd: () => setEnded(true),
     onPasteBlocked: () =>
@@ -93,6 +94,13 @@ export const TraceBoard = ({
   });
 
   useEffect(() => () => clearTimeout(glowTimer.current), []);
+
+  // 열 때 이미 끝난 판은 다시 부르면 409라 열 때 받은 값을 쓴다
+  const writtenCharCount = useWrittenCharCount(
+    study.studyRecordId,
+    study.sentences,
+    ended && !study.completed,
+  );
 
   // 한/영 안내(TRN-08). 조건이 처음 맞을 때 한 번 띄운다
   const hint = current ? hanEngHint(current) : false;
@@ -140,13 +148,6 @@ export const TraceBoard = ({
     saveOpenedSeq(initialSeq.current);
   }, [saveOpenedSeq]);
 
-  // 남은 문장 쓰기로 보드에 돌아오면 바로 칠 수 있게 입력 칸에 포커스를 준다
-  const wasEnded = useRef(ended);
-  useEffect(() => {
-    if (wasEnded.current && !ended) inputRef.current?.focus();
-    wasEnded.current = ended;
-  }, [ended]);
-
   const attachInput = inputProps.ref;
   const inputRefCallback = useCallback(
     (element: HTMLInputElement | null) => {
@@ -169,20 +170,16 @@ export const TraceBoard = ({
       <TraceEnd
         sectionOrder={study.sectionOrder}
         sectionTitle={study.sectionTitle}
-        remaining={remainingCount(state)}
-        // 서버 writtenCharCount와 같은 정의(모든 문장의 칸 수 합). 문장 기록(#222)을 보내면 서버 값으로 바꾼다
-        writtenCharCount={state.sentences.reduce(
-          (sum, sentence) => sum + sentence.target.length,
-          0,
-        )}
+        // 받는 중이면 undefined, 실패하면 null로 넘겨 글자 수 칸을 숨긴다
+        writtenCharCount={
+          study.completed
+            ? study.writtenCharCount
+            : writtenCharCount.isError
+              ? null
+              : writtenCharCount.data
+        }
         onGoToList={onGoToList}
         onStartNext={onStartNext}
-        onResume={() => {
-          // 같은 차례의 맨 앞 안 쓴 문장을 연다(LOG-904). 앞서 쓴 기록은 그대로다
-          const first = typable.find((sentence) => !sentence.written);
-          if (first) dispatch({ type: 'goTo', seq: first.seq });
-          setEnded(false);
-        }}
       />
     );
   }
