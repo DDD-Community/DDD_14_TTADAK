@@ -6,7 +6,7 @@ const MIN_WIDTH = 200;
 const MAX_WIDTH = 400;
 
 interface GoogleLoginOverlayProps {
-  /** 보여 줄 로그인 버튼. 클릭은 위에 겹친 Google 버튼이 받는다. */
+  /** 보여 줄 로그인 버튼(높이 60px 전제). 클릭은 위에 겹친 Google 버튼이 받는다. */
   children: ReactNode;
   onIdToken: (idToken: string) => void;
   onError?: () => void;
@@ -45,12 +45,16 @@ export const GoogleLoginOverlay = ({
       <div ref={containerRef} className="relative w-fit">
         <div inert={!disabled}>{children}</div>
         {!disabled && (
-          <div className="absolute inset-0 flex items-center justify-center overflow-hidden opacity-0">
-            <GoogleLogin
-              width={width}
-              onSuccess={({ credential }) => (credential ? onIdToken(credential) : onError?.())}
-              onError={onError}
-            />
+          /* opacity-0이면 Google iframe에 클릭이 제대로 전달되지 않아, 눈에 안 띌 만큼만 남긴다. */
+          <div className="absolute inset-0 flex items-center justify-center overflow-hidden opacity-[0.01]">
+            {/* Google 버튼은 높이가 40px까지라, 세로만 늘려 60px 버튼 전체가 눌리게 한다. */}
+            <div className="scale-y-150">
+              <GoogleLogin
+                width={width}
+                onSuccess={({ credential }) => (credential ? onIdToken(credential) : onError?.())}
+                onError={onError}
+              />
+            </div>
           </div>
         )}
       </div>

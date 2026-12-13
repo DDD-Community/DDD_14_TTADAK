@@ -34,7 +34,7 @@
 
 ## 결과 (Consequences)
 
-- Google 버튼은 iframe이라 직접 만든 버튼의 hover·active 스타일이 보이지 않는다. Google 버튼 높이는 최대 40px이라, 버튼이 더 높으면 위아래 가장자리는 클릭되지 않는다.
+- Google 버튼은 iframe이라 직접 만든 버튼의 hover·active 스타일이 보이지 않는다. Google 버튼 높이는 최대 40px이라, 겹친 투명 버튼을 세로로 1.5배 늘려 60px 로그인 버튼에 맞춘다. 버튼 높이를 바꾸면 배율도 함께 바꾼다. 겹친 버튼은 `opacity: 0`이 아니라 `0.01`로 숨긴다. `0`이면 iframe의 클릭 판정이 어긋난다(2026-12-13 브라우저에서 확인).
 - 투명 버튼 겹치기는 GIS가 공식으로 지원하는 방식이 아니다. GIS가 바뀌면 다시 확인한다.
 - 토큰이 localStorage에 있어 XSS에 노출된다. 사용자 입력을 HTML로 그리지 않는 원칙을 지켜야 한다.
 - `VITE_GOOGLE_CLIENT_ID`가 비어 있으면 Google 버튼이 뜨지 않는다. 각 환경의 출처(origin)를 Google Cloud Console의 승인된 JavaScript 출처에 등록해야 한다.
