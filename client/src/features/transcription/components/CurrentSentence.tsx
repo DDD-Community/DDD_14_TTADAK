@@ -21,10 +21,12 @@ const scrollIntoViewOnMount = (element: HTMLParagraphElement | null) => {
   // scrollIntoView는 창까지 스크롤해 낮은 화면에서 페이지가 튄다. 문단 영역만 옮긴다
   const area = element?.parentElement;
   if (!element || !area) return;
-  if (element.offsetTop < area.scrollTop) area.scrollTop = element.offsetTop;
-  else if (element.offsetTop + element.offsetHeight > area.scrollTop + area.clientHeight) {
-    area.scrollTop = element.offsetTop + element.offsetHeight - area.clientHeight;
-  }
+  // offsetParent에 기대지 않도록 화면 좌표로 영역 안 위치를 구한다
+  const top =
+    element.getBoundingClientRect().top - area.getBoundingClientRect().top + area.scrollTop;
+  const bottom = top + element.offsetHeight;
+  if (top < area.scrollTop) area.scrollTop = top;
+  else if (bottom > area.scrollTop + area.clientHeight) area.scrollTop = bottom - area.clientHeight;
 };
 
 // Figma "커서"(3×29, Text/Primary)

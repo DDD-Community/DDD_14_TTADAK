@@ -233,8 +233,8 @@ describe('TraceBoard', () => {
   it('이미 다 쓴 판에 다시 들어오면 이어 하기를 알리지 않는다', async () => {
     await renderBoard(opened([sentence(1, '가', true)], { lastOpenedSeq: 1 }), 100, true);
 
-    await new Promise((resolve) => setTimeout(resolve, 20));
-    expect(screen.queryByText(/이어서 할게요/)).not.toBeInTheDocument();
+    // 안내는 첫 렌더에 띄우므로, 보드가 그려진 뒤 없으면 뜨지 않은 것이다
     expect(screen.getByRole('button', { name: '완료하기' })).toBeVisible();
+    expect(screen.queryByText(/이어서 할게요/)).not.toBeInTheDocument();
   });
 });

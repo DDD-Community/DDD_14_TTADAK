@@ -84,7 +84,7 @@ export const TraceCard = ({
         원문을 보며 그대로 따라 쳐 보세요.
       </p>
       {/* 문단이 길면 이 영역만 스크롤한다 */}
-      <div className="relative flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto text-body-24 font-bold">
+      <div className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto text-body-24 font-bold">
         {paragraph.map((sentence) => {
           if (sentence.seq === state.openedSeq && current) {
             return <CurrentSentence key={sentence.seq} text={sentence.text} sentence={current} />;
