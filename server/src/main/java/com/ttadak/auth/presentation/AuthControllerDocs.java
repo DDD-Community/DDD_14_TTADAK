@@ -11,12 +11,11 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 public abstract class AuthControllerDocs {
 
     @Operation(summary = "로그인", description = """
-        가입한 회원이 Google 계정으로 로그인하고, 액세스 토큰과 리프레시 토큰을 받는다. 인증 없이 부른다.
+        Google 계정으로 로그인하고, 액세스 토큰과 리프레시 토큰을 받는다. 인증 없이 부른다.
+        처음 온 Google 계정이면 그 계정으로 가입한 뒤 토큰을 받는다. 같은 Google 계정의 로그인이 겹쳐도 모두 토큰을 받는다.
         로그인하면 그 회원의 이전 리프레시 토큰은 쓸 수 없다.
 
-        - ID 토큰을 확인하지 못하면 AUTH_INVALID_SOCIAL_TOKEN(401)이다.
-        - 가입하지 않은 Google 계정이면 MEMBER_NOT_REGISTERED(404)다. 가입 화면으로 보낸다.
-        - 같은 회원의 로그인이 거의 같은 때 저장되면 DEFAULT_CONFLICT(409)다.
+        - ID 토큰을 확인하지 못하거나, 발급된 지 5분이 지났거나, 처음 온 Google 계정의 ID 토큰에 이메일이 없으면 AUTH_INVALID_SOCIAL_TOKEN(401)이다.
         - 필수 필드 누락, 로그인 종류가 아닌 값은 DEFAULT_VALIDATION_FAILED(400)다.
         """)
     public abstract ApiResponse<TokenResponse> login(AuthLoginRequest request);

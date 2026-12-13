@@ -1,5 +1,6 @@
 package com.ttadak.section.infrastructure;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.ttadak.section.domain.ClozeRange;
@@ -22,7 +23,7 @@ class SentenceRepositoryTest {
     private final SentenceRepository sentenceRepository;
     private final JdbcTemplate jdbcTemplate;
 
-    @Covers({"95:AC-2", "R-SECTION-11"})
+    @Covers({"95:AC-2", "149:AC-16", "R-SECTION-11"})
     @Test
     void 한_회차에_순번이_같은_문장은_DB가_두_번_저장하지_않는다() {
         sentenceRepository.saveAndFlush(
@@ -38,6 +39,26 @@ class SentenceRepositoryTest {
 
         assertThatThrownBy(() -> sentenceRepository.saveAndFlush(sameSeq))
             .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Covers({"149:AC-16", "R-SECTION-11"})
+    @Test
+    void 다른_회차의_같은_순번의_문장은_저장된다() {
+        sentenceRepository.saveAndFlush(
+            SentenceFixture.sentence()
+                .sectionId(1L)
+                .seq(1)
+                .create()
+        );
+
+        sentenceRepository.saveAndFlush(
+            SentenceFixture.sentence()
+                .sectionId(2L)
+                .seq(1)
+                .create()
+        );
+
+        assertThat(sentenceRepository.count()).isEqualTo(2);
     }
 
     @Covers("95:AC-4")

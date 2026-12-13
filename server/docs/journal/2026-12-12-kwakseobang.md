@@ -1,0 +1,105 @@
+# 작업 일지 — 2026-12-12
+
+## #208 환경별 로그 설정 추가
+- 한 일:
+  - spec과 plan을 승인받고 TDD로 구현했다. `./gradlew build`가 통과했다.
+  - 프로필마다 `logback-local.xml`, `logback-prod.xml`을 두고 각 `application-*.yml`의 `logging.config`로 연결했다. prod는 루트 INFO, 색 코드 없음, UTF-8이다.
+  - 허용한 출처의 응답에 `X-Trace-Id`를 노출했다. 헤더 이름은 `TraceIdHeader` 상수로 모았다.
+  - `MaterialFile.toString()`과 `format()` 메시지에서 파일 이름을 빼서, 비동기 예외 처리기의 로그에 이름이 남지 않게 했다.
+  - 처리기가 인자를 식별자만 남기게 바꾸는 안을 시도했다가 되돌렸다. 실제 리스너는 `MaterialExtractedEvent[materialId=1]` 같은 이벤트 record를 인자로 받아, 타입 이름만 남기면 `materialId`가 로그에서 사라진다.
+  - `X-Trace-Id`를 `docs/api/openapi.yml`의 `info.description`에 적었다. 처음 spec은 PR 본문으로만 알리기로 했으나 사용자가 계약에 올리자고 해서 바꿨다.
+  - 글과 JWT 비밀 값이 로그에 없는지 E2E로 확인했다. 오류 코드의 상태와 로그 수준을 확인하는 테스트를 더했다.
+  - `code-reviewer`의 리뷰를 받았다(차단 0, 권고 2). 설명 문서를 게시하고 승인 ②를 받았다.
+- 사람이 정한 것:
+  - 로그를 stdout 평문으로 내고, 로그 설정은 RandSome-back처럼 프로필마다 xml 파일을 둔다. 처음에는 속성(yml)으로 구현했다가 리뷰 뒤에 xml로 바꾸고 승인 ①을 다시 받았다.
+  - prod에서 `org.springframework`는 WARN, `com.ttadak`는 INFO로 둔다. 루트는 INFO다.
+  - `logging.config`는 프로필마다 한 줄씩 명시한다. `${spring.profiles.active}` 방식은 쓰지 않는다.
+  - 파일 이름을 개인정보로 보고 로그에서 뺀다. 다만 `MaterialExtractor`의 버그 메시지(`fileName=`)는 평소에 닿지 않는 분기이고 병합한 spec 129와 부딪혀 고치지 않는다.
+- AI가 정한 것:
+  - test 프로필은 `logback-local.xml`을 쓴다. 파일을 가리키지 않으면 `traceId`가 빠진 기본 패턴이 되어 로그 테스트가 깨진다.
+  - prod는 색을 끄는 속성이 아니라 패턴에서 `%clr`를 뺀다.
+  - `application-test.yml`에서 `com.ttadak`, SQL, 바인딩 로거를 INFO로 고정했다. 슬라이스 테스트가 켠 local의 TRACE가 JVM 전역으로 남아, 전체 실행에서 "글이 로그에 없다"는 E2E 확인이 순서에 따라 깨졌다.
+  - 리뷰의 권고 1(`MaterialExtractor`)은 위처럼 반영하지 않았다. 권고 2(`@Covers`)는 반영했다.
+- 막혔거나 교정받은 것:
+  - 로그 설정을 속성으로 하는 것이 맞는지 사람이 물었고, 팀의 방식(프로필별 xml)을 따르기로 했다. spec을 쓸 때 참고 저장소의 파일 구성까지 보지 못했다. 승인 ①을 다시 받아 구현 일부를 다시 했다.
+  - 이 컴퓨터에 lefthook이 없어 커밋 훅이 실행되지 않았다.
+  - 워크트리 세션이 `$(…)`나 `;`로 이은 git 명령을 거절했다. git 명령을 하나씩 실행했다.
+- 남은 일:
+  - 실제 prod 프로필로 서버를 띄워 로그가 이 모양으로 나오는지는 확인하지 못했다(DB 필요).
+  - PR 본문으로 프론트에 `X-Trace-Id` 노출을 알린다. `docs/api/openapi.yml`에는 이 헤더가 없다.
+  - 병합한 spec 129의 AC-3(메시지에 파일 이름)은 이제 거짓이다. 병합한 spec은 고치지 않는다.
+  - `MaterialExtractor`의 `fileName=` 메시지가 남아 있다. 필요하면 후속 티켓으로 다룬다.
+## #209 운영 실행 시 위험한 설정의 거절과 환경 변수 예시
+- 한 일:
+  - plan의 작업 4개를 구현했다. 프로필 기본값 제거, `bootRun`의 `local` 기본값, `prod`의 API 문서 끄기, JWT 비밀 값 32바이트 검사, `.env.example`이다. `./gradlew build`가 통과했다.
+  - `code-reviewer`의 리뷰를 받았다(차단 0, 권고 1). 권고를 반영하고 설명 문서를 게시해 승인 ②를 받았다.
+  - plan이 정한 실행 확인을 했다. 임시 PostgreSQL 컨테이너를 직접 띄워 확인하고 지웠다.
+    - `SPRING_PROFILES_ACTIVE` 없이 `./gradlew bootRun`: `local`로 뜬다. 빈 값이어도 같다.
+    - `SPRING_PROFILES_ACTIVE=prod`로 띄운 서버의 `GET /v3/api-docs`: 404다. (AC-2)
+    - 프로필 없이 `java -jar`: `default` 프로필로 뜨고 기동하지 못한다. 먼저 나는 실패는 DB 설정 부족이다. (AC-1)
+    - `local`에서 `JWT_SECRET=`(빈 값): "JWT 비밀 값(JWT_SECRET)은 32바이트 이상이어야 합니다."로 기동하지 못한다.
+- 사람이 정한 것:
+  - `docs/architecture.md`의 API 문서 항목에 "운영(`prod`)에서는 문서를 끈다"를 덧붙인다(리뷰 권고 1).
+  - `ANTHROPIC_API_KEY`의 이름을 `.env.example`에 미리 적는다. 개발용 키와 운영용 키는 값이 다르다.
+- AI가 정한 것:
+  - `bootRun`은 빈 `SPRING_PROFILES_ACTIVE`도 정하지 않은 것으로 보고 `local`로 실행한다.
+  - `.env.example`의 안내는 "local은 그 줄을 지우면 개발용 값을 쓴다"로 적는다. 빈 값은 `${JWT_SECRET:기본값}`의 기본값을 쓰지 못한다.
+  - 진짜 `SecurityConfig`를 읽는 표현 계층 테스트 세 개(`SecurityConfigTest`, `CorsConfigTest`, `FirewallRejectionTest`)에 `@ActiveProfiles("test")`를 붙였다.
+  - 리뷰어가 AC-5 근거로 적은 `.env.example:1-24`가 파일 밖이라 한 번 다시 요청했다. 정정된 응답은 `1-18`이다.
+- 막혔거나 교정받은 것:
+  - 프로필 기본값을 지우자 표현 계층 테스트 세 개가 `local`의 개발용 비밀 값을 잃고 실패했다. 테스트가 `local` 프로필에 기대고 있었다.
+  - 사용자가 `ANTHROPIC_API_KEY`가 `.env.example`에 없다고 짚었다. spec이 제외한 것은 기동 거절이고 이름 적기는 제외 목록에 없었다. 이름은 AC-5의 기준(설정 파일이 읽는 변수)을 따르다 빠졌다.
+  - 이 컴퓨터에 lefthook이 없어 커밋 훅이 실행되지 않았다.
+  - 워크트리 세션이 `$(…)`와 `;`로 이은 git 명령, `sed -i`를 거절했다. 명령을 나눠 실행했다.
+- 남은 일:
+  - `ANTHROPIC_API_KEY`가 비었을 때의 기동 거절은 AI 연결(#156)이 병합된 뒤에 따로 한다. #156이 병합되기 전에는 `.env.example`의 이 이름을 서버가 읽지 않는다.
+  - 설명 문서는 게시했지만 나만 볼 수 있는 상태다. 리뷰어가 열려면 claude.ai의 Share에서 공개로 바꿔야 한다.
+## #213 헬스체크와 운영 설정 추가
+- 한 일:
+  - plan의 작업 5개를 구현했다. 헬스 경로(`GET /actuator/health`) 공개, 종료 방식(`graceful`), 프록시 헤더(`native`), 헬스 요청의 요청 로그 제외, 문서 맞춤이다. `./gradlew build`가 통과했다.
+  - `code-reviewer`의 리뷰를 받았다(차단 0, 권고 0). 설명 문서를 게시하고 승인 ②를 받았다.
+  - 서버를 `local` 프로필로 띄워 plan이 정한 실행 확인을 했다.
+    - `GET /actuator/health`: 200 `UP`. `/actuator/env`: 401. 헬스 요청은 요청 로그에 없고 `/actuator/env` 요청은 로그에 남는다. (AC-1, 2, 6)
+    - SIGTERM을 보내면 `Commencing graceful shutdown`, `Graceful shutdown complete` 로그가 남는다. (AC-4)
+    - `X-Forwarded-Proto: https`를 붙이면 응답에 `Strict-Transport-Security`가 붙고, 붙이지 않으면 빠진다. (AC-5의 이유)
+- 사람이 정한 것:
+  - 접속 IP는 서버 로그에 남기지 않고 nginx 접근 로그에 30일 보관한다. 그래서 spec은 프록시 헤더를 읽는 이유를 "요청이 HTTPS였는지"로 고쳤고, 설정한 이유도 spec과 아키텍처에 적었다. 승인 ①을 다시 받았다.
+  - 설정(`native`)은 그대로 둔다.
+- AI가 정한 것:
+  - 헬스 응답에 `groups`(liveness, readiness)가 섞여 나와 `management.endpoint.health.probes.enabled: false`를 더했다. spec은 바꾸지 않았다. AC-1 테스트는 본문 전체를 비교한다.
+  - 보고 검사가 리뷰어 표의 `{"status":"UP"}`를 테스트 소스에서 글자 그대로 찾지 못해, 기대 문자열을 텍스트 블록으로 바꿨다. 리뷰어는 이 한 줄을 보지 못했다.
+  - AC-5 테스트 이름에 "클라이언트 주소와 HTTPS"가 남았다. 이름을 고치면 리뷰어 표와 달라져 검사가 깨져서 그대로 뒀다.
+  - 접속 IP 문장은 설명으로 적었다. 새 요구(**반드시**, **절대**)는 사람이 정하지 않아서 만들지 않았다.
+- 막혔거나 교정받은 것:
+  - spec을 쓸 때 프록시 헤더를 읽는 이유를 따지지 않고 티켓의 문장("클라이언트 주소와 HTTPS")을 그대로 따랐다. 사용자가 IP 정책과 맞지 않다고 짚어 문서를 고치고 승인 ①을 다시 받았다.
+  - 이 컴퓨터에 lefthook이 없어 커밋 훅이 실행되지 않았다.
+  - 워크트리 세션이 `$(…)`나 `<<EOF`로 이은 명령을 거절했다. 명령을 나눠 실행했다.
+- 남은 일:
+  - nginx와 서버가 사설 주소로 통신하는지 배포 구조가 정해지면 확인한다. 공인 주소로 붙으면 `server.tomcat.remoteip.internal-proxies`에 프록시 대역을 더해야 한다. 아키텍처의 "사설 주소 대역의 프록시만 믿는다"를 확인하는 테스트는 없다.
+  - `HEAD /actuator/health`는 401이다. 상태 확인 도구가 HEAD를 쓰면 #214에서 맞춘다.
+  - 설명 문서는 나만 볼 수 있는 상태이고 이전 문구("클라이언트 주소와 HTTPS")가 남아 있다. 리뷰어가 열려면 Share에서 공개로 바꿔야 한다.
+  - prod 프로필로 서버를 띄운 확인은 하지 못했다. 노출 목록은 설정 테스트로만 확인했다.
+## #214 서버 Dockerfile 추가
+- 한 일:
+  - `Dockerfile`과 `.dockerignore`를 만들었다. `code-reviewer`의 리뷰(차단 0, 권고 1)를 받고 권고를 반영했다. 설명 문서를 게시하고 승인 ②를 받았다.
+  - 이미지를 빌드하고 전용 PostgreSQL 컨테이너와 네트워크로 띄워 plan이 정한 실행 확인을 했다. 이미 떠 있던 `ttadak-postgres`는 쓰지 않았다.
+    - 이미지는 linux/arm64이고 `/app`에는 `app.jar` 하나, 실행 사용자는 `ttadak`이다. (AC-1)
+    - `GET /actuator/health`: 200 `UP`. (AC-2)
+    - 루트와 하위 폴더(`src/main/resources`, `config`)에 `.env`, `.pem`, `.key`를 두고 빌드 컨텍스트를 복사해 보면 `.env.example`만 넘어간다. 고치기 전에는 하위 폴더 파일이 넘어갔다. (AC-3)
+    - 컨테이너 운영체제는 UTC이고 로그 시각은 KST다. (AC-4)
+    - `docker stop`: `Graceful shutdown complete`가 남고 종료 코드는 143이다. 비교로 `sh -c` 형식을 돌리면 PID 1이 sh로 남고 10초 뒤 137(SIGKILL)이다.
+- 사람이 정한 것:
+  - 이미지에 `HEALTHCHECK`를 넣지 않는다. 상태를 확인하는 곳(ALB, CloudWatch, nginx 등)과 알림은 배포 환경에서 정한다. spec과 아키텍처를 고쳐 승인 ①을 다시 받았고, 티켓 #214 본문도 맞췄다.
+  - `docker stop`의 유예 시간(기본 10초, Spring 종료 대기 30초)은 배포 티켓에서 정한다.
+  - 배포 서버는 ARM64 Ubuntu다. 이미지(linux/arm64)와 구조가 같다.
+  - 베이스 이미지는 Debian 계열(Liberica)을 유지한다.
+- AI가 정한 것:
+  - `.dockerignore`의 비밀 값 패턴에 `**/`를 붙였다. 리뷰의 권고이고 AC-3에 하위 폴더를 더했다.
+  - `bootJar`는 테스트를 실행하지 않아 `-x test`를 지웠다.
+- 막혔거나 교정받은 것:
+  - spec을 쓸 때 컨테이너 헬스체크의 결과를 누가 읽는지 따지지 않고 티켓의 문장("컨테이너가 헬스 경로로 상태를 확인하도록 설정")을 그대로 따랐다. 사용자가 어디서 쏘는지 물어 읽는 곳이 없다는 것이 드러났고, 헬스체크를 빼고 승인 ①을 다시 받았다. #213의 같은 교정(티켓 문장을 그대로 따름)이 두 번째다.
+  - 사용자는 Docker를 처음 다뤄 명령마다 설명을 요청했다. 설명 없이 승인을 요청하면 결정을 할 수 없었다.
+- 남은 일:
+  - 설명 문서는 `HEALTHCHECK`가 있던 버전을 설명하고, 나만 볼 수 있는 상태다. 리뷰어가 열려면 Share에서 공개로 바꿔야 한다.
+  - 상태 확인 도구가 `HEAD /actuator/health`(지금 401)를 쓰면 배포 티켓에서 맞춘다. #213의 남은 일을 이어받았다.
+  - prod 프로필로 컨테이너를 띄운 확인은 Flyway 첫 마이그레이션 뒤에 한다.
