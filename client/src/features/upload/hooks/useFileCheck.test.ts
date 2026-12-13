@@ -108,6 +108,31 @@ describe('useFileCheck', () => {
     expect(result.current.files).toEqual([a, b]);
   });
 
+  it('뺀 사이 다른 파일로 20MB가 차면 되돌려도 넣지 않는다', () => {
+    const { result } = renderHook(() => useFileCheck());
+    const big = (name: string) => {
+      const file = new File(['x'], name);
+      Object.defineProperty(file, 'size', { value: 15 * 1024 * 1024 });
+      return file;
+    };
+    const a = big('1주차.pdf');
+    const b = big('2주차.pdf');
+
+    act(() => result.current.check([a]));
+    act(() => {
+      vi.advanceTimersByTime(CHECK_MS);
+    });
+    act(() => result.current.remove(a));
+    act(() => result.current.check([b]));
+    act(() => {
+      vi.advanceTimersByTime(CHECK_MS);
+    });
+    expect(result.current.files).toEqual([b]);
+
+    act(() => result.current.restore(a));
+    expect(result.current.files).toEqual([b]);
+  });
+
   it('빈 목록은 검사하지 않는다', () => {
     const { result } = renderHook(() => useFileCheck());
 

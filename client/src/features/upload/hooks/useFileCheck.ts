@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { checkFiles, MAX_FILES, type FileCheckError } from '@/features/upload/lib/checkFiles';
+import {
+  checkFiles,
+  MAX_BYTES,
+  MAX_FILES,
+  type FileCheckError,
+} from '@/features/upload/lib/checkFiles';
 import { sortByName } from '@/features/upload/lib/fileList';
 
 /** 검사 중을 보여 주는 시간. Figma 프로토타입 "검사 중"(1234:21945)이 1.2초 뒤 다음 화면으로 넘어간다. */
@@ -46,13 +51,19 @@ export const useFileCheck = () => {
     setErrors([]);
   }, []);
 
-  /** 뺀 파일을 되돌린다(토스트 "되돌리기"). 그사이 10개가 찼거나 같은 파일이 있으면 넣지 않는다. */
+  /**
+   * 뺀 파일을 되돌린다(토스트 "되돌리기"). 그사이 10개가 찼거나, 넣으면 20MB를 넘거나,
+   * 같은 파일이 있으면 넣지 않는다.
+   */
   const restore = useCallback((file: File) => {
-    setFiles((current) =>
-      current.length >= MAX_FILES || current.some((kept) => sameFile(kept, file))
+    setFiles((current) => {
+      const total = current.reduce((sum, kept) => sum + kept.size, 0);
+      return current.length >= MAX_FILES ||
+        total + file.size > MAX_BYTES ||
+        current.some((kept) => sameFile(kept, file))
         ? current
-        : sortByName([...current, file]),
-    );
+        : sortByName([...current, file]);
+    });
   }, []);
 
   return { checking, files, errors, check, remove, restore };
