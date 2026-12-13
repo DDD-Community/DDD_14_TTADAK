@@ -8,6 +8,7 @@ import com.ttadak.section.presentation.dto.SectionConfirmRequest;
 import com.ttadak.section.presentation.dto.SectionResplitRequest;
 import com.ttadak.shared.FakeSocialAuthClient;
 import java.time.Duration;
+import java.util.Map;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
@@ -51,17 +52,22 @@ final class ApiClient {
     }
 
     JsonNode uploadFile(String accessToken, String title, String fileName, byte[] content) {
+        return uploadFiles(accessToken, title, Map.of(fileName, content));
+    }
+
+    /** 파일 이름과 내용의 쌍을 받은 순서대로 보낸다. */
+    JsonNode uploadFiles(String accessToken, String title, Map<String, byte[]> files) {
         MultiValueMap<String, Object> form = new LinkedMultiValueMap<>();
         form.add("title", title);
         form.add("inputType", "FILE");
-        form.add("files", new ByteArrayResource(content) {
+        files.forEach((fileName, content) -> form.add("files", new ByteArrayResource(content) {
 
             @Override
             public String getFilename() {
                 return fileName;
             }
 
-        });
+        }));
 
         return upload(accessToken, form);
     }
@@ -73,6 +79,14 @@ final class ApiClient {
         form.add("text", text);
 
         return upload(accessToken, form);
+    }
+
+    JsonNode materials(String accessToken) {
+        return send(HttpMethod.GET, "/api/materials", accessToken, null);
+    }
+
+    JsonNode delete(String accessToken, long materialId) {
+        return send(HttpMethod.DELETE, "/api/materials/" + materialId, accessToken, null);
     }
 
     JsonNode status(String accessToken, long materialId) {
