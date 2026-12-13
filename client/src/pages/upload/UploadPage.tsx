@@ -2,16 +2,22 @@ import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 
 import {
+  defaultMaterialName,
   FileCheckAlert,
   FileDragOverlay,
   FileDropzone,
+  FileList,
+  MAX_NAME_LENGTH,
   PasteTextField,
+  UploadBottomBar,
   useFileCheck,
+  useScrolledOrFits,
   useWindowFileDrop,
 } from '@/features/upload';
 import { type UploadMethod, UploadMethodTabs } from '@/pages/upload/UploadMethodTabs';
 import iconFolder from '@/shared/assets/icon-folder.svg';
-import { Button, Header, type HeaderLinkProps, Icon } from '@/shared/ui';
+import { cn } from '@/shared/lib/cn';
+import { Button, Header, type HeaderLinkProps, Icon, Input, toast } from '@/shared/ui';
 
 const renderLink = ({ href, children, ...props }: HeaderLinkProps) => (
   <Link to={href} {...props}>
@@ -20,14 +26,31 @@ const renderLink = ({ href, children, ...props }: HeaderLinkProps) => (
 );
 
 /**
- * 자료 넣기 화면(위키 2.1, Figma 2.1.1·2.1.2). 1920 기준 가운데 792 폭(Figma 왼쪽 564).
+ * 자료 넣기 화면(위키 2.1·2.2, Figma 2.1.1·2.1.2·2.2.1·2.2.2). 1920 기준 가운데 792 폭(Figma 왼쪽 564).
  * TODO(#64): 비로그인이면 로그인 화면으로 보내고, 로그아웃 버튼을 연결한다.
  */
 export const UploadPage = () => {
   const [method, setMethod] = useState<UploadMethod>('file');
-  const { checking, errors, check } = useFileCheck();
+  const { checking, files, errors, check, remove, restore } = useFileCheck();
+  // null이면 기본값을 따른다. 고치지 않았다면 파일을 넣고 뺄 때마다 기본값이 바로 바뀐다(#102).
+  const [nameDraft, setNameDraft] = useState<string | null>(null);
+  const scrolledOrFits = useScrolledOrFits();
   const failed = errors.length > 0;
+  const hasFiles = files.length > 0;
+  const materialName = nameDraft ?? defaultMaterialName(files);
+  // 목록이 있고 걸린 파일이 없을 때만 하단 바(Figma 2.2.1). 오류가 있으면 본문 끝에 꺼진 버튼을 둔다(Figma 1234:22362).
+  const showBottomBar = method === 'file' && hasFiles && !failed;
   const dragging = useWindowFileDrop({ enabled: method === 'file' && !checking, onDrop: check });
+
+  const handleRemove = (file: File) => {
+    remove(file);
+    if (files.length === 1) setNameDraft(null);
+    // Figma 2.2.1 파일 뺌(1234:22310)의 안내·되돌리기 토스트
+    toast({
+      message: `${file.name}를 뺐어요`,
+      action: { label: '되돌리기', onClick: () => restore(file) },
+    });
+  };
 
   return (
     <>
@@ -48,7 +71,10 @@ export const UploadPage = () => {
       />
       {/* 좁은 화면에서도 좌우 20을 두려고 792 + 20×2 폭에 안쪽 여백을 준다.
         아래 여백은 1920×1080 모니터의 Chrome 창 높이(약 945)에서 스크롤이 생기지 않게 40으로 둔다. */}
-      <main className="mx-auto w-full max-w-[832px] px-5 pt-20 pb-10">
+      {/* 하단 바가 있으면 자료 이름 아래 80을 두고 바 높이 96만큼 더 띄운다(Figma 2.2.1). */}
+      <main
+        className={cn('mx-auto w-full max-w-[832px] px-5 pt-20', showBottomBar ? 'pb-44' : 'pb-10')}
+      >
         {/* Figma: 제목 위쪽 160(헤더 80 아래 80), 탭 위쪽 280이라 제목 영역 높이를 120으로 둔다. */}
         <h1 className="h-30 text-heading-48 font-bold text-primary">자료 넣기</h1>
         <UploadMethodTabs
@@ -59,7 +85,26 @@ export const UploadPage = () => {
             {
               value: 'file',
               label: '파일 올리기',
-              panel: (
+              panel: hasFiles ? (
+                <>
+                  {/* 목록이 있으면 오류 안내를 목록 위에 둔다(Figma 1234:22362, 목록 머리와 8). */}
+                  {failed && <FileCheckAlert errors={errors} className="mb-2" />}
+                  <FileList
+                    files={files}
+                    checking={checking}
+                    onAdd={check}
+                    onRemove={handleRemove}
+                  />
+                  <Input
+                    label="자료 이름"
+                    value={materialName}
+                    maxLength={MAX_NAME_LENGTH}
+                    showCount
+                    className="mt-10"
+                    onChange={(event) => setNameDraft(event.target.value)}
+                  />
+                </>
+              ) : (
                 <>
                   <FileDropzone checking={checking} error={failed} onSelect={check} />
                   {/* 걸리면 형식·용량 안내 자리에 오류 안내를 둔다(Figma 2.2.2, 영역 아래 16). */}
@@ -76,13 +121,26 @@ export const UploadPage = () => {
             { value: 'paste', label: '텍스트 붙여넣기', panel: <PasteTextField /> },
           ]}
         />
-        <div className="mt-12 flex justify-end">
-          {/* 파일이나 글이 들어오기 전에는 누를 수 없다(위키 2.1). TODO(#102, #103): 입력에 따라 켠다. */}
-          <Button disabled className="w-40">
-            회차 나누기
-          </Button>
-        </div>
+        {!showBottomBar && (
+          // 파일이나 글이 들어오기 전과 오류 상태에서는 누를 수 없다(위키 2.1·2.2.2).
+          // 목록이 있을 때 오류 안내 위치에서는 자료 이름 아래 44(Figma 1234:22362). TODO(#103): 붙여넣은 글이 있으면 켠다.
+          <div className={cn('flex justify-end', hasFiles ? 'mt-11' : 'mt-12')}>
+            <Button disabled className="w-40">
+              회차 나누기
+            </Button>
+          </div>
+        )}
       </main>
+      {showBottomBar && (
+        <UploadBottomBar
+          visible={scrolledOrFits}
+          message={`파일 ${files.length}개를 넣었어요`}
+          action={
+            // TODO(#104): 자료 업로드 API를 부르고 3.1 회차 나누는 중으로 넘어간다.
+            <Button disabled={checking || materialName.trim() === ''}>회차 나누기</Button>
+          }
+        />
+      )}
       {dragging && <FileDragOverlay />}
     </>
   );
