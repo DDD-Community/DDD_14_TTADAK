@@ -20,17 +20,27 @@ import com.ttadak.material.infrastructure.MaterialContentRepository;
 import com.ttadak.material.infrastructure.MaterialRepository;
 import com.ttadak.shared.Covers;
 import com.ttadak.shared.IntegrationTest;
+import com.ttadak.shared.entity.EntityStatus;
 import com.ttadak.shared.error.CustomException;
 import com.ttadak.shared.error.ErrorCode;
 import java.text.Normalizer;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.springframework.dao.DataAccessException;
 import org.springframework.test.context.event.ApplicationEvents;
 import org.springframework.test.context.event.RecordApplicationEvents;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 @RequiredArgsConstructor
 @IntegrationTest
@@ -44,6 +54,7 @@ class MaterialManagerTest {
     private final MaterialManager materialManager;
     private final MaterialRepository materialRepository;
     private final MaterialContentRepository materialContentRepository;
+    private final PlatformTransactionManager transactionManager;
     private final MaterialPurgeProperties purgeProperties;
 
     @Covers("53:AC-1")
@@ -509,6 +520,44 @@ class MaterialManagerTest {
         assertThat(saved.getTitle()).isEqualTo("한국사 핵심정리");
     }
 
+    @Covers("164:AC-16")
+    @Test
+    void 다른_요청이_자료를_1초_넘게_잡고_있으면_최근_학습_시각을_바꾸지_않고_DB_오류가_난다() throws Exception {
+        LocalDateTime studiedAt = LocalDateTime.of(2026, 12, 12, 10, 0);
+        Material material = materialRepository.save(
+            MaterialFixture.material()
+                .memberId(MEMBER_ID)
+                .create()
+        );
+        CountDownLatch locked = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        ExecutorService executor = Executors.newSingleThreadExecutor();
+        CompletableFuture<Void> holder = CompletableFuture.runAsync(
+            () -> new TransactionTemplate(transactionManager).executeWithoutResult(status -> {
+                materialRepository
+                    .findWithLockByIdAndMemberIdAndStatus(material.getId(), MEMBER_ID, EntityStatus.ACTIVE);
+                locked.countDown();
+                awaitQuietly(release);
+            }),
+            executor
+        );
+        locked.await(5, TimeUnit.SECONDS);
+        long startedNanos = System.nanoTime();
+
+        try {
+            assertThatThrownBy(() -> materialManager.recordStudied(material.getId(), studiedAt))
+                .isInstanceOf(DataAccessException.class);
+            assertThat(Duration.ofNanos(System.nanoTime() - startedNanos))
+                .isGreaterThanOrEqualTo(Duration.ofSeconds(1))
+                .isLessThan(Duration.ofSeconds(3));
+        } finally {
+            release.countDown();
+            holder.get(5, TimeUnit.SECONDS);
+            executor.shutdown();
+        }
+        assertThat(materialRepository.findById(material.getId()).orElseThrow().getLastStudiedAt()).isNull();
+    }
+
     @Covers("184:AC-1")
     @Test
     void 삭제_상태로_보관_기간이_지난_자료를_정리하면_자료와_자료_본문의_행이_없다() {
@@ -619,6 +668,14 @@ class MaterialManagerTest {
         material.delete(deletedAt);
 
         return materialRepository.save(material);
+    }
+
+    private static void awaitQuietly(CountDownLatch latch) {
+        try {
+            latch.await(10, TimeUnit.SECONDS);
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     private Material draftMaterial(Long memberId, String title) {
