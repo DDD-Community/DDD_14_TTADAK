@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 
 class DraftMakerTest {
 
+    private static final String MATERIAL_TITLE = "한국사 핵심정리";
     private static final String SOURCE_TEXT = "구석기 시대에는 뗀석기를 썼다.\n\n신석기 시대에는 간석기를 썼다.";
 
     private final FakeSectionSplitter sectionSplitter = new FakeSectionSplitter();
@@ -80,6 +81,64 @@ class DraftMakerTest {
         var draft = draftMaker.make(SOURCE_TEXT);
 
         assertThat(draft).isEmpty();
+    }
+
+    @Covers("84:AC-8")
+    @Test
+    void 정제하면_AI에_원문_전체를_보내고_돌려받은_글과_고친_제목과_키워드의_회차_하나가_초안이다() {
+        sectionSplitter.willAnswerRefine(
+            new SplitSection(" 구석기\n시대 ", List.of("구석기", "철기"), SOURCE_TEXT)
+        );
+
+        Draft draft = draftMaker.makeRefined(new SplitSource(MATERIAL_TITLE, SOURCE_TEXT));
+
+        assertThat(sectionSplitter.requests()).containsExactly(SOURCE_TEXT);
+        assertThat(draft.sections()).containsExactly(
+            new DraftSection("구석기 시대", List.of("구석기"), SOURCE_TEXT)
+        );
+    }
+
+    @Covers("84:AC-9")
+    @Test
+    void 정제_요청이_실패하고_다시_요청한_것이_성공하면_AI를_두_번_부르고_두_번째_결과로_초안을_만든다() {
+        sectionSplitter.willFailRefine();
+        sectionSplitter.willAnswerRefine(
+            new SplitSection("선사 시대", List.of("구석기"), SOURCE_TEXT)
+        );
+
+        Draft draft = draftMaker.makeRefined(new SplitSource(MATERIAL_TITLE, SOURCE_TEXT));
+
+        assertThat(sectionSplitter.requests()).containsExactly(SOURCE_TEXT, SOURCE_TEXT);
+        assertThat(draft.sections()).containsExactly(
+            new DraftSection("선사 시대", List.of("구석기"), SOURCE_TEXT)
+        );
+    }
+
+    @Covers("84:AC-10")
+    @Test
+    void 정제_요청이_두_번_실패하면_AI를_두_번만_부르고_정제하지_않은_원문과_자료의_이름으로_1회차를_만든다() {
+        sectionSplitter.willFailRefine();
+        sectionSplitter.willFailRefine();
+        sectionSplitter.willAnswerRefine(
+            new SplitSection("선사 시대", List.of("구석기"), SOURCE_TEXT)
+        );
+
+        Draft draft = draftMaker.makeRefined(new SplitSource(MATERIAL_TITLE, SOURCE_TEXT));
+
+        assertThat(sectionSplitter.requests()).hasSize(2);
+        assertThat(draft).isEqualTo(Draft.unsplit(MATERIAL_TITLE, SOURCE_TEXT));
+    }
+
+    @Covers("84:AC-10")
+    @Test
+    void 정제한_1회차가_결과_검사에_걸리면_정제하지_않은_원문과_자료의_이름으로_1회차를_만든다() {
+        sectionSplitter.willAnswerRefine(
+            new SplitSection("선사 시대", List.of("구석기"), "구석기 시대에는 뗀석기를 썼다.")
+        );
+
+        Draft draft = draftMaker.makeRefined(new SplitSource(MATERIAL_TITLE, SOURCE_TEXT));
+
+        assertThat(draft).isEqualTo(Draft.unsplit(MATERIAL_TITLE, SOURCE_TEXT));
     }
 
 }

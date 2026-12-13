@@ -21,6 +21,8 @@ repositories {
 
 // Spring Boot 의존성 관리 밖에 있는 라이브러리의 버전
 val archunitVersion = "1.5.1"
+val poiVersion = "5.4.1"
+val pdfboxVersion = "3.0.8"
 val lombok = "org.projectlombok:lombok"
 
 dependencies {
@@ -29,6 +31,7 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-security")
     implementation("org.springframework.boot:spring-boot-starter-security-oauth2-resource-server")
     implementation("org.springframework.boot:spring-boot-starter-validation")
+    implementation("org.springframework.boot:spring-boot-starter-actuator")
     implementation("org.springdoc:springdoc-openapi-starter-webmvc-api:3.2.1")
 
     // DB & Migration
@@ -36,6 +39,14 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-flyway")
     implementation("org.flywaydb:flyway-database-postgresql")
     runtimeOnly("org.postgresql:postgresql")
+
+    // docx 글 뽑기
+    implementation("org.apache.poi:poi-ooxml:$poiVersion")
+    // POI가 쓰는 zip 읽기. 열기 전에 같은 방식으로 풀린 크기를 센다. 테스트(testcontainers가 1.28.0을 가져옴)와 운영이 같은 버전을 쓰게 적는다
+    implementation("org.apache.commons:commons-compress:1.28.0")
+
+    // PDF 글 뽑기
+    implementation("org.apache.pdfbox:pdfbox:$pdfboxVersion")
 
     // Lombok
     compileOnly(lombok)
@@ -58,6 +69,13 @@ tasks.withType<Test> {
     useJUnitPlatform()
     // 개발 PC의 시간대가 한국이어도, 앱의 시간대 설정이 빠지면 테스트가 실패하게 한다.
     systemProperty("user.timezone", "UTC")
+}
+
+// 프로필을 정하지 않은 bootRun은 local로 실행한다. 다른 실행은 프로필의 기본값이 없다.
+tasks.named<org.springframework.boot.gradle.tasks.run.BootRun>("bootRun") {
+    if (System.getenv("SPRING_PROFILES_ACTIVE").isNullOrBlank()) {
+        systemProperty("spring.profiles.active", "local")
+    }
 }
 
 // 실행하는 jar는 bootJar 하나다.

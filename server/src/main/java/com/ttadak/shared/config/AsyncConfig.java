@@ -1,6 +1,7 @@
 package com.ttadak.shared.config;
 
 import com.ttadak.shared.error.AsyncExceptionHandler;
+import com.ttadak.shared.logging.MdcTaskDecorator;
 import java.util.concurrent.Executor;
 import org.springframework.aop.interceptor.AsyncUncaughtExceptionHandler;
 import org.springframework.boot.autoconfigure.task.TaskExecutionAutoConfiguration;
@@ -22,6 +23,7 @@ public class AsyncConfig implements AsyncConfigurer {
         executor.setCorePoolSize(10);
         executor.setMaxPoolSize(10);
         executor.setThreadNamePrefix("ttadak-async-");
+        executor.setTaskDecorator(new MdcTaskDecorator());
         executor.setWaitForTasksToCompleteOnShutdown(true);
         executor.setAwaitTerminationSeconds(30);
 
