@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.ttadak.shared.Covers;
 import com.ttadak.shared.E2ETest;
+import com.ttadak.shared.FakeSocialAuthClient;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.net.URI;
@@ -23,11 +24,15 @@ import tools.jackson.databind.ObjectMapper;
 @E2ETest
 class RequestBodyLimitTest {
 
+    private final URI loginUri;
+    private final URI materialsUri;
     private final URI reissueUri;
     private final URI membersMeUri;
     private final ObjectMapper objectMapper;
 
     RequestBodyLimitTest(@LocalServerPort int port, ObjectMapper objectMapper) {
+        this.loginUri = URI.create("http://localhost:" + port + "/api/auth/login");
+        this.materialsUri = URI.create("http://localhost:" + port + "/api/materials");
         this.reissueUri = URI.create("http://localhost:" + port + "/api/auth/reissue");
         this.membersMeUri = URI.create("http://localhost:" + port + "/api/members/me");
         this.objectMapper = objectMapper;
@@ -73,6 +78,54 @@ class RequestBodyLimitTest {
         assertThat(response.statusCode()).isEqualTo(413);
         JsonNode error = objectMapper.readTree(response.body()).path("error");
         assertThat(error.path("code").asString()).isEqualTo("DEFAULT_PAYLOAD_TOO_LARGE");
+    }
+
+    @Covers("53:AC-8")
+    @Test
+    void 업로드_한도를_넘는_30MB_파일을_올리면_연결이_끊기지_않고_파일_크기_초과로_응답한다() throws IOException, InterruptedException {
+        String head = """
+            --boundary\r
+            Content-Disposition: form-data; name="title"\r
+            \r
+            large\r
+            --boundary\r
+            Content-Disposition: form-data; name="inputType"\r
+            \r
+            FILE\r
+            --boundary\r
+            Content-Disposition: form-data; name="files"; filename="large.txt"\r
+            Content-Type: text/plain\r
+            \r
+            """;
+        var body = HttpRequest.BodyPublishers.concat(
+            HttpRequest.BodyPublishers.ofString(head),
+            HttpRequest.BodyPublishers.ofByteArray(new byte[30 * 1024 * 1024]),
+            HttpRequest.BodyPublishers.ofString("\r\n--boundary--\r\n")
+        );
+        String loginBody = """
+            {"provider": "GOOGLE", "idToken": "%s"}
+            """.formatted(FakeSocialAuthClient.idToken("google-subject-1"));
+        var login = HttpRequest.newBuilder(loginUri)
+            .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+            .POST(HttpRequest.BodyPublishers.ofString(loginBody))
+            .build();
+
+        HttpResponse<String> response;
+        try (var client = HttpClient.newHttpClient()) {
+            String loginResponse = client.send(login, HttpResponse.BodyHandlers.ofString()).body();
+            String accessToken = objectMapper.readTree(loginResponse).path("data").path("accessToken").asString();
+            var upload = HttpRequest.newBuilder(materialsUri)
+                .version(HttpClient.Version.HTTP_1_1)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
+                .header(HttpHeaders.CONTENT_TYPE, "multipart/form-data; boundary=boundary")
+                .POST(body)
+                .build();
+            response = client.send(upload, HttpResponse.BodyHandlers.ofString());
+        }
+
+        assertThat(response.statusCode()).isEqualTo(400);
+        JsonNode error = objectMapper.readTree(response.body()).path("error");
+        assertThat(error.path("code").asString()).isEqualTo("MATERIAL_FILE_TOO_LARGE");
     }
 
 }
