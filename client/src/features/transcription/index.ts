@@ -3,6 +3,7 @@ export {
   traceStudyQueryKey,
   useTraceStudyQuery,
 } from '@/features/transcription/api/useTraceStudyQuery';
+export { TraceBoard, type TraceBoardProps } from '@/features/transcription/components/TraceBoard';
 export {
   type TranscriptionHandlers,
   useTranscription,
@@ -16,6 +17,7 @@ export {
 } from '@/features/transcription/model/trace/sentence';
 export {
   progressPercent,
+  remainingCount,
   transcriptionAccuracy,
   type TranscriptionSentence,
   type TranscriptionState,

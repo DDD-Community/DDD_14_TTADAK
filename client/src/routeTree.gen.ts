@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as UploadRouteImport } from './routes/upload'
 import { Route as MaterialsMaterialIdSplitRouteImport } from './routes/materials.$materialId.split'
+import { Route as SectionsSectionIdTraceRouteImport } from './routes/sections.$sectionId.trace'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -29,35 +30,57 @@ const MaterialsMaterialIdSplitRoute =
     path: '/materials/$materialId/split',
     getParentRoute: () => rootRouteImport,
   } as any)
+const SectionsSectionIdTraceRoute = SectionsSectionIdTraceRouteImport.update({
+  id: '/sections/$sectionId/trace',
+  path: '/sections/$sectionId/trace',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/upload': typeof UploadRoute
   '/materials/$materialId/split': typeof MaterialsMaterialIdSplitRoute
+  '/sections/$sectionId/trace': typeof SectionsSectionIdTraceRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/upload': typeof UploadRoute
   '/materials/$materialId/split': typeof MaterialsMaterialIdSplitRoute
+  '/sections/$sectionId/trace': typeof SectionsSectionIdTraceRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/upload': typeof UploadRoute
   '/materials/$materialId/split': typeof MaterialsMaterialIdSplitRoute
+  '/sections/$sectionId/trace': typeof SectionsSectionIdTraceRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/upload' | '/materials/$materialId/split'
+  fullPaths:
+    | '/'
+    | '/upload'
+    | '/materials/$materialId/split'
+    | '/sections/$sectionId/trace'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/upload' | '/materials/$materialId/split'
-  id: '__root__' | '/' | '/upload' | '/materials/$materialId/split'
+  to:
+    | '/'
+    | '/upload'
+    | '/materials/$materialId/split'
+    | '/sections/$sectionId/trace'
+  id:
+    | '__root__'
+    | '/'
+    | '/upload'
+    | '/materials/$materialId/split'
+    | '/sections/$sectionId/trace'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   UploadRoute: typeof UploadRoute
   MaterialsMaterialIdSplitRoute: typeof MaterialsMaterialIdSplitRoute
+  SectionsSectionIdTraceRoute: typeof SectionsSectionIdTraceRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -83,6 +106,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MaterialsMaterialIdSplitRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/sections/$sectionId/trace': {
+      id: '/sections/$sectionId/trace'
+      path: '/sections/$sectionId/trace'
+      fullPath: '/sections/$sectionId/trace'
+      preLoaderRoute: typeof SectionsSectionIdTraceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -90,6 +120,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   UploadRoute: UploadRoute,
   MaterialsMaterialIdSplitRoute: MaterialsMaterialIdSplitRoute,
+  SectionsSectionIdTraceRoute: SectionsSectionIdTraceRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
