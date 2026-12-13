@@ -1,4 +1,4 @@
-import { formatMinutes } from '@/features/section-split/lib/estimate';
+import { formatMinutes } from '@/shared/lib/minutes';
 import { formatCharCount } from '@/shared/lib/charCount';
 
 export type SplitSummaryProps = {
