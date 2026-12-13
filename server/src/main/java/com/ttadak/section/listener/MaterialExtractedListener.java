@@ -2,6 +2,7 @@ package com.ttadak.section.listener;
 
 import com.ttadak.material.domain.MaterialExtractedEvent;
 import com.ttadak.section.application.SectionService;
+import com.ttadak.section.domain.SplitMethod;
 import lombok.RequiredArgsConstructor;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
@@ -18,7 +19,7 @@ public class MaterialExtractedListener {
     @Async
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void splitDraft(MaterialExtractedEvent event) {
-        sectionService.splitDraft(event.materialId());
+        sectionService.splitDraft(event.materialId(), SplitMethod.AUTO);
     }
 
 }

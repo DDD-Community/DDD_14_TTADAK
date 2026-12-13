@@ -46,6 +46,10 @@ public class MaterialContent extends BaseEntity {
             .collect(Collectors.joining(PARAGRAPH_BREAK));
     }
 
+    public boolean hasDraft() {
+        return draft != null;
+    }
+
     void changeDraft(List<DraftSection> draft) {
         requireNonNull(draft, "draft");
 
