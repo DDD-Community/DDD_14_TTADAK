@@ -170,12 +170,51 @@ describe('transcriptionStep 이동', () => {
 describe('transcriptionAccuracy', () => {
   const sentences = [s(1, '가'), s(2, '나'), s(3, '다라')];
 
-  it('처음 판정 기준으로 판 전체를 센다', () => {
+  it('씀이 된 문장들을 처음 판정으로 센다', () => {
     const { state } = run(initTranscription(sentences, 0), [input('각'), input('가'), input('나')]);
-    expect(transcriptionAccuracy(state, 'first')).toBe(50);
+    // 가: 처음 틀림(0/1), 나: 맞음(1/1)
+    expect(transcriptionAccuracy(state)).toBe(50);
   });
 
-  it('같은 문장을 다시 치면 그 문장의 조각을 덮어써 두 번 세지 않는다', () => {
+  it('마지막 문장을 처음 맞혀도 그 문장의 조각을 적는다', () => {
+    const { state } = run(initTranscription([s(1, '가')], 0), [input('각'), input('가')]);
+    expect(transcriptionAccuracy(state)).toBe(0);
+  });
+
+  it('조합 중에 맞히면 마지막 칸을 맞음으로 센다', () => {
+    const { state } = run(initTranscription([s(1, '가'), s(2, '나')], 0), [
+      { type: 'input', raw: '가', composing: true, inserted: true, at: 0 },
+    ]);
+    expect(state.openedSeq).toBe(2);
+    expect(transcriptionAccuracy(state)).toBe(100);
+  });
+
+  it('안 씀 문장의 앞 방문 조각은 받지 않는다', () => {
+    const state = initTranscription(
+      [s(1, '가', false, { accuracy: { judged: 4, firstCorrect: 0 } }), s(2, '나')],
+      0,
+    );
+    expect(transcriptionAccuracy(state)).toBeNull();
+  });
+
+  it('아직 씀이 아닌 지금 문장의 판정 칸을 더한다', () => {
+    const { state } = run(initTranscription(sentences, 0), [input('가'), input('나'), input('따')]);
+    // 가·나 맞음(2/2), 지금 문장 다라의 첫 칸 틀림(0/1)
+    expect(transcriptionAccuracy(state)).toBe(66);
+  });
+
+  it('마치지 않고 떠난 문장은 넣지 않는다', () => {
+    const { state } = run(initTranscription(sentences, 0), [
+      input('가'),
+      input('나'),
+      input('따'),
+      { type: 'prev' },
+    ]);
+    expect(state.accuracy[30]).toBeUndefined();
+    expect(transcriptionAccuracy(state)).toBe(100);
+  });
+
+  it('이미 씀인 문장을 다시 쳐도 처음 결과를 쓴다', () => {
     const { state } = run(initTranscription(sentences, 0), [
       input('각'),
       input('가'),
@@ -183,23 +222,38 @@ describe('transcriptionAccuracy', () => {
       { type: 'goTo', seq: 1 },
       input('가'),
     ]);
-    expect(transcriptionAccuracy(state, 'first')).toBe(100);
+    expect(transcriptionAccuracy(state)).toBe(50);
   });
 
-  it('끝내지 않고 떠난 문장의 판정 칸도 남긴다', () => {
-    const { state } = run(initTranscription(sentences, 3), [input('다'), { type: 'prev' }]);
-    expect(state.accuracy[30]?.judged).toBe(1);
+  it('이미 씀인 문장을 다시 치는 동안에도 값이 바뀌지 않는다', () => {
+    const { state } = run(initTranscription(sentences, 0), [
+      input('각'),
+      input('가'),
+      input('나'),
+      { type: 'goTo', seq: 2 },
+      input('따'),
+    ]);
+    expect(state.current?.cells[0].status).toBe('bad');
+    expect(transcriptionAccuracy(state)).toBe(50);
   });
 
   it('앞 방문의 정확도 조각을 미리 채운다', () => {
     const state = initTranscription(
-      [
-        s(1, '가', true, { accuracy: { judged: 4, firstCorrect: 2, currentCorrect: 4 } }),
-        s(2, '나'),
-      ],
+      [s(1, '가', true, { accuracy: { judged: 4, firstCorrect: 2 } }), s(2, '나')],
       0,
     );
-    expect(transcriptionAccuracy(state, 'first')).toBe(50);
+    expect(transcriptionAccuracy(state)).toBe(50);
+  });
+
+  it('앞 방문에 쓴 문장을 다시 쳐서 맞혀도 미리 채운 조각을 쓴다', () => {
+    const { state } = run(
+      initTranscription(
+        [s(1, '가', true, { accuracy: { judged: 4, firstCorrect: 2 } }), s(2, '나')],
+        0,
+      ),
+      [{ type: 'goTo', seq: 1 }, input('가')],
+    );
+    expect(transcriptionAccuracy(state)).toBe(50);
   });
 });
 

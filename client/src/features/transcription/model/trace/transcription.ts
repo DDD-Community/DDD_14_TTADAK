@@ -1,5 +1,4 @@
 import {
-  type AccuracyBasis,
   combineAccuracy,
   type SentenceAccuracy,
 } from '@/features/transcription/model/trace/accuracy';
@@ -24,7 +23,7 @@ export type TranscriptionSentence = {
   text: string;
   /** 이 판에 문장 기록이 있으면 true */
   written: boolean;
-  /** 앞 방문의 문장 기록으로 만든 정확도 조각. 지금은 API가 없어 비워 둔다 */
+  /** 앞 방문의 문장 기록으로 만든 정확도 조각(씀인 문장만). 지금은 API가 없어 비워 둔다 */
   accuracy?: SentenceAccuracy;
 };
 
@@ -34,7 +33,7 @@ export type TranscriptionState = {
   openedSeq: number;
   /** 칠 문장이 없으면 null */
   current: SentenceState | null;
-  /** sentenceId별 정확도 조각. 같은 문장은 덮어쓴다 */
+  /** 씀이 된 문장의 sentenceId별 정확도 조각. 처음 결과를 남기고 덮어쓰지 않는다(LOG-710) */
   accuracy: Record<number, SentenceAccuracy>;
 };
 
@@ -89,7 +88,8 @@ export function initTranscription(
   });
   const accuracy: Record<number, SentenceAccuracy> = {};
   for (const sentence of sentences) {
-    if (sentence.accuracy) accuracy[sentence.sentenceId] = sentence.accuracy;
+    // 안 씀 문장의 조각은 받지 않는다. 그 문장을 칠 때 지금 조각과 두 번 세게 된다
+    if (sentence.written && sentence.accuracy) accuracy[sentence.sentenceId] = sentence.accuracy;
   }
   const openedSeq = startSeq(sentences, lastOpenedSeq);
   const opened = sentences.find((sentence) => sentence.seq === openedSeq);
@@ -105,15 +105,6 @@ function openedSentence(state: TranscriptionState): Sentence | undefined {
   return state.sentences.find((sentence) => sentence.seq === state.openedSeq);
 }
 
-// 떠나는 문장의 판정 칸을 적는다. 판정이 난 칸이 없으면 앞 조각을 그대로 둔다
-function withLeavingAccuracy(state: TranscriptionState): Record<number, SentenceAccuracy> {
-  const opened = openedSentence(state);
-  if (!opened || !state.current) return state.accuracy;
-  const part = sentenceAccuracy(state.current);
-  if (part.judged === 0) return state.accuracy;
-  return { ...state.accuracy, [opened.sentenceId]: part };
-}
-
 function open(state: TranscriptionState, sentences: Sentence[], seq: number): StepResult {
   const target = sentences.find((sentence) => sentence.seq === seq);
   if (!target) return { state, effects: [] };
@@ -121,7 +112,6 @@ function open(state: TranscriptionState, sentences: Sentence[], seq: number): St
     state: {
       ...state,
       sentences,
-      accuracy: withLeavingAccuracy(state),
       openedSeq: seq,
       current: initSentence(target.target),
     },
@@ -168,8 +158,13 @@ function handleSentenceAction(state: TranscriptionState, action: SentenceAction)
     wasWritten: opened.written,
   });
   if (!opened.written && countUnwritten(sentences) === 0) effects.push({ type: 'completed' });
-  // 마지막 문장이라 그대로 둘 때도 마친 문장의 조각은 적는다
-  const finished = { ...stepped, accuracy: withLeavingAccuracy(stepped) };
+  // 처음 씀이 될 때만 조각을 적는다. 다시 친 결과는 처음 결과를 바꾸지 않는다(LOG-710)
+  const finished = opened.written
+    ? stepped
+    : {
+        ...stepped,
+        accuracy: { ...stepped.accuracy, [opened.sentenceId]: sentenceAccuracy(result.state) },
+      };
   // 같은 처리 안에서 다음 문장을 연다. 넘어가는 모션 중에 친 키는 다음 문장의 입력이다(LOG-707)
   const moved = forward(finished, sentences);
   return { state: moved.state, effects: [...effects, ...moved.effects] };
@@ -208,18 +203,12 @@ export function progressPercent(state: TranscriptionState): number {
 }
 
 /**
- * 판 정확도. 범위는 #195 전 잠정 해석으로, 적힌 조각과 지금 문장을 합친다.
- * 지금 문장에 판정 칸이 있으면 같은 문장의 앞 조각을 대신해 두 번 세지 않는다.
+ * 판 정확도(LOG-710). 씀이 된 문장의 처음 결과와, 아직 씀이 아닌 지금 문장을 합친다.
+ * 마치지 않고 떠난 문장은 넣지 않고, 이미 씀인 문장을 다시 치는 동안에는 처음 결과만 센다.
  */
-export function transcriptionAccuracy(
-  state: TranscriptionState,
-  basis: AccuracyBasis,
-): number | null {
-  const parts = { ...state.accuracy };
+export function transcriptionAccuracy(state: TranscriptionState): number | null {
+  const parts = Object.values(state.accuracy);
   const opened = openedSentence(state);
-  if (opened && state.current) {
-    const part = sentenceAccuracy(state.current);
-    if (part.judged > 0) parts[opened.sentenceId] = part;
-  }
-  return combineAccuracy(Object.values(parts), basis);
+  if (opened && !opened.written && state.current) parts.push(sentenceAccuracy(state.current));
+  return combineAccuracy(parts);
 }

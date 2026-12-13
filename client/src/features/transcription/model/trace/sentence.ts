@@ -171,12 +171,5 @@ export function hanEngHint(state: SentenceState): boolean {
 }
 
 export function sentenceAccuracy(state: SentenceState): SentenceAccuracy {
-  const currentCorrect = state.cells.filter(
-    (cell) => cell.index < state.target.length && cell.status === 'ok',
-  ).length;
-  return {
-    judged: state.firstJudged.size,
-    firstCorrect: countTrue(state.firstJudged),
-    currentCorrect,
-  };
+  return { judged: state.firstJudged.size, firstCorrect: countTrue(state.firstJudged) };
 }

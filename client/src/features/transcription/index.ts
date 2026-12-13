@@ -2,7 +2,6 @@ export {
   type TranscriptionHandlers,
   useTranscription,
 } from '@/features/transcription/hooks/useTranscription';
-export type { AccuracyBasis } from '@/features/transcription/model/trace/accuracy';
 export type { Cell, CellStatus } from '@/features/transcription/model/trace/judge';
 export {
   hanEngHint,

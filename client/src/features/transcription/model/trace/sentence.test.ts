@@ -42,7 +42,7 @@ describe('sentenceStep 판정', () => {
       ['빛을 흡', { inserted: false }],
       ['빛을 흡수'],
     ]);
-    expect(sentenceAccuracy(state)).toEqual({ judged: 5, firstCorrect: 4, currentCorrect: 5 });
+    expect(sentenceAccuracy(state)).toEqual({ judged: 5, firstCorrect: 4 });
   });
 
   it('조합 중에 일치하면 마지막 칸을 맞음으로 적고 결과를 낸다', () => {

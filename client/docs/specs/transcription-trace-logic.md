@@ -60,7 +60,7 @@ features/transcription/
 - feature 이름은 `transcription`(필사)이다. 따라 쓰기는 서버 `Activity`의 `TRACE`라서 하위 폴더 이름을 `trace`로 둔다.
 - `model/trace/` 안의 `Transcription*` 이름(`TranscriptionState`, `useTranscription` 등)은 지금 따라 쓰기 판만 가리킨다. 빈칸·백지가 붙으면 그 판의 이름을 따로 붙이고, 그때 공통부를 뽑으며 이 이름을 다시 정한다.
 - `model/`에는 스토어가 아니라 순수 로직을 둔다. 상태는 한 화면에서만 쓰는 지역 상태라 zustand를 쓰지 않고 훅(`useTranscription`)이 든다([client-architecture](client-architecture.md)의 "클라이언트 상태는 zustand"는 여러 곳에서 함께 쓰는 상태에 해당한다).
-- 밖(pages)에는 `features/transcription/index.ts`로 `useTranscription`과 `TranscriptionHandlers`, 타입(`TranscriptionSentence`·`TranscriptionState`·`SentenceState`·`Cell`·`CellStatus`·`SentenceRecordValues`·`ShakeReason`·`AccuracyBasis`), 셀렉터(`transcriptionAccuracy`, `progressPercent`, `hanEngHint`)만 공개한다. 셀렉터가 상태 타입을 받으므로 상태 타입도 공개한다. 판정 코어(`toTarget`·`judge`·`accuracy`)는 빈칸이 쓰게 되면 그때 공개한다.
+- 밖(pages)에는 `features/transcription/index.ts`로 `useTranscription`과 `TranscriptionHandlers`, 타입(`TranscriptionSentence`·`TranscriptionState`·`SentenceState`·`Cell`·`CellStatus`·`SentenceRecordValues`·`ShakeReason`), 셀렉터(`transcriptionAccuracy`, `progressPercent`, `hanEngHint`)만 공개한다. 셀렉터가 상태 타입을 받으므로 상태 타입도 공개한다. 판정 코어(`toTarget`·`judge`·`accuracy`)는 빈칸이 쓰게 되면 그때 공개한다.
 - `target`·`judge`·`accuracy`는 단계를 모른다. 빈칸은 이 셋을 쓰고, 무엇을 가릴지(마스킹)와 힌트 단계는 빈칸 쪽 표시 층에서 더한다.
 - `sentence`·`transcription`은 따라 쓰기 전용이다. 빈칸이 같은 흐름을 쓰게 되면 그때 공통부를 뽑는다.
 - 모든 step은 순수 함수다. 시각은 액션에 `at`(ms)으로 받는다.
@@ -139,14 +139,14 @@ type TranscriptionSentence = {
   paragraphSeq: number; // 화면이 문단 단위로 묶을 때 쓴다. 로직은 해석하지 않는다
   text: string;
   written: boolean; // 이 판에 문장 기록이 있으면 true
-  accuracy?: SentenceAccuracy; // 앞 방문의 문장 기록으로 만든 정확도 조각. 지금은 API가 없어 비워 둔다
+  accuracy?: SentenceAccuracy; // 앞 방문의 문장 기록으로 만든 정확도 조각(씀인 문장만). 지금은 API가 없어 비워 둔다
 };
 
 type TranscriptionState = {
   sentences: (TranscriptionSentence & { target: string })[];
   openedSeq: number; // 지금 연 문장의 seq. 칠 문장이 없으면 0 (서버 lastOpenedSeq와 같은 규칙)
   current: SentenceState | null; // 칠 문장이 없으면 null
-  accuracy: Record<number, SentenceAccuracy>; // sentenceId별 정확도 조각. 같은 문장은 덮어씀
+  accuracy: Record<number, SentenceAccuracy>; // 씀이 된 문장의 sentenceId별 정확도 조각. 처음 결과를 남김
 };
 
 type TranscriptionAction =
@@ -194,31 +194,28 @@ declare function initTranscription(
 
 ## 정확도
 
-범위(회차 전체 / 한 화면 / 지금 문장)와 계산 기준(처음 판정 / 지금 판정)은 기획 확인 중이다([#195](https://github.com/DDD-Community/DDD_14_TTADAK/issues/195)). 어느 쪽으로 정해져도 바꿀 곳이 적게, 계산과 범위를 나눈다.
+LOG-710(#195, 12/12 결정)대로 센다. 계산(`combineAccuracy`)과 범위(`transcriptionAccuracy`)를 나눠, 범위가 바뀌면 셀렉터만 고친다.
 
 ```ts
-// 문장 하나의 정확도 조각. 기준이 바뀌어도 같은 조각에서 계산한다
+// 문장 하나의 정확도 조각
 type SentenceAccuracy = {
   judged: number; // 판정이 난 칸 수: 칠 글 안의 칸 중 조합 중이 아닌 칸 (firstJudged의 크기)
-  firstCorrect: number; // 처음 판정이 맞음인 칸 수 (LOG-710 지금 규칙)
-  currentCorrect: number; // 지금 cells에서 ok인 칸 수. 마친 문장이면 칠 글 칸 수와 같다
+  firstCorrect: number; // 처음 판정이 맞음인 칸 수
 };
-type AccuracyBasis = 'first' | 'current'; // #195 결정 전에는 'first'
 
 declare function sentenceAccuracy(state: SentenceState): SentenceAccuracy; // sentence.ts (accuracy.ts가 SentenceState를 가져오면 순환한다)
-// 여러 문장을 기준대로 합쳐 정수 %로 내림. judged 합이 0이면 null (화면은 값을 보이지 않음)
-declare function combineAccuracy(parts: SentenceAccuracy[], basis: AccuracyBasis): number | null;
-// 범위를 정하는 셀렉터. 범위가 바뀌면 이 함수만 고친다
-declare function transcriptionAccuracy(
-  state: TranscriptionState,
-  basis: AccuracyBasis,
-): number | null;
+// 여러 문장을 합쳐 정수 %로 내림. judged 합이 0이면 null (화면은 `–`)
+declare function combineAccuracy(parts: SentenceAccuracy[]): number | null;
+// 범위를 정하는 셀렉터
+declare function transcriptionAccuracy(state: TranscriptionState): number | null;
 ```
 
-- transcription step은 문장을 떠날 때(일치, `prev`·`next`·`goTo`) 그 문장의 `sentenceAccuracy`를 `TranscriptionState.accuracy[sentenceId]`에 적는다. 같은 문장은 마지막 것으로 덮어쓴다. 끝내지 않고 떠난 문장도 이미 판정이 난 칸이 있으면 적는다(LOG-710 "처음 판정이 난 칸 수"). 판정이 난 칸이 없으면 적지 않는다.
+- 기준은 처음 판정이다. 칸마다 문장을 연 뒤 처음 정해진 맞음·틀림으로 세고, 고쳐도 숫자가 오르지 않는다.
+- 범위는 이 판에서 씀이 된 문장 + 아직 씀이 아닌 지금 문장이다. 마치지 않고 떠난 문장은 넣지 않는다.
+- transcription step은 문장이 **처음 씀이 될 때**만 그 문장의 `sentenceAccuracy`를 `TranscriptionState.accuracy[sentenceId]`에 적는다. 이미 씀인 문장을 다시 쳐서 일치해도 덮어쓰지 않는다(처음 결과 유지, 서버도 LOG-913대로 처음 결과를 남긴다).
+- `transcriptionAccuracy`는 `accuracy`에 적힌 조각을 모두 더하고, 지금 문장이 아직 씀이 아니면 지금 문장의 조각을 더한다. 이미 씀인 문장을 다시 치는 동안에는 지금 입력을 세지 않아 값이 바뀌지 않는다.
 - 마친 문장의 조각은 `judged`·`firstCorrect`가 문장 기록의 `cellCount`·`firstCorrectCount`와 같다. 그래서 앞 방문의 문장 기록으로 조각을 만들 수 있다.
-- `transcriptionAccuracy`는 `accuracy`에 적힌 문장들과 지금 문장(`current`)을 합친다. 지금 문장에 판정이 난 칸이 있으면 `accuracy`의 같은 문장 조각을 대신해 두 번 세지 않는다. 판정이 난 칸이 없으면(다시 열기만 함) 앞 조각을 그대로 센다.
-- 범위는 **#195 전 잠정 해석**이다. 화면 기획 4.2의 "이번 단계"는 앞 방문에 쓴 문장까지 포함하는 것으로 읽힌다. 하지만 앞 방문의 문장 기록을 받을 API가 없어, 지금은 이번 방문만 센다. API가 생기면 `TranscriptionSentence.accuracy`로 받아 `initTranscription`이 `accuracy`에 미리 채운다.
+- 앞 방문에 쓴 문장도 합쳐야 하지만(LOG-710 "나갔다 다시 들어와도"), 앞 방문의 문장 기록을 받을 API가 없어 지금은 이번 방문만 센다. 받게 되면 `TranscriptionSentence.accuracy`로 넣어 `initTranscription`이 `accuracy`에 미리 채운다.
 
 ## 입력 어댑터 훅
 
@@ -267,7 +264,7 @@ LOG-910의 보내기와 다시 보내기는 이 모듈 범위가 아니다. 따�
 
 | 항목                   | 지금 처리                                                                        | 결정처        |
 | ---------------------- | -------------------------------------------------------------------------------- | ------------- |
-| 정확도 범위·계산 기준  | [정확도](#정확도) 참고                                                           | 기획 #195     |
+| 앞 방문 정확도 합치기  | 이번 방문만 셈. API가 문장별 기록을 주면 `TranscriptionSentence.accuracy`로 채움 | 서버 API      |
 | 다 맞은 상태에서 Enter | 일치하면 바로 넘어가므로 생기지 않음. 틀린 칸 없이 덜 친 채 Enter는 아무 일 없음 | 설계자 판단   |
 | 칸 상태 색·모양        | 로직은 상태 이름만 냄                                                            | LOG-713 (Q20) |
 | 같은 문장 기록 두 번   | 다시 일치하면 결과를 또 냄 (`wasWritten`)                                        | LOG-913 (Q24) |
@@ -275,3 +272,4 @@ LOG-910의 보내기와 다시 보내기는 이 모듈 범위가 아니다. 따�
 ## 변경 이력
 
 - 2026-12-11: 최초 작성과 구현. 상태를 리듀서 + 이펙트로 둠 ([ADR 0009](../adr/0009-transcription-reducer-effects.md)). 구현하며 정한 것: `sentenceAccuracy`를 `sentence.ts`에 둠, 정확도 중복 세기 방지, 진행률 1%·100% 규칙, `durationSec` 반올림, 공개 목록 확장.
+- 2026-12-14: 정확도를 #195 결정(LOG-710, 12/12)대로 바꿈. 마치지 않고 떠난 문장은 빼고, 이미 씀인 문장은 처음 결과를 유지. 기준을 처음 판정으로 정해 `AccuracyBasis`와 `currentCorrect`를 없앰.
