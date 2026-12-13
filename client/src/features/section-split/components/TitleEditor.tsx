@@ -50,6 +50,8 @@ export const TitleEditor = ({
   const [error, setError] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
+  // 저장이나 ESC로 끝나면 칸이 사라지며 blur가 한 번 더 올 수 있다. 끝난 뒤의 blur는 무시한다.
+  const finished = useRef(false);
 
   // 메뉴나 제목을 눌러 열자마자 고칠 수 있게 칸에 포커스를 둔다.
   useEffect(() => {
@@ -62,12 +64,20 @@ export const TitleEditor = ({
   };
 
   const submit = () => {
+    if (finished.current) return;
     if (!isTitleValid(value)) {
       showError(true);
       shake(boxRef.current);
       return;
     }
+    finished.current = true;
     onSubmit(value);
+  };
+
+  const cancel = () => {
+    if (finished.current) return;
+    finished.current = true;
+    onCancel();
   };
 
   return (
@@ -95,7 +105,7 @@ export const TitleEditor = ({
           }
           if (event.key === 'Escape') {
             event.preventDefault();
-            onCancel();
+            cancel();
           }
         }}
         onBlur={submit}
