@@ -547,9 +547,7 @@ describe('SectionSplitPage', () => {
       const user = setup();
 
       const confirmDialog = await openRegenerate(user);
-      expect(confirmDialog).toHaveTextContent(
-        '바꾼 순서와 수정한 제목이 모두 사라져요.고친 글자는 남아요.',
-      );
+      expect(confirmDialog).toHaveTextContent('바꾼 순서와 수정한 제목이 모두 사라져요.');
       await user.click(within(confirmDialog).getByRole('button', { name: '취소' }));
 
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();

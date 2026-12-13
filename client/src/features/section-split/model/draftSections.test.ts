@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 
 import {
   displayTitle,
-  editParagraph,
   fromDraft,
   makeItem,
   moveItem,
@@ -166,47 +165,23 @@ describe('mergeWithNext', () => {
   const source = makeItem({ title: '고려', keywords: ['왕건'], content: '가나\n\n다라\n마' });
   const other = makeItem({ title: '조선', keywords: ['세종'], content: '바' });
 
-  it('나눈 두 회차를 다시 합치고, 나눈 뒤 고친 글자는 남긴다', () => {
+  it('나눈 두 회차를 다시 합치고, 그 뒤에 한 다른 나누기는 남긴다', () => {
     const split = splitItem([source, other], source.key, 1);
     const backKey = split[1]?.key ?? '';
-    const edited = editParagraph(split, backKey, 0, '다라바');
+    const splitAgain = splitItem(split, backKey, 1);
+    const tailKey = splitAgain[2]?.key;
 
-    const merged = mergeWithNext(edited, source.key, backKey, '\n\n');
+    const merged = mergeWithNext(splitAgain, source.key, backKey, '\n\n');
 
-    expect(merged).toHaveLength(2);
-    expect(merged[0]).toMatchObject({
-      key: source.key,
-      title: '고려',
-      content: '가나\n\n다라바\n마',
-      charCount: 6,
-    });
-    expect(merged[1]).toBe(other);
+    expect(merged).toHaveLength(3);
+    expect(merged[0]).toMatchObject({ key: source.key, title: '고려', content: '가나\n\n다라' });
+    expect(merged[1]).toMatchObject({ key: tailKey, content: '마' });
+    expect(merged[2]).toBe(other);
   });
 
   it('두 회차가 붙어 있지 않으면 그대로 둔다', () => {
     const items = [source, other];
     expect(mergeWithNext(items, source.key, 'none', '\n')).toBe(items);
     expect(mergeWithNext(items, other.key, source.key, '\n')).toBe(items);
-  });
-});
-
-describe('editParagraph', () => {
-  const source = makeItem({ title: '고려', keywords: ['왕건'], content: '가나\n\n다라\n마' });
-
-  it('고른 문단만 바꾸고 글자 수를 다시 센다', () => {
-    const [edited] = editParagraph([source], source.key, 1, '다라바사');
-
-    expect(edited).toMatchObject({
-      key: source.key,
-      content: '가나\n\n다라바사\n마',
-      charCount: 7,
-    });
-  });
-
-  it('줄바꿈은 빈칸으로 바꾸고, 비우거나 같으면 그대로 둔다', () => {
-    expect(editParagraph([source], source.key, 0, '가\n나')[0]?.content).toBe('가 나\n\n다라\n마');
-    const items = [source];
-    expect(editParagraph(items, source.key, 0, '  ')).toBe(items);
-    expect(editParagraph(items, source.key, 0, '가나')[0]).toBe(source);
   });
 });
