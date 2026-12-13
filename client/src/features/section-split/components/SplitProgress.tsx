@@ -1,14 +1,12 @@
 export type SplitProgressProps = {
   label: string;
-  /** 오래 걸릴 때 덧붙이는 안내 */
-  notice?: string;
 };
 
 /**
  * 나누는 중 진행 표시. Figma 3.1 "진행 상황"(1198:46777): 320×8 막대와 주황 문구.
  * 서버가 진행률을 주지 않아(API 계약) 채움은 Figma 모션대로 늘었다 줄기를 되풀이한다.
  */
-export const SplitProgress = ({ label, notice }: SplitProgressProps) => (
+export const SplitProgress = ({ label }: SplitProgressProps) => (
   <div className="flex flex-wrap items-center gap-4">
     <div
       role="progressbar"
@@ -20,6 +18,5 @@ export const SplitProgress = ({ label, notice }: SplitProgressProps) => (
     <p aria-live="polite" className="text-caption-16 font-semibold text-brand">
       {label}
     </p>
-    {notice && <p className="text-caption-14 font-semibold text-tertiary">{notice}</p>}
   </div>
 );

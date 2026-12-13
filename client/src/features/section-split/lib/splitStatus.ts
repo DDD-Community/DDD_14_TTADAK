@@ -2,8 +2,6 @@ import type { MaterialStatus } from '@/shared/api/generated/model/materialStatus
 
 /** 처리 상태를 다시 물을 간격(API 계약: 2초마다). */
 export const STATUS_POLL_INTERVAL_MS = 2000;
-/** 이만큼 지나면 "보통 1~2분 걸려요"를 보여 준다(위키 session-split, 12/10 PM 결정). */
-export const SLOW_NOTICE_MS = 10_000;
 /** 이만큼 기다려도 끝나지 않으면 나누기 실패 화면으로 간다(SEC-07, 12/10 PM 결정). */
 export const SPLIT_TIMEOUT_MS = 120_000;
 

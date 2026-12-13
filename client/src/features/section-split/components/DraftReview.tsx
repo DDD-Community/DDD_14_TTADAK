@@ -1,13 +1,16 @@
-import { useState } from 'react';
+import { type KeyboardEvent, useId, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 
 import { ContentEditor } from '@/features/section-split/components/ContentEditor';
 import { SectionCard } from '@/features/section-split/components/SectionCard';
 import { SplitHeading, type SplitSource } from '@/features/section-split/components/SplitHeading';
 import { SplitSummary } from '@/features/section-split/components/SplitSummary';
+import { useDragReorder } from '@/features/section-split/hooks/useDragReorder';
 import {
   type DraftItem,
   displayTitle,
   fromDraft,
+  moveItem,
   removeItem,
   renameItem,
   summarize,
@@ -16,8 +19,17 @@ import type { GetDraft200 } from '@/shared/api/generated/model/getDraft200';
 import iconPencil from '@/shared/assets/icon-pencil.svg';
 import iconScissors from '@/shared/assets/icon-scissors.svg';
 import iconTrash from '@/shared/assets/icon-trash.svg';
+import { cn } from '@/shared/lib/cn';
 import { objectParticle } from '@/shared/lib/korean';
 import { Button, dialog, DropdownMenu, Icon, MoreButton, toast } from '@/shared/ui';
+
+/** Alt+위 화살표는 -1, Alt+아래 화살표는 +1, 그 밖은 0. */
+const moveStep = (event: KeyboardEvent) => {
+  if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return 0;
+  if (event.key === 'ArrowUp') return -1;
+  if (event.key === 'ArrowDown') return 1;
+  return 0;
+};
 
 export type DraftReviewProps = {
   draft: NonNullable<GetDraft200>;
@@ -49,7 +61,17 @@ export const DraftReview = ({
   const summary = summarize(items);
   // 짧은 자료 안내는 처음 받은 초안으로 정한다. 빼서 1회차가 남은 것과는 다르다.
   const single = draft.sections?.length === 1;
-  const locked = editingKey !== undefined || confirming;
+  const busy = editingKey !== undefined || confirming;
+  const moveHintId = useId();
+  const moreButtons = useRef(new Map<string, HTMLButtonElement>());
+  const [announcement, setAnnouncement] = useState('');
+
+  const reorder = useDragReorder({
+    onMove: (from, to) => setItems((current) => moveItem(current, from, to)),
+    disabled: busy,
+  });
+  // 끄는 동안에는 위쪽 버튼도 막는다(Figma 3.2.2).
+  const locked = busy || reorder.dragging;
 
   if (contentKey !== undefined) {
     return (
@@ -65,6 +87,15 @@ export const DraftReview = ({
       />
     );
   }
+
+  // 키보드로 순서를 바꾸는 길. Figma에 없는 메뉴 항목 대신 ⋯ 버튼에서 Alt+위·아래 화살표를 받는다.
+  const moveByKeyboard = (key: string, from: number, to: number) => {
+    if (to < 0 || to >= items.length) return;
+    // 목록 순서가 바뀌며 포커스를 잃을 수 있어, 바로 그린 뒤 같은 회차의 ⋯ 버튼에 포커스를 둔다.
+    flushSync(() => setItems((current) => moveItem(current, from, to)));
+    moreButtons.current.get(key)?.focus();
+    setAnnouncement(`${to + 1}회차로 옮겼어요`);
+  };
 
   const openContentEditor = (key: string) => {
     setContentKey(key);
@@ -87,7 +118,7 @@ export const DraftReview = ({
               전체 다시 나누기
             </Button>
             <Button
-              disabled={!onConfirm || editingKey !== undefined}
+              disabled={!onConfirm || editingKey !== undefined || reorder.dragging}
               loading={confirming}
               onClick={() => onConfirm?.(items)}
             >
@@ -97,7 +128,13 @@ export const DraftReview = ({
         }
       />
       <SplitSummary {...summary} />
-      <ol aria-label="회차 목록" className="flex flex-col gap-2">
+      <p id={moveHintId} hidden>
+        Alt와 위아래 화살표로 회차 순서를 바꿀 수 있어요.
+      </p>
+      <p aria-live="polite" className="sr-only">
+        {announcement}
+      </p>
+      <ol ref={reorder.listRef} aria-label="회차 목록" className="flex flex-col gap-2">
         {items.map((item, index) => {
           const order = index + 1;
           const startEditing = () => setEditingKey(item.key);
@@ -127,7 +164,17 @@ export const DraftReview = ({
             });
           };
           return (
-            <li key={item.key}>
+            <li
+              key={item.key}
+              {...reorder.itemProps(index)}
+              className={cn(
+                'rounded-28',
+                !busy && 'cursor-grab',
+                reorder.dragging &&
+                  'transition-transform duration-200 select-none motion-reduce:transition-none',
+                'data-dragging:relative data-dragging:z-10 data-dragging:cursor-grabbing data-dragging:shadow-drag data-dragging:transition-none',
+              )}
+            >
               <SectionCard
                 order={order}
                 title={displayTitle(item, index)}
@@ -168,8 +215,23 @@ export const DraftReview = ({
                     renderTrigger={(trigger) => (
                       <MoreButton
                         {...trigger}
+                        ref={(element) => {
+                          if (element) moreButtons.current.set(item.key, element);
+                          else moreButtons.current.delete(item.key);
+                        }}
                         aria-label={`${order}회차 더보기`}
+                        aria-describedby={moveHintId}
+                        aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
                         disabled={locked}
+                        onKeyDown={(event) => {
+                          const step = moveStep(event);
+                          if (step === 0) {
+                            trigger.onKeyDown(event);
+                            return;
+                          }
+                          event.preventDefault();
+                          moveByKeyboard(item.key, index, index + step);
+                        }}
                       />
                     )}
                   />

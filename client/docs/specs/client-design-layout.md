@@ -49,11 +49,12 @@ Figma `Radius/*` 변수를 그대로 옮겼다. 화면마다 Figma에 적힌 값
 
 Figma 효과 스타일과 부품에 들어간 그림자를 옮겼다. Tailwind 기본 그림자(`shadow-sm`, `inset-shadow-sm` 등)는 꺼져 있다.
 
-| 토큰              | 클래스          | 값                     | Figma                        | 쓰임         |
-| ----------------- | --------------- | ---------------------- | ---------------------------- | ------------ |
-| `--shadow-dialog` | `shadow-dialog` | `0 12px 40px #000` 12% | 확인 모달 (변수 아님)        | Dialog       |
-| `--shadow-menu`   | `shadow-menu`   | `0 8px 24px #000` 8%   | 더보기·정렬 메뉴 (변수 아님) | DropdownMenu |
-| `--shadow-toast`  | `shadow-toast`  | `0 8px 24px #000` 18%  | 토스트 (변수 아님)           | Toast        |
+| 토큰              | 클래스          | 값                     | Figma                        | 쓰임           |
+| ----------------- | --------------- | ---------------------- | ---------------------------- | -------------- |
+| `--shadow-dialog` | `shadow-dialog` | `0 12px 40px #000` 12% | 확인 모달 (변수 아님)        | Dialog         |
+| `--shadow-menu`   | `shadow-menu`   | `0 8px 24px #000` 8%   | 더보기·정렬 메뉴 (변수 아님) | DropdownMenu   |
+| `--shadow-toast`  | `shadow-toast`  | `0 8px 24px #000` 18%  | 토스트 (변수 아님)           | Toast          |
+| `--shadow-drag`   | `shadow-drag`   | `0 16px 40px #000` 14% | Shadow/Medium                | 끄는 회차 카드 |
 
 focus 테두리(Figma `Focus/Purple`, 보라 3px)는 그림자 토큰 대신 `ring-3 ring-accent`로 그린다. 모달 뒤 배경은 Figma "모달 뒤 흐림"대로 검정 60%와 흐림 10px(`backdrop:bg-pure-black/60 backdrop:backdrop-blur-[10px]`)이다.
 
