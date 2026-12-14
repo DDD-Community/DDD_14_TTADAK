@@ -14,6 +14,34 @@
   - PR 리뷰를 받는다.
   - 프론트에 확정 검사가 바뀐 것을 알리고, PM에게 SEC-25와 SEC-28이 이 티켓에서 어떻게 정해졌는지 알린다.
 
+## #245 운영 DB의 마이그레이션 계정 분리와 인증서 확인
+- 한 일:
+  - spec과 plan 승인(승인 ①), 운영 설정·Dockerfile·`.env.example` 구현, AI 리뷰, 승인 ②, 커밋 정리.
+  - 실행 확인(plan 3, 4. Docker 29.8.2):
+    - AC-3: `docker build` 성공. 컨테이너 안에서 `whoami`는 `ttadak`이고, `/app`에는 `app.jar`와 `rds-global-bundle.pem`(644) 두 파일이 있다. 묶음의 인증서는 114개이고 SHA-256은 plan의 값과 같다.
+    - AC-4: 체크섬 첫 글자를 바꾼 Dockerfile 사본으로 `docker build --no-cache`를 돌리면 `digest mismatch`로 실패한다. 원본 Dockerfile은 바꾸지 않았다.
+    - AC-5: `prod` 프로필, `DB_HOST=host.docker.internal`, `compose.yaml`의 DB 이름과 계정, 개발용 비밀 값으로 띄우면 `flywayInitializer`가 `The server does not support SSL.`로 실패한다. 서버는 기동하지 않고 종료 코드는 1이다.
+- 사람이 정한 것:
+  - 리뷰의 차단 1건: `architecture.md`의 계정 요구 한 문장을 Flyway 요구, 연결 풀 요구, 앱 계정 권한의 설명 세 문장으로 나눈다.
+  - 커밋은 문서, 이미지(Dockerfile), 설정(yml·테스트·`.env.example`), 일지 순서로 둔다.
+  - PR #246이 병합되기 전에 이 티켓의 PR을 만든다(앞서 정한 "병합된 뒤에 올린다"를 바꿨다).
+- AI가 정한 것:
+  - `.env.example`의 앱 계정 설명을 ADR-0016의 말("만들거나 바꾸거나 지우는 권한")로 맞췄다.
+  - `Dockerfile`에 `# syntax=docker/dockerfile:1`을 넣지 않았다. 넣으면 빌드마다 Docker Hub에서 프런트엔드 이미지를 받는다. 러너에서 `ADD --checksum`이 실패하면 그때 넣는다.
+- 막혔거나 교정받은 것:
+  - 커밋할 때 `lefthook`이 PATH에 없어 커밋 훅이 돌지 않았다. `./gradlew build`로 포맷과 테스트를 확인했다.
+- PR 뒤의 수정:
+  - ADR-0016이 자체 서버 구성으로 바뀌어, `verify-full`로 고정한 PR의 코드로는 TLS 없는 지금 DB에 접속하지 못했다. 담당자가 PR이 지금도 유효한지 물어 확인했다.
+  - `main`을 merge하고, `sslmode`를 `DB_SSL_MODE`로 받게 고쳤다. spec과 plan의 승인 ①을 다시 받고 승인 ②를 받았다.
+  - 리뷰 뒤에 바뀐 부분은 AI 리뷰를 다시 받지 않았다.
+  - 실행 확인(TLS 없는 임시 PostgreSQL 18): 값이 없으면 `The server does not support SSL.`로 실패한다(AC-5). `disable`이면 Flyway가 접속하고, 테이블이 없어 JPA 검증에서 끝난다(AC-8). 빈 값이면 `Invalid sslmode value`로 실패한다.
+  - 담당자가 변경의 내용을 이해하지 못했다고 해서 승인 뒤에 다시 설명했다.
+- 남은 일:
+  - PR 리뷰를 받는다.
+  - 배포 러너의 Docker에서 `ADD --checksum`(URL)과 `--chmod`가 동작하는지 첫 이미지 빌드 때 확인한다.
+  - 실제 RDS 접속은 AWS로 옮길 때 확인한다.
+  - 설명 문서(https://claude.ai/artifact/5K5ZKWgHANJdevGwHngZCq)는 `sslmode`를 고정하던 때의 내용이다. 다시 만들지 정하지 않았다.
+
 ## #258 AI가 제안하기 전에 기획을 확인하는 규칙 추가
 - 한 일: `docs/guide/collaboration.md`에 "제안하기 전" 절을 더했다. 승인 ②를 받고 PR을 만든다.
 - 사람이 정한 것:

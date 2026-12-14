@@ -63,6 +63,28 @@ class ProfileConfigTest {
         assertThat(common.getProperty("server.forward-headers-strategy")).isEqualTo("native");
     }
 
+    @Test
+    @Covers("245:AC-1")
+    void 운영_설정은_확인_수준을_정하지_않으면_인증서를_확인하는_연결로_앱_계정이_DB에_접속한다() throws IOException {
+        PropertySource<?> prod = load("application-prod.yml");
+
+        assertThat(prod.getProperty("spring.datasource.url")).isEqualTo(
+            "jdbc:postgresql://${DB_HOST}:5432/${DB_NAME}?sslmode=${DB_SSL_MODE:verify-full}&sslrootcert=/app/rds-global-bundle.pem"
+        );
+        assertThat(prod.getProperty("spring.datasource.username")).isEqualTo("${DB_USERNAME}");
+        assertThat(prod.getProperty("spring.datasource.password")).isEqualTo("${DB_PASSWORD}");
+    }
+
+    @Test
+    @Covers("245:AC-2")
+    void 운영_설정의_Flyway는_연결_풀과_같은_주소에_마이그레이션_계정으로_접속한다() throws IOException {
+        PropertySource<?> prod = load("application-prod.yml");
+
+        assertThat(prod.getProperty("spring.flyway.user")).isEqualTo("${DB_MIGRATION_USERNAME}");
+        assertThat(prod.getProperty("spring.flyway.password")).isEqualTo("${DB_MIGRATION_PASSWORD}");
+        assertThat(prod.getProperty("spring.flyway.url")).isNull();
+    }
+
     private PropertySource<?> load(String fileName) throws IOException {
         List<PropertySource<?>> sources = new YamlPropertySourceLoader()
             .load(fileName, new ClassPathResource(fileName));
