@@ -23,11 +23,13 @@ import com.ttadak.section.domain.Section;
 import com.ttadak.section.domain.SectionSummary;
 import com.ttadak.section.domain.Sections;
 import com.ttadak.section.domain.SplitMethod;
+import com.ttadak.section.domain.TypingSectionIds;
 import com.ttadak.shared.ControllerSliceTest;
 import com.ttadak.shared.Covers;
 import com.ttadak.shared.error.CustomException;
 import com.ttadak.shared.error.ErrorCode;
 import java.util.List;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -44,6 +46,7 @@ class SectionControllerTest {
 
     private static final long MEMBER_ID = 7L;
     private static final long MATERIAL_ID = 3L;
+    private static final TypingSectionIds NO_TYPING = new TypingSectionIds(Set.of(), Set.of());
 
     private final MockMvcTester mvcTester;
 
@@ -209,7 +212,7 @@ class SectionControllerTest {
             )
         );
         given(sectionService.findSections(MEMBER_ID, MATERIAL_ID))
-            .willReturn(MaterialSections.of(material, sections));
+            .willReturn(MaterialSections.of(material, sections, NO_TYPING));
 
         findSections()
             .assertThat()
@@ -236,9 +239,9 @@ class SectionControllerTest {
             .doesNotHavePath("$.data.sections[1].content");
     }
 
-    @Covers("93:AC-4")
+    @Covers({"93:AC-4", "166:AC-2"})
     @Test
-    void 회차_목록의_회차마다_따라쓰기_빈칸_백지의_순서로_세_단계를_시작_전으로_받는다() {
+    void 회차_목록의_회차마다_따라쓰기_빈칸_백지의_순서로_회차의_단계_상태를_받는다() {
         Material material = MaterialFixture.material()
             .processingStatus(ProcessingStatus.CONFIRMED)
             .create();
@@ -248,8 +251,9 @@ class SectionControllerTest {
                 new SectionSummary(102L, 2, "고조선", List.of("8조법"), 603)
             )
         );
+        TypingSectionIds typingSectionIds = new TypingSectionIds(Set.of(101L), Set.of());
         given(sectionService.findSections(MEMBER_ID, MATERIAL_ID))
-            .willReturn(MaterialSections.of(material, sections));
+            .willReturn(MaterialSections.of(material, sections, typingSectionIds));
 
         findSections()
             .assertThat()
@@ -267,7 +271,7 @@ class SectionControllerTest {
                 v -> v.assertThat()
                     .isEqualTo(
                         List.of(
-                            "NOT_STARTED",
+                            "IN_PROGRESS",
                             "NOT_STARTED",
                             "NOT_STARTED",
                             "NOT_STARTED",
