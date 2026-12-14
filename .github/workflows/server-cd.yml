@@ -16,14 +16,20 @@ on:
       - 'server/.dockerignore'
       - '.github/workflows/server-cd.yml'
 
-permissions:
-  contents: read
-  packages: write
-
 jobs:
+  # 검사가 성공해야 이미지를 만든다
+  ci:
+    uses: ./.github/workflows/server-ci.yml
+    permissions:
+      contents: read
+
   image:
+    needs: ci
     runs-on: ubuntu-24.04-arm
     environment: server-production
+    permissions:
+      contents: read
+      packages: write
     steps:
       # 코드 받기
       - uses: actions/checkout@v7
