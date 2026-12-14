@@ -1,11 +1,14 @@
 package com.ttadak.section.presentation.dto;
 
 import com.ttadak.section.application.dto.MaterialSections;
+import com.ttadak.section.domain.Activity;
+import com.ttadak.section.domain.SectionStep;
 import com.ttadak.section.domain.SectionSummary;
 import com.ttadak.section.domain.Sections;
+import com.ttadak.section.domain.StepStatus;
+import com.ttadak.section.domain.TypingSectionIds;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Schema;
-import java.util.Arrays;
 import java.util.List;
 import lombok.AccessLevel;
 import lombok.Builder;
@@ -31,9 +34,15 @@ public record SectionListResponse(
     public static SectionListResponse from(MaterialSections materialSections) {
         Sections sections = materialSections.sections();
 
+        TypingSectionIds typingSectionIds = materialSections.typingSectionIds();
+
         List<SectionSummaryResponse> sectionResponses = sections.sections()
             .stream()
-            .map(SectionSummaryResponse::from)
+            .map(section -> {
+                List<SectionStep> steps = typingSectionIds.stepsOf(section.id());
+
+                return SectionSummaryResponse.of(section, steps);
+            })
             .toList();
 
         return SectionListResponse.builder()
@@ -65,14 +74,13 @@ public record SectionListResponse(
         @Schema(description = "예상 시간(분). 글자 수 ÷ 100을 한 번 반올림한다. 60분 미만은 1분 단위이고 1분보다 작으면 1분, 600분 미만은 10분 단위, 그 밖에는 60분 단위다", example = "12")
         int estimatedMinutes,
 
-        @ArraySchema(arraySchema = @Schema(description = "단계마다의 상태. TYPING, BLANKS, RECALL의 순서로 셋이다. 지금은 모두 NOT_STARTED다"))
+        @ArraySchema(arraySchema = @Schema(description = "단계마다의 상태. TYPING, BLANKS, RECALL의 순서로 셋이다. TYPING은 진행 중인 따라 쓰기 판이 있으면 IN_PROGRESS, 진행 중인 판이 없고 완료한 판이 있으면 COMPLETED, 판이 없으면 NOT_STARTED다. 완료한 따라 쓰기를 다시 열면 IN_PROGRESS다. BLANKS와 RECALL은 1사이클에 늘 NOT_STARTED다"))
         List<SectionStepResponse> steps
     ) {
 
-        public static SectionSummaryResponse from(SectionSummary section) {
-            // 학습 기록이 아직 없어 임시로 모든 단계를 NOT_STARTED로 둔다. 필사 기능이 학습 기록으로 상태를 구하면 바꾼다.
-            List<SectionStepResponse> steps = Arrays.stream(ActivityType.values())
-                .map(activity -> SectionStepResponse.of(activity, StepStatus.NOT_STARTED))
+        public static SectionSummaryResponse of(SectionSummary section, List<SectionStep> sectionSteps) {
+            List<SectionStepResponse> steps = sectionSteps.stream()
+                .map(SectionStepResponse::from)
                 .toList();
 
             return SectionSummaryResponse.builder()
@@ -91,31 +99,19 @@ public record SectionListResponse(
     @Builder(access = AccessLevel.PRIVATE)
     public record SectionStepResponse(
         @Schema(description = "단계. TYPING: 따라쓰기, BLANKS: 빈칸 채우기, RECALL: 백지", example = "TYPING")
-        ActivityType activity,
+        Activity activity,
 
         @Schema(description = "단계의 상태. NOT_STARTED: 시작 전, IN_PROGRESS: 시작했고 마치지 않음, COMPLETED: 마침", example = "NOT_STARTED")
         StepStatus status
     ) {
 
-        public static SectionStepResponse of(ActivityType activity, StepStatus status) {
+        public static SectionStepResponse from(SectionStep sectionStep) {
             return SectionStepResponse.builder()
-                .activity(activity)
-                .status(status)
+                .activity(sectionStep.activity())
+                .status(sectionStep.status())
                 .build();
         }
 
-    }
-
-    public enum ActivityType {
-        TYPING,
-        BLANKS,
-        RECALL
-    }
-
-    public enum StepStatus {
-        NOT_STARTED,
-        IN_PROGRESS,
-        COMPLETED
     }
 
 }

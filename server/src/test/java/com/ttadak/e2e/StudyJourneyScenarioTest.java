@@ -116,6 +116,32 @@ class StudyJourneyScenarioTest {
         assertThat(afterWriting.path("data").path("progress").path("resumeSeq").asInt()).isEqualTo(4);
     }
 
+    @Covers("166:AC-7")
+    @Test
+    void 따라_쓰기를_열고_회차_목록을_보면_진행_중이고_모든_문장을_쓴_뒤에_보면_완료다() {
+        String accessToken = api.loginAndGetAccessToken("google-subject-1");
+        long materialId = confirmedMaterialId(accessToken, TEXT);
+        long sectionId = firstSectionId(accessToken, materialId);
+
+        JsonNode opened = open(accessToken, sectionId);
+        long studyRecordId = opened.path("data").path("studyRecordId").asLong();
+        List<Long> sentenceIds = sentenceIds(opened);
+        JsonNode beforeWriting = api.sections(accessToken, materialId);
+        recordCellCounts(accessToken, studyRecordId, sentenceIds);
+        for (Long sentenceId : sentenceIds) {
+            api.send(
+                HttpMethod.POST,
+                "/api/study-records/" + studyRecordId + "/sentence-records",
+                accessToken,
+                new StudySentenceRecordWriteRequest(sentenceId, 9, 12, LocalDateTime.of(2026, 12, 12, 9, 30))
+            );
+        }
+        JsonNode afterWriting = api.sections(accessToken, materialId);
+
+        assertThat(typingStatus(beforeWriting)).isEqualTo("IN_PROGRESS");
+        assertThat(typingStatus(afterWriting)).isEqualTo("COMPLETED");
+    }
+
     private JsonNode open(String accessToken, long sectionId) {
         return api.send(
             HttpMethod.POST,
@@ -146,8 +172,23 @@ class StudyJourneyScenarioTest {
             .toList();
     }
 
+    /** 회차 목록의 첫 회차의 따라 쓰기 상태. */
+    private static String typingStatus(JsonNode sections) {
+        JsonNode typing = sections.path("data").path("sections").get(0).path("steps").get(0);
+        assertThat(typing.path("activity").asString()).isEqualTo("TYPING");
+
+        return typing.path("status").asString();
+    }
+
     /** 글을 붙여넣어 회차 하나로 확정한 자료의 첫 회차 id. */
     private long confirmedSectionId(String accessToken, String text) {
+        long materialId = confirmedMaterialId(accessToken, text);
+
+        return firstSectionId(accessToken, materialId);
+    }
+
+    /** 글을 붙여넣어 회차 하나로 확정한 자료의 id. */
+    private long confirmedMaterialId(String accessToken, String text) {
         fakeSectionSplitter.willAnswer(List.of(new SplitSection("삼국과 남북국", List.of("광개토대왕"), text)));
         JsonNode pasted = api.uploadText(accessToken, "한국사", text);
         long materialId = pasted.path("data").path("materialId").asLong();
@@ -157,6 +198,11 @@ class StudyJourneyScenarioTest {
             materialId,
             new SectionConfirmRequest(List.of(new SectionRequest("삼국과 남북국", List.of("광개토대왕"), text)))
         );
+
+        return materialId;
+    }
+
+    private long firstSectionId(String accessToken, long materialId) {
         JsonNode sections = api.sections(accessToken, materialId);
 
         return sections.path("data").path("sections").get(0).path("sectionId").asLong();

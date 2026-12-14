@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.ttadak.section.domain.DraftSection;
 import com.ttadak.section.domain.Section;
+import com.ttadak.section.domain.TypingSectionIds;
 import com.ttadak.section.infrastructure.SectionRepository;
 import com.ttadak.shared.Covers;
 import com.ttadak.shared.IntegrationTest;
@@ -102,6 +103,47 @@ class StudyReaderTest {
         Set<Long> startedMaterialIds = studyReader.findStartedMaterialIds(List.of());
 
         assertThat(startedMaterialIds).isEmpty();
+    }
+
+    @Covers({"166:AC-2", "166:AC-3", "166:AC-4"})
+    @Test
+    void 받은_회차의_따라_쓰기_판으로_진행_중인_회차와_완료한_회차를_찾는다() {
+        Section inProgress = saveSection(KOREAN_ID, 1);
+        Section completed = saveSection(KOREAN_ID, 2);
+        Section restarted = saveSection(KOREAN_ID, 3);
+        saveStudyRecord(inProgress, null);
+        saveStudyRecord(completed, LocalDateTime.of(2026, 12, 11, 10, 0));
+        saveStudyRecord(restarted, LocalDateTime.of(2026, 12, 11, 10, 0));
+        saveStudyRecord(restarted, null);
+
+        TypingSectionIds typingSectionIds = studyReader.findTypingSectionIds(
+            List.of(inProgress.getId(), completed.getId(), restarted.getId())
+        );
+
+        assertThat(typingSectionIds.inProgressSectionIds()).containsExactlyInAnyOrder(
+            inProgress.getId(),
+            restarted.getId()
+        );
+        assertThat(typingSectionIds.completedSectionIds()).containsExactly(completed.getId());
+    }
+
+    @Covers("166:AC-6")
+    @Test
+    void 받지_않은_회차의_판과_삭제한_판은_읽지_않는다() {
+        Section requested = saveSection(KOREAN_ID, 1);
+        Section other = saveSection(KOREAN_ID, 2);
+        saveStudyRecord(other, null);
+        StudyRecord deleted = StudyRecordFixture.studyRecord()
+            .memberId(MEMBER_ID)
+            .sectionId(requested.getId())
+            .create();
+        deleted.delete(LocalDateTime.of(2026, 12, 11, 11, 0));
+        studyRecordRepository.save(deleted);
+
+        TypingSectionIds typingSectionIds = studyReader.findTypingSectionIds(List.of(requested.getId()));
+
+        assertThat(typingSectionIds.inProgressSectionIds()).isEmpty();
+        assertThat(typingSectionIds.completedSectionIds()).isEmpty();
     }
 
     private Section saveSection(Long materialId, int sectionOrder) {
