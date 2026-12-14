@@ -1,15 +1,12 @@
-name: server
+name: server-ci
 
+# PR에서 돌고, server-cd가 이미지를 만들기 전에 불러 돌린다.
 on:
   pull_request:
     paths:
       - 'server/**'
-      - '.github/workflows/server.yml'
-  push:
-    branches: [main]
-    paths:
-      - 'server/**'
-      - '.github/workflows/server.yml'
+      - '.github/workflows/server-ci.yml'
+  workflow_call:
 
 permissions:
   contents: read
