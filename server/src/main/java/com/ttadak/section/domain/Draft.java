@@ -12,9 +12,6 @@ public record Draft(
     List<DraftSection> sections
 ) {
 
-    private static final int MIN_SECTION_COUNT_FOR_LENGTH_RULE = 2;
-    private static final int MIN_SECTION_CHARACTER_COUNT = 600;
-    private static final int MAX_SECTION_CHARACTER_COUNT = 1_800;
     private static final int MAX_TOTAL_CHARACTER_COUNT = 100_000;
     private static final int MIN_KEPT_PERCENT = 70;
 
@@ -109,29 +106,11 @@ public record Draft(
         List<Section> confirmedSections = IntStream.range(0, sections.size())
             .mapToObj(index -> Section.confirm(materialId, index + 1, sections.get(index)))
             .toList();
-        validateSectionLengths();
         if (characterCount() > MAX_TOTAL_CHARACTER_COUNT) {
             throw CustomException.validation("sections", "회차 글자 수의 합은 100,000자 이하여야 합니다.");
         }
 
         return confirmedSections;
-    }
-
-    /** 회차가 2개 이상이면 회차마다 600자 이상 1,800자 이하다. 회차가 1개이면 분량을 제한하지 않는다 (R-SECTION-8). */
-    private void validateSectionLengths() {
-        if (sections.size() < MIN_SECTION_COUNT_FOR_LENGTH_RULE) {
-            return;
-        }
-        for (int index = 0; index < sections.size(); index++) {
-            int characterCount = sections.get(index).characterCount();
-
-            if (characterCount < MIN_SECTION_CHARACTER_COUNT || characterCount > MAX_SECTION_CHARACTER_COUNT) {
-                throw CustomException.validation(
-                    "sections[" + index + "].content",
-                    "회차가 2개 이상이면 회차의 글은 600자 이상 1,800자 이하여야 합니다."
-                );
-            }
-        }
     }
 
     public int characterCount() {
