@@ -65,11 +65,11 @@ class ProfileConfigTest {
 
     @Test
     @Covers("245:AC-1")
-    void 운영_설정은_인증서를_확인한_연결로_앱_계정이_DB에_접속한다() throws IOException {
+    void 운영_설정은_확인_수준을_정하지_않으면_인증서를_확인하는_연결로_앱_계정이_DB에_접속한다() throws IOException {
         PropertySource<?> prod = load("application-prod.yml");
 
         assertThat(prod.getProperty("spring.datasource.url")).isEqualTo(
-            "jdbc:postgresql://${DB_HOST}:5432/${DB_NAME}?sslmode=verify-full&sslrootcert=/app/rds-global-bundle.pem"
+            "jdbc:postgresql://${DB_HOST}:5432/${DB_NAME}?sslmode=${DB_SSL_MODE:verify-full}&sslrootcert=/app/rds-global-bundle.pem"
         );
         assertThat(prod.getProperty("spring.datasource.username")).isEqualTo("${DB_USERNAME}");
         assertThat(prod.getProperty("spring.datasource.password")).isEqualTo("${DB_PASSWORD}");
