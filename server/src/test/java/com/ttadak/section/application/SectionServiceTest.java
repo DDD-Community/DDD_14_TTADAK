@@ -349,7 +349,7 @@ class SectionServiceTest {
             materialId,
             List.of(
                 ConfirmSection.of("구석기 시대", List.of("가"), "가".repeat(600)),
-                ConfirmSection.of("신석기 시대", List.of("나"), "나".repeat(599))
+                ConfirmSection.of("가".repeat(31), List.of("나"), "나".repeat(600))
             )
         );
 
