@@ -30,12 +30,17 @@
   - `Dockerfile`에 `# syntax=docker/dockerfile:1`을 넣지 않았다. 넣으면 빌드마다 Docker Hub에서 프런트엔드 이미지를 받는다. 러너에서 `ADD --checksum`이 실패하면 그때 넣는다.
 - 막혔거나 교정받은 것:
   - 커밋할 때 `lefthook`이 PATH에 없어 커밋 훅이 돌지 않았다. `./gradlew build`로 포맷과 테스트를 확인했다.
+- PR 뒤의 수정:
+  - ADR-0016이 자체 서버 구성으로 바뀌어, `verify-full`로 고정한 PR의 코드로는 TLS 없는 지금 DB에 접속하지 못했다. 담당자가 PR이 지금도 유효한지 물어 확인했다.
+  - `main`을 merge하고, `sslmode`를 `DB_SSL_MODE`로 받게 고쳤다. spec과 plan의 승인 ①을 다시 받고 승인 ②를 받았다.
+  - 리뷰 뒤에 바뀐 부분은 AI 리뷰를 다시 받지 않았다.
+  - 실행 확인(TLS 없는 임시 PostgreSQL 18): 값이 없으면 `The server does not support SSL.`로 실패한다(AC-5). `disable`이면 Flyway가 접속하고, 테이블이 없어 JPA 검증에서 끝난다(AC-8). 빈 값이면 `Invalid sslmode value`로 실패한다.
+  - 담당자가 변경의 내용을 이해하지 못했다고 해서 승인 뒤에 다시 설명했다.
 - 남은 일:
   - PR 리뷰를 받는다.
-  - PR #246이 먼저 병합되면 main을 merge해 `architecture.md` "배포" 절의 충돌을 확인한다.
   - 배포 러너의 Docker에서 `ADD --checksum`(URL)과 `--chmod`가 동작하는지 첫 이미지 빌드 때 확인한다.
-  - 실제 RDS 접속은 첫 배포 때 확인한다.
-  - 설명 문서(https://claude.ai/artifact/5K5ZKWgHANJdevGwHngZCq)를 claude.ai의 Share에서 공개로 바꾼다.
+  - 실제 RDS 접속은 AWS로 옮길 때 확인한다.
+  - 설명 문서(https://claude.ai/artifact/5K5ZKWgHANJdevGwHngZCq)는 `sslmode`를 고정하던 때의 내용이다. 다시 만들지 정하지 않았다.
 
 ## #258 AI가 제안하기 전에 기획을 확인하는 규칙 추가
 - 한 일: `docs/guide/collaboration.md`에 "제안하기 전" 절을 더했다. 승인 ②를 받고 PR을 만든다.
