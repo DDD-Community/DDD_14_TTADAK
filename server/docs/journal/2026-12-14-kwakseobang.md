@@ -36,3 +36,15 @@
   - 배포 러너의 Docker에서 `ADD --checksum`(URL)과 `--chmod`가 동작하는지 첫 이미지 빌드 때 확인한다.
   - 실제 RDS 접속은 첫 배포 때 확인한다.
   - 설명 문서(https://claude.ai/artifact/5K5ZKWgHANJdevGwHngZCq)를 claude.ai의 Share에서 공개로 바꾼다.
+## #258 AI가 제안하기 전에 기획을 확인하는 규칙 추가
+- 한 일: `docs/guide/collaboration.md`에 "제안하기 전" 절을 더했다. 승인 ②를 받고 PR을 만든다.
+- 사람이 정한 것:
+  - 같은 파일을 고치는 PR #246(#244)이 열려 있지만, 다른 절이라 기다리지 않고 시작한다.
+- AI가 정한 것:
+  - 문서 한 줄이고 ADR과 domain을 바꾸지 않아 승인 ①을 건너뛰었다. #190과 같다.
+  - 규칙을 "AI가 하면 안 되는 것" 절에 넣지 않고 새 절로 만들었다. 그 절은 금지만 모으고, 이 규칙은 해야 할 절차다.
+- 막혔거나 교정받은 것:
+  - 커밋할 때 `lefthook`이 PATH에 없어 git 훅이 돌지 않았다. 커밋 메시지 검사는 `client/scripts/check-commit-msg.mjs`로 직접 돌렸다. 2026-12-09부터 같은 일이 반복된다.
+- 남은 일:
+  - PR 리뷰를 받는다.
+  - 리뷰어가 남긴 확인 필요: 이 규칙을 `docs/guide/documents.md`의 "기획 (위키)" 절로 옮길지, 검색 대상에 ADR을 넣을지.
