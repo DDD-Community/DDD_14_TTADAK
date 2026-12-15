@@ -23,7 +23,9 @@ public enum ErrorCode {
     DEFAULT_CONFLICT              (HttpStatus.CONFLICT, "요청이 현재 상태와 충돌합니다.", LogLevel.INFO),
     DEFAULT_UNSUPPORTED_MEDIA_TYPE(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "지원하지 않는 요청 본문 형식입니다.", LogLevel.INFO),
     DEFAULT_PAYLOAD_TOO_LARGE     (HttpStatus.CONTENT_TOO_LARGE, "요청 본문이 너무 큽니다.", LogLevel.INFO),
+    DEFAULT_TOO_MANY_REQUESTS     (HttpStatus.TOO_MANY_REQUESTS, "요청이 너무 많습니다. 잠시 뒤 다시 시도해 주세요.", LogLevel.INFO),
     DEFAULT_INTERNAL_ERROR        (HttpStatus.INTERNAL_SERVER_ERROR, "서버 내부 오류가 발생했습니다.", LogLevel.ERROR),
+    DEFAULT_SERVICE_UNAVAILABLE   (HttpStatus.SERVICE_UNAVAILABLE, "지금은 서비스를 이용할 수 없습니다. 잠시 뒤 다시 시도해 주세요.", LogLevel.ERROR),
 
     // AUTH
     AUTH_INVALID_SOCIAL_TOKEN     (HttpStatus.UNAUTHORIZED, "로그인 정보를 확인하지 못했습니다. 다시 로그인해 주세요.", LogLevel.WARN),

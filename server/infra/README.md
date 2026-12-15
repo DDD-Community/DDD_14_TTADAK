@@ -9,7 +9,7 @@
 ```
 ~/ddadak/                  서버 전용 사용자의 홈 아래, 700
 ├── repo/                  배포 폴더 (저장소의 체크아웃)
-│   └── server/infra/      compose.yaml, db/, backup/, 이 런북
+│   └── server/infra/      compose.yaml, nginx/, db/, backup/, 이 런북
 ├── env/                   비밀 값, 700, 저장소 밖
 │   ├── api.env            600
 │   ├── postgres.env       600
@@ -72,7 +72,7 @@ exec zsh -l
 
 | 확인 명령 | 기대 결과 |
 |---|---|
-| `ls ~/ddadak/repo/server/infra/` | `README.md`, `compose.yaml`, `db`, `backup`이 있다 |
+| `ls ~/ddadak/repo/server/infra/` | `README.md`, `compose.yaml`, `nginx`, `db`, `backup`이 있다 |
 | `echo $COMPOSE_FILE` | `/Users/<서버 전용 사용자>/ddadak/repo/server/infra/compose.yaml` |
 
 배포 폴더를 이미지와 같은 SHA로 맞추는 일은 배포 스크립트(#263)가 한다.
@@ -94,7 +94,7 @@ chmod 600 *.env
 |---|---|
 | `postgres.env` | 위 명령이 마스터 비밀번호를 만든다. 마스터 계정의 이름은 이미지의 기본값 `postgres`다 |
 | `api.env` | 이름만 있다. 값은 6단계에서 넣는다 |
-| `cloudflared.env` | 이름만 있다. 값은 Tunnel을 연결하는 단계(#262)에서 넣는다 |
+| `cloudflared.env` | 이름만 있다. 값은 7단계에서 넣는다 |
 
 | 확인 명령 | 기대 결과 |
 |---|---|
@@ -120,8 +120,6 @@ docker compose up -d postgres nginx
 | `docker network inspect ddadak_edge --format '{{range .IPAM.Config}}{{.Subnet}}{{end}}'` | `172.30.0.0/24` |
 | `docker run --rm --network ddadak_db alpine:3.20 wget -q -T 8 -O /dev/null https://www.google.com; echo $?` | `1` (`db` 네트워크는 인터넷으로 나가지 못한다) |
 | `docker run --rm --network ddadak_app alpine:3.20 wget -q -T 8 -O /dev/null https://www.google.com; echo $?` | `0` |
-
-`cloudflared`를 띄우는 단계는 #262가 더한다.
 
 ### 5. DB 계정 만들기
 DB 계정은 처음 한 번 만든다. 백업으로 되살린 DB에는 계정이 이미 있어 이 단계를 건너뛴다.
@@ -188,7 +186,59 @@ docker exec -i ddadak-postgres-1 psql -U postgres -d ddadak < ~/ddadak/repo/serv
 | `docker compose logs postgres \| grep 'connection authorized: user=ddadak_app'` | 앱의 접속 기록이 나온다 |
 | `netstat -an -p tcp \| grep LISTEN \| grep '\.5432 '` | 출력이 없다 |
 
-### 7. 백업 켜기
+### 7. 바깥 연결
+Cloudflare Tunnel이 `https://api.ddadak.cloud`의 요청을 `nginx`에 넘긴다. `api`가 없어도 이 단계를 할 수 있다. 그때 앱의 경로는 503을 돌려준다.
+
+1. Cloudflare 관리 화면의 설정을 확인한다. 도메인은 프론트와 함께 쓰는 Cloudflare 계정에 있다. 설정은 2026-12-15에 마쳤다.
+
+   | 설정 | 값 |
+   |---|---|
+   | 네임서버 | 도메인을 산 곳(가비아)에 Cloudflare가 준 네임서버 둘을 넣는다 |
+   | 레코드 `api` | Tunnel `ddadak-server`. 프록시 켬 |
+   | 레코드 `www` | 프론트의 Workers. 프록시 켬 |
+   | 레코드 `ddadak.cloud` | `A` `192.0.2.1`(문서용 주소). 프록시 켬 |
+   | 리다이렉트 규칙 | `ddadak.cloud`의 모든 경로를 `https://www.ddadak.cloud`의 같은 경로로 301. 쿼리 문자열을 유지한다 |
+   | Always Use HTTPS | 켬 |
+   | Minimum TLS Version | 1.2 |
+   | Bot Fight Mode | 끔 |
+   | Tunnel `ddadak-server`의 주소 연결 | `api.ddadak.cloud` → `http://nginx:8080` |
+
+2. Google OAuth 클라이언트(`GOOGLE_CLIENT_ID`)의 "승인된 JavaScript 원본"에 `https://www.ddadak.cloud`를 넣는다. 없으면 프론트의 Google 로그인이 `origin_mismatch`로 실패한다.
+
+3. Tunnel `ddadak-server`의 토큰을 Cloudflare 관리 화면에서 복사해 `nano ~/ddadak/env/cloudflared.env`로 `TUNNEL_TOKEN`에 넣는다. 관리 화면이 보여 주는 설치 명령에서 `eyJ`로 시작하는 긴 값이 토큰이다. 토큰을 가진 사람은 `api.ddadak.cloud`의 요청을 자기 컴퓨터로 받을 수 있으므로, 설치 명령을 그대로 실행하거나 메신저로 보내지 않는다.
+
+4. `nginx`와 `cloudflared`를 띄운다. `DDADAK_API_TAG`는 4단계의 명령으로 준다.
+
+   ```sh
+   docker compose up -d nginx cloudflared
+   ```
+
+| 확인 명령 | 기대 결과 |
+|---|---|
+| `dig +short NS ddadak.cloud` | `ns.cloudflare.com`으로 끝나는 이름 둘 |
+| `grep -c '=.' ~/ddadak/env/cloudflared.env` | `1` (토큰이 들어 있다. 값은 출력하지 않는다) |
+| `docker compose ps nginx cloudflared` | `nginx`가 `(healthy)`, `cloudflared`가 `Up`이다 |
+| `docker compose logs cloudflared \| grep -c 'Registered tunnel connection'` | `4` 이상 |
+
+명령으로 확인하지 못하는 아래 항목은 사람이 화면에서 확인한다.
+
+| 항목 | 확인할 곳 | 기대 결과 |
+|---|---|---|
+| Google OAuth의 승인된 출처 | Google Cloud 콘솔의 OAuth 클라이언트(`GOOGLE_CLIENT_ID`) | "승인된 JavaScript 원본"에 `https://www.ddadak.cloud`가 있다 |
+| Bot Fight Mode | Cloudflare 관리 화면 | 꺼져 있다 |
+
+아래 명령은 노트북에서 실행한다.
+
+| 확인 명령 | 기대 결과 |
+|---|---|
+| `curl -s -w ' %{http_code}\n' https://api.ddadak.cloud/` | `DEFAULT_NOT_FOUND`가 든 JSON과 `404` |
+| `curl -s -w ' %{http_code}\n' https://api.ddadak.cloud/actuator/health` | `api`가 떠 있으면 `{"status":"UP"}`과 `200`, 없으면 `DEFAULT_SERVICE_UNAVAILABLE`이 든 JSON과 `503` |
+| `curl -sI http://api.ddadak.cloud/ \| grep -iE '^(http\|location)'` | `301`과 `https://api.ddadak.cloud/` |
+| `curl -sI 'https://ddadak.cloud/a?b=1' \| grep -iE '^(http\|location)'` | `301`과 `https://www.ddadak.cloud/a?b=1` |
+| `curl -s --tls-max 1.1 https://api.ddadak.cloud/; echo $?` | `35` (TLS 1.1은 연결되지 않는다) |
+| `curl -s -H 'X-Forwarded-For: 6.6.6.6' https://api.ddadak.cloud/ip-check`를 실행한 뒤, 서버 기기에서 `docker compose logs nginx \| grep ip-check` | `remote_addr`가 노트북의 공인 IP(`curl -s https://api.ddadak.cloud/cdn-cgi/trace \| grep ^ip=`)다. `6.6.6.6`이 아니다 |
+
+### 8. 백업 켜기
 서버 기기의 launchd가 매일 03:00에 `backup.sh`를 실행한다. `backup.sh`는 DB와 계정을 `~/ddadak/backup/`에 백업하고, 7일이 된 백업을 지운다(처리방침 제5조). 배포 폴더는 배포할 때마다 이미지의 SHA로 바뀌므로, 스크립트를 배포 폴더 밖에 복사해 실행한다.
 
 ```sh
@@ -206,7 +256,7 @@ launchctl kickstart gui/$(id -u)/cloud.ddadak.backup
 | `tail -1 ~/Library/Logs/ddadak-backup.log` | 방금 시각과 `백업 성공` |
 | `ls -la ~/ddadak/backup` | 폴더는 `drwx------`다. 오늘 날짜의 `ddadak-*.dump`와 `globals-*.sql`이 `-rw-------`로 있다 |
 
-### 8. 노트북의 사본 켜기
+### 9. 노트북의 사본 켜기
 서버 개발자 `kwakseobang`의 노트북이 매일 10:00과 로그인할 때 백업을 가져간다. 이 단계의 명령은 모두 노트북에서, 저장소의 최상위 폴더에서 실행한다.
 
 1. 백업 전용 키를 만들어 서버 기기에 등록한다. launchd가 사람 없이 쓰는 키라 암호를 걸지 않는다. 서버 기기는 이 키로 온 접속에 백업 폴더의 파일만 보낸다.
@@ -260,7 +310,7 @@ launchctl kickstart gui/$(id -u)/cloud.ddadak.backup
 
 노트북은 이미 가진 파일을 덮어쓰지 않는다. 노트북이 가져간 뒤에 서버 기기에서 그날의 백업을 다시 실행하면 두 파일의 값이 다르다.
 
-### 9. 재시동 시험
+### 10. 재시동 시험
 서버 전용 사용자는 관리자가 아니라 `sudo shutdown`을 쓰지 못한다. 사람이 원격 관리(화면 공유)로 서버 기기에 들어가 Apple 메뉴의 "재시동"을 누른다. 재시동 뒤에는 새로 연 셸에서 4단계의 `export`를 다시 실행한 뒤 확인한다.
 
 | 확인 명령 | 기대 결과 |
@@ -281,6 +331,8 @@ export DDADAK_API_TAG=$(docker inspect ddadak-api-1 --format '{{.Config.Image}}'
 | 상태 보기 | `docker compose ps` | 모든 서비스가 `Up`이고, healthcheck가 있는 서비스는 `(healthy)`다 |
 | 로그 보기 | `docker compose logs --tail 100 <서비스>` | 마지막 로그 100줄이 나온다 |
 | 서비스 하나 다시 띄우기 | `docker compose restart <서비스>` | `docker compose ps`에서 그 서비스가 다시 `(healthy)`다. healthcheck가 없는 서비스는 `Up`이다 |
+| Nginx 설정 반영 | 배포 폴더의 `server/infra/nginx/`가 바뀐 뒤 `docker compose exec nginx nginx -t && docker compose exec nginx nginx -s reload` | `nginx -t`가 `test is successful`이고, 노트북에서 `curl -s https://api.ddadak.cloud/`가 `DEFAULT_NOT_FOUND` JSON이다. `nginx -t`가 실패하면 옛 설정으로 계속 돈다 |
+| 접속 기록 보기 | `docker compose logs --tail 100 --no-log-prefix nginx` | 요청마다 JSON 한 줄이다. 시각은 UTC다 |
 | 디스크 보기 | `df -h /`, `docker system df` | 디스크 사용률이 80% 미만이다 |
 | 데이터 보기 | `docker exec -it ddadak-postgres-1 psql -U <GitHub 아이디>_ro -d ddadak` | 조회만 된다. 저장, 수정, 삭제는 `permission denied`다 |
 | 백업 보기 | `tail -3 ~/Library/Logs/ddadak-backup.log`, `ls -l ~/ddadak/backup` | 마지막 줄이 오늘 03:00의 `백업 성공`이다. 오늘 날짜의 파일 둘이 있고, 7일 전 날짜의 파일이 없다 |
@@ -313,11 +365,14 @@ docker exec -i $DB pg_restore -U postgres -d postgres --create --exit-on-error <
 | 증상 | 확인 명령 | 대응과 기대 결과 |
 |---|---|---|
 | 서비스가 `(healthy)`가 아니거나 계속 재시작한다 | `docker compose ps`, `docker compose logs --tail 200 <서비스>` | 로그로 원인을 본 뒤 `docker compose up -d <서비스>`. `docker compose ps`에서 `(healthy)`다. healthcheck가 없는 서비스는 `Up`이다 |
+| 브라우저나 `curl`에 Cloudflare 오류 1033(HTTP 530)이 나온다 | `docker compose ps cloudflared`, `docker compose logs --tail 50 cloudflared` | Cloudflare에 이어진 `cloudflared`가 없다. `docker compose up -d cloudflared` 뒤 로그에 `Registered tunnel connection`이 나온다. 로그에 `Provided Tunnel token is not valid`가 있으면 처음 구축 7단계의 3과 4를 다시 한다 |
+| 브라우저나 `curl`에 Cloudflare의 502 화면(HTML)이 나온다 | `docker compose ps nginx`, `docker compose logs cloudflared` | `cloudflared`는 떠 있고 `nginx`에 닿지 못한다. `docker compose up -d nginx` 뒤 `docker compose ps`에서 `(healthy)`다 |
+| API가 503 `DEFAULT_SERVICE_UNAVAILABLE`을 돌려준다 | `docker compose ps api`, `docker compose logs --no-log-prefix nginx \| grep '"status":"503"' \| tail -5` | 앱이 답하지 못했다. `upstream_status`가 비어 있으면 `api` 컨테이너가 없거나 멈춰 있다. `502`면 앱이 뜨는 중이거나 연결을 거절했다. `504`면 앱이 60초 안에 답하지 않았거나 연결되지 않았다. `docker compose logs --tail 200 api`로 원인을 본 뒤 `docker compose up -d api`. 90초 안에 `/actuator/health`가 `UP`이다 |
 | 재시동 뒤 컨테이너가 없다 | `orb status` | `Running`이 아니면 `orb start` 뒤 `docker compose up -d <서비스>`. `docker compose ps`에서 `(healthy)`다. healthcheck가 없는 서비스는 `Up`이다 |
 | `docker`를 찾지 못한다 | `echo $PATH` | 셸을 열어 다시 들어간다(`ssh <서버 기기>`). `~/.zprofile`이 OrbStack의 PATH를 더한다 |
 | SSH로 들어가지 못한다 | 노트북에서 `tailscale status` | 서버 기기가 `offline`이면 원격 관리도 닿지 않는다. 사람이 서버 기기 앞에서 Tailscale과 네트워크를 확인한다 |
 | 디스크가 부족하다 | `df -h /`, `docker system df` | `docker image prune`으로 쓰지 않는 이미지를 지운다. 볼륨은 지우지 않는다(아래 "하면 안 되는 것") |
-| 백업이 실패하거나 오늘의 백업이 없다 | `tail -20 ~/Library/Logs/ddadak-backup.log`, `docker ps`, `df -h /` | 로그의 오류를 고친 뒤 `launchctl kickstart gui/$(id -u)/cloud.ddadak.backup`. 로그의 마지막 줄이 `백업 성공`이다. 로그에 오늘의 줄이 없으면 `launchctl print gui/$(id -u)/cloud.ddadak.backup`으로 등록을 확인하고, 없으면 7단계를 다시 한다. `state = running`이면 앞의 백업이 멈춰 있는 것이라 `launchctl kickstart -k gui/$(id -u)/cloud.ddadak.backup`으로 끊고 다시 실행한다. 7일 넘게 실패하면 백업이 하나도 남지 않는다 |
+| 백업이 실패하거나 오늘의 백업이 없다 | `tail -20 ~/Library/Logs/ddadak-backup.log`, `docker ps`, `df -h /` | 로그의 오류를 고친 뒤 `launchctl kickstart gui/$(id -u)/cloud.ddadak.backup`. 로그의 마지막 줄이 `백업 성공`이다. 로그에 오늘의 줄이 없으면 `launchctl print gui/$(id -u)/cloud.ddadak.backup`으로 등록을 확인하고, 없으면 8단계를 다시 한다. `state = running`이면 앞의 백업이 멈춰 있는 것이라 `launchctl kickstart -k gui/$(id -u)/cloud.ddadak.backup`으로 끊고 다시 실행한다. 7일 넘게 실패하면 백업이 하나도 남지 않는다 |
 | 노트북의 가져오기가 실패한다 | 노트북에서 `tail -20 ~/Library/Logs/ddadak-pull-backup.log`, `tailscale status` | 오류를 고친 뒤 `launchctl kickstart gui/$(id -u)/cloud.ddadak.pull-backup`. 로그의 마지막 줄이 `가져오기 성공`이다 |
 | DB의 데이터가 사라졌거나 `postgres`가 뜨지 않는다 | `docker compose logs --tail 200 postgres` | 아래 "백업으로 되살리기"를 따른다 |
 
@@ -364,7 +419,7 @@ docker exec -i $DB pg_restore -U postgres -d postgres --create --exit-on-error <
    docker exec -i ddadak-postgres-1 pg_restore -U postgres -d postgres --clean --if-exists --create --exit-on-error < ~/ddadak/backup/ddadak-$DAY.dump; echo $?
    ```
 
-5. 앱을 띄운다. 서버 기기를 통째로 잃었으면 `api.env`의 값도 없으므로 처음 구축의 6단계를 하고, 7단계로 백업을 다시 켜고, 노트북은 8단계의 "새 서버 기기로 바꿨으면"을 따른다.
+5. 앱을 띄운다. 서버 기기를 통째로 잃었으면 `api.env`의 값도 없으므로 처음 구축의 6단계를 하고, 7단계로 바깥 연결을 다시 하고, 8단계로 백업을 다시 켜고, 노트북은 9단계의 "새 서버 기기로 바꿨으면"을 따른다.
 
    ```sh
    docker compose up -d api

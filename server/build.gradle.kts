@@ -81,6 +81,8 @@ dependencies {
 
 tasks.withType<Test> {
     useJUnitPlatform()
+    // 테스트가 읽는 Nginx 설정이 바뀌면 테스트를 다시 돌린다.
+    inputs.dir("infra/nginx")
     // 개발 PC의 시간대가 한국이어도, 앱의 시간대 설정이 빠지면 테스트가 실패하게 한다.
     systemProperty("user.timezone", "UTC")
 }
