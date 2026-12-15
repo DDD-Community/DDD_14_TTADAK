@@ -30,8 +30,12 @@ services:
     cap_drop: [ALL]
     mem_limit: 128m
     networks: [edge, app]
+    # 파일 하나가 아니라 폴더를 마운트한다. 파일이면 git이 새로 만든 파일을 컨테이너가 보지 못한다
+    volumes:
+      - ./nginx/conf.d:/etc/nginx/conf.d:ro
+    # 8081은 컨테이너 안에서만 듣는다. 앱의 상태는 보지 않는다
     healthcheck:
-      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/"]
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8081/"]
       interval: 10s
       timeout: 3s
       retries: 3
