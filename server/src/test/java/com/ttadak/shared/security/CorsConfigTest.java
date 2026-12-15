@@ -10,6 +10,7 @@ import javax.crypto.spec.SecretKeySpec;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
@@ -41,20 +42,20 @@ class CorsConfigTest {
     private final MockMvcTester mvcTester;
     private final JwtProperties jwtProperties;
 
-    @Covers("141:AC-1")
+    @Covers({"141:AC-1", "262:AC-12"})
     @ParameterizedTest
-    @ValueSource(strings = {"http://localhost:5173", "https://app.example.com"})
-    void 허용한_출처가_인증_없이_사전_요청을_보내면_그_출처와_허용_메서드와_허용_헤더를_받는다(String origin) {
+    @CsvSource({"http://localhost:5173, PATCH", "https://app.example.com, PUT"})
+    void 허용한_출처가_인증_없이_사전_요청을_보내면_그_출처와_허용_메서드와_허용_헤더를_받는다(String origin, String method) {
         mvcTester.options()
             .uri("/api/probe/secured")
             .header(HttpHeaders.ORIGIN, origin)
-            .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "PATCH")
+            .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, method)
             .header(HttpHeaders.ACCESS_CONTROL_REQUEST_HEADERS, "authorization,content-type")
             .assertThat()
             .hasStatus(HttpStatus.OK)
             .headers()
             .hasValue(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, origin)
-            .hasValue(HttpHeaders.ACCESS_CONTROL_ALLOW_METHODS, "GET,POST,PATCH,DELETE")
+            .hasValue(HttpHeaders.ACCESS_CONTROL_ALLOW_METHODS, "GET,POST,PUT,PATCH,DELETE")
             .hasValue(HttpHeaders.ACCESS_CONTROL_ALLOW_HEADERS, "authorization, content-type")
             .doesNotContainHeader(HttpHeaders.ACCESS_CONTROL_ALLOW_CREDENTIALS);
     }
