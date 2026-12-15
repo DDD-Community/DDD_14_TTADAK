@@ -168,6 +168,11 @@ public class StudyRecord extends BaseEntity {
         return inProgress != null;
     }
 
+    /** 모든 문장을 써서 끝낸 판인지. */
+    public boolean isCompleted() {
+        return completedAt != null;
+    }
+
     /** 칸 수를 남긴 판의 진행 값. */
     public StudyProgress progress(SentenceRecords sentenceRecords) {
         CellCounts recorded = new CellCounts(cellCounts);

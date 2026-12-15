@@ -72,8 +72,13 @@ const renderSplitPage = async () => {
     path: '/',
     component: () => <h1>내 자료</h1>,
   });
+  const sectionListRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/materials/$materialId',
+    component: () => <h1>회차 목록</h1>,
+  });
   const router = createRouter({
-    routeTree: rootRoute.addChildren([homeRoute, splitRoute]),
+    routeTree: rootRoute.addChildren([homeRoute, splitRoute, sectionListRoute]),
     history: createMemoryHistory({ initialEntries: ['/materials/12/split'] }),
   });
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -308,7 +313,7 @@ describe('SectionSplitPage', () => {
       );
     };
 
-    it('이대로 시작하기를 누르면 화면 순서대로 확정하고 내 자료로 간다', async () => {
+    it('이대로 시작하기를 누르면 화면 순서대로 확정하고 회차 목록으로 간다', async () => {
       showDraft();
       const bodies: unknown[] = [];
       server.use(
@@ -322,9 +327,11 @@ describe('SectionSplitPage', () => {
 
       await user.click(await findConfirmButton());
 
-      expect(await screen.findByRole('heading', { name: '내 자료' })).toBeVisible();
-      expect(router.state.location.pathname).toBe('/');
+      expect(await screen.findByRole('heading', { name: '회차 목록' })).toBeVisible();
+      expect(router.state.location.pathname).toBe('/materials/12');
       expect(screen.getByText('회차를 확정했어요')).toBeVisible();
+      // 뒤로 가도 확정한 회차 나누기 화면으로 돌아오지 않는다.
+      expect(router.history.length).toBe(1);
       expect(bodies).toEqual([
         {
           sections: [
@@ -359,7 +366,7 @@ describe('SectionSplitPage', () => {
       expect(screen.getByRole('button', { name: '전체 다시 나누기' })).toBeDisabled();
       expect(calls.count).toBe(1);
       answer();
-      expect(await screen.findByRole('heading', { name: '내 자료' })).toBeVisible();
+      expect(await screen.findByRole('heading', { name: '회차 목록' })).toBeVisible();
     });
 
     it('확정이 거절되면 걸린 회차를 알리고 화면에 남는다', async () => {
@@ -386,7 +393,7 @@ describe('SectionSplitPage', () => {
       expect(screen.getByRole('button', { name: '이대로 시작하기' })).toBeEnabled();
     });
 
-    it('이미 확정한 자료면 회차 확인 대신 내 자료로 보낸다', async () => {
+    it('이미 확정한 자료면 회차 확인 대신 회차 목록으로 보낸다', async () => {
       answerStatuses('CONFIRMED');
       server.use(
         http.get('*/materials/:materialId/draft', () =>
@@ -395,8 +402,8 @@ describe('SectionSplitPage', () => {
       );
       const { router } = await renderSplitPage();
 
-      expect(await screen.findByRole('heading', { name: '내 자료' })).toBeVisible();
-      expect(router.state.location.pathname).toBe('/');
+      expect(await screen.findByRole('heading', { name: '회차 목록' })).toBeVisible();
+      expect(router.state.location.pathname).toBe('/materials/12');
     });
   });
 

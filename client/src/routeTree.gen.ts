@@ -9,87 +9,190 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as IndexRouteImport } from './routes/index'
-import { Route as UploadRouteImport } from './routes/upload'
-import { Route as MaterialsMaterialIdSplitRouteImport } from './routes/materials.$materialId.split'
+import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
+import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index'
+import { Route as AuthenticatedUploadRouteImport } from './routes/_authenticated/upload'
+import { Route as LoginIndexRouteImport } from './routes/login/index'
+import { Route as AuthenticatedMaterialsMaterialIdIndexRouteImport } from './routes/_authenticated/materials.$materialId.index'
+import { Route as AuthenticatedMaterialsMaterialIdSplitRouteImport } from './routes/_authenticated/materials.$materialId.split'
+import { Route as AuthenticatedMaterialsMaterialIdSectionsSectionIdTraceRouteImport } from './routes/_authenticated/materials.$materialId.sections.$sectionId.trace'
 
-const IndexRoute = IndexRouteImport.update({
+const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
+  id: '/_authenticated',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedIndexRoute = AuthenticatedIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const UploadRoute = UploadRouteImport.update({
+const AuthenticatedUploadRoute = AuthenticatedUploadRouteImport.update({
   id: '/upload',
   path: '/upload',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const LoginIndexRoute = LoginIndexRouteImport.update({
+  id: '/login/',
+  path: '/login/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const MaterialsMaterialIdSplitRoute =
-  MaterialsMaterialIdSplitRouteImport.update({
+const AuthenticatedMaterialsMaterialIdIndexRoute =
+  AuthenticatedMaterialsMaterialIdIndexRouteImport.update({
+    id: '/materials/$materialId/',
+    path: '/materials/$materialId/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedMaterialsMaterialIdSplitRoute =
+  AuthenticatedMaterialsMaterialIdSplitRouteImport.update({
     id: '/materials/$materialId/split',
     path: '/materials/$materialId/split',
-    getParentRoute: () => rootRouteImport,
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedMaterialsMaterialIdSectionsSectionIdTraceRoute =
+  AuthenticatedMaterialsMaterialIdSectionsSectionIdTraceRouteImport.update({
+    id: '/materials/$materialId/sections/$sectionId/trace',
+    path: '/materials/$materialId/sections/$sectionId/trace',
+    getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute
-  '/upload': typeof UploadRoute
-  '/materials/$materialId/split': typeof MaterialsMaterialIdSplitRoute
+  '/': typeof AuthenticatedIndexRoute
+  '/upload': typeof AuthenticatedUploadRoute
+  '/login/': typeof LoginIndexRoute
+  '/materials/$materialId/split': typeof AuthenticatedMaterialsMaterialIdSplitRoute
+  '/materials/$materialId/': typeof AuthenticatedMaterialsMaterialIdIndexRoute
+  '/materials/$materialId/sections/$sectionId/trace': typeof AuthenticatedMaterialsMaterialIdSectionsSectionIdTraceRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute
-  '/upload': typeof UploadRoute
-  '/materials/$materialId/split': typeof MaterialsMaterialIdSplitRoute
+  '/upload': typeof AuthenticatedUploadRoute
+  '/': typeof AuthenticatedIndexRoute
+  '/login': typeof LoginIndexRoute
+  '/materials/$materialId/split': typeof AuthenticatedMaterialsMaterialIdSplitRoute
+  '/materials/$materialId': typeof AuthenticatedMaterialsMaterialIdIndexRoute
+  '/materials/$materialId/sections/$sectionId/trace': typeof AuthenticatedMaterialsMaterialIdSectionsSectionIdTraceRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/': typeof IndexRoute
-  '/upload': typeof UploadRoute
-  '/materials/$materialId/split': typeof MaterialsMaterialIdSplitRoute
+  '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/_authenticated/upload': typeof AuthenticatedUploadRoute
+  '/_authenticated/': typeof AuthenticatedIndexRoute
+  '/login/': typeof LoginIndexRoute
+  '/_authenticated/materials/$materialId/split': typeof AuthenticatedMaterialsMaterialIdSplitRoute
+  '/_authenticated/materials/$materialId/': typeof AuthenticatedMaterialsMaterialIdIndexRoute
+  '/_authenticated/materials/$materialId/sections/$sectionId/trace': typeof AuthenticatedMaterialsMaterialIdSectionsSectionIdTraceRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/upload' | '/materials/$materialId/split'
+  fullPaths:
+    | '/'
+    | '/upload'
+    | '/login/'
+    | '/materials/$materialId/split'
+    | '/materials/$materialId/'
+    | '/materials/$materialId/sections/$sectionId/trace'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/upload' | '/materials/$materialId/split'
-  id: '__root__' | '/' | '/upload' | '/materials/$materialId/split'
+  to:
+    | '/upload'
+    | '/'
+    | '/login'
+    | '/materials/$materialId/split'
+    | '/materials/$materialId'
+    | '/materials/$materialId/sections/$sectionId/trace'
+  id:
+    | '__root__'
+    | '/_authenticated'
+    | '/_authenticated/upload'
+    | '/_authenticated/'
+    | '/login/'
+    | '/_authenticated/materials/$materialId/split'
+    | '/_authenticated/materials/$materialId/'
+    | '/_authenticated/materials/$materialId/sections/$sectionId/trace'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute
-  UploadRoute: typeof UploadRoute
-  MaterialsMaterialIdSplitRoute: typeof MaterialsMaterialIdSplitRoute
+  AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
+  LoginIndexRoute: typeof LoginIndexRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/': {
-      id: '/'
+    '/_authenticated': {
+      id: '/_authenticated'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthenticatedRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/': {
+      id: '/_authenticated/'
       path: '/'
       fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AuthenticatedIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/upload': {
-      id: '/upload'
+    '/_authenticated/upload': {
+      id: '/_authenticated/upload'
       path: '/upload'
       fullPath: '/upload'
-      preLoaderRoute: typeof UploadRouteImport
+      preLoaderRoute: typeof AuthenticatedUploadRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/login/': {
+      id: '/login/'
+      path: '/login'
+      fullPath: '/login/'
+      preLoaderRoute: typeof LoginIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/materials/$materialId/split': {
-      id: '/materials/$materialId/split'
+    '/_authenticated/materials/$materialId/': {
+      id: '/_authenticated/materials/$materialId/'
+      path: '/materials/$materialId'
+      fullPath: '/materials/$materialId/'
+      preLoaderRoute: typeof AuthenticatedMaterialsMaterialIdIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/materials/$materialId/split': {
+      id: '/_authenticated/materials/$materialId/split'
       path: '/materials/$materialId/split'
       fullPath: '/materials/$materialId/split'
-      preLoaderRoute: typeof MaterialsMaterialIdSplitRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AuthenticatedMaterialsMaterialIdSplitRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/materials/$materialId/sections/$sectionId/trace': {
+      id: '/_authenticated/materials/$materialId/sections/$sectionId/trace'
+      path: '/materials/$materialId/sections/$sectionId/trace'
+      fullPath: '/materials/$materialId/sections/$sectionId/trace'
+      preLoaderRoute: typeof AuthenticatedMaterialsMaterialIdSectionsSectionIdTraceRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
   }
 }
 
+interface AuthenticatedRouteRouteChildren {
+  AuthenticatedUploadRoute: typeof AuthenticatedUploadRoute
+  AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
+  AuthenticatedMaterialsMaterialIdSplitRoute: typeof AuthenticatedMaterialsMaterialIdSplitRoute
+  AuthenticatedMaterialsMaterialIdIndexRoute: typeof AuthenticatedMaterialsMaterialIdIndexRoute
+  AuthenticatedMaterialsMaterialIdSectionsSectionIdTraceRoute: typeof AuthenticatedMaterialsMaterialIdSectionsSectionIdTraceRoute
+}
+
+const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedUploadRoute: AuthenticatedUploadRoute,
+  AuthenticatedIndexRoute: AuthenticatedIndexRoute,
+  AuthenticatedMaterialsMaterialIdSplitRoute:
+    AuthenticatedMaterialsMaterialIdSplitRoute,
+  AuthenticatedMaterialsMaterialIdIndexRoute:
+    AuthenticatedMaterialsMaterialIdIndexRoute,
+  AuthenticatedMaterialsMaterialIdSectionsSectionIdTraceRoute:
+    AuthenticatedMaterialsMaterialIdSectionsSectionIdTraceRoute,
+}
+
+const AuthenticatedRouteRouteWithChildren =
+  AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
-  IndexRoute: IndexRoute,
-  UploadRoute: UploadRoute,
-  MaterialsMaterialIdSplitRoute: MaterialsMaterialIdSplitRoute,
+  AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
+  LoginIndexRoute: LoginIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

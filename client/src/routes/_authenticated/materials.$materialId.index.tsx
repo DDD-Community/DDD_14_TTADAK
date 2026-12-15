@@ -1,9 +1,9 @@
 import { createFileRoute, notFound } from '@tanstack/react-router';
 
-import { SectionSplitRoute } from '@/routes/-components/SectionSplitRoute';
+import { SectionListRoute } from '@/routes/-components/SectionListRoute';
 
-/** 회차 구분(3.1–3.3). 자료 업로드와 다시 나누기 뒤, 내 자료의 처리 중·실패 카드에서 들어온다. */
-export const Route = createFileRoute('/materials/$materialId/split')({
+/** 회차 목록(4.0). 내 자료의 카드 버튼과 회차 확정 뒤 이동으로 들어온다. */
+export const Route = createFileRoute('/_authenticated/materials/$materialId/')({
   params: {
     // 숫자가 아닌 경로는 없는 화면(404)으로 본다.
     parse: ({ materialId }) => {
@@ -12,5 +12,5 @@ export const Route = createFileRoute('/materials/$materialId/split')({
     },
     stringify: ({ materialId }) => ({ materialId: String(materialId) }),
   },
-  component: SectionSplitRoute,
+  component: SectionListRoute,
 });

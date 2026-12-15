@@ -38,8 +38,9 @@ public abstract class SectionControllerDocs {
         - 규칙을 어긴 곳이 여럿이어도 처음 찾은 하나만 알린다.
         - 회차가 없거나 회차 글자 수의 합이 100,000자를 넘으면 DEFAULT_VALIDATION_FAILED(400)이고 field는 sections다.
         - 제목이 공백뿐이거나 30자를 넘거나 줄바꿈이 있으면 DEFAULT_VALIDATION_FAILED(400)이고 field는 sections[i].title이다. i는 0부터 센 회차의 자리다.
-        - 키워드가 1개 이상 3개 이하가 아니거나, 키워드 하나가 공백뿐이거나 12자를 넘거나, 한 회차에 같은 키워드가 둘이거나, 키워드가 그 회차의 글에 없으면 DEFAULT_VALIDATION_FAILED(400)이고 field는 sections[i].keywords다.
-        - 글이 공백뿐이거나, 회차가 2개 이상인데 글이 600자 이상 1,800자 이하가 아니면 DEFAULT_VALIDATION_FAILED(400)이고 field는 sections[i].content다. 회차가 1개이면 글의 길이를 검사하지 않는다.
+        - 그 회차의 글에 없는 키워드는 저장하지 않는다. 남는 키워드가 없으면 글의 첫 낱말(앞의 12자까지)을 키워드로 저장한다.
+        - 받은 키워드가 3개를 넘거나, 키워드 하나가 공백뿐이거나 12자를 넘거나, 글에 있는 같은 키워드가 둘이면 DEFAULT_VALIDATION_FAILED(400)이고 field는 sections[i].keywords다. 3개와 12자는 글에 없는 키워드도 지켜야 한다.
+        - 글이 공백뿐이면 DEFAULT_VALIDATION_FAILED(400)이고 field는 sections[i].content다.
         - 액세스 토큰이 없거나 맞지 않으면 DEFAULT_UNAUTHENTICATED(401)다.
         - 자료가 없거나, 삭제됐거나, 다른 회원의 자료면 DEFAULT_NOT_FOUND(404)다.
         - 자료가 DRAFT가 아니면(EXTRACTING, SPLITTING, REFINING, FAILED, CONFIRMED) MATERIAL_NOT_DRAFT(409)다. 서버는 처리 상태를 목록의 규칙보다 먼저 본다.
@@ -65,7 +66,9 @@ public abstract class SectionControllerDocs {
         로그인한 회원이 회차를 확정한 자기 자료의 회차 목록을 본다. 회차 확정에 성공한 뒤 회차 목록 화면이 부른다. 확정하기 전의 회차 확인 화면은 초안 조회를 부른다.
 
         - 회차는 순서대로다. 회차의 글(content)은 주지 않는다.
-        - 회차마다 steps는 TYPING, BLANKS, RECALL의 순서로 셋이다. 지금은 모두 NOT_STARTED다.
+        - 회차마다 steps는 TYPING, BLANKS, RECALL의 순서로 셋이다.
+        - TYPING은 진행 중인 따라 쓰기 판이 있으면 IN_PROGRESS, 진행 중인 판이 없고 완료한 판이 있으면 COMPLETED, 판이 없으면 NOT_STARTED다. 완료한 따라 쓰기를 다시 열면 IN_PROGRESS다.
+        - BLANKS와 RECALL은 1사이클에 늘 NOT_STARTED다.
         - 액세스 토큰이 없거나 맞지 않으면 DEFAULT_UNAUTHENTICATED(401)다.
         - 자료가 없거나, 삭제됐거나, 다른 회원의 자료면 DEFAULT_NOT_FOUND(404)다.
         - 자료가 CONFIRMED가 아니면(EXTRACTING, SPLITTING, REFINING, DRAFT, FAILED) MATERIAL_NOT_CONFIRMED(409)다.

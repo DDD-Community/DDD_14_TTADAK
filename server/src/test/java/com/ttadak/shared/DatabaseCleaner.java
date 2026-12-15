@@ -7,7 +7,7 @@ import org.junit.jupiter.api.extension.ExtensionContext;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 
-/** 매 테스트 전에 모든 테이블을 비운다. */
+/** 매 테스트 전에 모든 테이블을 비운다. Flyway의 기록 테이블은 비우지 않는다. */
 public class DatabaseCleaner implements BeforeEachCallback {
 
     @Override
@@ -19,6 +19,7 @@ public class DatabaseCleaner implements BeforeEachCallback {
             """
                 SELECT table_name FROM information_schema.tables
                 WHERE table_schema = 'public' AND table_type = 'BASE TABLE'
+                AND table_name <> 'flyway_schema_history'
                 """,
             String.class
         );

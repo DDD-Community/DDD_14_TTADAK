@@ -8,7 +8,9 @@ import {
   Header,
   Icon,
   Input,
+  FileIconCluster,
   LoadingIndicator,
+  StateView,
   ProgressBar,
   toast,
   type ButtonSize,
@@ -252,6 +254,17 @@ export const UiPreviewPage = () => {
                   {sort} ▾
                 </Button>
               )}
+            />
+          </div>
+        </Section>
+
+        <Section title="StateView · FileIconCluster">
+          <div className="flex w-full flex-col">
+            <StateView
+              icon={<FileIconCluster />}
+              title="제목"
+              description="설명 한 줄"
+              action={<Button size="sm">버튼</Button>}
             />
           </div>
         </Section>

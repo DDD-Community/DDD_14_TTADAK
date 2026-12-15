@@ -28,13 +28,10 @@ export type SectionSplitPageProps = {
   materialId: number;
 };
 
-/** 3.1·3.2·3.3이 함께 쓰는 본문 틀. Figma 본문 폭 1200, 헤더 아래 72. */
-/**
- * 확정한 뒤 가는 곳. 위키는 회차 목록(4.1)인데 아직 화면이 없어 내 자료로 보낸다.
- * TODO(4.1): 회차 목록 화면이 생기면 그 경로로 바꾼다.
- */
-const CONFIRMED_DESTINATION = '/';
+/** 확정한 뒤 가는 곳. 그 자료의 회차 목록(위키 4.1)이다. */
+const CONFIRMED_DESTINATION = '/materials/$materialId';
 
+/** 3.1·3.2·3.3이 함께 쓰는 본문 틀. Figma 본문 폭 1200, 헤더 아래 72. */
 const Body = ({ children }: { children: ReactNode }) => (
   <main className="mx-auto flex w-full max-w-[1240px] flex-col gap-8 px-5 pt-18 pb-20">
     {children}
@@ -122,7 +119,8 @@ export const SectionSplitPage = ({ materialId }: SectionSplitPageProps) => {
       {
         onSuccess: () => {
           toast({ message: '회차를 확정했어요' });
-          void navigate({ to: CONFIRMED_DESTINATION });
+          // 확정한 자료는 다시 고칠 수 없어(SEC-15), 뒤로 가기로 회차 나누기에 돌아오지 않게 기록을 바꾼다.
+          void navigate({ to: CONFIRMED_DESTINATION, params: { materialId }, replace: true });
         },
         onError: (error) => toast({ message: confirmErrorMessage(error), warning: true }),
       },
@@ -178,7 +176,7 @@ export const SectionSplitPage = ({ materialId }: SectionSplitPageProps) => {
 
   // 확정한 자료는 다시 고칠 수 없다(SEC-15). 확정 뒤 가는 곳으로 보낸다.
   if (status === 'CONFIRMED') {
-    return <Navigate to={CONFIRMED_DESTINATION} replace />;
+    return <Navigate to={CONFIRMED_DESTINATION} params={{ materialId }} replace />;
   }
 
   if (status === 'DRAFT' && draftQuery.isError) {

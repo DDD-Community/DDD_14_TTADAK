@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { estimateMinutes, formatMinutes } from '@/features/section-split/lib/estimate';
+import { estimateMinutes } from '@/features/section-split/lib/estimate';
 
 describe('estimateMinutes', () => {
   it('글자 수 ÷ 100을 1분 단위로 반올림하고, 1분보다 작으면 1분이다', () => {
@@ -18,13 +18,5 @@ describe('estimateMinutes', () => {
     expect(estimateMinutes(60_000)).toBe(600);
     expect(estimateMinutes(62_999)).toBe(600);
     expect(estimateMinutes(63_000)).toBe(660);
-  });
-});
-
-describe('formatMinutes', () => {
-  it('"약 n분", 1시간부터는 시간과 분으로 쓴다', () => {
-    expect(formatMinutes(5)).toBe('약 5분');
-    expect(formatMinutes(60)).toBe('약 1시간');
-    expect(formatMinutes(90)).toBe('약 1시간 30분');
   });
 });

@@ -6,7 +6,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
-/** 초안의 회차. 나눈 초안의 글은 AI가 원문의 그 범위를 정제해 돌려준 것이고, 회원이 조정한 초안의 글은 회원이 고친 글이다. */
+/** 초안의 회차. 나눈 초안의 글은 AI가 원문의 그 범위를 정제해 돌려준 것이고, 회원이 조정한 초안의 글은 회원이 확정하려고 보낸 글이다. */
 public record DraftSection(
     String title,
     List<String> keywords,
@@ -59,6 +59,18 @@ public record DraftSection(
     /** 제목과 글이 비어 있지 않고 키워드가 1개 이상이다. */
     public boolean isComplete() {
         return !title.isBlank() && !content.isBlank() && !keywords.isEmpty();
+    }
+
+    /** 키워드 가운데 글에 있는 것. 하나도 없으면 글의 첫 낱말 하나다. 글자는 NFC로 합쳐 견준다. */
+    List<String> keywordsInContent() {
+        String normalizedContent = Normalizer.normalize(content, Normalizer.Form.NFC);
+        List<String> keptKeywords = keywords.stream()
+            .filter(keyword -> normalizedContent.contains(Normalizer.normalize(keyword, Normalizer.Form.NFC)))
+            .toList();
+        if (keptKeywords.isEmpty()) {
+            return List.of(firstWordKeyword(content));
+        }
+        return keptKeywords;
     }
 
     public int characterCount() {

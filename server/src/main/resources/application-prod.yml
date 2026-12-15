@@ -1,7 +1,7 @@
 # 운영: Flyway가 스키마를 만들고 JPA는 검증만 한다.
 spring:
   datasource:
-    url: ${DB_URL}
+    url: jdbc:postgresql://${DB_HOST}:5432/${DB_NAME}?sslmode=${DB_SSL_MODE:verify-full}&sslrootcert=/app/rds-global-bundle.pem
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
   jpa:
@@ -10,6 +10,12 @@ spring:
     show-sql: false
   flyway:
     enabled: true
+    user: ${DB_MIGRATION_USERNAME}
+    password: ${DB_MIGRATION_PASSWORD}
+    # 병렬로 작업하면 이미 적용한 버전보다 이른 일시의 마이그레이션이 늦게 병합되는 경우가 있다.
+    out-of-order: true
+    # 배포가 실패해 직전 이미지로 되돌리면, 새 이미지가 적용한 마이그레이션의 파일이 직전 이미지에 없다.
+    ignore-migration-patterns: "*:future,*:missing"
 
 logging:
   config: classpath:logback-prod.xml

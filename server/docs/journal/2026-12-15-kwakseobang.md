@@ -1,0 +1,122 @@
+# 작업 일지 — 2026-12-15
+
+## #267 운영 서버 실행 환경 구성
+- 한 일:
+  - 운영 Compose(`server/infra/compose.yaml`)와 런북(`server/infra/README.md`)을 더하고 ADR-0016을 고쳤다. 승인 ②를 받고 PR을 만든다.
+  - 서버 기기에서 확인한 결과
+    - AC-1: 런북 1단계의 확인 명령이 모두 기대 결과와 같았다. 비밀번호 로그인은 `Permission denied (publickey)`로 거절됐다. 담당자가 Tailscale 2단계 인증, 공유기의 포트 포워딩·DMZ 없음, UPnP 꺼짐을 확인했다.
+    - AC-2: `arp -a`에 공유기 하나와 멀티캐스트 주소 둘만 있었다.
+    - AC-4: 태그 변수가 없으면 `config -q`가 exit 1, 있으면 exit 0이었다.
+    - AC-5: `postgres`와 `nginx`가 healthy로 떴고 `PORTS`에 `->`가 없었다. `db` 네트워크의 임시 컨테이너는 인터넷 호출에 실패했고(`Network unreachable`), `app`은 성공했다.
+    - AC-6: 담당자가 원격 관리로 재시동했고, 켜진 지 2분 만에 두 컨테이너가 사람 손 없이 healthy가 됐다(재시작 횟수 0). 이름을 바꾸기 전의 Compose로 시험했다.
+    - AC-7: env 폴더 700, 파일 600, 주인은 서버 전용 사용자였다. iCloud 계정과 Time Machine 대상이 없었다.
+  - 시험 컨테이너, 네트워크, 시험 폴더를 지웠다. 볼륨 `ddadak-postgres-data`와 env 파일 셋은 남겼다.
+  - #261 본문의 DB 계정 이름을 바꾸고, #262 본문에 nginx healthcheck를 바꾸는 할 일을 더했다.
+  - 컨테이너가 Tailscale을 거쳐 노트북에 닿는 것을 찾았다(ping 응답). 담당자 확인 뒤 Chrome으로 Tailscale 접근 규칙을 바꾸고 서버 기기에 `tag:server`를 붙였다. 노트북에서 SSH는 되고, 서버 기기와 컨테이너에서 노트북으로 가는 ping은 `100% packet loss`, 컨테이너의 인터넷 연결은 된다.
+  - #261 본문에 env 파일의 값을 편집기로 넣는다는 할 일을 더했다.
+- 사람이 정한 것:
+  - 서비스 이름은 `ddadak`이다. 이 티켓이 만드는 이름(폴더, Compose 프로젝트, 볼륨, DB, 태그 변수)과 ADR의 DB 계정 이름을 `ddadak`으로 바꾼다. 이미지 `ttadak-server`는 그대로 둔다.
+  - `server/infra/`만 바꾼 병합을 반영하는 절차는 #263에 맡긴다.
+  - spec에서 공유기 대역의 숫자를 지운다.
+  - Tailscale 차단은 새 티켓 없이 바로 하고 이 PR에 기록한다(작업 중 발견한 보안 변경을 새 티켓으로 하는 규칙의 예외).
+  - 비밀 값을 Compose secrets(파일)로 넘기는 것은 하지 않는다. 앱이 뚫리면 똑같이 읽히고, `docker inspect`를 칠 수 있는 사람은 env 파일도 읽는다.
+- AI가 정한 것:
+  - Compose 파일은 `server/infra/`에 두고, 서버 기기의 `~/.zprofile`에 `COMPOSE_FILE`을 넣어 어느 폴더에서든 실행하게 했다. 담당자가 매번 `cd`하는 것을 걱정했다.
+  - 마스터 계정의 이름은 이미지의 기본값 `postgres`로 두었다.
+- 막혔거나 교정받은 것:
+  - AI는 담당자의 "공유기 그건 껐어"를 UPnP만으로 읽고 포트 포워딩을 다시 물었다.
+  - SSH로 명령 하나를 실행하면 OrbStack의 `docker`가 PATH에 없다. 로그인 셸(`zsh -l`)로 실행했고 런북에 적었다.
+  - 커밋할 때 `lefthook`이 PATH에 없어 git 훅이 돌지 않았다. 2026-12-09부터 반복된다.
+- 남은 일:
+  - PR 리뷰를 받고 병합한다. 병합 뒤 런북의 처음 구축 2단계(배포 폴더, `COMPOSE_FILE`)부터 서버 기기에 반영한다.
+  - 리뷰 뒤의 변경(이름 바꾸기, `COMPOSE_FILE`, 지적 반영 2건)은 리뷰어가 보지 않았다.
+  - 컨테이너는 서버 기기 자체의 원격 로그인과 원격 관리 포트에 닿는다. 원격 관리는 비밀번호 방식이다.
+  - 서버 기기에 쓰지 않는 Homebrew판 Tailscale 데몬이 root로 돈다. 관리자 계정으로 지울 때 정리한다.
+
+## #261 운영 DB와 DB 계정 구성
+- 한 일:
+  - 운영 Compose의 `postgres` 설정, DB 계정 SQL, 백업과 노트북 사본의 스크립트, 런북(계정, `api` 띄우기, 백업, 복원)을 더했다.
+  - 실행으로 확인한 결과. 시험용 마이그레이션은 지금 엔티티로 만든 테이블 9개다.
+    - AC-1(로컬, 서버 기기): `SHOW timezone`이 `Asia/Seoul`이고, 로그에 `connection authorized`와 `disconnection`이 남았다.
+    - AC-2(로컬): `ddadak_app`의 `CREATE TABLE`, `CREATE TEMP TABLE`, `ALTER TABLE`, `DROP TABLE`, `TRUNCATE`가 모두 `permission denied`나 `must be owner`로 거절됐다.
+    - AC-3(로컬): Flyway가 `ddadak_migrator`로 만든 테이블에 `ddadak_app`은 조회, 저장, 수정, 행 삭제를 했다. `_ro` 계정 둘은 조회만 됐다.
+    - AC-4(서버 기기): `netstat`에 5432를 듣는 프로그램이 없고, `docker ps`의 포트에 `->`가 없었다.
+    - AC-5(서버 기기): launchd로 실행해 `last exit code = 0`이었다. 오늘 날짜의 파일 둘이 생겼고, 폴더는 700, 파일은 600이었다.
+    - AC-6(로컬): 6, 7, 8일 전 파일을 두고 두 스크립트를 실행했다. 6일 전만 남았다. 백업과 가져오기가 실패해도 같았다.
+    - AC-7(로컬): `postgres`를 멈추고 백업하니 exit 1이었다. 그날의 파일이 없으면 생기지 않았고, 있으면 체크섬이 그대로였다.
+    - AC-8(서버 기기와 노트북): 백업 전용 키로 셸과 `cat`을 요청해도 백업 파일의 tar만 왔다. `-W`는 `administratively prohibited`, `-R`과 PTY는 실패했다. `scp`로 올리기도 실패했다.
+    - AC-9(서버 기기와 노트북): 두 기기의 체크섬이 같았다. 서버 기기에서 그날의 백업을 다시 만들어 내용이 바뀐 뒤 가져와도 노트북의 파일은 그대로였다.
+    - AC-10(로컬): 새 볼륨에 복원한 뒤 운영 프로필의 `api`가 `UP`이었다. 복원 전의 회원 행이 있었고, AC-2와 AC-3의 결과가 같았다. 떠 있는 DB에 복원하는 경우도 됐다.
+  - AI 리뷰의 권고 5건을 모두 반영하고, 승인 ②를 받아 PR을 만든다. 리뷰 뒤의 수정은 리뷰어가 보지 않았다.
+- 사람이 정한 것:
+  - 노트북의 가져오기는 실패하면 1분 간격으로 5번까지 시도한다(리뷰 지적 4).
+  - 기본 DB `postgres`의 임시 테이블 권한은 그대로 둔다. 빈 DB라 피해가 없고, 이 권한은 백업에 들어가지 않는다.
+  - #263 본문에 복원 전 버전 고정 단계를 더한다.
+- AI가 정한 것:
+  - 서버 기기의 백업 스크립트를 `~/.local/bin/`에 복사해 실행한다. 배포가 배포 폴더를 옛 SHA로 맞추면 스크립트가 사라진다(리뷰 지적 2).
+  - 되살리기 전에 지금 볼륨을 항상 복사해 둔다(리뷰 지적 5).
+- 막혔거나 교정받은 것:
+  - 실행 결과를 일지에 적기 전에 리뷰를 불러, 리뷰어가 AC-1~AC-10을 "확인 못 함"으로 판정했다. 실행으로 확인하는 티켓은 리뷰 전에 결과를 적는다.
+- 남은 일:
+  - 서버 기기에는 `postgres`만 떠 있다. #268이 병합되면 담당자가 런북 6단계로 비밀번호와 `api.env`의 값을 넣고 `api`를 띄운다.
+  - 병합 뒤 서버 기기에서 런북 2단계(배포 폴더)를 한다. 백업은 이미 켜져 있다.
+
+## #262 도메인과 Nginx, HTTPS 구성
+- 한 일:
+  - CORS 허용 메서드에 `PUT`을, `ErrorCode`에 429와 503의 공통 코드를 더했다. 운영 Nginx 설정(`server/infra/nginx/conf.d/default.conf`)과 새 healthcheck, 런북 7단계 "바깥 연결"과 장애 대응을 더했다.
+  - 로컬에서 운영 Compose로 실행해 확인한 결과. 부르는 쪽은 `edge` 네트워크의 임시 `curl` 컨테이너다.
+    - AC-1: `/actuator/health`는 200 `UP`, 없는 자료와 없는 경로는 앱의 404(`X-Trace-Id`가 있다)였다.
+    - AC-2: `/v3/api-docs`, `/actuator/env`, `/`, `/api`, `/api/%2e%2e/actuator/env`가 404 `DEFAULT_NOT_FOUND`였고, 접속 기록의 `upstream_status`가 비어 앱에 닿지 않았다.
+    - AC-3: `Host: nginx:8080`은 응답 없이 끊겼다(`curl` exit 52).
+    - AC-4: 26MB 파일은 앱의 400 `MATERIAL_FILE_TOO_LARGE`, 30MB를 넘는 요청은 413 `DEFAULT_PAYLOAD_TOO_LARGE`였다. 길이를 알리지 않는(chunked) 33MB도 413이었다.
+    - AC-5: 업로드와 나누기를 합쳐 4번, 인증 6번, 그 밖의 API 21번까지 앱이 답하고 그다음은 429였다. 다른 IP는 모두 앱이 답했다.
+    - AC-6: 업로드의 한도를 넘긴 IP의 `GET /api/materials`와 사전 요청은 200이었다.
+    - AC-7: `api`가 없을 때, 멈춘 직후, 90초 동안 답하지 않는 임시 서버(60.04초에 끊김)에서 503이었다. `api`를 띄우니 Nginx를 다시 띄우지 않고 7초 뒤 200이었다.
+    - AC-9: Nginx의 404, 413, 429, 503과 앱의 응답에 `nosniff`가 하나이고 `Server: nginx`에 버전이 없었다. `Access-Control-Allow-Origin: *`는 Nginx가 만든 것에만 있었다.
+    - AC-10: `CF-Connecting-IP: 8.8.4.4`와 `X-Forwarded-For: 6.6.6.6`을 넣으니 앱이 받은 `X-Forwarded-For`는 `8.8.4.4` 하나였다. `app` 네트워크에서 넣은 `CF-Connecting-IP`는 믿지 않았다.
+    - AC-11: 접속 기록 149줄이 모두 유효한 JSON이고, 쿼리 문자열이 접속 기록과 에러 로그에 없었다. 503의 `upstream_status`는 502나 504였고, `api` 컨테이너가 없을 때만 비어 있었다.
+    - AC-16: 앱이 멈춘 동안의 사전 요청은 204와 허용 메서드 다섯, 헤더 둘이었다. 앱이 떠 있으면 앱이 200으로 답했다.
+  - AC-14(인터넷): HTTP는 301 `https://api.ddadak.cloud/api/x`, `https://ddadak.cloud/a/b?x=1`은 301 `https://www.ddadak.cloud/a/b?x=1`이었다. TLS 1.1은 `alert protocol version`으로 거절됐다. 같은 도구로 TLS 1.1 시험 서버에는 연결됐다.
+  - AC-13(서버 기기): `nginx`가 healthy로 떴고 포트를 밖에 열지 않았다. `cloudflared`를 띄우니 Tunnel 연결 4개가 등록됐다. 인터넷에서 `/`와 `/v3/api-docs`는 404 JSON, `/api/materials`와 `/actuator/health`는 503 JSON, 사전 요청은 204였다. `X-Forwarded-For: 6.6.6.6`을 넣은 요청의 접속 기록에는 부른 쪽의 공인 IP만 남았다.
+  - Cloudflare를 거친 한도(인터넷): 31MB 업로드는 413 JSON이었다. 업로드 주소를 빠르게 7번 부르니 5번째부터 429였다. 26MB 업로드 6번은 하나에 15~29초가 걸려 그 사이 한도가 다시 차서 429가 없었다.
+  - AI 리뷰의 차단 1건과 권고 4건을 모두 반영했다. Nginx와 앱의 CORS 목록을 견주는 `NginxPreflightTest`를 더했다. 리뷰 뒤의 수정은 리뷰어가 보지 않았다.
+  - 담당자가 서버 기기에서 12/14에 설치한 옛 `cloudflared` 서비스(root, `localhost:8080`)를 지웠다. 지운 뒤에도 API 연결은 그대로였다.
+- 사람이 정한 것:
+  - ADR-0016의 네임서버를 "프론트와 함께 쓰는 Cloudflare 계정"으로 고치고, AC-11에 "`api` 컨테이너가 없으면 비어 있다"를 더했다.
+  - Nginx가 요청에 든 `X-Forwarded-Host`와 `X-Forwarded-Port`를 지운다(리뷰의 확인 필요). 고치기 전에는 `evil.com`이 앱까지 갔고, 고친 뒤에는 가지 않았다.
+  - Cloudflare가 만드는 오류 화면(502, 1033)과 Nginx의 HTML 400은 JSON으로 바꾸지 않는다. 프론트가 JSON이 아닌 응답을 처리하게 PR 본문으로 알린다.
+- AI가 정한 것:
+  - Nginx의 에러 로그는 요청 줄을 쿼리 문자열까지 남긴다. 처리방침 제2조에 맞게 수준을 `crit`으로 올려 요청마다의 줄을 껐다. 앱에 닿지 못한 원인은 접속 기록의 `upstream_status`로 본다.
+- 막혔거나 교정받은 것:
+  - `location /api/`만 두니 `/api`가 404가 아니라 301이었다. 실행으로 찾아 `location = /api`를 더했다.
+  - Tunnel 토큰이 대화에 붙여졌다. 담당자에게 새로 발급해 달라고 했다.
+- 남은 일:
+  - 담당자가 Tunnel 토큰을 새로 발급해 서버 기기의 `cloudflared.env`에 넣는다. 같은 폴더에 남은 `cloudflared.env.save`도 지운다.
+  - 담당자가 Google OAuth의 "승인된 JavaScript 원본"에 `https://www.ddadak.cloud`가 있는지 확인한다.
+  - 서버 기기의 시험 컨테이너(`nginx`, `cloudflared`)와 시험 폴더를 지웠다. 병합 뒤 런북 2단계(배포 폴더)와 7단계로 다시 띄운다. 그때까지 `api.ddadak.cloud`는 1033이다.
+  - 프론트에 429와 503, JSON이 아닌 응답의 처리를 알린다(PR 본문).
+
+## #268 운영 DB의 첫 Flyway 마이그레이션 추가
+- 한 일:
+  - 첫 마이그레이션 `V202612151602__init.sql`을 더하고, DB를 쓰는 테스트를 Flyway가 만든 스키마로 바꿨다. 운영의 `out-of-order`와 런북의 "운영 DB 비우기"를 더했다.
+  - 로컬에서 실행해 확인한 결과. AC-1, AC-2, AC-6, AC-7은 운영 Compose의 `postgres`, `nginx`와 이 브랜치로 만든 `api` 이미지로 확인했다.
+    - AC-1: 빈 DB에 띄우니 테이블 9개와 `flyway_schema_history`가 생기고, 8초 뒤 `/actuator/health`가 `UP`이었다.
+    - AC-2: 테이블 10개의 주인이 모두 `ddadak_migrator`였다. 접속 기록은 `ddadak_app` 10건, `ddadak_migrator` 2건이었다.
+    - AC-3: 첫 마이그레이션의 DB와 `ddl-auto=create`의 DB에서 컬럼 93개, 제약 106개(`NOT NULL` 포함), 인덱스 16개, 시퀀스 9개의 목록을 비교했다. 차이가 없었다.
+    - AC-4: `Member`에 컬럼을 더하니 저장소 테스트 22개가 모두 `validate`에서 실패했다.
+    - AC-5: 유니크 제약 일곱을 하나씩 빼니 여섯은 그 제약의 테스트 하나가 실패했다. `refresh_token.token_hash`는 확인하는 테스트가 없어 더했고, 다시 빼니 실패했다.
+    - AC-6: 버전 `202612151602`를 적용한 DB에 `202612010000`이 든 이미지를 띄우니 적용되고 `UP`이었다.
+    - AC-7: 첫 파일을 바꾼 이미지는 `Migration checksum mismatch`로 뜨지 않고 재시작을 반복했다. 런북의 명령을 파일에서 뽑아 그대로 실행하니 8초 뒤 `UP`이었다. 이미지의 태그만 시험용을 썼다. `\dp`와 `\ddp`의 출력이 비우기 전과 같았다.
+    - AC-10: 이른 일시의 파일까지 적용한 DB에 그 파일이 없는 직전 버전을 운영 프로필의 jar로 띄우니 떴다. 설정이 없을 때는 `applied migration not resolved locally`로 뜨지 않았다. 첫 파일을 바꾼 경우는 설정이 있어도 `checksum mismatch`로 뜨지 않았다.
+  - 시험 컨테이너, 볼륨, 이미지, 임시 폴더를 지웠다.
+  - AI 리뷰의 차단 1건과 권고 3건을 모두 반영했다. 리뷰 뒤의 수정과 AC-10은 리뷰어가 보지 않았다. 승인 ②를 받고 PR을 만든다.
+- 사람이 정한 것:
+  - DB를 쓰는 모든 테스트가 Flyway가 만든 스키마를 쓴다.
+  - 직전 이미지로 되돌려도 뜨게 하는 설정(`ignore-migration-patterns`)을 이 PR에 넣고 AC-10을 더한다. 설명 문서를 준비하다 찾았다.
+  - 첫 파일은 UT(12/19) 시작 전까지 고칠 수 있고, 고치면 운영 DB를 비운다.
+- AI가 정한 것:
+  - 테스트 코드의 `SampleEntity`도 `validate`의 대상이라, 그 테이블은 테스트 리소스의 마이그레이션(`V202612151626__sample_entity.sql`)으로 만든다. 운영 이미지에는 들어가지 않는다.
+- 막혔거나 교정받은 것:
+  - 커밋할 때 `lefthook`이 PATH에 없어 git 훅이 돌지 않았다. 2026-12-09부터 반복된다.
+- 남은 일:
+  - 병합 뒤 담당자가 서버 기기에서 런북 6단계로 `api`를 띄우고, 7단계 뒤 `https://api.ddadak.cloud/actuator/health`가 `UP`인지 확인한다.
