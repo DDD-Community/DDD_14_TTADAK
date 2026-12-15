@@ -45,6 +45,8 @@
 | 서버 전용 사용자는 iCloud에 로그인하지 않았다 | `defaults read MobileMeAccounts Accounts` | `Domain 'MobileMeAccounts' not found.` |
 | Time Machine의 백업 대상이 없다 | `tmutil destinationinfo` | `No destinations configured.` |
 | 서버 기기의 네트워크에 다른 기기가 없다 | `arp -a` | 공유기와 멀티캐스트 주소(`224.0.0.251`, `239.255.255.250`)만 있다 |
+| 서버 기기에 Tailscale 태그가 붙어 있다 | `/Applications/Tailscale.app/Contents/MacOS/Tailscale status --json \| jq -c '.Self.Tags'` | `["tag:server"]` |
+| 컨테이너에서 Tailscale의 다른 기기에 닿지 않는다 | `docker run --rm alpine:3.20 ping -c 2 -W 2 <노트북의 Tailscale 주소>` | `100% packet loss` |
 
 명령으로 확인하지 못하는 아래 항목은 사람이 화면에서 확인한다.
 
@@ -53,6 +55,7 @@
 | Tailscale 계정의 2단계 인증 | Tailscale 계정을 만든 ID 제공자(예: Google)의 보안 설정 | 2단계 인증이 켜져 있다 |
 | 공유기의 포트 | 서버 기기가 붙은 공유기의 관리 화면 | 포트 포워딩과 DMZ가 없다 |
 | 공유기의 UPnP | 서버 기기가 붙은 공유기의 관리 화면 | UPnP가 꺼져 있다 |
+| Tailscale의 접근 규칙 | Tailscale 관리 화면의 Access controls | `tag:server`로 가는 규칙만 있고, `tag:server`에서 나가는 규칙이 없다 |
 
 ### 2. 배포 폴더 만들기
 
