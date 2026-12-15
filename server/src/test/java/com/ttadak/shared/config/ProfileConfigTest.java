@@ -85,6 +85,22 @@ class ProfileConfigTest {
         assertThat(prod.getProperty("spring.flyway.url")).isNull();
     }
 
+    @Test
+    @Covers("268:AC-6")
+    void 운영_설정의_Flyway는_이미_적용한_버전보다_이른_마이그레이션도_적용한다() throws IOException {
+        PropertySource<?> prod = load("application-prod.yml");
+
+        assertThat(prod.getProperty("spring.flyway.out-of-order")).isEqualTo(true);
+    }
+
+    @Test
+    @Covers("268:AC-10")
+    void 운영_설정의_Flyway는_적용한_마이그레이션이_없는_직전_버전도_거절하지_않는다() throws IOException {
+        PropertySource<?> prod = load("application-prod.yml");
+
+        assertThat(prod.getProperty("spring.flyway.ignore-migration-patterns")).isEqualTo("*:future,*:missing");
+    }
+
     private PropertySource<?> load(String fileName) throws IOException {
         List<PropertySource<?>> sources = new YamlPropertySourceLoader()
             .load(fileName, new ClassPathResource(fileName));
