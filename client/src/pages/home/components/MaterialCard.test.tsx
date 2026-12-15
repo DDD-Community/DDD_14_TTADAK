@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
 
 import { MaterialCard } from '@/pages/home/components/MaterialCard';
 
@@ -22,5 +23,24 @@ describe('MaterialCard', () => {
     expect(screen.getByText('2시간 전')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '이어서 하기' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '더보기' })).toBeInTheDocument();
+  });
+
+  it('카드를 누르면 고르고, 안의 버튼을 누른 것은 고르기로 치지 않는다', async () => {
+    const user = userEvent.setup();
+    const onSelect = vi.fn();
+    render(
+      <MaterialCard
+        title="한국사_핵심정리"
+        meta="4회차 · 12,400자"
+        action={<button type="button">이어서 하기</button>}
+        onSelect={onSelect}
+      />,
+    );
+
+    await user.click(screen.getByRole('button', { name: '이어서 하기' }));
+    expect(onSelect).not.toHaveBeenCalled();
+
+    await user.click(screen.getByText('4회차 · 12,400자'));
+    expect(onSelect).toHaveBeenCalledOnce();
   });
 });
