@@ -6,16 +6,22 @@ import { Button, LoadingIndicator } from '@/shared/ui';
 
 export type TraceStudyPageProps = {
   sectionId: number;
+  /** 회차 목록에서 들어오면 있다. 없으면(주소를 직접 열면) "회차 목록으로"가 내 자료로 간다. */
+  materialId?: number;
 };
 
 /**
  * 따라 쓰기 화면(위키 4.2, Figma 4.1.2). 들어올 때마다 판을 열고 칸 수를 남긴 뒤 치기 시작한다.
  * 헤더는 Figma대로 보인다(위키는 숨김). 본문 폭 1200.
  */
-export const TraceStudyPage = ({ sectionId }: TraceStudyPageProps) => {
+export const TraceStudyPage = ({ sectionId, materialId }: TraceStudyPageProps) => {
   const query = useTraceStudyQuery(sectionId);
   const navigate = useNavigate();
   const goHome = () => void navigate({ to: '/' });
+  const goToList = () =>
+    materialId === undefined
+      ? goHome()
+      : void navigate({ to: '/materials/$materialId', params: { materialId } });
 
   return (
     <div className="min-h-dvh">
@@ -44,8 +50,7 @@ export const TraceStudyPage = ({ sectionId }: TraceStudyPageProps) => {
             key={query.data.studyRecordId}
             study={query.data}
             onExit={goHome}
-            // 회차 목록(4.1) 화면이 아직 없어 내 자료로 간다
-            onGoToList={goHome}
+            onGoToList={goToList}
           />
         )}
       </main>

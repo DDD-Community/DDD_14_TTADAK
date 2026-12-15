@@ -37,8 +37,10 @@ export type HomePageProps = {
 };
 
 // 확정한 자료의 버튼(시작하기·이어서 하기·다시 하기)은 회차 목록으로 간다(LOG-907, 12/11 PM 결정).
+// 실패·확정 전 자료의 버튼(자세히 보기·확정하기)은 회차 나누기로 간다(HOM-06). 처리 중 버튼은 눌리지 않는다.
 // 다른 상태의 카드 버튼(처리 중 로딩 등)과 같은 Button 모양·상태를 쓰려고 링크가 아니라 버튼에서 이동한다.
 const OPENS_SECTION_LIST = new Set<MaterialCardState>(['start', 'continue', 'restart']);
+const OPENS_SPLIT = new Set<MaterialCardState>(['failed', 'draft']);
 
 const UploadLink = ({ variant, size }: Parameters<typeof buttonClassName>[0] & object) => (
   <Link to="/upload" className={buttonClassName({ variant, size })}>
@@ -135,9 +137,11 @@ export const HomePage = ({ sort, onSortChange }: HomePageProps) => {
                   view={view}
                   active={materialId === activeId}
                   onAction={() => {
-                    // TODO: 처리 중·실패·확정 전 카드의 버튼은 회차 나누기 화면과 이을 때 붙인다.
-                    if (materialId === undefined || !OPENS_SECTION_LIST.has(view.state)) return;
-                    void navigate({ to: '/materials/$materialId', params: { materialId } });
+                    if (materialId === undefined) return;
+                    if (OPENS_SECTION_LIST.has(view.state))
+                      void navigate({ to: '/materials/$materialId', params: { materialId } });
+                    else if (OPENS_SPLIT.has(view.state))
+                      void navigate({ to: '/materials/$materialId/split', params: { materialId } });
                   }}
                   onSelect={() => setSelectedId(materialId)}
                   onRename={() => {

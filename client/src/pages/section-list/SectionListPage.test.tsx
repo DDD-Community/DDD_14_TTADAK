@@ -54,10 +54,20 @@ const renderPage = () => {
         path: '/materials/$materialId',
         component: () => <SectionListPage materialId={12} />,
       }),
+      createRoute({
+        getParentRoute: () => rootRoute,
+        path: '/materials/$materialId/split',
+        component: () => <h1>회차 나누기</h1>,
+      }),
+      createRoute({
+        getParentRoute: () => rootRoute,
+        path: '/sections/$sectionId/trace',
+        component: () => <h1>따라 쓰기</h1>,
+      }),
     ]),
     history: createMemoryHistory({ initialEntries: ['/materials/12'] }),
   });
-  return renderWithProviders(<RouterProvider router={router} />);
+  return { router, ...renderWithProviders(<RouterProvider router={router} />) };
 };
 
 const card = (name: string) => screen.getByRole('article', { name });
@@ -78,10 +88,7 @@ describe('SectionListPage', () => {
     expect(screen.getByText('약 40분')).toBeVisible();
 
     const first = within(card('1회차 선사 시대'));
-    expect(first.getByRole('button', { name: '시작하기' })).toHaveAttribute(
-      'aria-disabled',
-      'true',
-    );
+    expect(first.getByRole('button', { name: '시작하기' })).not.toHaveAttribute('aria-disabled');
     expect(first.getByText('따라쓰기')).toHaveTextContent('따라쓰기 진행 중');
     expect(within(card('2회차 고려시대')).getByText('따라쓰기')).toHaveTextContent(
       '따라쓰기 시작 전',
@@ -108,6 +115,58 @@ describe('SectionListPage', () => {
     ).toBeVisible();
     expect(within(card('3회차 조선시대')).getByRole('button', { name: '시작하기' })).toBeVisible();
     expect(screen.queryByText(/시작하지 않았어요/)).not.toBeInTheDocument();
+  });
+
+  it('따라쓰기로 가는 버튼은 그 회차의 따라 쓰기로 자료 id를 싣고 간다', async () => {
+    const user = userEvent.setup();
+    server.use(getGetSectionsMockHandler(sectionsOf(section(1, '선사 시대', NONE))));
+    const { router } = renderPage();
+
+    await user.click(
+      within(await screen.findByRole('article', { name: '1회차 선사 시대' })).getByRole('button', {
+        name: '시작하기',
+      }),
+    );
+
+    expect(await screen.findByRole('heading', { name: '따라 쓰기' })).toBeVisible();
+    expect(router.state.location.pathname).toBe('/sections/101/trace');
+    expect(router.state.location.search).toEqual({ materialId: 12 });
+  });
+
+  it('빈칸·백지로 가는 버튼은 화면이 없어 눌러도 가지 않는다', async () => {
+    const user = userEvent.setup();
+    server.use(
+      getGetSectionsMockHandler(
+        sectionsOf(section(1, '선사 시대', ['COMPLETED', 'IN_PROGRESS', 'NOT_STARTED'])),
+      ),
+    );
+    const { router } = renderPage();
+
+    const button = within(
+      await screen.findByRole('article', { name: '1회차 선사 시대' }),
+    ).getByRole('button', { name: '이어서 하기' });
+    expect(button).toHaveAttribute('aria-disabled', 'true');
+    await user.click(button);
+    expect(router.state.location.pathname).toBe('/materials/12');
+  });
+
+  it('확정 전 자료면 회차 나누기로 보낸다', async () => {
+    server.use(
+      http.get('*/materials/:materialId/sections', () =>
+        HttpResponse.json(
+          {
+            result: 'ERROR',
+            data: null,
+            error: { code: 'MATERIAL_NOT_CONFIRMED', message: '확정 전', data: null },
+          },
+          { status: 409 },
+        ),
+      ),
+    );
+    const { router } = renderPage();
+
+    expect(await screen.findByRole('heading', { name: '회차 나누기' })).toBeVisible();
+    expect(router.state.location.pathname).toBe('/materials/12/split');
   });
 
   it('없는 자료면 없는 화면을 보인다', async () => {

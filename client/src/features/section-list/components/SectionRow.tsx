@@ -12,6 +12,8 @@ export type SectionRowProps = SectionRowModel & {
   keywords: string[];
   charCount: number;
   estimatedMinutes: number;
+  /** 버튼을 누르면 action.activity 단계로 간다. 그 단계 화면이 없으면 넘기지 않고, 버튼은 눌러도 아무 일이 없다. */
+  onStart?: () => void;
 };
 
 const STEP_LABEL: Record<ActivityType, string> = {
@@ -40,6 +42,7 @@ export const SectionRow = ({
   action,
   active,
   tones,
+  onStart,
 }: SectionRowProps) => (
   <article
     aria-label={`${order}회차 ${title}`}
@@ -78,8 +81,11 @@ export const SectionRow = ({
       <span className="text-caption-14 font-semibold whitespace-nowrap text-tertiary">
         {formatMinutes(estimatedMinutes)}
       </span>
-      {/* TODO: 따라 쓰기 화면과 이으면 action.activity 단계로 보낸다. 그전에는 눌러도 아무 일이 없음을 알린다. */}
-      <Button variant={active ? 'primary' : 'secondary'} aria-disabled>
+      <Button
+        variant={active ? 'primary' : 'secondary'}
+        aria-disabled={onStart ? undefined : true}
+        onClick={onStart}
+      >
         {action.label}
       </Button>
     </div>

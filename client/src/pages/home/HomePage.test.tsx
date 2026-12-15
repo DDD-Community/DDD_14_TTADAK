@@ -96,6 +96,11 @@ const renderHome = ({
         path: '/materials/$materialId',
         component: () => <h1>회차 목록</h1>,
       }),
+      createRoute({
+        getParentRoute: () => rootRoute,
+        path: '/materials/$materialId/split',
+        component: () => <h1>회차 나누기</h1>,
+      }),
     ]),
     history: createMemoryHistory({ initialEntries: ['/'] }),
   });
@@ -154,9 +159,9 @@ describe('HomePage', () => {
     expect(screen.getByRole('button', { name: '행정법 총론' })).not.toHaveAttribute('aria-current');
   });
 
-  it('키보드로는 제목에서 고르고, 카드의 버튼을 누르면 고르지 않는다', async () => {
+  // 눌리는 카드 버튼은 모두 다른 화면으로 가서, 버튼이 고르지 않는지는 화면에서 볼 수 없다.
+  it('키보드로는 제목에서 고른다', async () => {
     const user = userEvent.setup();
-    // 확정한 자료의 버튼은 회차 목록으로 가서, 이동하지 않는 실패 카드의 버튼으로 본다.
     server.use(
       getListMaterialsMockHandler(
         page([
@@ -173,8 +178,6 @@ describe('HomePage', () => {
     renderHome();
     const [, second] = await screen.findAllByRole('article');
     const title = within(second).getByRole('button', { name: '행정법 총론' });
-
-    await user.click(within(second).getByRole('button', { name: '자세히 보기' }));
     expect(title).not.toHaveAttribute('aria-current');
 
     title.focus();
@@ -197,6 +200,25 @@ describe('HomePage', () => {
 
       expect(await screen.findByRole('heading', { name: '회차 목록' })).toBeVisible();
       expect(router.state.location.pathname).toBe('/materials/7');
+    },
+  );
+
+  it.each([
+    ['FAILED', 'VIEW_DETAIL', '자세히 보기'],
+    ['DRAFT', 'CONFIRM', '확정하기'],
+  ] as const)(
+    '%s 자료의 %s 버튼을 누르면 그 자료의 회차 나누기로 간다',
+    async (status, buttonState, label) => {
+      const user = userEvent.setup();
+      server.use(
+        getListMaterialsMockHandler(page([material({ materialId: 7, status, buttonState })])),
+      );
+      const { router } = renderHome();
+
+      await user.click(await screen.findByRole('button', { name: label }));
+
+      expect(await screen.findByRole('heading', { name: '회차 나누기' })).toBeVisible();
+      expect(router.state.location.pathname).toBe('/materials/7/split');
     },
   );
 

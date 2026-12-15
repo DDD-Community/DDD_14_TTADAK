@@ -1,3 +1,4 @@
+import { Navigate, useNavigate } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 
 import {
@@ -28,18 +29,21 @@ const Body = ({ children }: { children: ReactNode }) => (
 
 /**
  * 확정한 자료의 회차 목록(Figma 4.0, 위키 4.1). 회차마다 단계 칩과 시작하기·이어서 하기·다시하기 버튼을 보여 준다.
- * 내 자료의 카드 버튼과 회차 확정 뒤 이동으로 들어온다. 이 화면의 버튼을 눌러도 아직 이동하지 않는다.
+ * 내 자료의 카드 버튼과 회차 확정 뒤 이동으로 들어온다. 따라쓰기로 가는 버튼만 따라 쓰기 화면으로 보낸다
+ * (빈칸·백지 화면은 아직 없다). 확정 전 자료면 회차 나누기 화면으로 보낸다.
  */
 export const SectionListPage = ({ materialId }: SectionListPageProps) => {
   const query = useSectionsQuery(materialId);
   const data = query.data;
+  const navigate = useNavigate();
 
   // 이미 받은 목록이 있으면 다시 묻다가 실패해도 목록을 그대로 둔다. 첫 조회 실패만 오류 화면이다.
   if (!data && query.error?.code === 'DEFAULT_NOT_FOUND') return <NotFoundPage />;
+  if (!data && query.error?.code === 'MATERIAL_NOT_CONFIRMED')
+    return <Navigate to="/materials/$materialId/split" params={{ materialId }} replace />;
 
   let content: ReactNode;
   if (!data && query.isError) {
-    // 확정 전 자료(409 MATERIAL_NOT_CONFIRMED)도 지금은 여기서 보인다. 회차 나누기 화면으로 보내는 것은 경로를 이을 때 한다.
     content = (
       <div role="alert">
         <SplitHeading
@@ -96,6 +100,8 @@ export const SectionListPage = ({ materialId }: SectionListPageProps) => {
             const row = rows[index];
             if (!row) return null;
             const order = section.sectionOrder ?? index + 1;
+            const { sectionId } = section;
+            const opensTrace = row.action.activity === 'TYPING' && sectionId !== undefined;
             return (
               <li key={section.sectionId ?? order}>
                 <SectionRow
@@ -105,6 +111,16 @@ export const SectionListPage = ({ materialId }: SectionListPageProps) => {
                   keywords={section.keywords ?? []}
                   charCount={section.charCount ?? 0}
                   estimatedMinutes={section.estimatedMinutes ?? 0}
+                  onStart={
+                    opensTrace
+                      ? () =>
+                          void navigate({
+                            to: '/sections/$sectionId/trace',
+                            params: { sectionId },
+                            search: { materialId },
+                          })
+                      : undefined
+                  }
                 />
               </li>
             );
