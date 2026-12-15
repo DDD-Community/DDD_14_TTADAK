@@ -60,3 +60,38 @@
 - 남은 일:
   - 서버 기기에는 `postgres`만 떠 있다. #268이 병합되면 담당자가 런북 6단계로 비밀번호와 `api.env`의 값을 넣고 `api`를 띄운다.
   - 병합 뒤 서버 기기에서 런북 2단계(배포 폴더)를 한다. 백업은 이미 켜져 있다.
+
+## #262 도메인과 Nginx, HTTPS 구성
+- 한 일:
+  - CORS 허용 메서드에 `PUT`을, `ErrorCode`에 429와 503의 공통 코드를 더했다. 운영 Nginx 설정(`server/infra/nginx/conf.d/default.conf`)과 새 healthcheck, 런북 7단계 "바깥 연결"과 장애 대응을 더했다.
+  - 로컬에서 운영 Compose로 실행해 확인한 결과. 부르는 쪽은 `edge` 네트워크의 임시 `curl` 컨테이너다.
+    - AC-1: `/actuator/health`는 200 `UP`, 없는 자료와 없는 경로는 앱의 404(`X-Trace-Id`가 있다)였다.
+    - AC-2: `/v3/api-docs`, `/actuator/env`, `/`, `/api`, `/api/%2e%2e/actuator/env`가 404 `DEFAULT_NOT_FOUND`였고, 접속 기록의 `upstream_status`가 비어 앱에 닿지 않았다.
+    - AC-3: `Host: nginx:8080`은 응답 없이 끊겼다(`curl` exit 52).
+    - AC-4: 26MB 파일은 앱의 400 `MATERIAL_FILE_TOO_LARGE`, 30MB를 넘는 요청은 413 `DEFAULT_PAYLOAD_TOO_LARGE`였다. 길이를 알리지 않는(chunked) 33MB도 413이었다.
+    - AC-5: 업로드와 나누기를 합쳐 4번, 인증 6번, 그 밖의 API 21번까지 앱이 답하고 그다음은 429였다. 다른 IP는 모두 앱이 답했다.
+    - AC-6: 업로드의 한도를 넘긴 IP의 `GET /api/materials`와 사전 요청은 200이었다.
+    - AC-7: `api`가 없을 때, 멈춘 직후, 90초 동안 답하지 않는 임시 서버(60.04초에 끊김)에서 503이었다. `api`를 띄우니 Nginx를 다시 띄우지 않고 7초 뒤 200이었다.
+    - AC-9: Nginx의 404, 413, 429, 503과 앱의 응답에 `nosniff`가 하나이고 `Server: nginx`에 버전이 없었다. `Access-Control-Allow-Origin: *`는 Nginx가 만든 것에만 있었다.
+    - AC-10: `CF-Connecting-IP: 8.8.4.4`와 `X-Forwarded-For: 6.6.6.6`을 넣으니 앱이 받은 `X-Forwarded-For`는 `8.8.4.4` 하나였다. `app` 네트워크에서 넣은 `CF-Connecting-IP`는 믿지 않았다.
+    - AC-11: 접속 기록 149줄이 모두 유효한 JSON이고, 쿼리 문자열이 접속 기록과 에러 로그에 없었다. 503의 `upstream_status`는 502나 504였고, `api` 컨테이너가 없을 때만 비어 있었다.
+    - AC-16: 앱이 멈춘 동안의 사전 요청은 204와 허용 메서드 다섯, 헤더 둘이었다. 앱이 떠 있으면 앱이 200으로 답했다.
+  - AC-14(인터넷): HTTP는 301 `https://api.ddadak.cloud/api/x`, `https://ddadak.cloud/a/b?x=1`은 301 `https://www.ddadak.cloud/a/b?x=1`이었다. TLS 1.1은 `alert protocol version`으로 거절됐다. 같은 도구로 TLS 1.1 시험 서버에는 연결됐다.
+  - AC-13(서버 기기): `nginx`가 healthy로 떴고 포트를 밖에 열지 않았다. `cloudflared`를 띄우니 Tunnel 연결 4개가 등록됐다. 인터넷에서 `/`와 `/v3/api-docs`는 404 JSON, `/api/materials`와 `/actuator/health`는 503 JSON, 사전 요청은 204였다. `X-Forwarded-For: 6.6.6.6`을 넣은 요청의 접속 기록에는 부른 쪽의 공인 IP만 남았다.
+  - Cloudflare를 거친 한도(인터넷): 31MB 업로드는 413 JSON이었다. 업로드 주소를 빠르게 7번 부르니 5번째부터 429였다. 26MB 업로드 6번은 하나에 15~29초가 걸려 그 사이 한도가 다시 차서 429가 없었다.
+  - AI 리뷰의 차단 1건과 권고 4건을 모두 반영했다. Nginx와 앱의 CORS 목록을 견주는 `NginxPreflightTest`를 더했다. 리뷰 뒤의 수정은 리뷰어가 보지 않았다.
+  - 담당자가 서버 기기에서 12/14에 설치한 옛 `cloudflared` 서비스(root, `localhost:8080`)를 지웠다. 지운 뒤에도 API 연결은 그대로였다.
+- 사람이 정한 것:
+  - ADR-0016의 네임서버를 "프론트와 함께 쓰는 Cloudflare 계정"으로 고치고, AC-11에 "`api` 컨테이너가 없으면 비어 있다"를 더했다.
+  - Nginx가 요청에 든 `X-Forwarded-Host`와 `X-Forwarded-Port`를 지운다(리뷰의 확인 필요). 고치기 전에는 `evil.com`이 앱까지 갔고, 고친 뒤에는 가지 않았다.
+  - Cloudflare가 만드는 오류 화면(502, 1033)과 Nginx의 HTML 400은 JSON으로 바꾸지 않는다. 프론트가 JSON이 아닌 응답을 처리하게 PR 본문으로 알린다.
+- AI가 정한 것:
+  - Nginx의 에러 로그는 요청 줄을 쿼리 문자열까지 남긴다. 처리방침 제2조에 맞게 수준을 `crit`으로 올려 요청마다의 줄을 껐다. 앱에 닿지 못한 원인은 접속 기록의 `upstream_status`로 본다.
+- 막혔거나 교정받은 것:
+  - `location /api/`만 두니 `/api`가 404가 아니라 301이었다. 실행으로 찾아 `location = /api`를 더했다.
+  - Tunnel 토큰이 대화에 붙여졌다. 담당자에게 새로 발급해 달라고 했다.
+- 남은 일:
+  - 담당자가 Tunnel 토큰을 새로 발급해 서버 기기의 `cloudflared.env`에 넣는다. 같은 폴더에 남은 `cloudflared.env.save`도 지운다.
+  - 담당자가 Google OAuth의 "승인된 JavaScript 원본"에 `https://www.ddadak.cloud`가 있는지 확인한다.
+  - 서버 기기의 시험 컨테이너(`nginx`, `cloudflared`)와 시험 폴더를 지웠다. 병합 뒤 런북 2단계(배포 폴더)와 7단계로 다시 띄운다. 그때까지 `api.ddadak.cloud`는 1033이다.
+  - 프론트에 429와 503, JSON이 아닌 응답의 처리를 알린다(PR 본문).
