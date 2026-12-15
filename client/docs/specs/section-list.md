@@ -49,7 +49,7 @@ features/section-list/
 
 버튼 글자는 Figma 카드 변형을 따른다(위키의 "다시 하기"보다 Figma 우선).
 
-갈 단계가 따라쓰기면 `/sections/$sectionId/trace?materialId=`로 간다. `materialId`는 따라 쓰기 끝의 "회차 목록으로"가 돌아올 자료다(판 응답에 자료 id가 없다). 없으면(주소를 직접 열면) 내 자료로 간다. 빈칸·백지는 화면이 없어 버튼이 `aria-disabled`다.
+갈 단계가 따라쓰기면 `/materials/$materialId/sections/$sectionId/trace`로 간다. 따라 쓰기 끝의 "회차 목록으로"는 주소의 자료로 돌아온다(판 응답에 자료 id가 없어 주소에 둔다). 빈칸·백지는 화면이 없어 버튼이 `aria-disabled`다.
 
 ## 강조와 칩
 
@@ -70,3 +70,4 @@ features/section-list/
 - 2026-12-14: 내 자료 카드 버튼에서 들어오도록 연결.
 - 2026-12-14: 회차 확정 뒤 이 화면으로 오도록 연결.
 - 2026-12-15: 버튼 → 따라 쓰기, 409 → 회차 나누기, 따라 쓰기 끝 "회차 목록으로" → 이 화면 연결. 내 자료의 실패·확정 전 카드 버튼은 회차 나누기로 간다.
+- 2026-12-15: 따라 쓰기 경로를 `/materials/$materialId/sections/$sectionId/trace`로 바꿈(`?materialId=` 없앰).

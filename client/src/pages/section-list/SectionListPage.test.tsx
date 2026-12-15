@@ -61,7 +61,7 @@ const renderPage = () => {
       }),
       createRoute({
         getParentRoute: () => rootRoute,
-        path: '/sections/$sectionId/trace',
+        path: '/materials/$materialId/sections/$sectionId/trace',
         component: () => <h1>따라 쓰기</h1>,
       }),
     ]),
@@ -117,7 +117,7 @@ describe('SectionListPage', () => {
     expect(screen.queryByText(/시작하지 않았어요/)).not.toBeInTheDocument();
   });
 
-  it('따라쓰기로 가는 버튼은 그 회차의 따라 쓰기로 자료 id를 싣고 간다', async () => {
+  it('따라쓰기로 가는 버튼은 그 회차의 따라 쓰기로 간다', async () => {
     const user = userEvent.setup();
     server.use(getGetSectionsMockHandler(sectionsOf(section(1, '선사 시대', NONE))));
     const { router } = renderPage();
@@ -129,8 +129,7 @@ describe('SectionListPage', () => {
     );
 
     expect(await screen.findByRole('heading', { name: '따라 쓰기' })).toBeVisible();
-    expect(router.state.location.pathname).toBe('/sections/101/trace');
-    expect(router.state.location.search).toEqual({ materialId: 12 });
+    expect(router.state.location.pathname).toBe('/materials/12/sections/101/trace');
   });
 
   it('빈칸·백지로 가는 버튼은 화면이 없어 눌러도 가지 않는다', async () => {

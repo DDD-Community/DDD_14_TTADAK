@@ -16,7 +16,9 @@ import { markTutorialSeen } from '@/shared/lib/tutorialSeen';
 import { server } from '@/test/server';
 
 const renderPage = () => {
-  const rootRoute = createRootRoute({ component: () => <TraceStudyPage sectionId={3} /> });
+  const rootRoute = createRootRoute({
+    component: () => <TraceStudyPage materialId={12} sectionId={3} />,
+  });
   const router = createRouter({
     routeTree: rootRoute,
     history: createMemoryHistory({ initialEntries: ['/'] }),
@@ -58,7 +60,7 @@ describe('TraceStudyPage', () => {
     beforeEach(() => markTutorialSeen('trace'));
 
     // 한 문장짜리 판을 다 쓰고 완료 화면까지 간다.
-    const finishBoard = async (materialId?: number) => {
+    const finishBoard = async () => {
       // feature 내부의 테스트 핸들러는 페이지에서 쓸 수 없어 서버 봉투를 직접 만든다.
       const envelope = (data: unknown) =>
         HttpResponse.json({ result: 'SUCCESS', data, error: null });
@@ -93,17 +95,12 @@ describe('TraceStudyPage', () => {
           createRoute({
             getParentRoute: () => rootRoute,
             path: '/trace',
-            component: () => <TraceStudyPage sectionId={3} materialId={materialId} />,
+            component: () => <TraceStudyPage materialId={12} sectionId={3} />,
           }),
           createRoute({
             getParentRoute: () => rootRoute,
             path: '/materials/$materialId',
             component: () => <h1>회차 목록</h1>,
-          }),
-          createRoute({
-            getParentRoute: () => rootRoute,
-            path: '/',
-            component: () => <h1>내 자료</h1>,
           }),
         ]),
         history: createMemoryHistory({ initialEntries: ['/trace'] }),
@@ -122,16 +119,10 @@ describe('TraceStudyPage', () => {
       return router;
     };
 
-    it('회차 목록에서 들어왔으면 그 자료의 회차 목록으로 간다', async () => {
-      const router = await finishBoard(12);
+    it('그 자료의 회차 목록으로 간다', async () => {
+      const router = await finishBoard();
       expect(await screen.findByRole('heading', { name: '회차 목록' })).toBeVisible();
       expect(router.state.location.pathname).toBe('/materials/12');
-    });
-
-    it('자료를 모르면 내 자료로 간다', async () => {
-      const router = await finishBoard();
-      expect(await screen.findByRole('heading', { name: '내 자료' })).toBeVisible();
-      expect(router.state.location.pathname).toBe('/');
     });
   });
 });

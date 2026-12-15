@@ -115,9 +115,8 @@ export const SectionListPage = ({ materialId }: SectionListPageProps) => {
                     opensTrace
                       ? () =>
                           void navigate({
-                            to: '/sections/$sectionId/trace',
-                            params: { sectionId },
-                            search: { materialId },
+                            to: '/materials/$materialId/sections/$sectionId/trace',
+                            params: { materialId, sectionId },
                           })
                       : undefined
                   }

@@ -5,9 +5,9 @@ import { AppHeader } from '@/pages/app-header/AppHeader';
 import { Button, LoadingIndicator } from '@/shared/ui';
 
 export type TraceStudyPageProps = {
+  /** 끝난 뒤 "회차 목록으로"가 돌아갈 자료 */
+  materialId: number;
   sectionId: number;
-  /** 회차 목록에서 들어오면 있다. 없으면(주소를 직접 열면) "회차 목록으로"가 내 자료로 간다. */
-  materialId?: number;
 };
 
 /**
@@ -18,10 +18,7 @@ export const TraceStudyPage = ({ sectionId, materialId }: TraceStudyPageProps) =
   const query = useTraceStudyQuery(sectionId);
   const navigate = useNavigate();
   const goHome = () => void navigate({ to: '/' });
-  const goToList = () =>
-    materialId === undefined
-      ? goHome()
-      : void navigate({ to: '/materials/$materialId', params: { materialId } });
+  const goToList = () => void navigate({ to: '/materials/$materialId', params: { materialId } });
 
   return (
     <div className="min-h-dvh">

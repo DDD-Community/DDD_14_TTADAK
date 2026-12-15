@@ -5,7 +5,7 @@
 - 디자인 원문: Figma "1사이클 UI 최종" 페이지의 4.1.2 따라쓰기, 4.1.5 이어서 하기, 4.1.6 오류, 4.1.7 한/영 키 안내, 4.1.8 붙여넣기 막음, 4.1.10 100% 완료, 4.1.11 단계 완료. Figma와 위키가 다르면 Figma를 따른다.
 - 정책 원문: 위키 [따라 쓰기](../../../wiki/docs/policy/typing.md), [진행·이어서 하기](../../../wiki/docs/policy/progress.md).
 
-> 상태: 구현됨 (이슈 #201). 경로는 `/sections/$sectionId/trace`, 코드는 `src/pages/trace-study/`와 `src/features/transcription/components/`에 있다.
+> 상태: 구현됨 (이슈 #201). 경로는 `/materials/$materialId/sections/$sectionId/trace`(로그인 필요), 코드는 `src/pages/trace-study/`와 `src/features/transcription/components/`에 있다.
 
 ## 구성
 
@@ -91,7 +91,7 @@ Figma 4.1.11(위키 4.6). 보드 자리에 그린다(`TraceEnd`). 헤더는 그�
 2. 앞 방문 정확도는 `accuracyPercent`로 조각을 만들어 채운다(`toTranscriptionSentences`). BE가 문장별 기록이나 칸 수 합계를 주면 이 함수만 바꾼다.
 3. 이어 하기 위치(`PATCH /study-records/{id}`의 `lastOpenedSeq`)는 처음 연 문장이 서버 값과 다를 때, 문장을 열 때, ✕를 누를 때 남긴다(`useLastOpenedSeqSaver`). 서버 값과 같거나 0이면 보내지 않고, 기다리지 않으며 실패를 알리지 않는다. `STUDY_RECORD_NOT_IN_PROGRESS`(409)를 받으면 더 보내지 않는다.
 4. 단계 완료 화면에 들어가면 칸 수 남기기를 다시 불러 쓴 글자 수를 받는다.
-5. ✕는 내 자료(`/`)로 간다. 단계 완료 화면의 회차 목록으로는 주소의 `?materialId=`(회차 목록에서 들어올 때 싣는다)가 있으면 그 자료의 회차 목록으로, 없으면 내 자료로 간다. 나가기 확인 창, 문장 기록 보내기는 아직 없다.
+5. ✕는 내 자료(`/`)로 간다. 단계 완료 화면의 회차 목록으로는 주소의 자료(`$materialId`) 회차 목록으로 간다. 나가기 확인 창, 문장 기록 보내기는 아직 없다.
 
 ## 화면 크기
 
@@ -104,3 +104,4 @@ Figma는 1920×1080만 있다. 카드 높이는 화면 높이에 맞춰 480–74
 - 2026-12-14: 단계 끝 화면(Figma 4.1.11·4.1.12) 추가. 남은 문장 토스트를 화면으로 바꿈.
 - 2026-12-14: 건너뛴 문장 화면을 없애고, 남은 문장이 있어도 단계 완료 화면을 보임. 쓴 글자 수는 서버 값으로 받음.
 - 2026-12-15: 회차 목록으로 버튼을 회차 목록 화면과 연결(`?materialId=`).
+- 2026-12-15: 경로를 `/materials/$materialId/sections/$sectionId/trace`로 바꾸고 로그인 가드 아래로 옮김.

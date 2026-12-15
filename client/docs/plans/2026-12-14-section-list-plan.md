@@ -120,6 +120,7 @@ Figma 컴포넌트 "진행". 글자는 `Caption/14 SemiBold`.
 - [x] 7. `pnpm verify`, client-verify-ui로 브라우저 확인(실제 서버로 처음 시작, MSW 응답으로 돌아왔을 때), Figma와 대조.
 - [x] 8. spec 갱신: 화면 동작(버튼 표, active 규칙, 칩 상태)을 `specs/`에 옮기고, `client-architecture`에 라우트와 feature의 `lib/` 폴더를 적는다. PR 본문 초안.
 - [x] 9. 남은 경로 연결(12/15 HaYeong 요청, main 병합 뒤): 회차 카드 버튼 → 따라 쓰기(`/sections/$sectionId/trace`, 따라쓰기로 가는 버튼만. 빈칸·백지는 화면이 없어 그대로 막음), 409 → 회차 나누기, 내 자료 실패·확정 전 카드 → 회차 나누기, 따라 쓰기 끝의 "회차 목록으로" → 회차 목록(따라 쓰기 주소에 `?materialId=`를 싣고 없으면 내 자료로).
+- [x] 10. 경로 정리(12/15 HaYeong 요청): 따라 쓰기를 `/materials/$materialId/sections/$sectionId/trace`로 옮겨 `?materialId=`를 없애고, 로그인 가드 밖이던 자료 넣기·회차 나누기·따라 쓰기를 `routes/_authenticated/` 아래로 옮김.
 
 ## 검증 방법
 
@@ -137,3 +138,4 @@ Figma 컴포넌트 "진행". 글자는 `Caption/14 SemiBold`.
 - 2026-12-14: HaYeong 요청으로 회차 확정 뒤 이동(`CONFIRMED_DESTINATION`, 이미 확정한 자료의 split 주소 포함)을 회차 목록으로 연결. 남은 연결: 버튼·칩 → 따라 쓰기, 409 → 회차 나누기.
 - 2026-12-15: main(#254 따라 쓰기 UI 등) 병합, `client-ui-components`·`routeTree.gen.ts` 충돌 해결. 9단계 시작.
 - 2026-12-15: 9단계 구현·테스트. 내 자료 테스트 "카드의 버튼을 누르면 고르지 않는다"는 눌리는 카드 버튼이 모두 다른 화면으로 가게 돼 화면에서 확인할 수 없어 키보드 고르기만 남기고, 그 검증은 `MaterialCard` 단위 테스트로 옮김(리뷰 반영). 따라 쓰기 "회차 목록으로" 이동 테스트 추가.
+- 2026-12-15: 10단계. 판 응답에 자료 id가 없어(서버 `Section`에는 있음) 주소에 자료 id를 두는 쪽으로 정함. 자료 id 없는 따라 쓰기 주소가 없어져 "자료를 모르면 내 자료로" 테스트를 지움.
