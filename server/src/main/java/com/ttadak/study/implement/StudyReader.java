@@ -1,6 +1,10 @@
 package com.ttadak.study.implement;
 
+import com.ttadak.section.domain.TypingSectionIds;
 import com.ttadak.shared.entity.EntityStatus;
+import com.ttadak.study.domain.Activity;
+import com.ttadak.study.domain.StudyRecord;
+import com.ttadak.study.domain.TypingRecords;
 import com.ttadak.study.infrastructure.StudyRecordRepository;
 import java.util.Collection;
 import java.util.HashSet;
@@ -23,6 +27,17 @@ public class StudyReader {
         );
 
         return new HashSet<>(startedMaterialIds);
+    }
+
+    /** 받은 회차들의 따라 쓰기 판으로 진행 중인 회차와 완료한 회차를 찾는다. 회차는 요청한 회원의 자료에서 읽은 것이라 회원으로 거르지 않는다. */
+    public TypingSectionIds findTypingSectionIds(Collection<Long> sectionIds) {
+        List<StudyRecord> studyRecords = studyRecordRepository.findBySectionIdInAndActivityAndStatus(
+            sectionIds,
+            Activity.TYPING,
+            EntityStatus.ACTIVE
+        );
+
+        return new TypingRecords(studyRecords).toTypingSectionIds();
     }
 
 }

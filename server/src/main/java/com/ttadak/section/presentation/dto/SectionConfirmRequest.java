@@ -28,11 +28,11 @@ public record SectionConfirmRequest(
         @NotNull(message = "회차 제목은 비어 있을 수 없습니다.")
         String title,
 
-        @ArraySchema(arraySchema = @Schema(description = "키워드. 1개 이상 3개 이하다. 한 회차에 같은 키워드는 하나만 보낸다"), schema = @Schema(description = "키워드 하나. 앞뒤 공백을 지운 뒤 1자 이상 12자 이하이고, 그 회차의 글에 그대로 있어야 한다", example = "고인돌"))
+        @ArraySchema(arraySchema = @Schema(description = "키워드. 3개 이하다. 한 회차에 같은 키워드는 하나만 보낸다. 남는 키워드가 없으면 글의 첫 낱말(앞의 12자까지)을 저장한다"), schema = @Schema(description = "키워드 하나. 앞뒤 공백을 지운 뒤 1자 이상 12자 이하다. 그 회차의 글에 없으면 저장하지 않는다", example = "고인돌"))
         @NotNull(message = "키워드는 비어 있을 수 없습니다.")
         List<@NotNull(message = "키워드는 비어 있을 수 없습니다.") String> keywords,
 
-        @Schema(description = "회차의 글. 받은 그대로 저장한다. 회차가 2개 이상이면 600자 이상 1,800자 이하다. 회차가 1개이면 길이를 검사하지 않는다. 글자 수는 공백을 세고 줄바꿈을 세지 않는다", example = "구석기 시대 사람들은 뗀석기를 쓰며...")
+        @Schema(description = "회차의 글. 받은 그대로 저장한다. 글자 수는 공백을 세고 줄바꿈을 세지 않는다", example = "구석기 시대 사람들은 뗀석기를 쓰며...")
         @NotNull(message = "회차의 글은 비어 있을 수 없습니다.")
         String content
     ) {

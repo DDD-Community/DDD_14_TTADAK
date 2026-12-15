@@ -11,6 +11,7 @@ import com.ttadak.section.domain.Draft;
 import com.ttadak.section.domain.Section;
 import com.ttadak.section.domain.Sections;
 import com.ttadak.section.domain.SplitMethod;
+import com.ttadak.section.domain.TypingSectionIds;
 import com.ttadak.section.implement.AdjustedSection;
 import com.ttadak.section.implement.DraftMaker;
 import com.ttadak.section.implement.DraftManager;
@@ -19,6 +20,7 @@ import com.ttadak.section.implement.SectionManager;
 import com.ttadak.section.implement.SectionReader;
 import com.ttadak.section.implement.SplitSource;
 import com.ttadak.section.implement.SplitSourceReader;
+import com.ttadak.study.implement.StudyReader;
 import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -36,6 +38,7 @@ public class SectionService {
     private final MaterialReader materialReader;
     private final DraftReader draftReader;
     private final SectionReader sectionReader;
+    private final StudyReader studyReader;
 
     /** 자료를 SPLITTING이나 REFINING으로 바꾸고 바로 돌려준다. 초안은 커밋 뒤에 요청과 따로 만든다. */
     public Material resplit(Long memberId, ResplitDraft resplitDraft) {
@@ -95,7 +98,9 @@ public class SectionService {
 
         Sections sections = sectionReader.findAll(materialId);
 
-        return MaterialSections.of(material, sections);
+        TypingSectionIds typingSectionIds = studyReader.findTypingSectionIds(sections.sectionIds());
+
+        return MaterialSections.of(material, sections, typingSectionIds);
     }
 
 }

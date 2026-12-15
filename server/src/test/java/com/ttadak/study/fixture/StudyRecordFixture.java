@@ -49,7 +49,11 @@ public final class StudyRecordFixture {
     public StudyRecord create() {
         StudyRecord studyRecord = StudyRecord.start(memberId, sectionId, activity, now);
         ReflectionTestUtils.setField(studyRecord, "id", id);
-        ReflectionTestUtils.setField(studyRecord, "completedAt", completedAt);
+        // 완료 시각이 있으면 끝낸 판이다.
+        if (completedAt != null) {
+            ReflectionTestUtils.setField(studyRecord, "completedAt", completedAt);
+            ReflectionTestUtils.setField(studyRecord, "inProgress", null);
+        }
 
         return studyRecord;
     }

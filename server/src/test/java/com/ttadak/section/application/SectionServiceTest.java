@@ -24,6 +24,8 @@ import com.ttadak.section.domain.Section;
 import com.ttadak.section.domain.SectionSummary;
 import com.ttadak.section.domain.Sentence;
 import com.ttadak.section.domain.SplitMethod;
+import com.ttadak.section.domain.StepStatus;
+import com.ttadak.section.domain.TypingSectionIds;
 import com.ttadak.section.implement.SplitSection;
 import com.ttadak.section.infrastructure.SectionRepository;
 import com.ttadak.section.infrastructure.SentenceRepository;
@@ -33,6 +35,8 @@ import com.ttadak.shared.FakeSectionsConfirmedListener;
 import com.ttadak.shared.IntegrationTest;
 import com.ttadak.shared.error.CustomException;
 import com.ttadak.shared.error.ErrorCode;
+import com.ttadak.study.fixture.StudyRecordFixture;
+import com.ttadak.study.infrastructure.StudyRecordRepository;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
@@ -70,6 +74,7 @@ class SectionServiceTest {
     private final FakeSectionSplitter sectionSplitter;
     private final FakeSectionsConfirmedListener sectionsConfirmedListener;
     private final JdbcTemplate jdbcTemplate;
+    private final StudyRecordRepository studyRecordRepository;
 
     @BeforeEach
     void clearFakes() {
@@ -349,7 +354,7 @@ class SectionServiceTest {
             materialId,
             List.of(
                 ConfirmSection.of("구석기 시대", List.of("가"), "가".repeat(600)),
-                ConfirmSection.of("신석기 시대", List.of("나"), "나".repeat(599))
+                ConfirmSection.of("가".repeat(31), List.of("나"), "나".repeat(600))
             )
         );
 
@@ -407,6 +412,47 @@ class SectionServiceTest {
         assertThat(materialSections.sections().sections())
             .extracting(SectionSummary::sectionOrder, SectionSummary::title)
             .containsExactly(tuple(1, "구석기 시대"), tuple(2, "신석기 시대"));
+    }
+
+    @Covers("166:AC-6")
+    @Test
+    void 연_적_없는_회차와_진행_중인_회차와_완료한_회차가_있는_자료의_회차_목록을_조회하면_회차마다_자기의_따라_쓰기_상태를_돌려준다() {
+        Material material = materialRepository.save(
+            MaterialFixture.material()
+                .memberId(MEMBER_ID)
+                .processingStatus(ProcessingStatus.CONFIRMED)
+                .create()
+        );
+        List<Section> sections = sectionRepository.saveAll(
+            List.of(
+                Section.confirm(material.getId(), 1, adjustedSection("구석기 시대", FIRST_TEXT)),
+                Section.confirm(material.getId(), 2, adjustedSection("신석기 시대", SECOND_TEXT)),
+                Section.confirm(material.getId(), 3, adjustedSection("청동기 시대", FIRST_TEXT))
+            )
+        );
+        Long notStartedId = sections.get(0).getId();
+        Long inProgressId = sections.get(1).getId();
+        Long completedId = sections.get(2).getId();
+        studyRecordRepository.saveAll(
+            List.of(
+                StudyRecordFixture.studyRecord()
+                    .memberId(MEMBER_ID)
+                    .sectionId(inProgressId)
+                    .create(),
+                StudyRecordFixture.studyRecord()
+                    .memberId(MEMBER_ID)
+                    .sectionId(completedId)
+                    .completedAt(LocalDateTime.of(2026, 12, 12, 10, 0))
+                    .create()
+            )
+        );
+
+        MaterialSections materialSections = sectionService.findSections(MEMBER_ID, material.getId());
+
+        TypingSectionIds typingSectionIds = materialSections.typingSectionIds();
+        assertThat(typingSectionIds.stepsOf(notStartedId).getFirst().status()).isEqualTo(StepStatus.NOT_STARTED);
+        assertThat(typingSectionIds.stepsOf(inProgressId).getFirst().status()).isEqualTo(StepStatus.IN_PROGRESS);
+        assertThat(typingSectionIds.stepsOf(completedId).getFirst().status()).isEqualTo(StepStatus.COMPLETED);
     }
 
     @Covers("93:AC-2")

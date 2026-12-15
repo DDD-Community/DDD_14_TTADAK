@@ -55,14 +55,16 @@ public class Section extends BaseEntity {
         validateTitle(draftSection.title(), field + ".title");
         // 빈 글에는 어떤 키워드도 없으므로, 글을 키워드보다 먼저 본다.
         validateContent(draftSection.content(), field + ".content");
-        validateKeywords(draftSection.keywords(), draftSection.content(), field + ".keywords");
+        validateReceivedKeywords(draftSection.keywords(), field + ".keywords");
+        List<String> keywords = draftSection.keywordsInContent();
+        validateKeptKeywords(keywords, field + ".keywords");
 
         Section section = new Section();
 
         section.materialId = requireNonNull(materialId, "materialId");
         section.sectionOrder = sectionOrder;
         section.title = draftSection.title();
-        section.keywords = draftSection.keywords();
+        section.keywords = keywords;
         section.content = List.of(new SectionText(draftSection.content()));
         section.characterCount = draftSection.characterCount();
 
@@ -129,30 +131,32 @@ public class Section extends BaseEntity {
         }
     }
 
-    /** 키워드는 1개 이상 3개 이하이고, 하나는 1자 이상 12자 이하다. 같은 키워드가 없고, 그 회차의 글에 그대로 있다 (R-SECTION-6). 글자는 NFC로 합쳐 견준다. */
-    private static void validateKeywords(List<String> keywords, String content, String field) {
-        if (keywords.isEmpty() || keywords.size() > MAX_KEYWORD_COUNT) {
-            throw CustomException.validation(field, "키워드는 1개 이상 3개 이하여야 합니다.");
+    /** 받은 키워드는 3개 이하이고, 하나는 1자 이상 12자 이하다 (R-SECTION-6). 긴 키워드를 글에서 찾지 않도록 글과 견주기 전에 검사한다. */
+    private static void validateReceivedKeywords(List<String> keywords, String field) {
+        if (keywords.size() > MAX_KEYWORD_COUNT) {
+            throw CustomException.validation(field, "키워드는 3개 이하여야 합니다.");
         }
 
-        List<String> normalizedKeywords = keywords.stream()
-            .map(keyword -> Normalizer.normalize(keyword, Normalizer.Form.NFC))
-            .toList();
-        boolean hasInvalidLength = normalizedKeywords.stream()
+        boolean hasInvalidLength = keywords.stream()
             .anyMatch(keyword -> keyword.isBlank() || CharacterCount.of(keyword) > MAX_KEYWORD_LENGTH);
         if (hasInvalidLength) {
             throw CustomException.validation(field, "키워드는 1자 이상 12자 이하여야 합니다.");
         }
+    }
 
-        boolean hasDuplicate = normalizedKeywords.stream().distinct().count() < normalizedKeywords.size();
-        if (hasDuplicate) {
-            throw CustomException.validation(field, "한 회차에 같은 키워드를 넣을 수 없습니다.");
+    /** 저장하는 키워드는 비어 있지 않고 서로 다르다 (R-SECTION-6). 첫 낱말이 없는 글은 빈 키워드가 된다. */
+    private static void validateKeptKeywords(List<String> keywords, String field) {
+        boolean hasBlank = keywords.stream().anyMatch(String::isBlank);
+        if (hasBlank) {
+            throw CustomException.validation(field, "키워드는 1자 이상 12자 이하여야 합니다.");
         }
 
-        String normalizedContent = Normalizer.normalize(content, Normalizer.Form.NFC);
-        boolean isInContent = normalizedKeywords.stream().allMatch(normalizedContent::contains);
-        if (!isInContent) {
-            throw CustomException.validation(field, "키워드는 그 회차의 글에 있는 낱말이어야 합니다.");
+        long distinctCount = keywords.stream()
+            .map(keyword -> Normalizer.normalize(keyword, Normalizer.Form.NFC))
+            .distinct()
+            .count();
+        if (distinctCount < keywords.size()) {
+            throw CustomException.validation(field, "한 회차에 같은 키워드를 넣을 수 없습니다.");
         }
     }
 
