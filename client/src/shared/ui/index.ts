@@ -1,5 +1,5 @@
 export { Icon, type IconProps } from '@/shared/ui/Icon';
-export { Chip, type ChipProps } from '@/shared/ui/Chip';
+export { Chip, type ChipProps, type ChipTone } from '@/shared/ui/Chip';
 export { Button, type ButtonProps } from '@/shared/ui/Button';
 export { buttonClassName, type ButtonSize, type ButtonVariant } from '@/shared/ui/button-class';
 export { FileIconCluster } from '@/shared/ui/FileIconCluster';

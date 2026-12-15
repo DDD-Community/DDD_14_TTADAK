@@ -13,13 +13,17 @@ src/
 ├─ routes/            파일 기반 라우트 정의 (TanStack Router)
 │  ├─ __root.tsx      루트 레이아웃·404·에러 경계
 │  ├─ _authenticated/ 로그인이 필요한 화면. route.tsx의 beforeLoad가 가드다
-│  │  └─ index.tsx    `/`
+│  │  ├─ index.tsx    `/` 내 자료
+│  │  ├─ upload.tsx   `/upload` 자료 넣기
+│  │  ├─ materials.$materialId.split.tsx  `/materials/$materialId/split` 회차 나누기
+│  │  ├─ materials.$materialId.index.tsx  `/materials/$materialId` 회차 목록
+│  │  └─ materials.$materialId.sections.$sectionId.trace.tsx  `/materials/$materialId/sections/$sectionId/trace` 따라 쓰기
 │  ├─ login/          `/login` (공개)
 │  └─ -components/    라우트에서만 쓰는 컴포넌트 (`-` 접두사는 라우트 트리에서 빠진다)
 ├─ pages/             라우트 단위 화면. features를 조립한다
 │  └─ <name>/         <Name>Page.tsx + 이 페이지에서만 쓰는 하위 컴포넌트
 ├─ features/          기능 단위 UI·훅·API·상태
-│  └─ <name>/         components/ hooks/ api/ store/ index.ts
+│  └─ <name>/         components/ hooks/ api/ store/ lib/(순수 함수) index.ts
 ├─ shared/            도메인과 무관한 공용 코드
 │  ├─ api/            API 클라이언트(client.ts)와 openapi 생성 코드(generated/) → client-api
 │  ├─ assets/         Figma·디자이너 정리본의 공용 SVG (로고, 아이콘)
@@ -69,6 +73,8 @@ src/
 
 ## 변경 이력
 
+- 2026-12-15: 자료 넣기·회차 나누기·따라 쓰기를 로그인 가드 아래로 옮김. 따라 쓰기 경로를 `/sections/$sectionId/trace`에서 `/materials/$materialId/sections/$sectionId/trace`로 바꿈.
+- 2026-12-14: 회차 목록 라우트(`/materials/$materialId`) 추가. feature 폴더 목록에 순수 함수용 `lib/`를 적음.
 - 2026-12-14: 로그인한 사용자가 `/login`에 들어오면 `/`로 보냄.
 - 2026-12-10: 로그인 가드 추가. 로그인이 필요한 라우트는 `routes/_authenticated/` 아래에 두고, `/login?redirect=`로 원래 화면에 돌아간다.
 - 2026-12-10: feature의 zustand store 폴더 이름을 `model/`에서 `store/`로 바꿈. 첫 feature `auth` 추가 ([ADR 0009](../adr/0009-google-login.md)).

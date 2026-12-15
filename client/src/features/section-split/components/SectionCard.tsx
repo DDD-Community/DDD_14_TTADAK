@@ -1,7 +1,7 @@
 import { useId, useState, type ReactNode } from 'react';
 
 import { TitleEditor } from '@/features/section-split/components/TitleEditor';
-import { formatMinutes } from '@/features/section-split/lib/estimate';
+import { formatMinutes } from '@/shared/lib/minutes';
 import { formatCharCount } from '@/shared/lib/charCount';
 import { Chip } from '@/shared/ui';
 

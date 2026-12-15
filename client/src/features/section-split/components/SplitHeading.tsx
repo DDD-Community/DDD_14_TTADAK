@@ -9,7 +9,8 @@ export type SplitSource = {
 
 export type SplitHeadingProps = {
   title: string;
-  description: string;
+  /** 없으면 설명 줄을 그리지 않는다. */
+  description?: string;
   /** 올린 자료 칩. 모르면(내 자료에서 다시 들어오면) 칩을 그리지 않는다. */
   source?: SplitSource;
   /** 오른쪽 위 버튼 자리 */
@@ -32,7 +33,7 @@ export const SplitHeading = ({ title, description, source, actions }: SplitHeadi
         </p>
       )}
       <h1 className="text-heading-40 font-bold text-primary">{title}</h1>
-      <p className="text-caption-18 font-bold text-secondary">{description}</p>
+      {description && <p className="text-caption-18 font-bold text-secondary">{description}</p>}
     </div>
     {actions && <div className="flex flex-wrap gap-3">{actions}</div>}
   </div>

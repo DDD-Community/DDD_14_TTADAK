@@ -77,6 +77,29 @@ describe('router', () => {
     expect(router.state.location.pathname).toBe('/');
   });
 
+  it('따라 쓰기 주소의 자료·회차 id가 숫자면 따라 쓰기를 연다', async () => {
+    signIn();
+    server.use(http.post('*/sections/:sectionId/study-records', () => new Promise(() => {})));
+    renderAt('/materials/1/sections/2/trace');
+
+    expect(await screen.findByText('따라 쓰기를 여는 중')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('heading', { name: '페이지를 찾을 수 없어요' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it.each(['/materials/abc/sections/2/trace', '/materials/1/sections/abc/trace'])(
+    '따라 쓰기 주소 %s처럼 id가 숫자가 아니면 404 화면을 보여 준다',
+    async (path) => {
+      signIn();
+      renderAt(path);
+
+      expect(
+        await screen.findByRole('heading', { name: '페이지를 찾을 수 없어요' }),
+      ).toBeInTheDocument();
+    },
+  );
+
   it('화면에서 에러가 나면 에러 화면을 보여 주고, 다시 시도하면 화면을 다시 그린다', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     vi.spyOn(console, 'warn').mockImplementation(() => {});
@@ -102,6 +125,17 @@ describe('로그인 가드', () => {
     expect(router.state.location.pathname).toBe('/login');
     expect(router.state.location.search).toEqual({ redirect: '/?tab=recent' });
   });
+
+  it.each(['/upload', '/materials/1/split', '/materials/1/sections/2/trace'])(
+    '로그인하지 않고 %s에 들어오면 원래 주소를 redirect에 담아 로그인 화면으로 보낸다',
+    async (path) => {
+      const router = renderAt(path);
+
+      expect(await screen.findByRole('heading', { name: '로그인' })).toBeInTheDocument();
+      expect(router.state.location.pathname).toBe('/login');
+      expect(router.state.location.search).toEqual({ redirect: path });
+    },
+  );
 
   it('로그인하면 redirect의 원래 주소로 돌아간다', async () => {
     server.use(getLoginMockHandler({ accessToken: 'access', refreshToken: 'refresh' }));
