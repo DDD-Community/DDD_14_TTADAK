@@ -53,6 +53,7 @@ services:
   postgres:
     <<: *common
     image: postgres:18.7
+    command: ["postgres", "-c", "timezone=Asia/Seoul", "-c", "log_connections=on", "-c", "log_disconnections=on"]
     env_file: ../../../env/postgres.env
     environment:
       POSTGRES_DB: ddadak
