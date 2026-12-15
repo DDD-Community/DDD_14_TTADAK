@@ -1,6 +1,6 @@
 # 따라 쓰기 로직
 
-필사 따라 쓰기(SCR-TRN-02)의 판정·진행·정확도 로직과, 화면이 이 로직에 붙는 경계다. 화면 구현은 따로 쓰는 UI spec이 정한다.
+필사 따라 쓰기(SCR-TRN-02)의 판정·진행·정확도 로직과, 화면이 이 로직에 붙는 경계다. 화면 구현은 [따라 쓰기 화면](transcription-trace-ui.md)이 정한다.
 
 - 정책 원문: 위키 [따라 쓰기](../../../wiki/docs/policy/typing.md)(LOG-701–713), [진행·이어서 하기](../../../wiki/docs/policy/progress.md)(LOG-901–913). 정책 값이 다르면 위키가 맞다.
 - 용어: 서버 도메인 [학습](../../../server/docs/domain/study.md)·[회차](../../../server/docs/domain/section.md)과 맞춘다. 규칙은 아래 [용어](#용어).
@@ -60,7 +60,7 @@ features/transcription/
 - feature 이름은 `transcription`(필사)이다. 따라 쓰기는 서버 `Activity`의 `TRACE`라서 하위 폴더 이름을 `trace`로 둔다.
 - `model/trace/` 안의 `Transcription*` 이름(`TranscriptionState`, `useTranscription` 등)은 지금 따라 쓰기 판만 가리킨다. 빈칸·백지가 붙으면 그 판의 이름을 따로 붙이고, 그때 공통부를 뽑으며 이 이름을 다시 정한다.
 - `model/`에는 스토어가 아니라 순수 로직을 둔다. 상태는 한 화면에서만 쓰는 지역 상태라 zustand를 쓰지 않고 훅(`useTranscription`)이 든다([client-architecture](client-architecture.md)의 "클라이언트 상태는 zustand"는 여러 곳에서 함께 쓰는 상태에 해당한다).
-- 밖(pages)에는 `features/transcription/index.ts`로 `useTranscription`과 `TranscriptionHandlers`, 타입(`TranscriptionSentence`·`TranscriptionState`·`SentenceState`·`Cell`·`CellStatus`·`SentenceRecordValues`·`ShakeReason`), 셀렉터(`transcriptionAccuracy`, `progressPercent`, `hanEngHint`)만 공개한다. 셀렉터가 상태 타입을 받으므로 상태 타입도 공개한다. 판정 코어(`toTarget`·`judge`·`accuracy`)는 빈칸이 쓰게 되면 그때 공개한다.
+- 밖(pages)에는 `features/transcription/index.ts`로 `useTranscription`과 `TranscriptionHandlers`, 타입(`TranscriptionSentence`·`TranscriptionState`·`SentenceState`·`Cell`·`CellStatus`·`SentenceRecordValues`·`ShakeReason`), 셀렉터(`transcriptionAccuracy`, `progressPercent`, `remainingCount`, `hanEngHint`), 화면 컴포넌트 `TraceBoard`(`TraceBoardProps`)와 API 훅 `useTraceStudyQuery`(`TraceStudy`)만 공개한다. 셀렉터가 상태 타입을 받으므로 상태 타입도 공개한다. 판정 코어(`toTarget`·`judge`·`accuracy`)는 빈칸이 쓰게 되면 그때 공개한다.
 - `target`·`judge`·`accuracy`는 단계를 모른다. 빈칸은 이 셋을 쓰고, 무엇을 가릴지(마스킹)와 힌트 단계는 빈칸 쪽 표시 층에서 더한다.
 - `sentence`·`transcription`은 따라 쓰기 전용이다. 빈칸이 같은 흐름을 쓰게 되면 그때 공통부를 뽑는다.
 - 모든 step은 순수 함수다. 시각은 액션에 `at`(ms)으로 받는다.
@@ -73,6 +73,9 @@ type Cell = { index: number; char: string; status: CellStatus };
 
 // 바꿈 표 → 칠 수 없는 글자·한자 괄호·칸 경계 제거 → 공백 정리·trim
 declare function toTarget(text: string): string;
+// 원문을 조각으로 나눠 조각마다 칠 글의 어느 글자가 되는지 낸다. 조각의 target을 이으면 toTarget(text)
+// 화면이 원문을 그대로 보이며 칸을 칠하는 데 쓴다(LOG-702). 어긋나는 드문 원문은 문장 전체를 한 조각으로 낸다
+declare function toTargetSegments(text: string): { text: string; target: string }[];
 // 바꿈 표 → 칠 수 없는 글자 제거 → 겹친 공백 하나로, 맨 앞 공백 제거 (끝 공백은 남김)
 // 칸 경계 ` / `와 한자만 든 괄호는 칠 글에서만 지운다. 친 글의 `/`는 그대로 비교해 틀림이 된다(위키 6장 3단계)
 declare function normalizeTyped(raw: string): string;
@@ -173,7 +176,7 @@ declare function initTranscription(
 - 문장을 열 때마다 `current`는 빈 상태로 새로 만든다(LOG-709). 이동으로 문장 상태(씀·안 씀)는 바뀌지 않는다(LOG-908).
 - 지금 문장이 `matched`가 되면 `written: true`로 하고, 같은 처리 안에서 다음 문장을 연다. 넘어가는 모션 중에 친 키는 이미 다음 문장의 입력이 된다(LOG-707).
 - 이미 씀인 문장을 다시 쳐서 일치해도 `matched`를 낸다. 이펙트에 `wasWritten: true`를 붙여, 보내는 쪽이 넣을지 고를 수 있게 한다(아래 [참고: 결과 보내기](#참고-결과-보내기-이-모듈-밖)).
-- 셀렉터: `progressPercent(state)`(LOG-902, 글자 수는 칠 글 길이로 센다. 정수 % 내림이되 하나라도 썼으면 1% 이상, 다 썼을 때만 100%. 칠 문장이 없는 판은 100), 정확도(아래 [정확도](#정확도)).
+- 셀렉터: `remainingCount(state)`(LOG-904의 남은 문장 수. 안 쓴 칠 문장 수), `progressPercent(state)`(LOG-902, 글자 수는 칠 글 길이로 센다. 정수 % 내림이되 하나라도 썼으면 1% 이상, 다 썼을 때만 100%. 칠 문장이 없는 판은 100), 정확도(아래 [정확도](#정확도)).
 
 ### 어느 문장을 여나 (설계자 판단)
 
@@ -273,3 +276,4 @@ LOG-910의 보내기와 다시 보내기는 이 모듈 범위가 아니다. 따�
 
 - 2026-12-11: 최초 작성과 구현. 상태를 리듀서 + 이펙트로 둠 ([ADR 0010](../adr/0010-transcription-reducer-effects.md)). 구현하며 정한 것: `sentenceAccuracy`를 `sentence.ts`에 둠, 정확도 중복 세기 방지, 진행률 1%·100% 규칙, `durationSec` 반올림, 공개 목록 확장.
 - 2026-12-14: 정확도를 #195 결정(LOG-710, 12/12)대로 바꿈. 마치지 않고 떠난 문장은 빼고, 이미 씀인 문장은 처음 결과를 유지. 기준을 처음 판정으로 정해 `AccuracyBasis`와 `currentCorrect`를 없앰.
+- 2026-12-14: 화면을 붙이며 `remainingCount`, `TraceBoard`·`useTraceStudyQuery`를 공개하고, 원문을 그대로 보이며 칸을 칠하기 위한 `toTargetSegments`(원문 조각 ↔ 칠 글)를 `target.ts`에 더함.

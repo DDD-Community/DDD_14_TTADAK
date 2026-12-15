@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   initTranscription,
   progressPercent,
+  remainingCount,
   transcriptionAccuracy,
   transcriptionStep,
   type TranscriptionAction,
@@ -275,5 +276,12 @@ describe('progressPercent', () => {
 
   it('칠 문장이 없는 판은 100%다', () => {
     expect(percent([s(1, '光合成')])).toBe(100);
+  });
+});
+
+describe('remainingCount', () => {
+  it('안 쓴 칠 문장만 센다', () => {
+    const state = initTranscription([s(1, '光合成'), s(2, '가', true), s(3, '나'), s(4, '다')], 0);
+    expect(remainingCount(state)).toBe(2);
   });
 });

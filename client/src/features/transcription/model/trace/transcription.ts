@@ -189,6 +189,11 @@ export function transcriptionStep(
   return handleSentenceAction(state, action);
 }
 
+/** 안 쓴 칠 문장 수(LOG-904의 n). 칠 글이 없는 문장은 씀으로 두어 세지 않는다 */
+export function remainingCount(state: TranscriptionState): number {
+  return countUnwritten(state.sentences);
+}
+
 /** 단계 진행률(LOG-902). 하나라도 썼으면 1% 이상, 다 썼을 때만 100%다 */
 export function progressPercent(state: TranscriptionState): number {
   let total = 0;

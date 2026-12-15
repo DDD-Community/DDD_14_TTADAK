@@ -67,6 +67,51 @@ export function toTarget(text: string): string {
   return keepTypable(withoutSkipped).replace(MULTIPLE_SPACES, ' ').trim();
 }
 
+/** 원문 조각과 그 조각이 칠 글에서 차지하는 글자. 치지 않는 조각(한자·기호 등)은 `target`이 빈 문자열이다 */
+export type TargetSegment = { text: string; target: string };
+
+const SKIPPED_OR_BOUNDARY = new RegExp(`${HANJA_ONLY_PARENS.source}|${CELL_BOUNDARY.source}`, 'g');
+
+/**
+ * 원문을 조각으로 나눠 조각마다 칠 글의 어느 글자가 되는지 낸다. 화면이 원문을 그대로 보이면서
+ * 칸 상태를 칠하는 데 쓴다(LOG-702). 조각의 `target`을 이으면 `toTarget(text)`와 같다.
+ * 같지 않은 드문 원문이면 문장 전체를 한 조각으로 낸다.
+ */
+export function toTargetSegments(text: string): TargetSegment[] {
+  const pieces: TargetSegment[] = [];
+  let last = 0;
+  for (const match of text.matchAll(SKIPPED_OR_BOUNDARY)) {
+    for (const char of text.slice(last, match.index))
+      pieces.push({ text: char, target: keepTypable(char) });
+    // 칸 경계는 공백 하나, 한자만 든 괄호는 치지 않는다
+    pieces.push({ text: match[0], target: match[0].includes('/') ? ' ' : '' });
+    last = match.index + match[0].length;
+  }
+  for (const char of text.slice(last)) pieces.push({ text: char, target: keepTypable(char) });
+
+  // 겹친 공백을 하나로, 맨 앞 공백을 지운다(toTarget과 같은 차례)
+  let previous = '';
+  for (const piece of pieces) {
+    let kept = '';
+    for (const key of piece.target) {
+      if (key === ' ' && (previous === ' ' || previous === '')) continue;
+      kept += key;
+      previous = key;
+    }
+    piece.target = kept;
+  }
+  // 맨 끝 공백을 지운다
+  for (let index = pieces.length - 1; index >= 0; index--) {
+    const trimmed = pieces[index].target.replace(/ +$/, '');
+    const hadText = pieces[index].target !== '';
+    pieces[index].target = trimmed;
+    if (hadText && trimmed !== '') break;
+  }
+
+  const joined = pieces.map((piece) => piece.target).join('');
+  return joined === toTarget(text) ? pieces : [{ text, target: toTarget(text) }];
+}
+
 /** 친 글을 칠 글과 같은 방법으로 정리한다. 끝 공백은 아직 치는 중일 수 있어 남긴다. */
 export function normalizeTyped(raw: string): string {
   return keepTypable(raw).replace(MULTIPLE_SPACES, ' ').replace(/^ /, '');
