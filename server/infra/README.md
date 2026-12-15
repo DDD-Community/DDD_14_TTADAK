@@ -170,7 +170,7 @@ docker exec -i ddadak-postgres-1 psql -U postgres -d ddadak < ~/ddadak/repo/serv
    docker exec -it ddadak-postgres-1 psql -U postgres -d ddadak
    ```
 
-4. `api`를 띄운다. `DDADAK_API_TAG`는 4단계의 명령으로 준다. `api`는 첫 마이그레이션(#268)이 들어 있는 이미지부터 뜬다.
+4. `api`를 띄운다. `DDADAK_API_TAG`는 4단계의 명령으로 준다.
 
    ```sh
    docker compose up -d api
@@ -320,7 +320,7 @@ launchctl kickstart gui/$(id -u)/cloud.ddadak.backup
 | `launchctl print gui/$(id -u)/cloud.ddadak.backup \| grep 'runs ='` | 한 줄이 나온다 (백업이 launchd에 등록되어 있다) |
 
 ## 평소 운영
-모든 Compose 명령은 `export DDADAK_API_TAG=...`를 먼저 실행한다. `api`가 떠 있으면 아래 명령으로 떠 있는 태그를 준다. 다른 태그를 주면 `up`이 `api`를 그 태그로 바꾼다. 되돌리거나 고정한 버전도 바뀐다. 4단계의 명령(`main`의 마지막 성공 빌드)은 `api`가 아직 없을 때만 쓴다.
+모든 Compose 명령은 `export DDADAK_API_TAG=...`를 먼저 실행한다. `api`가 떠 있으면 아래 명령으로 떠 있는 태그를 준다. 다른 태그를 주면 `up`이 `api`를 그 태그로 바꾼다. 되돌리거나 고정한 버전도 바뀐다. 4단계의 명령(`main`의 마지막 성공 빌드)은 `api`가 아직 없을 때와 "운영 DB 비우기"에서만 쓴다.
 
 ```sh
 export DDADAK_API_TAG=$(docker inspect ddadak-api-1 --format '{{.Config.Image}}' | cut -d: -f2)
@@ -359,6 +359,53 @@ docker exec -i $DB pg_restore -U postgres -d postgres --create --exit-on-error <
 | `docker exec $DB psql -U ddadak_app -d ddadak -c 'DROP TABLE member'` | `must be owner of table member` |
 
 확인이 끝나면 `docker stop $DB`로 지운다. 컨테이너와 데이터가 함께 지워진다.
+
+### 운영 DB 비우기
+UT(2026-12-19)를 시작하기 전까지만 쓴다(ADR-0016). 첫 마이그레이션 파일(`V202612151602__init.sql`)을 고친 이미지는 DB를 비우기 전까지 뜨지 않는다. `api`의 로그에 `Migration checksum mismatch for migration version 202612151602`가 나온다. DB를 비우면 회원과 자료가 모두 사라진다. UT를 시작한 뒤에는 적용한 파일을 고치지 않고 새 마이그레이션 파일을 더한다.
+
+1. 첫 파일을 고친 이미지의 태그를 준다. 4단계의 첫 명령은 `main`의 마지막 성공 빌드를 준다. 옛 태그로 띄우면 옛 테이블이 다시 생긴다.
+
+   ```sh
+   export DDADAK_API_TAG=$(curl -s 'https://api.github.com/repos/DDD-Community/DDD_14_TTADAK/actions/workflows/server-cd.yml/runs?branch=main&status=success&per_page=1' | jq -r '.workflow_runs[0].head_sha')
+   git -C ~/ddadak/repo fetch -q origin
+   git -C ~/ddadak/repo diff --stat $DDADAK_API_TAG origin/main -- server/src/main/resources/db/migration
+   ```
+
+   마지막 명령의 출력이 없어야 다음으로 간다. 출력이 있으면 첫 파일을 고친 이미지의 빌드가 끝나지 않은 것이다. 빌드가 끝난 뒤 1을 다시 한다.
+
+2. `api`를 멈추고 테이블을 모두 지운다. Flyway의 기록 테이블(`flyway_schema_history`)도 지워진다. `DROP SCHEMA`는 쓰지 않는다. 스키마를 지우면 `ddadak_app`과 `_ro` 계정에 권한을 주는 설정도 사라진다.
+
+   ```sh
+   docker compose stop api
+   docker exec -i ddadak-postgres-1 psql -v ON_ERROR_STOP=1 -U ddadak_migrator -d ddadak <<'SQL'
+   SELECT 'DROP TABLE ' || string_agg(format('%I', tablename), ', ') FROM pg_tables WHERE schemaname = 'public' \gexec
+   SQL
+   docker exec ddadak-postgres-1 psql -U postgres -d ddadak -c '\dt'
+   ```
+
+   마지막 명령이 `Did not find any tables.`를 출력해야 다음으로 간다.
+
+3. `api`를 띄운다. Flyway가 테이블을 다시 만든다.
+
+   ```sh
+   docker compose up -d api
+   ```
+
+4. `api`가 `UP`이면 백업을 바로 한 번 실행한다. 비우기 전에 만든 백업으로 되살리면 옛 첫 파일의 기록도 되살아나, 지금 이미지가 `Migration checksum mismatch`로 뜨지 않는다.
+
+   ```sh
+   launchctl kickstart gui/$(id -u)/cloud.ddadak.backup
+   ```
+
+| 확인 명령 | 기대 결과 |
+|---|---|
+| `docker inspect ddadak-api-1 --format '{{.Config.Image}}'` | 1에서 준 태그다 |
+| `docker compose exec nginx wget -q -O - http://api:8080/actuator/health` | 90초 안에 `{"status":"UP"}` |
+| `docker exec ddadak-postgres-1 psql -U postgres -d ddadak -c '\dt'` | 테이블 9개와 `flyway_schema_history`가 있고, `Owner`가 모두 `ddadak_migrator`다 |
+| `docker exec ddadak-postgres-1 psql -U kwakseobang_ro -d ddadak -c 'SELECT count(*) FROM member'` | `0` |
+| `docker exec ddadak-postgres-1 psql -U ddadak_app -d ddadak -c 'DELETE FROM member'` | `DELETE 0` (`ddadak_app`의 권한이 남아 있다) |
+| `docker exec ddadak-postgres-1 psql -U ddadak_app -d ddadak -c 'DROP TABLE member'` | `must be owner of table member` |
+| `tail -1 ~/Library/Logs/ddadak-backup.log` | 방금 시각과 `백업 성공` |
 
 ## 장애 대응
 
@@ -429,7 +476,7 @@ docker exec -i $DB pg_restore -U postgres -d postgres --create --exit-on-error <
 |---|---|
 | 4의 `psql` 줄의 출력 | `role "..." already exists` 오류만 나온다. 정상이다 |
 | 4의 `pg_restore` 줄의 출력 | `0` |
-| `docker compose exec nginx wget -q -O - http://api:8080/actuator/health` | 90초 안에 `{"status":"UP"}`. 로그에 `password authentication failed`가 있으면 백업한 뒤에 비밀번호를 바꾼 것이다. 6단계의 3으로 `api.env`의 비밀번호를 다시 넣는다 |
+| `docker compose exec nginx wget -q -O - http://api:8080/actuator/health` | 90초 안에 `{"status":"UP"}`. 로그에 `password authentication failed`가 있으면 백업한 뒤에 비밀번호를 바꾼 것이다. 6단계의 3으로 `api.env`의 비밀번호를 다시 넣는다. `Migration checksum mismatch`가 있으면 DB를 비우기 전의 백업이다. 비운 뒤의 백업으로 다시 되살린다 |
 | `docker exec ddadak-postgres-1 psql -U kwakseobang_ro -d ddadak -c 'SELECT count(*) FROM member'` | 백업한 때의 회원 수 |
 | `docker exec ddadak-postgres-1 psql -U ddadak_app -d ddadak -c 'DROP TABLE member'` | `must be owner of table member` |
 

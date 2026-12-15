@@ -12,7 +12,7 @@
 | 보일러플레이트 | Lombok |
 | 영속성 | Spring Data JPA |
 | DB | PostgreSQL 18 |
-| 스키마 변경 | 첫 배포 전에는 JPA가 만든다. 첫 배포부터 Flyway를 쓰고, 버전은 만든 일시다 (2026-11-23 사용자 결정) |
+| 스키마 변경 | 운영과 테스트는 Flyway가 만들고 JPA는 검증만 한다. 로컬 실행은 JPA가 만든다. 마이그레이션의 버전은 만든 일시다 (2026-11-23, 2026-12-15 사용자 결정) |
 | 인증과 인가 | Spring Security. 서버가 발급하는 JWT와 DB에 저장하는 리프레시 토큰. JWT와 Google ID 토큰은 Spring Security OAuth2 리소스 서버(Nimbus)로 다룬다 |
 | API 문서 | springdoc. OpenAPI 문서(`/v3/api-docs`)만 만들고 문서 화면은 없다. 운영(`prod`)에서는 문서를 끈다 |
 | AI 연동 | Spring AI. 1사이클은 Claude API의 Haiku(ADR-0013) |

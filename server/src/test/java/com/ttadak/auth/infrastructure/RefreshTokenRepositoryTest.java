@@ -27,4 +27,15 @@ class RefreshTokenRepositoryTest {
             .isInstanceOf(DataIntegrityViolationException.class);
     }
 
+    @Covers("268:AC-5")
+    @Test
+    void 값이_같은_리프레시_토큰은_DB가_둘_저장하지_않는다() {
+        var expiresAt = LocalDateTime.now().plusDays(14);
+        refreshTokenRepository.save(RefreshToken.issue(7L, "hash-1", expiresAt));
+        var sameToken = RefreshToken.issue(8L, "hash-1", expiresAt);
+
+        assertThatThrownBy(() -> refreshTokenRepository.save(sameToken))
+            .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
 }
