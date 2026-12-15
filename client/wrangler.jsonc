@@ -1,0 +1,13 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Cloudflare Workers Builds(대시보드 root: /client, build: pnpm build)가 읽는 설정.
+  "name": "ddd-14-ttadak",
+  "compatibility_date": "2026-12-15",
+  "assets": {
+    "directory": "./dist",
+    // 클라이언트 라우팅(TanStack Router)이라 모르는 경로는 index.html로 보낸다.
+    "not_found_handling": "single-page-application",
+  },
+  // PR 브랜치 빌드의 `wrangler preview`가 요구한다. 비어 있어도 된다.
+  "previews": {},
+}

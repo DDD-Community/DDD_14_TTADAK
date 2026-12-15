@@ -250,10 +250,10 @@ class DraftTest {
             });
     }
 
-    @Covers({"86:AC-7", "R-SECTION-8"})
+    @Covers("256:AC-3")
     @ParameterizedTest(name = "{0}자")
-    @ValueSource(ints = {600, 1_800})
-    void 회차가_둘인_초안은_회차마다_600자_이상_1800자_이하이면_확정된다(int length) {
+    @ValueSource(ints = {599, 2_500})
+    void 회차가_둘인_초안은_한_회차가_599자이거나_2500자여도_확정된다(int length) {
         Draft adjustedDraft = Draft.of(
             List.of(
                 DraftSection.adjusted("선사 시대", List.of("가"), "가".repeat(1_200)),
@@ -266,61 +266,6 @@ class DraftTest {
         assertThat(sections)
             .extracting(Section::getCharacterCount)
             .containsExactly(1_200, length);
-    }
-
-    @Covers({"86:AC-7", "R-SECTION-8"})
-    @ParameterizedTest(name = "{0}자")
-    @ValueSource(ints = {599, 1_801})
-    void 회차가_둘인_초안은_한_회차가_599자이거나_1801자이면_확정하지_못한다(int length) {
-        Draft adjustedDraft = Draft.of(
-            List.of(
-                DraftSection.adjusted("선사 시대", List.of("가"), "가".repeat(1_200)),
-                DraftSection.adjusted("선사 시대", List.of("나"), "나".repeat(length))
-            )
-        );
-
-        assertThatThrownBy(() -> adjustedDraft.confirm(1L))
-            .isInstanceOf(CustomException.class)
-            .satisfies(ex -> {
-                CustomException exception = (CustomException) ex;
-                assertThat(exception.getErrorCode()).isEqualTo(ErrorCode.DEFAULT_VALIDATION_FAILED);
-                assertThat(exception.getErrors())
-                    .extracting(FieldViolation::field)
-                    .containsExactly("sections[1].content");
-            });
-    }
-
-    @Covers({"86:AC-7", "R-SECTION-8"})
-    @Test
-    void 회차의_분량은_줄바꿈을_세지_않은_글자_수로_본다() {
-        String content = "나".repeat(900) + "\n\r\n" + "나".repeat(900);
-        Draft adjustedDraft = Draft.of(
-            List.of(
-                DraftSection.adjusted("선사 시대", List.of("가"), "가".repeat(1_200)),
-                DraftSection.adjusted("선사 시대", List.of("나"), content)
-            )
-        );
-
-        List<Section> sections = adjustedDraft.confirm(1L);
-
-        assertThat(sections.getLast().getCharacterCount()).isEqualTo(1_800);
-    }
-
-    @Covers({"86:AC-8", "R-SECTION-8"})
-    @ParameterizedTest(name = "{0}자")
-    @ValueSource(ints = {599, 1_801})
-    void 회차가_하나인_초안은_599자이거나_1801자여도_확정된다(int length) {
-        Draft adjustedDraft = Draft.of(
-            List.of(
-                DraftSection.adjusted("선사 시대", List.of("가"), "가".repeat(length))
-            )
-        );
-
-        List<Section> sections = adjustedDraft.confirm(1L);
-
-        assertThat(sections)
-            .extracting(Section::getCharacterCount)
-            .containsExactly(length);
     }
 
     @Covers({"86:AC-9", "R-SECTION-12"})

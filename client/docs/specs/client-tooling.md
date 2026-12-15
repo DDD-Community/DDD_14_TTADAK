@@ -75,11 +75,11 @@
 
 ### 변수
 
-| 변수                    | 설명                                                       |
-| ----------------------- | ---------------------------------------------------------- |
-| `VITE_APP_ENV`          | `'local' \| 'prod'`                                        |
-| `VITE_API_BASE_URL`     | API base URL. 절대 URL 또는 같은 출처 경로(local은 `/api`) |
-| `VITE_GOOGLE_CLIENT_ID` | Google OAuth 웹 클라이언트 ID                              |
+| 변수                    | 설명                                                                                              |
+| ----------------------- | ------------------------------------------------------------------------------------------------- |
+| `VITE_APP_ENV`          | `'local' \| 'prod'`                                                                               |
+| `VITE_API_BASE_URL`     | API base URL. 절대 URL 또는 같은 출처 경로(local은 `/api`, prod는 `https://api.ddadak.cloud/api`) |
+| `VITE_GOOGLE_CLIENT_ID` | Google OAuth 웹 클라이언트 ID                                                                     |
 
 ## 스크립트
 
@@ -100,6 +100,7 @@
 
 ## 변경 이력
 
+- 2026-12-15: prod의 `VITE_API_BASE_URL`을 `https://api.ddadak.cloud/api`로 확정. 서버 경로가 `/api`로 시작해서 `/api`까지 넣는다.
 - 2026-12-11: `pnpm dev:all` 추가(`scripts/dev-with-server.mjs`). 새 의존성 없이 DB·서버·client를 함께 띄운다.
 - 2026-12-11: local의 `VITE_API_BASE_URL`을 `/api`로 바꾸고 개발 서버 프록시를 추가(경로는 그대로 넘김). 로컬 서버가 CORS를 열지 않기 때문이다.
 - 2026-12-10: `@react-oauth/google`, 환경 변수 `VITE_GOOGLE_CLIENT_ID` 추가 ([ADR 0009](../adr/0009-google-login.md)).

@@ -17,6 +17,12 @@ public record Sections(
             .sum();
     }
 
+    public List<Long> sectionIds() {
+        return sections.stream()
+            .map(SectionSummary::id)
+            .toList();
+    }
+
     public int estimatedMinutes() {
         return EstimatedMinutes.of(characterCount());
     }

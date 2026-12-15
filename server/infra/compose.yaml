@@ -1,0 +1,81 @@
+# 운영 Compose. 사용법과 하면 안 되는 것은 같은 폴더의 README.md(런북)에 있다.
+# env 파일은 배포 폴더 밖의 ~/ddadak/env/에 있다. 폴더 구조를 바꾸면 env_file 경로도 바꾼다.
+name: ddadak
+
+x-common: &common
+  restart: unless-stopped
+  # Spring의 종료 대기(30초)보다 길게 둔다
+  stop_grace_period: 40s
+  security_opt:
+    - no-new-privileges:true
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: "3"
+
+services:
+  cloudflared:
+    <<: *common
+    image: cloudflare/cloudflared:2026.12.0
+    command: ["tunnel", "--no-autoupdate", "run"]
+    env_file: ../../../env/cloudflared.env
+    cap_drop: [ALL]
+    mem_limit: 128m
+    networks: [edge]
+
+  nginx:
+    <<: *common
+    image: nginxinc/nginx-unprivileged:1.30.6-alpine
+    cap_drop: [ALL]
+    mem_limit: 128m
+    networks: [edge, app]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+
+  api:
+    <<: *common
+    image: ghcr.io/ddd-community/ttadak-server:${DDADAK_API_TAG:?DDADAK_API_TAG에 이미지의 커밋 SHA를 주세요}
+    env_file: ../../../env/api.env
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DB_HOST: postgres
+      DB_NAME: ddadak
+      DB_SSL_MODE: disable
+      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=70
+    cap_drop: [ALL]
+    mem_limit: 1400m
+    networks: [app, db]
+
+  postgres:
+    <<: *common
+    image: postgres:18.7
+    command: ["postgres", "-c", "timezone=Asia/Seoul", "-c", "log_connections=on", "-c", "log_disconnections=on"]
+    env_file: ../../../env/postgres.env
+    environment:
+      POSTGRES_DB: ddadak
+    mem_limit: 768m
+    networks: [db]
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d ddadak"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+networks:
+  edge:
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
+  app: {}
+  db:
+    internal: true
+
+volumes:
+  postgres-data:
+    name: ddadak-postgres-data

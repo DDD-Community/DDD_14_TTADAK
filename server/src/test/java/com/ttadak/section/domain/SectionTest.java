@@ -15,6 +15,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -66,11 +67,10 @@ class SectionTest {
         assertThat(section.getKeywords()).containsExactlyElementsOf(keywords);
     }
 
-    @Covers({"86:AC-5", "R-SECTION-6"})
-    @ParameterizedTest(name = "키워드 {0}개")
-    @ValueSource(ints = {0, 4})
-    void 키워드가_없거나_4개이면_회차를_확정하지_못한다(int count) {
-        List<String> keywords = List.of("구석기", "뗀석기", "고인돌", "시대").subList(0, count);
+    @Covers({"256:AC-4", "R-SECTION-6"})
+    @Test
+    void 글에_있는_키워드가_4개이면_회차를_확정하지_못한다() {
+        List<String> keywords = List.of("구석기", "뗀석기", "고인돌", "시대");
         DraftSection draftSection = DraftSection.adjusted("선사 시대", keywords, CONTENT);
 
         assertThatThrownBy(() -> Section.confirm(MATERIAL_ID, 1, draftSection))
@@ -132,8 +132,68 @@ class SectionTest {
 
     @Covers({"86:AC-5", "R-SECTION-6"})
     @Test
-    void 키워드가_그_회차의_글에_없으면_회차를_확정하지_못한다() {
-        DraftSection draftSection = DraftSection.adjusted("선사 시대", List.of("구석기", "빗살무늬토기"), CONTENT);
+    void 자모로_나뉜_키워드는_합친_글자로_세고_글과_견준다() {
+        String keyword = Normalizer.normalize("뗀석기를쓰며고인돌을남겼", Normalizer.Form.NFD);
+        String content = "구석기 시대 사람들은 뗀석기를쓰며고인돌을남겼다.";
+        DraftSection draftSection = DraftSection.adjusted("선사 시대", List.of(keyword), content);
+
+        Section section = Section.confirm(MATERIAL_ID, 1, draftSection);
+
+        assertThat(section.getKeywords()).containsExactly(keyword);
+    }
+
+    @Covers({"256:AC-1", "R-SECTION-6"})
+    @Test
+    void 키워드_가운데_글에_없는_것은_빠지고_글에_있는_것은_받은_차례대로_저장된다() {
+        DraftSection draftSection = DraftSection.adjusted("선사 시대", List.of("고인돌", "빗살무늬토기", "구석기"), CONTENT);
+
+        Section section = Section.confirm(MATERIAL_ID, 1, draftSection);
+
+        assertThat(section.getKeywords()).containsExactly("고인돌", "구석기");
+    }
+
+    @Covers("256:AC-1")
+    @Test
+    void 글이_자모로_나뉘어_있어도_합친_글자의_키워드를_글에서_찾는다() {
+        String content = Normalizer.normalize(CONTENT, Normalizer.Form.NFD);
+        DraftSection draftSection = DraftSection.adjusted("선사 시대", List.of("고인돌"), content);
+
+        Section section = Section.confirm(MATERIAL_ID, 1, draftSection);
+
+        assertThat(section.getKeywords()).containsExactly("고인돌");
+    }
+
+    @Covers("256:AC-2")
+    @ParameterizedTest(name = "{3}")
+    @CsvSource({
+        "빗살무늬토기, '  구석기 시대에는 뗀석기를 썼다.', 구석기, 글에 없는 키워드뿐",
+        ", '구석기 시대에는 뗀석기를 썼다.', 구석기, 빈 키워드 목록",
+        ", '가나다라마바사아자차카 시대', 가나다라마바사아자차카, 첫 낱말 11자",
+        ", '가나다라마바사아자차카타 시대', 가나다라마바사아자차카타, 첫 낱말 12자",
+        ", '가나다라마바사아자차카타파 시대', 가나다라마바사아자차카타, 첫 낱말 13자는 앞의 12자"
+    })
+    void 남는_키워드가_없으면_글의_첫_낱말의_앞_12자까지가_키워드로_저장된다(
+        String keyword,
+        String content,
+        String expectedKeyword,
+        String description
+    ) {
+        List<String> keywords = keyword == null ? List.of() : List.of(keyword);
+        DraftSection draftSection = DraftSection.adjusted("선사 시대", keywords, content);
+
+        Section section = Section.confirm(MATERIAL_ID, 1, draftSection);
+
+        assertThat(section.getKeywords()).containsExactly(expectedKeyword);
+    }
+
+    @Covers({"256:AC-4", "R-SECTION-6"})
+    @ParameterizedTest(name = "{1}")
+    @CsvSource({
+        "'구석기,뗀석기,고인돌,빗살무늬토기', 4번째가 글에 없음",
+        "'빗살무늬토기와간석기유물들', 글에 없는 13자"
+    })
+    void 받은_키워드가_4개이거나_13자이면_글에_없는_키워드여도_회차를_확정하지_못한다(String keywords, String description) {
+        DraftSection draftSection = DraftSection.adjusted("선사 시대", List.of(keywords.split(",")), CONTENT);
 
         assertThatThrownBy(() -> Section.confirm(MATERIAL_ID, 1, draftSection))
             .isInstanceOf(CustomException.class)
@@ -144,18 +204,6 @@ class SectionTest {
                     .extracting(FieldViolation::field)
                     .containsExactly("sections[0].keywords");
             });
-    }
-
-    @Covers({"86:AC-5", "R-SECTION-6"})
-    @Test
-    void 자모로_나뉜_키워드는_합친_글자로_세고_글과_견준다() {
-        String keyword = Normalizer.normalize("뗀석기를쓰며고인돌을남겼", Normalizer.Form.NFD);
-        String content = "구석기 시대 사람들은 뗀석기를쓰며고인돌을남겼다.";
-        DraftSection draftSection = DraftSection.adjusted("선사 시대", List.of(keyword), content);
-
-        Section section = Section.confirm(MATERIAL_ID, 1, draftSection);
-
-        assertThat(section.getKeywords()).containsExactly(keyword);
     }
 
     @Covers({"86:AC-6", "R-SECTION-4"})

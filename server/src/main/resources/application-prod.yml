@@ -1,7 +1,7 @@
 # 운영: Flyway가 스키마를 만들고 JPA는 검증만 한다.
 spring:
   datasource:
-    url: ${DB_URL}
+    url: jdbc:postgresql://${DB_HOST}:5432/${DB_NAME}?sslmode=${DB_SSL_MODE:verify-full}&sslrootcert=/app/rds-global-bundle.pem
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
   jpa:
@@ -10,6 +10,8 @@ spring:
     show-sql: false
   flyway:
     enabled: true
+    user: ${DB_MIGRATION_USERNAME}
+    password: ${DB_MIGRATION_PASSWORD}
 
 logging:
   config: classpath:logback-prod.xml
