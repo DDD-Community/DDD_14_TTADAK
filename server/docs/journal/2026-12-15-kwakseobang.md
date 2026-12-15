@@ -95,3 +95,28 @@
   - 담당자가 Google OAuth의 "승인된 JavaScript 원본"에 `https://www.ddadak.cloud`가 있는지 확인한다.
   - 서버 기기의 시험 컨테이너(`nginx`, `cloudflared`)와 시험 폴더를 지웠다. 병합 뒤 런북 2단계(배포 폴더)와 7단계로 다시 띄운다. 그때까지 `api.ddadak.cloud`는 1033이다.
   - 프론트에 429와 503, JSON이 아닌 응답의 처리를 알린다(PR 본문).
+
+## #268 운영 DB의 첫 Flyway 마이그레이션 추가
+- 한 일:
+  - 첫 마이그레이션 `V202612151602__init.sql`을 더하고, DB를 쓰는 테스트를 Flyway가 만든 스키마로 바꿨다. 운영의 `out-of-order`와 런북의 "운영 DB 비우기"를 더했다.
+  - 로컬에서 실행해 확인한 결과. AC-1, AC-2, AC-6, AC-7은 운영 Compose의 `postgres`, `nginx`와 이 브랜치로 만든 `api` 이미지로 확인했다.
+    - AC-1: 빈 DB에 띄우니 테이블 9개와 `flyway_schema_history`가 생기고, 8초 뒤 `/actuator/health`가 `UP`이었다.
+    - AC-2: 테이블 10개의 주인이 모두 `ddadak_migrator`였다. 접속 기록은 `ddadak_app` 10건, `ddadak_migrator` 2건이었다.
+    - AC-3: 첫 마이그레이션의 DB와 `ddl-auto=create`의 DB에서 컬럼 93개, 제약 106개(`NOT NULL` 포함), 인덱스 16개, 시퀀스 9개의 목록을 비교했다. 차이가 없었다.
+    - AC-4: `Member`에 컬럼을 더하니 저장소 테스트 22개가 모두 `validate`에서 실패했다.
+    - AC-5: 유니크 제약 일곱을 하나씩 빼니 여섯은 그 제약의 테스트 하나가 실패했다. `refresh_token.token_hash`는 확인하는 테스트가 없어 더했고, 다시 빼니 실패했다.
+    - AC-6: 버전 `202612151602`를 적용한 DB에 `202612010000`이 든 이미지를 띄우니 적용되고 `UP`이었다.
+    - AC-7: 첫 파일을 바꾼 이미지는 `Migration checksum mismatch`로 뜨지 않고 재시작을 반복했다. 런북의 명령을 파일에서 뽑아 그대로 실행하니 8초 뒤 `UP`이었다. 이미지의 태그만 시험용을 썼다. `\dp`와 `\ddp`의 출력이 비우기 전과 같았다.
+    - AC-10: 이른 일시의 파일까지 적용한 DB에 그 파일이 없는 직전 버전을 운영 프로필의 jar로 띄우니 떴다. 설정이 없을 때는 `applied migration not resolved locally`로 뜨지 않았다. 첫 파일을 바꾼 경우는 설정이 있어도 `checksum mismatch`로 뜨지 않았다.
+  - 시험 컨테이너, 볼륨, 이미지, 임시 폴더를 지웠다.
+  - AI 리뷰의 차단 1건과 권고 3건을 모두 반영했다. 리뷰 뒤의 수정과 AC-10은 리뷰어가 보지 않았다. 승인 ②를 받고 PR을 만든다.
+- 사람이 정한 것:
+  - DB를 쓰는 모든 테스트가 Flyway가 만든 스키마를 쓴다.
+  - 직전 이미지로 되돌려도 뜨게 하는 설정(`ignore-migration-patterns`)을 이 PR에 넣고 AC-10을 더한다. 설명 문서를 준비하다 찾았다.
+  - 첫 파일은 UT(12/19) 시작 전까지 고칠 수 있고, 고치면 운영 DB를 비운다.
+- AI가 정한 것:
+  - 테스트 코드의 `SampleEntity`도 `validate`의 대상이라, 그 테이블은 테스트 리소스의 마이그레이션(`V202612151626__sample_entity.sql`)으로 만든다. 운영 이미지에는 들어가지 않는다.
+- 막혔거나 교정받은 것:
+  - 커밋할 때 `lefthook`이 PATH에 없어 git 훅이 돌지 않았다. 2026-12-09부터 반복된다.
+- 남은 일:
+  - 병합 뒤 담당자가 서버 기기에서 런북 6단계로 `api`를 띄우고, 7단계 뒤 `https://api.ddadak.cloud/actuator/health`가 `UP`인지 확인한다.
