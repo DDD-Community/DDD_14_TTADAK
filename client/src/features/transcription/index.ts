@@ -3,6 +3,13 @@ export {
   useTraceStudyQuery,
 } from '@/features/transcription/api/useTraceStudyQuery';
 export { TraceBoard, type TraceBoardProps } from '@/features/transcription/components/TraceBoard';
+export { TraceEnd, type TraceEndProps } from '@/features/transcription/components/TraceEnd';
+export {
+  TracePlayer,
+  type TracePlayerHandle,
+  type TracePlayerProps,
+  type TracePlayerStudy,
+} from '@/features/transcription/components/TracePlayer';
 export {
   type TranscriptionHandlers,
   useTranscription,
@@ -19,5 +26,6 @@ export {
   remainingCount,
   transcriptionAccuracy,
   type TranscriptionSentence,
+  writtenCellCount,
   type TranscriptionState,
 } from '@/features/transcription/model/trace/transcription';

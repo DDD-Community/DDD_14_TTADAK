@@ -11,7 +11,8 @@ export type TraceEndProps = {
    * 쓴 글자 수(TRN-15). `undefined`면 받는 중이라 `–`를 보이고, `null`이면(서버가 주지 않음·실패) 칸을 숨긴다
    */
   writtenCharCount: number | null | undefined;
-  onGoToList: () => void;
+  /** 회차 목록으로. 없으면 버튼을 숨긴다(샘플 체험은 회차 목록이 없다, Figma 0.2.2.1.11) */
+  onGoToList?: () => void;
   /** 빈칸 필사 시작하기. 없으면 버튼을 누를 수 없게 둔다(빈칸 화면 전) */
   onStartNext?: () => void;
 };
@@ -77,9 +78,11 @@ export const TraceEnd = ({
         </p>
       )}
       <div className="mt-9 flex gap-3">
-        <Button variant="secondary" onClick={onGoToList}>
-          회차 목록으로
-        </Button>
+        {onGoToList && (
+          <Button variant="secondary" onClick={onGoToList}>
+            회차 목록으로
+          </Button>
+        )}
         <Button disabled={!onStartNext} onClick={onStartNext}>
           빈칸 필사 시작하기
         </Button>

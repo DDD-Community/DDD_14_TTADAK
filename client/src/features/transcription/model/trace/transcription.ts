@@ -194,6 +194,17 @@ export function remainingCount(state: TranscriptionState): number {
   return countUnwritten(state.sentences);
 }
 
+/**
+ * 쓴 글자 수(TRN-15). 씀인 문장의 칠 글 칸 수 합이다. 서버 판은 서버가 같은 값을 주고,
+ * 서버에 남기지 않는 샘플 체험은 이 값을 쓴다
+ */
+export function writtenCellCount(state: TranscriptionState): number {
+  return state.sentences.reduce(
+    (sum, sentence) => sum + (sentence.written ? sentence.target.length : 0),
+    0,
+  );
+}
+
 /** 단계 진행률(LOG-902). 하나라도 썼으면 1% 이상, 다 썼을 때만 100%다 */
 export function progressPercent(state: TranscriptionState): number {
   let total = 0;

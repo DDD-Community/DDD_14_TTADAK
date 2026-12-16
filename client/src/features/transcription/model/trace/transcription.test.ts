@@ -10,6 +10,7 @@ import {
   type TranscriptionEffect,
   type TranscriptionSentence,
   type TranscriptionState,
+  writtenCellCount,
 } from '@/features/transcription/model/trace/transcription';
 
 function s(
@@ -283,5 +284,16 @@ describe('remainingCount', () => {
   it('안 쓴 칠 문장만 센다', () => {
     const state = initTranscription([s(1, '光合成'), s(2, '가', true), s(3, '나'), s(4, '다')], 0);
     expect(remainingCount(state)).toBe(2);
+  });
+});
+
+describe('writtenCellCount', () => {
+  it('씀인 문장의 칠 글 칸 수만 더한다', () => {
+    const state = initTranscription([s(1, '가나, 다', true), s(2, '라마'), s(3, '바', true)], 0);
+    expect(writtenCellCount(state)).toBe(6);
+  });
+
+  it('쓴 문장이 없으면 0이다', () => {
+    expect(writtenCellCount(initTranscription([s(1, '가나')], 0))).toBe(0);
   });
 });
