@@ -17,7 +17,7 @@ export const Route = createFileRoute('/login/')({
   beforeLoad: async ({ context }) => {
     // 확인에 실패하면 다시 로그인할 수 있게 로그인 화면을 보여 준다.
     const signedIn = await ensureSignedIn(context.queryClient).catch(() => false);
-    if (signedIn) throw redirect({ to: '/', replace: true });
+    if (signedIn) throw redirect({ to: '/home', replace: true });
   },
   component: LoginPage,
 });

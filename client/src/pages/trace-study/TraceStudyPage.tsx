@@ -17,7 +17,7 @@ export type TraceStudyPageProps = {
 export const TraceStudyPage = ({ sectionId, materialId }: TraceStudyPageProps) => {
   const query = useTraceStudyQuery(sectionId);
   const navigate = useNavigate();
-  const goHome = () => void navigate({ to: '/' });
+  const goHome = () => void navigate({ to: '/home' });
   const goToList = () => void navigate({ to: '/materials/$materialId', params: { materialId } });
 
   return (
