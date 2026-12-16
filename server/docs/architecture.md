@@ -105,7 +105,7 @@ study (아래)
 그 밖의 외부 연동은 정하지 않았다.
 
 ## 배포
-서버는 개발 기간에 서버 개발자의 macOS 기기 한 대에서 Docker Compose로 돈다. Cloudflare Tunnel이 `api.ddadak.cloud`의 요청을 Nginx 컨테이너에 넘기고, DB는 같은 Compose의 PostgreSQL 컨테이너다. 서버 기기가 GHCR의 이미지를 가져가 배포하고, 비밀 값은 서버 기기의 env 파일에 둔다. 서버는 처리방침대로 운영하기 전에 AWS로 옮긴다(ADR-0016).
+서버는 개발 기간에 서버 개발자의 macOS 기기 한 대에서 Docker Compose로 돈다. Cloudflare Tunnel이 `api.ddadak.cloud`의 요청을 Nginx 컨테이너에 넘기고, DB는 같은 Compose의 PostgreSQL 컨테이너다. 서버 기기가 GHCR의 이미지를 가져가 배포하고, 비밀 값은 서버 기기의 env 파일에 두고, GHCR 토큰은 Docker 설정 파일에 둔다. 서버는 처리방침대로 운영하기 전에 AWS로 옮긴다(ADR-0016).
 
 - 서버는 로그를 표준 출력에 평문으로 **반드시** 내야 한다. 로그의 수집과 보관은 배포 환경의 일이다(2026-12-12 사용자 결정).
 - 서버는 헬스 경로 `GET /actuator/health`를 인증 없이 **반드시** 열어야 한다. 서버는 그 밖의 actuator 경로를 **절대** 열어서는 안 된다.
