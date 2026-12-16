@@ -57,7 +57,8 @@ running_sha() {
 
 latest_build_sha() {
   runs=$(curl -sSf -m 10 "$builds_url") || return 1
-  echo "$runs" | jq -er '.workflow_runs[0].head_sha'
+  # macOS의 sh에서 echo는 JSON 안의 \n을 실제 줄바꿈으로 바꾼다
+  printf '%s\n' "$runs" | jq -er '.workflow_runs[0].head_sha'
 }
 
 is_sha() {
