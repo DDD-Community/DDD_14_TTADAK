@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>cloud.ddadak.deploy</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/bin/sh</string>
+        <string>-c</string>
+        <string>exec "$HOME/.local/bin/ddadak-deploy" --auto 2&gt;&gt; "$HOME/Library/Logs/ddadak-deploy.log"</string>
+    </array>
+    <key>StartInterval</key>
+    <integer>120</integer>
+</dict>
+</plist>
