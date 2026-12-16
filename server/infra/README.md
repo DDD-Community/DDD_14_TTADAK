@@ -9,11 +9,16 @@
 ```
 ~/ddadak/                  서버 전용 사용자의 홈 아래, 700
 ├── repo/                  배포 폴더 (저장소의 체크아웃)
-│   └── server/infra/      compose.yaml, nginx/, db/, backup/, 이 런북
+│   └── server/infra/      compose.yaml, nginx/, db/, backup/, deploy/, 이 런북
 ├── env/                   비밀 값, 700, 저장소 밖
 │   ├── api.env            600
 │   ├── postgres.env       600
-│   └── cloudflared.env    600
+│   ├── cloudflared.env    600
+│   └── deploy.env         600
+├── deploy/                배포 스크립트의 상태, 700
+│   ├── pinned             있으면 주기적인 확인이 쉰다
+│   ├── failed             뜨지 않아 되돌린 SHA. 주기적인 확인이 배포하지 않는다
+│   └── pull-failed        이미지를 받지 못해 이미 알린 SHA
 └── backup/                DB와 계정의 백업, 700, 7일 보관
     ├── ddadak-YYYYMMDD.dump   600
     └── globals-YYYYMMDD.sql   600
@@ -72,12 +77,12 @@ exec zsh -l
 
 | 확인 명령 | 기대 결과 |
 |---|---|
-| `ls ~/ddadak/repo/server/infra/` | `README.md`, `compose.yaml`, `nginx`, `db`, `backup`이 있다 |
+| `ls ~/ddadak/repo/server/infra/` | `README.md`, `compose.yaml`, `nginx`, `db`, `backup`, `deploy`가 있다 |
 | `echo $COMPOSE_FILE` | `/Users/<서버 전용 사용자>/ddadak/repo/server/infra/compose.yaml` |
 
-배포 폴더를 이미지와 같은 SHA로 맞추는 일은 배포 스크립트(#263)가 한다.
+배포 폴더를 이미지와 같은 SHA로 맞추는 일은 10단계에서 설치하는 배포 스크립트가 한다. 사람은 "`server/infra/`만 바뀐 병합 반영하기"에서만 배포 폴더를 바꾼다.
 
-### 3. env 파일 만들기
+### 3. env 파일과 GHCR 토큰 만들기
 `umask 077`은 새 폴더를 700, 새 파일을 600으로 만든다. 이미 있는 파일은 덮어쓰지 않는다.
 
 ```sh
@@ -87,6 +92,7 @@ cd ~/ddadak/env
 [ -e postgres.env ] || printf 'POSTGRES_PASSWORD=%s\n' "$(openssl rand -hex 32)" > postgres.env
 [ -e api.env ] || printf '%s\n' DB_USERNAME= DB_PASSWORD= DB_MIGRATION_USERNAME= DB_MIGRATION_PASSWORD= JWT_SECRET= GOOGLE_CLIENT_ID= ANTHROPIC_API_KEY= TTADAK_CORS_ALLOWED_ORIGINS= > api.env
 [ -e cloudflared.env ] || printf 'TUNNEL_TOKEN=\n' > cloudflared.env
+[ -e deploy.env ] || printf 'DISCORD_WEBHOOK_URL=\n' > deploy.env
 chmod 600 *.env
 ```
 
@@ -95,11 +101,38 @@ chmod 600 *.env
 | `postgres.env` | 위 명령이 마스터 비밀번호를 만든다. 마스터 계정의 이름은 이미지의 기본값 `postgres`다 |
 | `api.env` | 이름만 있다. 값은 6단계에서 넣는다 |
 | `cloudflared.env` | 이름만 있다. 값은 7단계에서 넣는다 |
+| `deploy.env` | 이름만 있다. 값은 10단계에서 넣는다 |
 
 | 확인 명령 | 기대 결과 |
 |---|---|
-| `ls -la ~/ddadak/env` | 폴더는 `drwx------`, 파일 셋은 `-rw-------`, 주인은 서버 전용 사용자다 |
+| `ls -la ~/ddadak/env` | 폴더는 `drwx------`, 파일 넷은 `-rw-------`, 주인은 서버 전용 사용자다 |
 | `cut -d= -f1 ~/ddadak/env/*.env` | 위 표의 이름이 나온다 (값은 출력하지 않는다) |
+
+GHCR의 이미지는 비공개라 토큰이 있어야 받는다.
+
+1. GitHub의 Settings → Developer settings → Personal access tokens → Tokens (classic)에서 토큰을 만든다. 권한은 `read:packages` 하나만 고르고, 만료일을 정해 달력에 적는다. 만료되면 떠 있는 서버는 그대로 돌고 새 배포만 멈춘다.
+
+2. Docker가 이 토큰을 키체인이 아니라 파일에 두게 한다. OrbStack의 Docker는 토큰을 키체인에 두는데, SSH로 들어간 셸에서는 키체인이 잠겨 있어 이미지를 받지 못한다. `credHelpers`의 빈 값은 `ghcr.io`의 토큰만 `~/.docker/config.json`에 두라는 뜻이다.
+
+   ```sh
+   umask 077
+   mkdir -p ~/.docker
+   [ -s ~/.docker/config.json ] || echo '{}' > ~/.docker/config.json
+   jq '.credHelpers["ghcr.io"] = ""' ~/.docker/config.json > ~/.docker/config.json.new && mv ~/.docker/config.json.new ~/.docker/config.json
+   ```
+
+3. 로그인한다. `Password:`에 토큰을 붙여 넣는다. 토큰을 명령에 적으면 셸 기록에 남는다.
+
+   ```sh
+   docker login ghcr.io -u <토큰을 만든 GitHub 아이디>
+   ```
+
+| 확인 명령 | 기대 결과 |
+|---|---|
+| 3의 출력 | `Login Succeeded`. 토큰을 암호화하지 않고 둔다는 경고도 나온다. 정상이다 |
+| `ls -l ~/.docker/config.json` | `-rw-------` |
+| `jq '.auths["ghcr.io"] \| has("auth")' ~/.docker/config.json` | `true` (토큰이 파일에 있다. 값은 출력하지 않는다) |
+| `jq -r '.auths["ghcr.io"].auth \| @base64d \| "user = \"\(.)\""' ~/.docker/config.json \| curl -sI -K - https://api.github.com/user \| grep -iE '^(x-oauth-scopes\|github-authentication-token-expiration)'` | `x-oauth-scopes: read:packages`와 만료일. 다른 권한이 있으면 토큰을 지우고 다시 만든다 |
 
 ### 4. Compose 띄우기
 Compose는 `DDADAK_API_TAG`가 없으면 모든 명령을 거절한다. `api`를 띄우지 않는 명령도 같다. 아래 명령은 `main`의 마지막 성공 빌드의 SHA를 태그로 쓴다.
@@ -116,6 +149,7 @@ docker compose up -d postgres nginx
 |---|---|
 | `echo $DDADAK_API_TAG` | 40자의 SHA (`null`이 아니다) |
 | `docker compose config -q; echo $?` | `0` |
+| `docker compose pull -q api; echo $?` | `0`. `unauthorized`나 `denied`가 나오면 3단계의 GHCR 로그인을 다시 한다 |
 | `docker compose ps` | `postgres`와 `nginx`가 `(healthy)`다. `PORTS`에 `->`가 없다 |
 | `docker network inspect ddadak_edge --format '{{range .IPAM.Config}}{{.Subnet}}{{end}}'` | `172.30.0.0/24` |
 | `docker run --rm --network ddadak_db alpine:3.20 wget -q -T 8 -O /dev/null https://www.google.com; echo $?` | `1` (`db` 네트워크는 인터넷으로 나가지 못한다) |
@@ -310,7 +344,43 @@ launchctl kickstart gui/$(id -u)/cloud.ddadak.backup
 
 노트북은 이미 가진 파일을 덮어쓰지 않는다. 노트북이 가져간 뒤에 서버 기기에서 그날의 백업을 다시 실행하면 두 파일의 값이 다르다.
 
-### 10. 재시동 시험
+### 10. 배포 켜기
+서버 기기의 launchd가 2분마다 `ddadak-deploy --auto`를 실행한다. `main`의 마지막 성공 빌드가 떠 있는 버전보다 새것이면 배포하고, 새 버전이 90초 안에 뜨지 않으면 직전 버전으로 되돌린 뒤 Discord로 알린다. 배포 폴더는 배포할 때마다 바뀌므로, 스크립트를 배포 폴더 밖에 복사해 실행한다.
+
+1. Discord에서 알림을 받을 채널의 설정 → 연동 → 웹후크에서 웹훅을 만들고 주소를 복사한다. `nano ~/ddadak/env/deploy.env`로 `DISCORD_WEBHOOK_URL`에 넣는다. 주소를 가진 사람은 누구나 그 채널에 글을 쓸 수 있으므로 메신저로 보내지 않는다.
+
+2. 스크립트를 설치한다.
+
+   ```sh
+   mkdir -p ~/.local/bin ~/Library/LaunchAgents
+   cp ~/ddadak/repo/server/infra/deploy/deploy.sh ~/.local/bin/ddadak-deploy
+   cp ~/ddadak/repo/server/infra/deploy/cloud.ddadak.deploy.plist ~/Library/LaunchAgents/
+   echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zprofile
+   exec zsh -l
+   ```
+
+3. 손으로 한 번 배포한다. `DDADAK_API_TAG`는 4단계의 명령으로 준다.
+
+   ```sh
+   ddadak-deploy $DDADAK_API_TAG
+   ```
+
+4. 주기적인 확인을 켠다.
+
+   ```sh
+   launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/cloud.ddadak.deploy.plist
+   ```
+
+| 확인 명령 | 기대 결과 |
+|---|---|
+| `sed -n 's/^DISCORD_WEBHOOK_URL=\(.*\)/url = "\1"/p' ~/ddadak/env/deploy.env \| curl -s -o /dev/null -w '%{http_code}\n' -K - -H 'Content-Type: application/json' -d '{"content":"배포 알림 시험"}'` | `204`. 채널에 "배포 알림 시험"이 온다 |
+| 3의 출력 | 마지막 줄이 `배포했다: <SHA>` |
+| `git -C ~/ddadak/repo rev-parse HEAD` | 3에서 배포한 SHA |
+| 4를 하고 2분 뒤 `launchctl print gui/$(id -u)/cloud.ddadak.deploy \| grep -E 'runs =\|last exit code'` | `runs`가 `1` 이상이고 `last exit code = 0`이다 |
+
+`deploy.sh`가 바뀌면 `ddadak-deploy --pin`으로 확인을 쉬게 하고, 2의 첫 `cp`를 다시 실행한 뒤 `ddadak-deploy --unpin`을 실행한다. 이 절차 전에 이미 고정되어 있었으면 풀지 않는다. launchd 설정 파일이 바뀌면 2의 둘째 `cp`를 다시 실행하고, `launchctl bootout gui/$(id -u)/cloud.ddadak.deploy` 뒤에 4를 다시 실행한다.
+
+### 11. 재시동 시험
 서버 전용 사용자는 관리자가 아니라 `sudo shutdown`을 쓰지 못한다. 사람이 원격 관리(화면 공유)로 서버 기기에 들어가 Apple 메뉴의 "재시동"을 누른다. 재시동 뒤에는 새로 연 셸에서 4단계의 `export`를 다시 실행한 뒤 확인한다.
 
 | 확인 명령 | 기대 결과 |
@@ -318,6 +388,7 @@ launchctl kickstart gui/$(id -u)/cloud.ddadak.backup
 | 재시동 뒤 노트북에서 `ssh <서버 기기>` | 사람이 서버 기기에서 아무것도 누르지 않아도 들어가진다 |
 | `docker compose ps` | 띄운 서비스가 모두 `(healthy)`다. healthcheck가 없는 서비스는 `Up`이다 |
 | `launchctl print gui/$(id -u)/cloud.ddadak.backup \| grep 'runs ='` | 한 줄이 나온다 (백업이 launchd에 등록되어 있다) |
+| 재시동하고 2분 뒤 `launchctl print gui/$(id -u)/cloud.ddadak.deploy \| grep -E 'runs =\|last exit code'` | `runs`가 `1` 이상이고 `last exit code = 0`이다 |
 
 ## 평소 운영
 모든 Compose 명령은 `export DDADAK_API_TAG=...`를 먼저 실행한다. `api`가 떠 있으면 아래 명령으로 떠 있는 태그를 준다. 다른 태그를 주면 `up`이 `api`를 그 태그로 바꾼다. 되돌리거나 고정한 버전도 바뀐다. 4단계의 명령(`main`의 마지막 성공 빌드)은 `api`가 아직 없을 때와 "운영 DB 비우기"에서만 쓴다.
@@ -338,6 +409,141 @@ export DDADAK_API_TAG=$(docker inspect ddadak-api-1 --format '{{.Config.Image}}'
 | 백업 보기 | `tail -3 ~/Library/Logs/ddadak-backup.log`, `ls -l ~/ddadak/backup` | 마지막 줄이 오늘 03:00의 `백업 성공`이다. 오늘 날짜의 파일 둘이 있고, 7일 전 날짜의 파일이 없다 |
 | 노트북의 사본 보기 | 노트북에서 `tail -3 ~/Library/Logs/ddadak-pull-backup.log`, `ls -l ~/ddadak-backup` | 마지막 줄이 `가져오기 성공`이다. 가져온 날짜의 파일 둘이 있다 |
 | macOS 업데이트 설치 | UT 시간을 피해 원격 관리(화면 공유)로 "소프트웨어 업데이트"에서 설치한다 | 설치와 재시동 뒤 `docker compose ps`가 설치 전과 같다 |
+
+### 배포하기
+`main`에 앱의 변경을 병합하면, 빌드가 성공하고 2분 안에 서버 기기가 배포를 시작한다. 배포하는 동안 요청이 끊긴다. 아래 명령은 사람이 끼어들 때 쓴다.
+
+| 할 일 | 명령 | 확인 명령과 기대 결과 |
+|---|---|---|
+| 배포 기록 보기 | `grep -E '배포했다\|되돌렸다\|뜨지 않\|못했다\|거절' ~/Library/Logs/ddadak-deploy.log \| tail` | 마지막 배포의 시각과 SHA가 나온다. `tail -50 ~/Library/Logs/ddadak-deploy.log`는 Docker의 오류까지 보여 준다 |
+| 떠 있는 버전 보기 | `docker inspect ddadak-api-1 --format '{{.Config.Image}}'` | 콜론 뒤가 SHA다 |
+| 배포할 수 있는 버전 보기 | `curl -s 'https://api.github.com/repos/DDD-Community/DDD_14_TTADAK/actions/workflows/server-cd.yml/runs?branch=main&event=push&status=success&per_page=10' \| jq -r '.workflow_runs[] \| .head_sha + " " + .display_title'` | 최근 빌드의 SHA와 제목이 새것부터 나온다 |
+| 손으로 배포하기 | `ddadak-deploy <40자의 SHA>` | 마지막 줄이 `배포했다: <SHA>`다. 마지막 성공 빌드보다 옛 버전은 고정하지 않으면 2분 안에 주기적인 확인이 바꾼다 |
+| 고정 여부 보기 | `ls ~/ddadak/deploy/pinned` | 고정했으면 경로가, 아니면 `No such file or directory`가 나온다 |
+
+손으로 한 배포를 `Ctrl+C`로 끊지 않는다. 헬스 체크와 되돌리기가 함께 멈춘다. SSH가 끊기면 스크립트는 끝까지 돌고 결과를 로그에 남긴다.
+
+### 되돌리고 고정하기
+새 버전이 떴지만 기능이 고장 났을 때 쓴다. 고정하지 않으면 2분 안에 주기적인 확인이 고장 난 버전을 다시 배포한다.
+
+1. 고정한다. 이미 시작한 배포가 있으면 명령이 그 배포가 끝날 때까지 기다린다.
+
+   ```sh
+   ddadak-deploy --pin
+   ```
+
+2. 직전 버전의 SHA를 찾아 배포한다. 배포 기록의 `배포한다: <직전 SHA> -> <지금 SHA>`에 있다.
+
+   ```sh
+   grep '배포한다' ~/Library/Logs/ddadak-deploy.log | tail -3
+   ddadak-deploy <직전 SHA>
+   ```
+
+3. 손으로 반영한 설정이 배포 폴더에서 빠졌는지 본다. 배포 폴더도 직전 SHA로 돌아가므로, 그 뒤에 반영한 Nginx와 Compose의 변경이 빠진다. 떠 있는 `nginx`는 새 설정으로 계속 돌다가 다시 뜰 때 옛 설정을 읽는다.
+
+   ```sh
+   git -C ~/ddadak/repo fetch -q origin
+   git -C ~/ddadak/repo diff --stat HEAD origin/main -- server/infra/nginx server/infra/compose.yaml
+   ```
+
+   출력이 있으면 "`server/infra/`만 바뀐 병합 반영하기"의 2와 3을 한다. 고정은 풀지 않는다. 고장의 원인이 그 설정이면 하지 않는다.
+
+4. 고친 버전의 빌드가 성공하면 고정을 푼다. 그 전에 풀면 고장 난 버전이 다시 배포된다.
+
+   ```sh
+   ddadak-deploy --unpin
+   ```
+
+| 확인 명령 | 기대 결과 |
+|---|---|
+| 1 뒤에 `ls ~/ddadak/deploy/pinned` | 경로가 나온다 |
+| 2의 출력 | 마지막 줄이 `배포했다: <직전 SHA>` |
+| 4를 하고 5분 뒤 `docker inspect ddadak-api-1 --format '{{.Config.Image}}'` | 고친 버전의 SHA다 |
+
+DB는 되돌아가지 않는다. "되돌릴 수 있게 마이그레이션 쓰기"를 따르지 않은 마이그레이션이 있었으면 직전 버전이 뜨지 않는 경우가 있다.
+
+### `server/infra/`만 바뀐 병합 반영하기
+배포 스크립트는 `api`만 바꾼다. `nginx`, `postgres`, `cloudflared`, 스크립트의 변경은 앱의 변경과 같은 병합에 있어도 사람이 반영한다.
+
+도는 빌드가 있으면 그 빌드가 배포된 뒤에 시작한다. 먼저 반영하면, 나중에 배포되는 그 빌드의 SHA로 배포 폴더가 돌아가 반영한 변경이 빠진다. 아래 명령이 `completed`를 출력하면 도는 빌드가 없다.
+
+```sh
+curl -s 'https://api.github.com/repos/DDD-Community/DDD_14_TTADAK/actions/workflows/server-cd.yml/runs?branch=main&event=push&per_page=1' | jq -r '.workflow_runs[0].status'
+```
+
+1. 고정하고, 떠 있는 태그를 준다. 이미 고정되어 있었으면 4를 하지 않는다.
+
+   ```sh
+   ddadak-deploy --pin
+   export DDADAK_API_TAG=$(docker inspect ddadak-api-1 --format '{{.Config.Image}}' | cut -d: -f2)
+   ```
+
+2. 바뀐 파일을 보고 배포 폴더를 `main`으로 맞춘다. 앱과 함께 병합한 변경은 배포 스크립트가 이미 폴더에 받아 두어 `diff`에 나오지 않는다. 그때는 PR의 바뀐 파일을 본다.
+
+   ```sh
+   git -C ~/ddadak/repo fetch -q origin
+   git -C ~/ddadak/repo diff --stat HEAD origin/main -- server/infra
+   git -C ~/ddadak/repo checkout -q --detach origin/main
+   docker compose config -q; echo $?
+   ```
+
+   `0`이 나와야 다음으로 간다.
+
+3. 바뀐 파일에 맞는 일을 한다.
+
+   | 바뀐 파일 | 할 일 | 확인 명령과 기대 결과 |
+   |---|---|---|
+   | `nginx/` | "평소 운영" 표의 "Nginx 설정 반영" | 그 표와 같다 |
+   | `compose.yaml` | `docker compose up -d <바뀐 서비스>` | `docker compose ps`에서 그 서비스가 `(healthy)`다. healthcheck가 없는 서비스는 `Up`이다 |
+   | `deploy/` | `deploy.sh`면 10단계 2의 첫 `cp`만 실행한다. launchd 설정이면 둘째 `cp` 뒤에 `launchctl bootout gui/$(id -u)/cloud.ddadak.deploy`와 10단계의 4를 실행한다 | `cmp ~/ddadak/repo/server/infra/deploy/deploy.sh ~/.local/bin/ddadak-deploy`의 출력이 없다 |
+   | `backup/backup.sh`와 그 launchd 설정 | 8단계의 마지막 문단 | `cmp ~/ddadak/repo/server/infra/backup/backup.sh ~/.local/bin/ddadak-backup`의 출력이 없다 |
+   | `backup/pull-backup.sh`와 그 launchd 설정 | 노트북에서 9단계의 5 | 9단계의 표와 같다 |
+   | `db/accounts.sql` | 파일을 다시 실행하지 않는다. 바뀐 문장만 `psql`로 실행한다 | `docker exec ddadak-postgres-1 psql -U postgres -d ddadak -c '\du'`의 계정이 파일과 같다 |
+
+4. 고정을 푼다.
+
+   ```sh
+   ddadak-deploy --unpin
+   ```
+
+| 확인 명령 | 기대 결과 |
+|---|---|
+| 2 뒤에 `git -C ~/ddadak/repo rev-parse HEAD origin/main` | 두 줄이 같다 |
+| 3 뒤에 `docker inspect ddadak-api-1 --format '{{.Config.Image}}'` | 1에서 준 태그다 |
+
+### GHCR 토큰 바꾸기
+토큰이 만료되기 전이나, 토큰 때문에 이미지를 받지 못할 때 한다.
+
+1. 3단계의 방법으로 새 토큰을 만든다.
+
+2. 새 토큰으로 로그인한다. 옛 토큰을 덮어쓴다.
+
+   ```sh
+   docker login ghcr.io -u <토큰을 만든 GitHub 아이디>
+   ```
+
+3. GitHub의 같은 화면에서 옛 토큰을 지운다.
+
+| 확인 명령 | 기대 결과 |
+|---|---|
+| `docker pull -q $(docker inspect ddadak-api-1 --format '{{.Config.Image}}')` | 이미지의 이름이 나온다 |
+| 3단계의 GHCR 확인 명령 | 3단계와 같고, 만료일이 새 날짜다 |
+
+### 되돌릴 수 있게 마이그레이션 쓰기
+배포 스크립트는 이미지를 되돌리지만 DB는 되돌리지 않는다. 그래서 새 마이그레이션을 적용한 DB에서 바로 앞 버전의 앱도 돌아야 한다(ADR-0016). 앱은 뜰 때 자기가 쓰는 테이블과 컬럼이 DB에 있는지 확인하고, 없으면 뜨지 않는다.
+
+| 하려는 것 | 배포 한 번에 하면 | 쓰는 방법 |
+|---|---|---|
+| 컬럼 더하기 | 기본값이 없는 `NOT NULL` 컬럼이면 앞 버전의 저장이 실패한다 | `NULL`을 받거나 기본값을 준다. `NOT NULL`은 다음 배포에서 더한다 |
+| 컬럼이나 테이블 지우기 | 앞 버전이 뜨지 않는다 | 첫 배포에서 앱이 쓰지 않게 하고, 다음 배포에서 지운다. 지울 컬럼이 기본값 없는 `NOT NULL`이면 첫 배포에서 `NULL`을 받게 바꾼다 |
+| 컬럼의 이름이나 타입 바꾸기 | 앞 버전이 뜨지 않거나 저장이 실패한다 | 배포를 넷으로 나눈다. ① 새 컬럼을 더하고 앱이 두 컬럼에 쓴다. ② 옛 값을 새 컬럼으로 옮기고 앱이 새 컬럼을 읽는다. 쓰기는 여전히 두 컬럼에 한다. ③ 앱이 새 컬럼만 쓴다. ④ 옛 컬럼을 지운다 |
+| `UNIQUE`, `CHECK`, 외래 키 더하기 | 앞 버전이 어기는 값을 저장하면 실패한다 | 첫 배포에서 앱이 조건을 지키게 하고, 다음 배포에서 제약을 더한다 |
+
+| 확인할 것 | 기대 결과 |
+|---|---|
+| 새 마이그레이션을 적용한 로컬 DB에 `main`의 앱을 `prod` 프로필로 띄운다 | 앱이 뜨고 저장이 된다 |
+
+UT를 시작하기 전에 첫 마이그레이션 파일을 고치는 것은 예외다(아래 "운영 DB 비우기").
 
 ### 복원 연습
 운영 DB를 건드리지 않고, 백업 파일이 실제로 되살아나는지 임시 컨테이너에서 확인한다. `DAY`에는 확인할 백업의 날짜를 넣는다.
@@ -363,7 +569,15 @@ docker exec -i $DB pg_restore -U postgres -d postgres --create --exit-on-error <
 ### 운영 DB 비우기
 UT(2026-12-19)를 시작하기 전까지만 쓴다(ADR-0016). 첫 마이그레이션 파일(`V202612151602__init.sql`)을 고친 이미지는 DB를 비우기 전까지 뜨지 않는다. `api`의 로그에 `Migration checksum mismatch for migration version 202612151602`가 나온다. DB를 비우면 회원과 자료가 모두 사라진다. UT를 시작한 뒤에는 적용한 파일을 고치지 않고 새 마이그레이션 파일을 더한다.
 
-1. 첫 파일을 고친 이미지의 태그를 준다. 4단계의 첫 명령은 `main`의 마지막 성공 빌드를 준다. 옛 태그로 띄우면 옛 테이블이 다시 생긴다.
+첫 파일을 고친 빌드가 성공하면 주기적인 확인이 그 버전을 배포했다가 되돌리고 Discord로 알린다. 이 절차에서는 정상이다.
+
+1. 고정한다. 고정하지 않으면 테이블을 지우는 동안 주기적인 확인이 `api`를 다시 띄우는 경우가 있다.
+
+   ```sh
+   ddadak-deploy --pin
+   ```
+
+2. 첫 파일을 고친 이미지의 태그를 준다. 4단계의 첫 명령은 `main`의 마지막 성공 빌드를 준다. 옛 태그로 띄우면 옛 테이블이 다시 생긴다.
 
    ```sh
    export DDADAK_API_TAG=$(curl -s 'https://api.github.com/repos/DDD-Community/DDD_14_TTADAK/actions/workflows/server-cd.yml/runs?branch=main&status=success&per_page=1' | jq -r '.workflow_runs[0].head_sha')
@@ -371,9 +585,9 @@ UT(2026-12-19)를 시작하기 전까지만 쓴다(ADR-0016). 첫 마이그레�
    git -C ~/ddadak/repo diff --stat $DDADAK_API_TAG origin/main -- server/src/main/resources/db/migration
    ```
 
-   마지막 명령의 출력이 없어야 다음으로 간다. 출력이 있으면 첫 파일을 고친 이미지의 빌드가 끝나지 않은 것이다. 빌드가 끝난 뒤 1을 다시 한다.
+   마지막 명령의 출력이 없어야 다음으로 간다. 출력이 있으면 첫 파일을 고친 이미지의 빌드가 끝나지 않은 것이다. 빌드가 끝난 뒤 2를 다시 한다.
 
-2. `api`를 멈추고 테이블을 모두 지운다. Flyway의 기록 테이블(`flyway_schema_history`)도 지워진다. `DROP SCHEMA`는 쓰지 않는다. 스키마를 지우면 `ddadak_app`과 `_ro` 계정에 권한을 주는 설정도 사라진다.
+3. `api`를 멈추고 테이블을 모두 지운다. Flyway의 기록 테이블(`flyway_schema_history`)도 지워진다. `DROP SCHEMA`는 쓰지 않는다. 스키마를 지우면 `ddadak_app`과 `_ro` 계정에 권한을 주는 설정도 사라진다.
 
    ```sh
    docker compose stop api
@@ -385,21 +599,28 @@ UT(2026-12-19)를 시작하기 전까지만 쓴다(ADR-0016). 첫 마이그레�
 
    마지막 명령이 `Did not find any tables.`를 출력해야 다음으로 간다.
 
-3. `api`를 띄운다. Flyway가 테이블을 다시 만든다.
+4. 배포 폴더를 새 태그로 맞추고 `api`를 띄운다. Flyway가 테이블을 다시 만든다.
 
    ```sh
+   git -C ~/ddadak/repo checkout -q --detach $DDADAK_API_TAG
    docker compose up -d api
    ```
 
-4. `api`가 `UP`이면 백업을 바로 한 번 실행한다. 비우기 전에 만든 백업으로 되살리면 옛 첫 파일의 기록도 되살아나, 지금 이미지가 `Migration checksum mismatch`로 뜨지 않는다.
+5. `api`가 `UP`이면 백업을 바로 한 번 실행한다. 비우기 전에 만든 백업으로 되살리면 옛 첫 파일의 기록도 되살아나, 지금 이미지가 `Migration checksum mismatch`로 뜨지 않는다.
 
    ```sh
    launchctl kickstart gui/$(id -u)/cloud.ddadak.backup
    ```
 
+6. 아래 확인이 끝나면 고정을 푼다. 이 절차 전에 이미 고정되어 있었으면 풀지 않는다.
+
+   ```sh
+   ddadak-deploy --unpin
+   ```
+
 | 확인 명령 | 기대 결과 |
 |---|---|
-| `docker inspect ddadak-api-1 --format '{{.Config.Image}}'` | 1에서 준 태그다 |
+| `docker inspect ddadak-api-1 --format '{{.Config.Image}}'` | 2에서 준 태그다 |
 | `docker compose exec nginx wget -q -O - http://api:8080/actuator/health` | 90초 안에 `{"status":"UP"}` |
 | `docker exec ddadak-postgres-1 psql -U postgres -d ddadak -c '\dt'` | 테이블 9개와 `flyway_schema_history`가 있고, `Owner`가 모두 `ddadak_migrator`다 |
 | `docker exec ddadak-postgres-1 psql -U kwakseobang_ro -d ddadak -c 'SELECT count(*) FROM member'` | `0` |
@@ -419,6 +640,11 @@ UT(2026-12-19)를 시작하기 전까지만 쓴다(ADR-0016). 첫 마이그레�
 | `docker`를 찾지 못한다 | `echo $PATH` | 셸을 열어 다시 들어간다(`ssh <서버 기기>`). `~/.zprofile`이 OrbStack의 PATH를 더한다 |
 | SSH로 들어가지 못한다 | 노트북에서 `tailscale status` | 서버 기기가 `offline`이면 원격 관리도 닿지 않는다. 사람이 서버 기기 앞에서 Tailscale과 네트워크를 확인한다 |
 | 디스크가 부족하다 | `df -h /`, `docker system df` | `docker image prune`으로 쓰지 않는 이미지를 지운다. 볼륨은 지우지 않는다(아래 "하면 안 되는 것") |
+| Discord에 "배포에 실패해 되돌렸습니다"가 왔다 | `tail -50 ~/Library/Logs/ddadak-deploy.log` | 서버는 직전 버전으로 돌고 있다. 되돌릴 때 새 버전의 컨테이너 로그가 사라지므로, 배포 기록에 원인이 없으면 그 SHA를 로컬에서 `prod` 프로필로 띄워 본다. 고친 버전을 병합하면 서버 기기가 배포한다. 원인이 서버 기기에 있었으면 고친 뒤 `ddadak-deploy <실패한 SHA>`를 실행한다. 마지막 줄이 `배포했다`다 |
+| Discord에 "서버가 멈춰 있습니다"가 왔다 | `docker compose ps`, `docker compose logs --tail 200 api`, `df -h /` | `ddadak-deploy --pin` 뒤 로그로 원인을 고친다. `postgres`가 멈췄으면 먼저 살린다. `ddadak-deploy <뜨던 SHA>`의 마지막 줄이 `배포했다`면 `ddadak-deploy --unpin`을 실행한다. 이 절차 전에 이미 고정되어 있었으면 풀지 않는다. 원인이 새 버전이 아니었으면(예: `postgres`가 멈춤) `ddadak-deploy <실패한 SHA>`로 새 버전을 다시 배포한다. 주기적인 확인은 실패한 SHA를 배포하지 않는다. 새 마이그레이션 때문에 앞 버전이 뜨지 않으면 고친 새 버전을 병합해 배포한다 |
+| Discord에 "이미지를 받지 못했습니다"가 왔다 | `tail -20 ~/Library/Logs/ddadak-deploy.log`, `df -h /` | 서버는 지금 버전으로 돌고 있다. 로그가 `unauthorized`나 `denied`면 토큰이 만료됐거나 지워진 것이라 "GHCR 토큰 바꾸기"를 한다. `not found`면 그 SHA의 이미지가 없다. 디스크가 찼으면 "디스크가 부족하다"를 따른다. 고치면 2분 안에 주기적인 확인이 배포하고 로그에 `배포했다`가 나온다 |
+| 병합했는데 배포되지 않고 알림도 없다 | `ls ~/ddadak/deploy/pinned`, `cat ~/ddadak/deploy/failed`, `tail -5 ~/Library/Logs/ddadak-deploy.log`, `launchctl print gui/$(id -u)/cloud.ddadak.deploy \| grep -E 'state =\|last exit code'` | GitHub Actions에서 `server-cd`가 성공했는지 먼저 본다. `pinned`가 있으면 고정 중이다. `failed`에 그 SHA가 있으면 되돌린 버전이다. 로그에 `GitHub에 마지막 성공 빌드를 묻지 못했다`가 이어지면 서버 기기의 인터넷을 확인한다. `state = running`이 10분 넘게 이어지면 `launchctl kickstart -k gui/$(id -u)/cloud.ddadak.deploy`로 끊고 다시 실행한다. 배포하던 중에 끊었으면 새 버전이 헬스 체크 없이 떠 있으므로, 바로 아래 줄의 확인과 대응을 한다. `launchctl`이 찾지 못하면 10단계의 4를 다시 한다. 고치면 로그에 `배포했다`가 나온다 |
+| 배포하는 도중에 서버 기기가 꺼졌다 | 재시동 뒤 `tail -5 ~/Library/Logs/ddadak-deploy.log`, `docker compose exec nginx wget -q -O - http://api:8080/actuator/health` | 새 버전이 헬스 체크 없이 뜬다. 90초 안에 `UP`이 아니면 로그의 `배포한다: <직전 SHA> -> <새 SHA>`에 있는 직전 SHA로 "되돌리고 고정하기"를 한다 |
 | 백업이 실패하거나 오늘의 백업이 없다 | `tail -20 ~/Library/Logs/ddadak-backup.log`, `docker ps`, `df -h /` | 로그의 오류를 고친 뒤 `launchctl kickstart gui/$(id -u)/cloud.ddadak.backup`. 로그의 마지막 줄이 `백업 성공`이다. 로그에 오늘의 줄이 없으면 `launchctl print gui/$(id -u)/cloud.ddadak.backup`으로 등록을 확인하고, 없으면 8단계를 다시 한다. `state = running`이면 앞의 백업이 멈춰 있는 것이라 `launchctl kickstart -k gui/$(id -u)/cloud.ddadak.backup`으로 끊고 다시 실행한다. 7일 넘게 실패하면 백업이 하나도 남지 않는다 |
 | 노트북의 가져오기가 실패한다 | 노트북에서 `tail -20 ~/Library/Logs/ddadak-pull-backup.log`, `tailscale status` | 오류를 고친 뒤 `launchctl kickstart gui/$(id -u)/cloud.ddadak.pull-backup`. 로그의 마지막 줄이 `가져오기 성공`이다 |
 | DB의 데이터가 사라졌거나 `postgres`가 뜨지 않는다 | `docker compose logs --tail 200 postgres` | 아래 "백업으로 되살리기"를 따른다 |
@@ -426,7 +652,13 @@ UT(2026-12-19)를 시작하기 전까지만 쓴다(ADR-0016). 첫 마이그레�
 ### 백업으로 되살리기
 되살리면 지금 DB의 내용은 모두 사라지고 백업한 때의 내용으로 돌아간다. 그 뒤의 변경은 잃고, 그 사이에 지운 정보는 되살아난다. 지운 정보를 다시 지우는 절차는 정하지 않았다(ADR-0016). 데이터가 사라진 DB에서 백업을 손으로 실행하면 그날의 정상 백업을 덮어쓴다.
 
-1. 되살릴 백업을 고른다. 파일 둘이 모두 있는 날짜여야 한다.
+1. 고정한다. 고정하지 않으면 되살리는 동안 주기적인 확인이 `api`를 다시 띄워 복원이 실패하는 경우가 있다. 새 서버 기기라 `ddadak-deploy`가 아직 없으면 건너뛴다.
+
+   ```sh
+   ddadak-deploy --pin
+   ```
+
+2. 되살릴 백업을 고른다. 파일 둘이 모두 있는 날짜여야 한다.
 
    ```sh
    ls -l ~/ddadak/backup
@@ -435,7 +667,7 @@ UT(2026-12-19)를 시작하기 전까지만 쓴다(ADR-0016). 첫 마이그레�
 
    서버 기기를 통째로 잃었으면 새 서버 기기에서 처음 구축의 1~4단계를 먼저 한다. 그 뒤 새 서버 기기에서 `mkdir -p -m 700 ~/ddadak/backup`을 실행하고, 노트북에서 `scp ~/ddadak-backup/*-YYYYMMDD.* <서버 기기>:ddadak/backup/`로 사본을 보낸다.
 
-2. 앱과 DB를 멈추고 지금 볼륨을 복사해 둔다. 날짜를 잘못 골랐거나 일부 데이터만 사라졌을 때 돌아갈 원본이다.
+3. 앱과 DB를 멈추고 지금 볼륨을 복사해 둔다. 날짜를 잘못 골랐거나 일부 데이터만 사라졌을 때 돌아갈 원본이다.
 
    ```sh
    docker compose stop api postgres
@@ -445,7 +677,7 @@ UT(2026-12-19)를 시작하기 전까지만 쓴다(ADR-0016). 첫 마이그레�
 
    `0`이 나와야 다음으로 간다.
 
-3. DB를 띄운다. 2를 하기 전에 `postgres`가 떴으면 아래 명령만 실행한다.
+4. DB를 띄운다. 3을 하기 전에 `postgres`가 떴으면 아래 명령만 실행한다.
 
    ```sh
    docker compose up -d --wait postgres
@@ -459,28 +691,34 @@ UT(2026-12-19)를 시작하기 전까지만 쓴다(ADR-0016). 첫 마이그레�
    docker compose up -d --wait postgres
    ```
 
-4. 계정을 먼저, DB를 다음에 복원한다.
+5. 계정을 먼저, DB를 다음에 복원한다.
 
    ```sh
    docker exec -i ddadak-postgres-1 psql -q -U postgres -d postgres < ~/ddadak/backup/globals-$DAY.sql
    docker exec -i ddadak-postgres-1 pg_restore -U postgres -d postgres --clean --if-exists --create --exit-on-error < ~/ddadak/backup/ddadak-$DAY.dump; echo $?
    ```
 
-5. 앱을 띄운다. 서버 기기를 통째로 잃었으면 `api.env`의 값도 없으므로 처음 구축의 6단계를 하고, 7단계로 바깥 연결을 다시 하고, 8단계로 백업을 다시 켜고, 노트북은 9단계의 "새 서버 기기로 바꿨으면"을 따른다.
+6. 앱을 띄운다. 서버 기기를 통째로 잃었으면 `api.env`의 값도 없으므로 처음 구축의 6단계를 하고, 7단계로 바깥 연결을 다시 하고, 8단계로 백업을 다시 켜고, 노트북은 9단계의 "새 서버 기기로 바꿨으면"을 따르고, 10단계로 배포를 켠다.
 
    ```sh
    docker compose up -d api
    ```
 
+7. 아래 확인이 끝나면 고정을 푼다. 1을 건너뛰었으면 이것도 건너뛴다. 이 절차 전에 이미 고정되어 있었으면 풀지 않는다. 풀면 고장 나서 되돌린 버전이 다시 배포된다.
+
+   ```sh
+   ddadak-deploy --unpin
+   ```
+
 | 확인 명령 | 기대 결과 |
 |---|---|
-| 4의 `psql` 줄의 출력 | `role "..." already exists` 오류만 나온다. 정상이다 |
-| 4의 `pg_restore` 줄의 출력 | `0` |
+| 5의 `psql` 줄의 출력 | `role "..." already exists` 오류만 나온다. 정상이다 |
+| 5의 `pg_restore` 줄의 출력 | `0` |
 | `docker compose exec nginx wget -q -O - http://api:8080/actuator/health` | 90초 안에 `{"status":"UP"}`. 로그에 `password authentication failed`가 있으면 백업한 뒤에 비밀번호를 바꾼 것이다. 6단계의 3으로 `api.env`의 비밀번호를 다시 넣는다. `Migration checksum mismatch`가 있으면 DB를 비우기 전의 백업이다. 비운 뒤의 백업으로 다시 되살린다 |
 | `docker exec ddadak-postgres-1 psql -U kwakseobang_ro -d ddadak -c 'SELECT count(*) FROM member'` | 백업한 때의 회원 수 |
 | `docker exec ddadak-postgres-1 psql -U ddadak_app -d ddadak -c 'DROP TABLE member'` | `must be owner of table member` |
 
-2에서 복사한 볼륨은 7일 안에 `docker volume rm <복사한 볼륨의 이름>`으로 지운다. 이 볼륨에도 회원의 정보가 있다. 이름은 `docker volume ls`에서 `ddadak-postgres-old-`로 시작한다.
+3에서 복사한 볼륨은 7일 안에 `docker volume rm <복사한 볼륨의 이름>`으로 지운다. 이 볼륨에도 회원의 정보가 있다. 이름은 `docker volume ls`에서 `ddadak-postgres-old-`로 시작한다.
 
 ## 하면 안 되는 것
 
@@ -495,5 +733,6 @@ UT(2026-12-19)를 시작하기 전까지만 쓴다(ADR-0016). 첫 마이그레�
 | 백업 파일을 `~/ddadak/backup/`, `~/ddadak-backup/` 밖에 복사하기 | 7일 뒤에도 지워지지 않는다 | 처리방침 제5조 |
 | 공유기의 포트를 열거나 UPnP를 켜기 | 밖에서 서버 기기에 닿는다 | ADR-0016 |
 | macOS 업데이트의 자동 설치를 켜기 | 서버 기기가 새벽에 혼자 재시동한다 | ADR-0016 |
+| GHCR 토큰에 `read:packages` 밖의 권한을 주기 | 서버 기기가 뚫리면 저장소나 이미지까지 바뀐다 | ADR-0016 |
 | UT 중에 `server/`의 PR을 병합하기 | 배포가 UT 중에 요청을 끊는다 | ADR-0016 |
 | 저장소에 서버 기기의 이름, 주소, 계정 이름을 적기 | 저장소가 공개 저장소다 | #267 spec |
