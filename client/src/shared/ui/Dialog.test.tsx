@@ -5,7 +5,13 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { Dialog } from '@/shared/ui/Dialog';
 
-const Harness = ({ onConfirm = () => {} }: { onConfirm?: () => void }) => {
+const Harness = ({
+  onConfirm = () => {},
+  onCancelClick,
+}: {
+  onConfirm?: () => void;
+  onCancelClick?: () => void;
+}) => {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -19,6 +25,7 @@ const Harness = ({ onConfirm = () => {} }: { onConfirm?: () => void }) => {
         description="다시 로그인하면 올린 자료를 그대로 볼 수 있어요."
         confirmLabel="로그아웃"
         onConfirm={onConfirm}
+        onCancelClick={onCancelClick}
       />
     </>
   );
@@ -53,6 +60,20 @@ describe('Dialog', () => {
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(onConfirm).not.toHaveBeenCalled();
+  });
+
+  it('onCancelClick을 주면 취소 버튼은 그것만 부르고, ESC는 그대로 닫는다', async () => {
+    const onCancelClick = vi.fn();
+    render(<Harness onCancelClick={onCancelClick} />);
+    await userEvent.click(screen.getByRole('button', { name: '로그아웃' }));
+
+    await userEvent.click(screen.getByRole('button', { name: '취소' }));
+    expect(onCancelClick).toHaveBeenCalledOnce();
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(onCancelClick).toHaveBeenCalledOnce();
   });
 
   it('확인 버튼을 누르면 onConfirm을 부른다', async () => {
