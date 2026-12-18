@@ -62,7 +62,7 @@ public abstract class MaterialControllerDocs {
     @Operation(summary = "내 자료 목록 조회", description = """
         로그인한 회원이 내 자료 화면의 자료 카드를 한 페이지씩 본다. hasNext가 true이면 page를 1 올려 다음 페이지를 부른다.
 
-        - RECENTLY_STUDIED는 최근 학습 시각이 늦은 자료가 먼저이고, 학습한 적이 없는 자료는 넣은 시각으로 견준다. RECENTLY_ADDED는 넣은 시각이 늦은 자료가 먼저다. TITLE은 자료 이름의 오름차순이다.
+        - RECENTLY_STUDIED는 최근 학습 시각이 늦은 자료가 먼저이고, 학습한 적이 없는 자료는 넣은 시각으로 견준다. RECENTLY_ADDED는 넣은 시각이 늦은 자료가 먼저다. TITLE은 자료 이름의 오름차순이다. 숫자, 한글, 영문의 차례이고 이름 속 숫자는 크기순이다.
         - 정렬의 값이 같은 자료는 나중에 넣은 자료가 먼저 온다.
         - 글 뽑는 중(EXTRACTING)인 자료와 글 뽑기에 실패한 자료는 오지 않는다. 그래서 status가 FAILED인 자료는 모두 회차 나누기에 실패한 자료다.
         - buttonState는 CONFIRMED이면 최근 학습 시각이 있을 때 CONTINUE, 없을 때 START다. DRAFT이면 CONFIRM이다. SPLITTING, REFINING이면 PROCESSING(누를 수 없음), FAILED이면 VIEW_DETAIL이다. buttonState는 null이 아니다. RESTART는 1사이클에 오지 않는다.

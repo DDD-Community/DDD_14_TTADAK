@@ -15,9 +15,11 @@ import com.ttadak.shared.error.ErrorCode;
 import com.ttadak.shared.page.OffsetLimit;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.jdbc.core.JdbcTemplate;
 
@@ -233,6 +235,39 @@ class MaterialReaderTest {
         assertThat(slice.materials())
             .extracting(Material::getTitle)
             .containsExactly("고려사", "삼국사", "조선사");
+    }
+
+    @Covers({"291:AC-1", "291:AC-2", "291:AC-3", "291:AC-4"})
+    @ParameterizedTest(name = "{0} -> {1}")
+    @CsvSource(delimiter = '|', textBlock = """
+        가방,하늘,한국사,가나다라,세포의 구조 | 가나다라,가방,세포의 구조,하늘,한국사
+        10주차,2주차,1주차                    | 1주차,2주차,10주차
+        Java,가방,1주차                       | 1주차,가방,Java
+        Zoo,apple,Java                        | apple,Java,Zoo
+        """)
+    void 이름_순은_숫자_한글_영문의_차례이고_이름_속_숫자는_크기순이다(String savedTitles, String sortedTitles) {
+        saveConfirmedMaterials(savedTitles.split(","));
+
+        MaterialSlice slice = materialReader.findAll(1L, MaterialSort.TITLE, OffsetLimit.of(1, 20));
+
+        assertThat(slice.materials())
+            .extracting(Material::getTitle)
+            .containsExactly(sortedTitles.split(","));
+    }
+
+    @Covers("291:AC-5")
+    @Test
+    void 이름_순의_페이지를_이어서_찾으면_모든_자료를_차례대로_한_번씩_찾는다() {
+        saveConfirmedMaterials("Java", "10주차", "하늘", "apple", "2주차", "가나다라", "가방");
+
+        MaterialSlice first = materialReader.findAll(1L, MaterialSort.TITLE, OffsetLimit.of(1, 3));
+        MaterialSlice second = materialReader.findAll(1L, MaterialSort.TITLE, OffsetLimit.of(2, 3));
+        MaterialSlice third = materialReader.findAll(1L, MaterialSort.TITLE, OffsetLimit.of(3, 3));
+
+        assertThat(Stream.of(first, second, third).flatMap(slice -> slice.materials().stream()))
+            .extracting(Material::getTitle)
+            .containsExactly("2주차", "10주차", "가나다라", "가방", "하늘", "apple", "Java");
+        assertThat(third.hasNext()).isFalse();
     }
 
     @Covers("172:AC-4")

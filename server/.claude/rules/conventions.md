@@ -219,7 +219,7 @@ return ApiResponse.success(MemberProfileResponse.from(member));
 도메인 객체는 도메인 계층의 클래스와 `BaseEntity`다. 코드의 시각은 `Asia/Seoul`의 `LocalDateTime`이고, 시간대는 전역 설정 한 곳에서 맞춘다.
 
 ### 마이그레이션
-운영과 테스트의 스키마는 Flyway가 `src/main/resources/db/migration/`의 파일로 만든다. 테스트 코드에만 있는 엔티티의 테이블은 `src/test/resources/db/migration/`의 파일로 만든다. 로컬 실행(`bootRun`)의 스키마는 JPA가 만든다.
+운영과 테스트의 스키마는 Flyway가 `src/main/resources/db/migration/`의 파일로 만든다. 테스트 코드에만 있는 엔티티의 테이블은 `src/test/resources/db/migration/`의 파일로 만든다. 로컬 실행(`bootRun`)의 스키마는 JPA가 만든다. JPA가 만들지 못하는 `material.title`의 정렬 규칙은 `application-local.yml`의 `spring.sql.init`이 마이그레이션 파일을 실행해 만든다.
 
 - 엔티티의 테이블 매핑을 바꾸면, 작업하는 사람은 같은 PR에 마이그레이션을 **반드시** 넣어야 한다(2026-12-15 사용자 결정).
 - 작업하는 사람은 새 마이그레이션 파일의 이름을 `V{yyyyMMddHHmm}__설명.sql`로 **반드시** 지어야 한다. 일시는 버전을 정하는 때의 KST다. 예: `V202612041520__add_section_keyword.sql`
