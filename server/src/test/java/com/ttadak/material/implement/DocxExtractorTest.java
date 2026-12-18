@@ -2,6 +2,7 @@ package com.ttadak.material.implement;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 import com.ttadak.material.domain.FailureReason;
 import com.ttadak.material.domain.FileFormat;
@@ -15,9 +16,12 @@ import java.math.BigInteger;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.text.Normalizer;
+import java.time.Duration;
 import java.util.Arrays;
 import java.util.Random;
 import java.util.function.Function;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import java.util.zip.DeflaterOutputStream;
 import java.util.zip.ZipEntry;
@@ -476,6 +480,99 @@ class DocxExtractorTest {
         assertThat(text).isEqualTo("엽록체");
     }
 
+    @Covers("288:AC-1")
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("labelsWithinLimit")
+    void 번호_글자가_100자_이하면_문단_글_앞에_붙인다(String name, String numFmt, int start, String lvlText, String label) {
+        String numbering = abstractNum(1, lvl(0, start, numFmt, lvlText)) + num(1, 1);
+        byte[] content = docx(numbering, numbered(1, 0, "엽록체"));
+
+        String text = docxExtractor.extract(content);
+
+        assertThat(text).isEqualTo(label + " 엽록체");
+    }
+
+    static Stream<Arguments> labelsWithinLimit() {
+        return Stream.of(
+            Arguments.of("99자", "decimal", 1, "%1".repeat(99), "1".repeat(99)),
+            Arguments.of("100자", "decimal", 1, "%1".repeat(100), "1".repeat(100)),
+            Arguments.of("UTF-16으로는 200이지만 코드 포인트로는 100자", "decimal", 1, "𝟏".repeat(100), "𝟏".repeat(100)),
+            Arguments.of("영문자를 100번 겹쳐 쓰는 번호", "lowerLetter", 2600, "%1", "z".repeat(100))
+        );
+    }
+
+    @Covers("288:AC-2")
+    @ParameterizedTest(name = "{0}")
+    @CsvSource(delimiter = '|', textBlock = """
+        자리 앞의 글자까지 101자          | decimal     | 1          | %1  | 100 | 0
+        자리 뒤의 글자까지 101자          | decimal     | 1          | %1  | 0   | 100
+        영문자를 101번 겹쳐 쓰는 번호     | lowerLetter | 2601       | %1  | 0   | 0
+        영문자 번호의 시작 번호가 최댓값  | upperLetter | 2147483647 | %1  | 0   | 0
+        """)
+    void 번호_글자가_100자를_넘으면_너무_큰_파일이다(
+        String name,
+        String numFmt,
+        int start,
+        String lvlText,
+        int before,
+        int after
+    ) {
+        String padded = "가".repeat(before) + lvlText + "가".repeat(after);
+        String numbering = abstractNum(1, lvl(0, start, numFmt, padded)) + num(1, 1);
+        byte[] content = docx(numbering, numbered(1, 0, "엽록체"));
+
+        assertThatThrownBy(() -> docxExtractor.extract(content))
+            .isInstanceOf(UnextractableFileException.class)
+            .hasFieldOrPropertyWithValue("reason", FailureReason.CONTENT_TOO_LARGE);
+    }
+
+    @Covers("288:AC-3")
+    @Test
+    void 번호_정의가_10000개이고_번호가_걸린_문단이_5000개인_docx를_10초_안에_뽑는다() {
+        String definitions = IntStream.rangeClosed(2, 10_000)
+            .mapToObj(id -> abstractNum(id, lvl(0, 1, "decimal", "%1.")) + num(id, id))
+            .collect(Collectors.joining());
+        byte[] one = docx(
+            abstractNum(1, lvl(0, 1, "decimal", "%1.")) + num(1, 1),
+            numbered(10_000, 0, "엽록체").repeat(5_000)
+        );
+        // POI로 정의를 하나씩 더하면 느려, numbering.xml의 글에 한 번에 더한다
+        byte[] content = replacedInEntry(one, "word/numbering.xml", "</w:numbering>", definitions + "</w:numbering>");
+
+        String text = assertTimeoutPreemptively(Duration.ofSeconds(10), () -> docxExtractor.extract(content));
+
+        String expected = IntStream.rangeClosed(1, 5_000)
+            .mapToObj(number -> number + ". 엽록체")
+            .collect(Collectors.joining("\n"));
+        assertThat(text).isEqualTo(expected);
+    }
+
+    @Covers("288:AC-4")
+    @Test
+    void 스타일_2000개가_한_줄로_이어지고_첫_스타일을_쓰는_문단이_2000개인_docx를_10초_안에_뽑는다() {
+        // S0 → S1 → … → S1999로 물려받고, 번호는 마지막 스타일에만 걸렸다
+        String chain = IntStream.range(0, 1_999).mapToObj(index -> """
+            <w:style w:type="paragraph" w:styleId="S%d"><w:basedOn w:val="S%d"/></w:style>
+            """.formatted(index, index + 1)).collect(Collectors.joining());
+        String numberedStyle = """
+            <w:style w:type="paragraph" w:styleId="S1999"><w:pPr><w:numPr><w:numId w:val="1"/></w:numPr></w:pPr></w:style>
+            """;
+        byte[] content = docx(document -> {
+            addNumbering(document, abstractNum(1, lvl(0, 1, "decimal", "%1.")) + num(1, 1));
+            addStyles(document, chain + numberedStyle);
+            return """
+                <w:p><w:pPr><w:pStyle w:val="S0"/></w:pPr><w:r><w:t>엽록체</w:t></w:r></w:p>
+                """.repeat(2_000);
+        });
+
+        String text = assertTimeoutPreemptively(Duration.ofSeconds(10), () -> docxExtractor.extract(content));
+
+        String expected = IntStream.rangeClosed(1, 2_000)
+            .mapToObj(number -> number + ". 엽록체")
+            .collect(Collectors.joining("\n"));
+        assertThat(text).isEqualTo(expected);
+    }
+
     @Covers("55:AC-18")
     @ParameterizedTest(name = "{0}")
     @MethodSource("brokenNumbering")
@@ -567,6 +664,86 @@ class DocxExtractorTest {
         String text = docxExtractor.extract(content);
 
         assertThat(text).isEqualTo("1. 학습\n1.1 조작적 조건형성");
+    }
+
+    @Covers("55:AC-5")
+    @Test
+    void 서로_물려받는_스타일은_어느_쪽을_쓰는_문단에도_번호를_붙인다() {
+        String styles = """
+            <w:style w:type="paragraph" w:styleId="A"><w:basedOn w:val="B"/></w:style>
+            <w:style w:type="paragraph" w:styleId="B">
+              <w:basedOn w:val="A"/><w:pPr><w:numPr><w:numId w:val="1"/></w:numPr></w:pPr>
+            </w:style>
+            """;
+        byte[] content = docx(document -> {
+            addNumbering(document, abstractNum(1, lvl(0, 1, "decimal", "%1.")) + num(1, 1));
+            addStyles(document, styles);
+            return """
+                <w:p><w:pPr><w:pStyle w:val="B"/></w:pPr><w:r><w:t>학습</w:t></w:r></w:p>
+                <w:p><w:pPr><w:pStyle w:val="A"/></w:pPr><w:r><w:t>기억</w:t></w:r></w:p>
+                """;
+        });
+
+        String text = docxExtractor.extract(content);
+
+        assertThat(text).isEqualTo("1. 학습\n2. 기억");
+    }
+
+    @Covers("55:AC-5")
+    @Test
+    void 번호_정의를_함께_쓰는_목록_중_하나가_바꾼_시작_번호는_다른_목록에_쓰지_않는다() {
+        String numbering = abstractNum(1, lvl(0, 1, "decimal", "%1."))
+            + "<w:num w:numId=\"1\"><w:abstractNumId w:val=\"1\"/>"
+            + "<w:lvlOverride w:ilvl=\"0\"><w:startOverride w:val=\"5\"/></w:lvlOverride></w:num>" + num(2, 1);
+        byte[] content = docx(numbering, numbered(1, 0, "바꾼 목록") + numbered(2, 0, "그대로인 목록"));
+
+        String text = docxExtractor.extract(content);
+
+        assertThat(text).isEqualTo("5. 바꾼 목록\n1. 그대로인 목록");
+    }
+
+    @Covers("55:AC-7")
+    @Test
+    void 번호_속성이_겹치면_문단이_스타일보다_자식_스타일이_부모_스타일보다_먼저다() {
+        String numbering = abstractNum(1, lvl(0, 1, "decimal", "%1."), lvl(1, 1, "lowerLetter", "%2."))
+            + abstractNum(2, lvl(0, 1, "upperRoman", "%1.")) + num(1, 1) + num(2, 2);
+        String styles = """
+            <w:style w:type="paragraph" w:styleId="Parent">
+              <w:pPr><w:numPr><w:ilvl w:val="0"/><w:numId w:val="1"/></w:numPr></w:pPr>
+            </w:style>
+            <w:style w:type="paragraph" w:styleId="Child">
+              <w:basedOn w:val="Parent"/><w:pPr><w:numPr><w:numId w:val="2"/></w:numPr></w:pPr>
+            </w:style>
+            """;
+        byte[] content = docx(document -> {
+            addNumbering(document, numbering);
+            addStyles(document, styles);
+            return """
+                <w:p><w:pPr><w:pStyle w:val="Parent"/><w:numPr><w:ilvl w:val="1"/></w:numPr></w:pPr><w:r><w:t>문단</w:t></w:r></w:p>
+                <w:p><w:pPr><w:pStyle w:val="Child"/></w:pPr><w:r><w:t>자식</w:t></w:r></w:p>
+                """;
+        });
+
+        String text = docxExtractor.extract(content);
+
+        assertThat(text).isEqualTo("a. 문단\nI. 자식");
+    }
+
+    /** 목록 번호를 `1`, `01`, `001`처럼 다르게 적어도 그 목록의 정의는 한 번만 읽는다. */
+    @Covers("288:AC-3")
+    @Test
+    void 목록_번호를_다르게_적은_문단이_많아도_10초_안에_뽑는다() {
+        String numbering = abstractNum(1, lvl(0, 1, "decimal", "%1."))
+            + "<w:num w:numId=\"1\"><w:abstractNumId w:val=\"1\"/>"
+            + "<w:lvlOverride w:ilvl=\"0\"/>".repeat(50_000) + "</w:num>";
+        String body = IntStream.range(0, 3_000)
+            .mapToObj(zeros -> paragraph("0", "0".repeat(zeros) + "1"))
+            .collect(Collectors.joining());
+        byte[] content = docx(numbering, body);
+
+        String text = assertTimeoutPreemptively(Duration.ofSeconds(10), () -> docxExtractor.extract(content));
+
+        assertThat(text.lines()).hasSize(3_000);
     }
 
     @Covers("55:AC-12")

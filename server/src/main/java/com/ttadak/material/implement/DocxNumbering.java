@@ -17,7 +17,8 @@ import org.w3c.dom.Node;
 
 /**
  * 문서 하나의 번호 정의와 스타일을 읽고, 문단을 문서 안의 순서대로 받아 Word 화면에 보이는 자동 번호의 글자를 만든다. 목록(`num`)마다, 단계마다
- * 따로 센다. 다시 세기 단계(`lvlRestart`), 법률 번호(`isLgl`), 숨긴 번호, 번호 정의 하나를 가리키는 목록 여럿을 이어서 세기는 다루지 않는다.
+ * 따로 센다. 번호 글자 하나가 100자를 넘으면 {@code CONTENT_TOO_LARGE}의 {@link UnextractableFileException}을 던진다. 다시 세기
+ * 단계(`lvlRestart`), 법률 번호(`isLgl`), 숨긴 번호, 번호 정의 하나를 가리키는 목록 여럿을 이어서 세기는 다루지 않는다.
  */
 final class DocxNumbering {
 
@@ -31,15 +32,23 @@ final class DocxNumbering {
     private static final String[] ROMAN_SYMBOLS = {"M", "CM", "D", "CD", "C", "XC", "L", "XL", "X", "IX", "V", "IV",
         "I"};
     private static final int MAX_ROMAN = 3999;
+    // 번호 글자 하나의 코드 포인트 수의 상한 (288 AC-2, 2026-12-18 사용자 결정)
+    private static final int MAX_LABEL_LENGTH = 100;
 
-    private final XWPFNumbering numbering;
-    private final XWPFStyles styles;
+    // 문단마다 정의를 훑으면 정의 수와 문단 수의 곱만큼 걸려, 번호 정의와 스타일은 번호로 찾게 두고 한 번만 읽는다
+    private final Map<Integer, Node> nums = new HashMap<>();
+    private final Map<Integer, Node> abstractNums = new HashMap<>();
+    private final Map<String, Node> styleNodes = new HashMap<>();
+    private final Map<Integer, Map<Integer, Level>> abstractLevels = new HashMap<>();
+    private final Map<Integer, Map<Integer, Level>> numLevels = new HashMap<>();
+    // 스타일마다 그 스타일과 물려받은 스타일이 정하는 번호 속성. 속성이 없으면 키가 없다
+    private final Map<String, Map<String, String>> styleProperties = new HashMap<>();
     // 목록마다 단계별로 센 수. 아직 나오지 않은 단계는 키가 없다
     private final Map<String, Map<Integer, Integer>> counts = new HashMap<>();
 
     DocxNumbering(XWPFDocument document) {
-        this.numbering = document.getNumbering();
-        this.styles = document.getStyles();
+        indexNumbering(document.getNumbering());
+        indexStyles(document.getStyles());
     }
 
     /**
@@ -48,77 +57,131 @@ final class DocxNumbering {
      * 사용자 결정).
      */
     String next(Node paragraph) {
-        List<Node> numberingProperties = numberingProperties(paragraph);
-        Optional<String> numId = firstValue(numberingProperties, "numId");
-        Optional<Map<Integer, Level>> levels = numId.flatMap(this::levels);
-        if (levels.isEmpty()) {
-            return "";
-        }
-        Optional<Integer> ilvl = firstValue(numberingProperties, "ilvl").map(DocxNumbering::levelIndex)
+        Map<String, String> properties = numberingProperties(paragraph);
+        String numId = properties.getOrDefault("numId", "");
+        Map<Integer, Level> levels = levels(numId);
+        Optional<Integer> ilvl = Optional.ofNullable(properties.get("ilvl"))
+            .map(DocxNumbering::levelIndex)
             .orElse(Optional.of(0));
-        if (ilvl.isEmpty() || !levels.get().containsKey(ilvl.get())) {
+        if (ilvl.isEmpty() || !levels.containsKey(ilvl.get())) {
             return "";
         }
 
         int level = ilvl.get();
-        Map<Integer, Integer> count = counts.computeIfAbsent(numId.get(), id -> new HashMap<>());
-        count.merge(level, levels.get().get(level).start(), (counted, start) -> counted + 1);
+        Map<Integer, Integer> count = counts.computeIfAbsent(numId, id -> new HashMap<>());
+        count.merge(level, levels.get(level).start(), (counted, start) -> counted + 1);
         count.keySet().removeIf(index -> index > level);
-        return label(levels.get(), level, count);
+        return label(levels, level, count);
     }
 
-    /** 문단의 번호 속성(`w:numPr`)과 스타일, 물려받은 스타일의 번호 속성. 앞의 것이 먼저다. */
-    private List<Node> numberingProperties(Node paragraph) {
-        List<Node> properties = new ArrayList<>();
-        Optional<Node> paragraphProperties = WordXml.child(paragraph, "pPr");
-        paragraphProperties.flatMap(pPr -> WordXml.child(pPr, "numPr")).ifPresent(properties::add);
+    // POI의 getNum, getAbstractNum과 XmlBeans의 getVal()은 정의 하나의 번호라도 숫자가 아니면 예외를 던져, 번호를 글로 읽어 찾는다
+    private void indexNumbering(XWPFNumbering numbering) {
+        if (numbering == null) {
+            return;
+        }
+        numbering.getNums().forEach(num -> index(nums, num.getCTNum().getDomNode(), "numId"));
+        numbering.getAbstractNums()
+            .forEach(
+                abstractNum -> index(abstractNums, abstractNum.getCTAbstractNum().getDomNode(), "abstractNumId")
+            );
+    }
 
-        Optional<String> styleId = paragraphProperties.flatMap(pPr -> WordXml.childValue(pPr, "pStyle"));
-        Set<String> visited = new HashSet<>();
-        while (styleId.isPresent() && styles != null && visited.add(styleId.get())) {
-            XWPFStyle style = styles.getStyle(styleId.get());
-            if (style == null) {
-                break;
+    /** 번호가 같은 정의가 여럿이면 첫 정의를 쓴다. 번호가 숫자가 아닌 정의는 건너뛴다. */
+    private static void index(Map<Integer, Node> definitions, Node definition, String idAttribute) {
+        WordXml.attribute(definition, idAttribute)
+            .flatMap(DocxNumbering::number)
+            .ifPresent(id -> definitions.putIfAbsent(id, definition));
+    }
+
+    private void indexStyles(XWPFStyles styles) {
+        if (styles == null) {
+            return;
+        }
+        for (XWPFStyle style : styles.getStyles()) {
+            if (style.getStyleId() != null) {
+                styleNodes.putIfAbsent(style.getStyleId(), style.getCTStyle().getDomNode());
             }
-            Node styleNode = style.getCTStyle().getDomNode();
-            WordXml.child(styleNode, "pPr").flatMap(pPr -> WordXml.child(pPr, "numPr")).ifPresent(properties::add);
-            styleId = WordXml.childValue(styleNode, "basedOn");
+        }
+    }
+
+    /** 문단의 번호 속성(`numId`, `ilvl`). 문단에 걸린 값이 스타일과 물려받은 스타일의 값보다 먼저다. */
+    private Map<String, String> numberingProperties(Node paragraph) {
+        Optional<String> styleId = WordXml.child(paragraph, "pPr")
+            .flatMap(pPr -> WordXml.childValue(pPr, "pStyle"));
+        Map<String, String> inherited = styleId.map(this::styleProperties).orElse(Map.of());
+        return overlaid(ownProperties(paragraph), inherited);
+    }
+
+    /** 스타일과 그 스타일이 물려받은 스타일의 번호 속성. 가까운 스타일의 값이 먼저다. */
+    private Map<String, String> styleProperties(String styleId) {
+        List<String> path = new ArrayList<>();
+        Set<String> visited = new HashSet<>();
+        Optional<String> next = Optional.of(styleId);
+        while (next.isPresent() && !styleProperties.containsKey(next.get()) && styleNodes.containsKey(next.get())
+            && visited.add(next.get())) {
+            path.add(next.get());
+            next = WordXml.childValue(styleNodes.get(next.get()), "basedOn");
+        }
+
+        Map<String, String> inherited = next.map(styleProperties::get).orElse(Map.of());
+        int cycleStart = next.map(path::indexOf).orElse(-1);
+        if (cycleStart >= 0) {
+            // 서로 물려받는 스타일은 한 바퀴를 먼저 모아, 어느 스타일도 자기 값부터 한 바퀴의 값을 갖게 한다
+            for (int i = path.size() - 1; i >= cycleStart; i--) {
+                inherited = overlaid(ownProperties(styleNodes.get(path.get(i))), inherited);
+            }
+        }
+        for (int i = path.size() - 1; i >= 0; i--) {
+            inherited = overlaid(ownProperties(styleNodes.get(path.get(i))), inherited);
+            styleProperties.put(path.get(i), inherited);
+        }
+        return styleProperties.getOrDefault(styleId, Map.of());
+    }
+
+    /** 문단이나 스타일에 바로 걸린 번호 속성(`w:pPr/w:numPr`) */
+    private static Map<String, String> ownProperties(Node owner) {
+        Map<String, String> properties = new HashMap<>();
+        Optional<Node> numPr = WordXml.child(owner, "pPr").flatMap(pPr -> WordXml.child(pPr, "numPr"));
+        if (numPr.isPresent()) {
+            for (String name : List.of("numId", "ilvl")) {
+                WordXml.childValue(numPr.get(), name).ifPresent(value -> properties.put(name, value));
+            }
         }
         return properties;
     }
 
-    private Optional<String> firstValue(List<Node> numberingProperties, String localName) {
-        return numberingProperties.stream()
-            .map(numPr -> WordXml.childValue(numPr, localName))
-            .flatMap(Optional::stream)
-            .findFirst();
+    private static Map<String, String> overlaid(Map<String, String> own, Map<String, String> inherited) {
+        if (own.isEmpty()) {
+            return inherited;
+        }
+        Map<String, String> merged = new HashMap<>(inherited);
+        merged.putAll(own);
+        return merged;
     }
 
-    /** 목록의 단계별 정의. 정의가 없는 단계는 키가 없다. 목록이 단계를 바꿔 정의(`w:lvlOverride`)했으면 그것을 쓴다. numId 0은 번호를 뗀 문단이다. */
-    private Optional<Map<Integer, Level>> levels(String numId) {
-        Optional<Integer> id = number(numId);
-        if (numbering == null || id.isEmpty() || id.get() == 0) {
-            return Optional.empty();
+    /** 목록의 단계별 정의. 정의가 없는 단계는 키가 없다. */
+    private Map<Integer, Level> levels(String numId) {
+        // 글이 아니라 수로 기억한다. `1`, `01`처럼 다르게 적은 문단마다 정의를 다시 읽지 않는다
+        Optional<Integer> id = number(numId).filter(value -> value != 0);
+        if (id.isEmpty()) {
+            return Map.of();
         }
-        // POI의 getNum, getAbstractNum과 XmlBeans의 getVal()은 정의 하나의 번호라도 숫자가 아니면 예외를 던져, 번호를 글로 읽어 찾는다
-        List<Node> nums = numbering.getNums().stream().map(num -> num.getCTNum().getDomNode()).toList();
-        List<Node> abstractNums = numbering.getAbstractNums()
-            .stream()
-            .map(abstractNum -> abstractNum.getCTAbstractNum().getDomNode())
-            .toList();
-        Optional<Node> num = definition(nums, "numId", id.get());
+        return numLevels.computeIfAbsent(id.get(), this::readLevels);
+    }
+
+    /** 목록이 단계를 바꿔 정의(`w:lvlOverride`)했으면 그것을 쓴다. numId 0은 번호를 뗀 문단이다. */
+    private Map<Integer, Level> readLevels(int numId) {
+        Optional<Node> num = Optional.ofNullable(nums.get(numId));
         Optional<Integer> abstractNumId = num.flatMap(node -> WordXml.childValue(node, "abstractNumId"))
-            .flatMap(DocxNumbering::number);
-        Optional<Node> abstractNum = abstractNumId
-            .flatMap(abstractId -> definition(abstractNums, "abstractNumId", abstractId));
-        if (num.isEmpty() || abstractNum.isEmpty()) {
-            return Optional.empty();
+            .flatMap(DocxNumbering::number)
+            .filter(abstractNums::containsKey);
+        if (num.isEmpty() || abstractNumId.isEmpty()) {
+            return Map.of();
         }
 
-        Map<Integer, Level> levels = new HashMap<>();
-        for (Node lvl : WordXml.children(abstractNum.get(), "lvl")) {
-            putLevel(levels, lvl);
-        }
+        Map<Integer, Level> levels = new HashMap<>(
+            abstractLevels.computeIfAbsent(abstractNumId.get(), this::readAbstractLevels)
+        );
         for (Node override : WordXml.children(num.get(), "lvlOverride")) {
             WordXml.child(override, "lvl").ifPresent(lvl -> putLevel(levels, lvl));
             Optional<Integer> ilvl = ilvlAttribute(override);
@@ -127,14 +190,15 @@ final class DocxNumbering {
                 overrideStart(levels, ilvl.get(), startOverride.get());
             }
         }
-        return Optional.of(levels);
+        return levels;
     }
 
-    /** 번호 속성이 id인 첫 정의. 번호가 숫자가 아닌 정의는 건너뛴다. */
-    private static Optional<Node> definition(List<Node> definitions, String idAttribute, int id) {
-        return definitions.stream()
-            .filter(node -> WordXml.attribute(node, idAttribute).flatMap(DocxNumbering::number).equals(Optional.of(id)))
-            .findFirst();
+    private Map<Integer, Level> readAbstractLevels(int abstractNumId) {
+        Map<Integer, Level> levels = new HashMap<>();
+        for (Node lvl : WordXml.children(abstractNums.get(abstractNumId), "lvl")) {
+            putLevel(levels, lvl);
+        }
+        return levels;
     }
 
     /** 시작 번호를 바꾼다. 바꾼 시작 번호가 깨졌으면 그 단계의 정의를 빼, 그 단계의 문단은 번호가 없다. */
@@ -195,9 +259,18 @@ final class DocxNumbering {
             Level placeholderLevel = levels.getOrDefault(index, levels.get(level));
             int number = count.getOrDefault(index, placeholderLevel.start());
             matcher.appendReplacement(label, Matcher.quoteReplacement(format(placeholderLevel.numFmt(), number)));
+            // 자리마다 확인한다. 다 만든 뒤에 확인하면 자리가 많은 모양이 힙을 먼저 바닥낸다
+            validateLabelLength(label.codePointCount(0, label.length()));
         }
         matcher.appendTail(label);
+        validateLabelLength(label.codePointCount(0, label.length()));
         return label.toString().strip();
+    }
+
+    private static void validateLabelLength(int length) {
+        if (length > MAX_LABEL_LENGTH) {
+            throw UnextractableFileException.contentTooLarge("번호 글자의 길이 초과");
+        }
     }
 
     /** 수를 번호 형식의 모양으로 바꾼다. 다루지 않는 형식과 모양이 없는 수는 숫자다 (55 AC-8, 2026-12-09 사용자 결정). */
@@ -224,7 +297,10 @@ final class DocxNumbering {
             return Optional.empty();
         }
         char letter = (char) ('a' + (number - 1) % 26);
-        return Optional.of(String.valueOf(letter).repeat((number - 1) / 26 + 1));
+        int repeat = (number - 1) / 26 + 1;
+        // 시작 번호가 크면 겹쳐 쓴 글자만으로 힙이 바닥나, 만들기 전에 확인한다
+        validateLabelLength(repeat);
+        return Optional.of(String.valueOf(letter).repeat(repeat));
     }
 
     private static Optional<String> roman(int number) {

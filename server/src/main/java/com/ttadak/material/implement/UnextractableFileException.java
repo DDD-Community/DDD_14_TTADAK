@@ -34,7 +34,7 @@ public class UnextractableFileException extends RuntimeException {
         return new UnextractableFileException(FailureReason.EXTRACTION_FAILED, "파일을 읽지 못함", cause);
     }
 
-    /** 압축을 풀면 너무 커진다. */
+    /** 압축을 풀거나 읽는 양이 한도를 넘는다. */
     public static UnextractableFileException contentTooLarge(String detail) {
         return new UnextractableFileException(FailureReason.CONTENT_TOO_LARGE, detail);
     }

@@ -50,8 +50,8 @@ public class DocxExtractor implements FileTextExtractor {
 
     /**
      * 뽑은 글은 NFC로 맞춘다. 파일의 문제로 글을 뽑지 못하면 {@link UnextractableFileException}을 던진다. 실패 이유는 zip이
-     * 아니거나, {@code word/document.xml}이 없거나, 손상됐거나, 암호가 걸렸으면 {@code EXTRACTION_FAILED}, 압축을 풀면 너무 커지면
-     * {@code CONTENT_TOO_LARGE}다.
+     * 아니거나, {@code word/document.xml}이 없거나, 손상됐거나, 암호가 걸렸으면 {@code EXTRACTION_FAILED}, 압축을 풀면 너무 커지거나
+     * 번호 글자 하나가 100자를 넘으면 {@code CONTENT_TOO_LARGE}다.
      */
     @Override
     public String extract(byte[] content) {

@@ -19,10 +19,12 @@ import org.apache.pdfbox.cos.COSName;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
+import org.apache.pdfbox.pdmodel.font.PDFont;
 import org.apache.pdfbox.pdmodel.graphics.image.PDImage;
 import org.apache.pdfbox.text.PDFTextStripper;
 import org.apache.pdfbox.text.TextPosition;
 import org.apache.pdfbox.util.Matrix;
+import org.apache.pdfbox.util.Vector;
 import org.springframework.stereotype.Component;
 
 /**
@@ -50,15 +52,19 @@ class PdfPageParser {
 
     /**
      * 쪽을 차례로 읽어 하나씩 {@code pages}에 넘긴다. 문서는 한 번만 훑는다. 쪽마다 문서를 다시 훑으면 걸리는 시간이 쪽 수의 제곱으로 는다. 내용이 없는 쪽은 줄이
-     * 없는 쪽으로 넘긴다. 쪽의 내용이 깨져 읽지 못하면 앞 쪽까지 넘긴 뒤 {@code EXTRACTION_FAILED}로 실패한다 (56 AC-12).
+     * 없는 쪽으로 넘긴다. 쪽의 내용이 깨져 읽지 못하면 앞 쪽까지 넘긴 뒤 {@code EXTRACTION_FAILED}로 실패한다 (56 AC-12). 읽은 글자는
+     * {@code budget}으로 세고, 글자 수나 시간의 한도를 넘으면 그 자리에서 멈춘다 (288 AC-6·8).
      */
-    void parse(PDDocument document, Consumer<PdfPage> pages) {
-        PageCollector collector = new PageCollector(pages);
+    void parse(PDDocument document, PdfReadBudget budget, Consumer<PdfPage> pages) {
+        PageCollector collector = new PageCollector(budget, pages);
         try {
             collector.writeText(document, Writer.nullWriter());
         } catch (PageHandlingFailure ex) {
             // 우리 코드의 버그는 파일의 문제로 바꾸지 않는다. 서버 오류로 다시 시도된다
             throw ex.failure;
+        } catch (UnextractableFileException | PdfReadTimeoutException ex) {
+            // 한도를 넘은 것은 쪽이 깨진 것이 아니라 실패 이유가 다르다
+            throw ex;
         } catch (IOException | RuntimeException ex) {
             // 깨진 쪽에서 PDFBox는 RuntimeException도 던진다. 예: 좌표가 무한대가 되면 IllegalArgumentException
             throw UnextractableFileException.notReadable(ex);
@@ -404,8 +410,11 @@ class PdfPageParser {
 
         private double imageArea;
 
-        private ImageAreaCounter(PDPage page) {
+        private final PdfReadBudget budget;
+
+        private ImageAreaCounter(PDPage page, PdfReadBudget budget) {
             super(page);
+            this.budget = budget;
         }
 
         private double ratio() throws IOException {
@@ -417,6 +426,7 @@ class PdfPageParser {
 
         @Override
         protected void processOperator(Operator operator, List<COSBase> operands) throws IOException {
+            budget.checkTime();
             if (INLINE_IMAGE_OPERATOR.equals(operator.getName())) {
                 addInlineImageArea(operator);
                 return;
@@ -504,6 +514,7 @@ class PdfPageParser {
      */
     private final class PageCollector extends PDFTextStripper {
 
+        private final PdfReadBudget budget;
         private final Consumer<PdfPage> pages;
         private final List<PdfLine> lines = new ArrayList<>();
         private final List<List<TextPosition>> words = new ArrayList<>();
@@ -511,13 +522,31 @@ class PdfPageParser {
         private float lineY;
         private int passedPages;
 
-        private PageCollector(Consumer<PdfPage> pages) {
+        private PageCollector(PdfReadBudget budget, Consumer<PdfPage> pages) {
+            this.budget = budget;
             this.pages = pages;
+        }
+
+        @Override
+        protected void processOperator(Operator operator, List<COSBase> operands) throws IOException {
+            budget.checkTime();
+            super.processOperator(operator, operands);
+        }
+
+        /** 겹쳐 그려 지우는 글자도 세도록, PDFBox가 글자를 읽는 자리에서 센다. */
+        @Override
+        protected void showGlyph(Matrix textRenderingMatrix, PDFont font, int code, Vector displacement)
+            throws IOException {
+            budget.countLetter();
+            budget.checkTime();
+            super.showGlyph(textRenderingMatrix, font, code, displacement);
         }
 
         /** 이 쪽 앞의, 내용이 없어 건너뛴 쪽을 먼저 넘긴다. 쪽 번호는 1부터 센다. */
         @Override
         protected void startPage(PDPage page) {
+            budget.startPage();
+            budget.checkTime();
             passEmptyPagesUpTo(getCurrentPageNo() - 1);
             lines.clear();
             words.clear();
@@ -526,7 +555,7 @@ class PdfPageParser {
 
         @Override
         protected void endPage(PDPage page) throws IOException {
-            ImageAreaCounter imageAreaCounter = new ImageAreaCounter(page);
+            ImageAreaCounter imageAreaCounter = new ImageAreaCounter(page, budget);
             double imageRatio = imageAreaCounter.ratio();
             // 여기부터는 PDFBox가 아닌 우리 코드다. PDFBox가 부르는 자리라 표시해서 내보낸다
             try {
