@@ -163,6 +163,16 @@ class DraftSectionTest {
         assertThat(section.content()).isEqualTo(content);
     }
 
+    @Covers("289:AC-5")
+    @Test
+    void 회원이_조정한_회차는_제목과_키워드와_글의_NUL_문자가_지워진다() {
+        DraftSection section = DraftSection.adjusted("\0 선사\0 시대", List.of("구석\0기\0 "), "구석기\0 시대\0\n뗀석기");
+
+        assertThat(section.title()).isEqualTo("선사 시대");
+        assertThat(section.keywords()).containsExactly("구석기");
+        assertThat(section.content()).isEqualTo("구석기 시대\n뗀석기");
+    }
+
     @Covers("85:AC-4")
     @Test
     void 회차_글자_수는_글의_공백을_세고_줄바꿈을_세지_않는다() {

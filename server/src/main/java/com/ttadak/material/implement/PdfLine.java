@@ -1,5 +1,6 @@
 package com.ttadak.material.implement;
 
+import com.ttadak.shared.text.NulCharacters;
 import java.text.Normalizer;
 import java.util.regex.Pattern;
 
@@ -27,9 +28,11 @@ record PdfLine(
         return new PdfLine(BROKEN_LETTER.matcher(text).replaceAll(""), y);
     }
 
-    /** 풀어 쓴 자모를 합친 글자로 맞춘다. 풀어 쓴 자모를 여러 글자로 세지 않기 위해서다. */
+    /** NUL 문자를 지우고 풀어 쓴 자모를 합친 글자로 맞춘다. NUL 문자와 풀어 쓴 자모를 글자로 세지 않기 위해서다. */
     PdfLine normalized() {
-        return new PdfLine(Normalizer.normalize(text, Normalizer.Form.NFC), y);
+        String removed = NulCharacters.remove(text);
+
+        return new PdfLine(Normalizer.normalize(removed, Normalizer.Form.NFC), y);
     }
 
     boolean isBlank() {

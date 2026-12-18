@@ -70,6 +70,29 @@ class MaterialExtractionFlowTest {
         assertThat(sectionSplitter.requests()).containsExactly(TEXT);
     }
 
+    @Covers("289:AC-1")
+    @Test
+    void 앞_8KB_뒤에_NUL_문자가_있는_txt를_올리면_NUL_문자를_뺀_원문이_저장되고_회차_나누기가_시작된다() {
+        // 한글 한 글자는 3바이트라 NUL 문자는 앞 8KB 뒤에 있다
+        String head = "가".repeat(3_000);
+        var files = List.of(file("1주차.txt", head + "\0" + TEXT));
+        Material material = materialManager.upload(MEMBER_ID, "생물", files);
+        sectionSplitter.willAnswer(List.of(new SplitSection("광합성", List.of("빛 에너지"), head + TEXT)));
+
+        materialExtractor.extract(material.getId(), files);
+
+        await().atMost(Duration.ofSeconds(5))
+            .untilAsserted(
+                () -> assertThat(materialRepository.findById(material.getId())).get()
+                    .extracting(Material::getProcessingStatus)
+                    .isEqualTo(ProcessingStatus.DRAFT)
+            );
+        assertThat(materialRepository.findById(material.getId())).get()
+            .extracting(Material::getCharacterCount)
+            .isEqualTo(3_000 + TEXT.length());
+        assertThat(sectionSplitter.requests()).containsExactly(head + TEXT);
+    }
+
     private MaterialFile file(String fileName, String text) {
         byte[] content = text.getBytes(StandardCharsets.UTF_8);
         return new MaterialFile(fileName, content, content.length);

@@ -32,7 +32,7 @@ public record SectionConfirmRequest(
         @NotNull(message = "키워드는 비어 있을 수 없습니다.")
         List<@NotNull(message = "키워드는 비어 있을 수 없습니다.") String> keywords,
 
-        @Schema(description = "회차의 글. 받은 그대로 저장한다. 글자 수는 공백을 세고 줄바꿈을 세지 않는다", example = "구석기 시대 사람들은 뗀석기를 쓰며...")
+        @Schema(description = "회차의 글. NUL 문자(U+0000)만 빼고 받은 그대로 저장한다. 글자 수는 공백을 세고 줄바꿈을 세지 않는다", example = "구석기 시대 사람들은 뗀석기를 쓰며...")
         @NotNull(message = "회차의 글은 비어 있을 수 없습니다.")
         String content
     ) {

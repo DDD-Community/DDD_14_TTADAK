@@ -33,9 +33,9 @@ record PdfPage(
         return withLines(lines.stream().map(PdfLine::withoutBrokenLetters).filter(line -> !line.isBlank()).toList());
     }
 
-    /** 줄을 NFC로 맞춘다. */
+    /** 줄의 NUL 문자를 지우고 NFC로 맞춘다. 지워서 빈 줄은 버린다. */
     PdfPage normalized() {
-        return withLines(lines.stream().map(PdfLine::normalized).toList());
+        return withLines(lines.stream().map(PdfLine::normalized).filter(line -> !line.isBlank()).toList());
     }
 
     enum Layout {
