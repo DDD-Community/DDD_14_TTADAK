@@ -64,7 +64,7 @@ public class SectionService {
 
         Optional<Draft> draft = draftMaker.make(splitSource.sourceText());
 
-        // 나누기 요청이 두 번 실패했거나, 나눈 결과가 결과 검사에 걸렸다.
+        // 두 번의 요청에서 결과 검사를 통과한 초안이 없다.
         if (draft.isEmpty()) {
             draftManager.fail(materialId);
             return;
