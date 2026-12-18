@@ -14,6 +14,7 @@ public record Draft(
 
     private static final int MAX_TOTAL_CHARACTER_COUNT = 100_000;
     private static final int MIN_KEPT_PERCENT = 70;
+    private static final int LOST_LINE_BREAK_LENGTH = 600;
 
     public Draft {
         sections = List.copyOf(sections);
@@ -73,6 +74,28 @@ public record Draft(
         return OptionalInt.empty();
     }
 
+    /** AI가 빠뜨리거나 다르게 옮긴 원문의 앞부분을 첫 회차의 글에 되돌린 초안. */
+    public Draft withOpeningRestored(String sourceText) {
+        if (sections.isEmpty()) {
+            return this;
+        }
+        SourceOpening opening = SourceOpening.of(sourceText);
+        List<DraftSection> restored = new ArrayList<>(sections);
+        DraftSection restoredFirst = sections.getFirst().restoredBy(opening);
+        restored.set(0, restoredFirst);
+
+        return new Draft(restored);
+    }
+
+    /** 문단의 줄바꿈이 사라진 초안이다. 원문에 긴 줄이 없는데 600자 이상인 줄이 있다. */
+    public boolean hasLostLineBreaks(String sourceText) {
+        boolean hasLongContentLine = sections.stream()
+            .map(DraftSection::content)
+            .anyMatch(Draft::hasLongLine);
+
+        return hasLongContentLine && !hasLongLine(sourceText);
+    }
+
     /**
      * 결과 검사. 회차가 1개 이상이고, 회차마다 제목, 글, 키워드가 있고, 회차의 글을 이은 글의 글자와 숫자가 원문의 글자와 숫자에 같은 차례로 들어 있고,
      * 그 수가 원문의 70% 이상인지 본다. AI가 지운 마크다운 문법은 견주지 않는다.
@@ -121,6 +144,11 @@ public record Draft(
 
     public int estimatedMinutes() {
         return EstimatedMinutes.of(characterCount());
+    }
+
+    private static boolean hasLongLine(String text) {
+        return text.lines()
+            .anyMatch(line -> CharacterCount.of(line) >= LOST_LINE_BREAK_LENGTH);
     }
 
     /** AI가 원문의 글을 많이 빠뜨린 초안을 거른다. */
