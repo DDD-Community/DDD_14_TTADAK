@@ -410,6 +410,73 @@ class DraftTest {
         assertThat(merged.sections()).extracting(DraftSection::title).containsExactly("셋");
     }
 
+    @Covers("285:AC-6")
+    @Test
+    void 원문의_앞부분을_되돌리면_첫_회차의_글만_바뀌고_제목과_키워드는_그대로다() {
+        Draft draft = Draft.of(
+            List.of(
+                section("신석기 시대에는 간석기를 썼다."),
+                section("청동기 시대에는 고인돌을 만들었다.")
+            )
+        );
+
+        Draft restored = draft.withOpeningRestored(SOURCE_TEXT);
+
+        assertThat(restored.sections()).containsExactly(
+            section("구석기 시대에는 뗀석기를 썼다.\n신석기 시대에는 간석기를 썼다."),
+            section("청동기 시대에는 고인돌을 만들었다.")
+        );
+    }
+
+    @Test
+    void 다르게_옮긴_글에만_있던_키워드는_되돌린_첫_회차에서_빠진다() {
+        Draft draft = Draft.of(
+            List.of(
+                new DraftSection("선사 시대", List.of("유물", "석기"), "선사 유물\n뗀석기를 썼다.")
+            )
+        );
+
+        Draft restored = draft.withOpeningRestored("선사 시대\n뗀석기를 썼다.");
+
+        assertThat(restored.sections()).containsExactly(
+            new DraftSection("선사 시대", List.of("석기"), "선사 시대\n뗀석기를 썼다.")
+        );
+    }
+
+    @ParameterizedTest(name = "첫 회차의 글이 [{0}]")
+    @ValueSource(strings = {"", "  "})
+    void 글이_빈_첫_회차를_이웃과_합쳐도_빈_키워드가_생기지_않는다(String blank) {
+        Draft draft = Draft.of(
+            List.of(
+                DraftSection.fromAi("선사 시대", List.of(), blank),
+                DraftSection.fromAi("선사 시대", List.of("석기"), "뗀석기 석기를 썼다.")
+            )
+        );
+
+        Draft merged = draft.withOpeningRestored("뗀석기 석기를 썼다.").withShortSectionsMerged();
+
+        assertThat(merged.sections()).singleElement()
+            .extracting(DraftSection::keywords)
+            .isEqualTo(List.of("석기"));
+    }
+
+    @ParameterizedTest(name = "가장 긴 줄이 {0}자면 줄바꿈이 사라진 것은 {1}")
+    @CsvSource({"599, false", "600, true", "601, true"})
+    void 초안에_600자_이상인_줄이_있으면_줄바꿈이_사라진_초안이다(int lineLength, boolean expected) {
+        Draft draft = Draft.of(List.of(section("가\n" + "가".repeat(lineLength))));
+
+        assertThat(draft.hasLostLineBreaks("가\n가")).isEqualTo(expected);
+    }
+
+    @Covers("285:AC-5")
+    @Test
+    void 원문에도_600자_이상인_줄이_있으면_줄바꿈이_사라진_초안이_아니다() {
+        String longLine = "가".repeat(600);
+        Draft draft = Draft.of(List.of(section(longLine)));
+
+        assertThat(draft.hasLostLineBreaks("제목\n" + longLine)).isFalse();
+    }
+
     /** 제목으로 시작하고 글자 수가 {@code length}인 글의 회차. */
     private static DraftSection sized(String title, int length) {
         String content = title + "가".repeat(length - title.length());

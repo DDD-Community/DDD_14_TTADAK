@@ -73,6 +73,18 @@ public record DraftSection(
         return keptKeywords;
     }
 
+    /** 원문의 앞부분을 글에 되돌린 회차. 되돌린 글에 없는 키워드는 뺀다. */
+    DraftSection restoredBy(SourceOpening opening) {
+        String restoredContent = opening.restore(content);
+        if (restoredContent.equals(content)) {
+            return this;
+        }
+        DraftSection restored = new DraftSection(title, keywords, restoredContent);
+        List<String> restoredKeywords = restored.keywordsInContent();
+
+        return new DraftSection(title, restoredKeywords, restoredContent);
+    }
+
     public int characterCount() {
         return CharacterCount.of(content);
     }
