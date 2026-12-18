@@ -293,6 +293,18 @@ class PdfExtractorTest {
         assertThat(text).isEqualTo("J".repeat(95) + "Leaf");
     }
 
+    @Covers("R-MAT-14")
+    @Test
+    void NUL_문자는_지운_뒤에_글자_수를_세어_NUL_문자만_있는_PDF는_스캔_PDF로_실패한다() {
+        byte[] content = PdfFixture.pdf()
+            .page(page -> page.text(72, 100, "X".repeat(60)))
+            .nulLetter('X')
+            .create();
+
+        assertThatThrownBy(() -> pdfExtractor.extract(content)).isInstanceOf(UnextractableFileException.class)
+            .hasFieldOrPropertyWithValue("reason", FailureReason.SCANNED_PDF);
+    }
+
     @Covers("56:AC-7")
     @Test
     void 공백을_뺀_글자_수의_쪽당_평균이_50자_미만이면_스캔_PDF로_실패한다() {
