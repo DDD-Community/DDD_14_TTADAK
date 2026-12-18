@@ -370,6 +370,34 @@ class SentenceSplitterTest {
             .isEqualTo("왜 그런가?");
     }
 
+    @Covers("287:AC-1")
+    @Test
+    void 자를_자리_근처의_쉼표가_숫자_안의_쉼표뿐이면_숫자를_나누지_않고_가장_가까운_공백에서_자른다() {
+        String head = "가".repeat(39) + " 1,234,500원";
+        String tail = "가".repeat(40) + ".";
+
+        assertThat(SentenceSplitter.split(head + " " + tail)).containsExactly(head, tail);
+    }
+
+    @Covers("287:AC-2")
+    @Test
+    void 숫자_안의_쉼표보다_먼_낱말_뒤의_쉼표가_20자_안에_있으면_낱말_뒤의_쉼표에서_자른다() {
+        String head = "가".repeat(29) + ",";
+        String tail = "가".repeat(8) + " 1,234,500원 " + "가".repeat(40) + ".";
+
+        assertThat(SentenceSplitter.split(head + " " + tail)).containsExactly(head, tail);
+    }
+
+    @Covers("287:AC-3")
+    @ParameterizedTest(name = "\"{0}{1}\"")
+    @CsvSource(delimiter = '|', value = {"2024,|' 그리고'", "값,|3"})
+    void 한쪽만_숫자와_붙은_쉼표에서는_그_뒤에서_자른다(String beforeCut, String afterCut) {
+        String head = "가".repeat(30) + beforeCut;
+        String tail = afterCut + "가".repeat(15) + " " + "가".repeat(45) + ".";
+
+        assertThat(SentenceSplitter.split(head + tail)).containsExactly(head, tail.strip());
+    }
+
     /** 길이가 {@code length}자이고 열 글자마다 다섯째가 공백이며 점으로 끝나는 문장. 쉼표는 없다. */
     private static String spacedSentence(int length) {
         return spaced(length - 1) + ".";
