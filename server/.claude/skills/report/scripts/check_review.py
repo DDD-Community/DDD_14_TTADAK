@@ -7,7 +7,7 @@ spec의 수용 기준이 모두 있는지, 판정과 테스트가 리뷰어 응�
 문서 티켓(.review/diff.patch가 바꾼 파일에 테스트 파일도 제품 코드(`src/main/`)도 없는 티켓)은 테스트 이름 대신
 `경로:줄`, `경로:시작-끝` 형식의 파일 위치를 근거로 쓸 수 있다. 문서 티켓이 아니어도 spec의 상황 칸이 `[문서]`로 시작하는 기준은
 파일 위치를 근거로 쓸 수 있다.
-검사는 파일이 실행한 폴더 안에 있는지, 줄이 파일 안인지만 본다. 리뷰어가 적은 근거의 줄이 지금 파일 밖이면
+검사는 파일이 저장소 안에 있는지, 줄이 파일 안인지만 본다. 리뷰어가 적은 근거의 줄이 지금 파일 밖이면
 마지막 리뷰의 커밋(.review/reviewed-head)에 있던 그 파일에서 다시 본다. 리뷰 뒤에 파일의 줄이 준 경우다.
 리뷰할 때의 spec(.review/spec-reviewed.md)과 비교해, 그 뒤에 추가했거나 바꾼 수용 기준은 '확인 못 함'만 허용한다.
 테스트가 수용 기준을 제대로 검증하는지, 통과하는지는 확인하지 않는다.
@@ -183,14 +183,23 @@ def lines_at_review(relative, root):
     return len(shown.stdout.decode("utf-8", errors="replace").splitlines()) if shown.returncode == 0 else None
 
 
+def repository_root(root):
+    """root가 속한 저장소의 최상위 폴더. git에서 읽지 못하면 root다."""
+    try:
+        top = git(root, "rev-parse", "--show-toplevel")
+    except OSError:
+        return root.resolve()
+    return Path(top.stdout.decode().rstrip("\n") if top.returncode == 0 else root).resolve()
+
+
 def check_location(name, location, root, by_reviewer=False):
-    """`경로:줄`이나 `경로:시작-끝`의 파일이 실행한 폴더 안에 있고 줄이 파일 안인지 본다.
+    """`경로:줄`이나 `경로:시작-끝`의 파일이 저장소 안에 있고 줄이 파일 안인지 본다. 경로는 실행한 폴더 기준이다.
 
     리뷰어가 적은 근거(by_reviewer)는 줄이 지금 파일 밖이어도 마지막 리뷰의 커밋에 있던 그 파일 안이면 통과한다.
     """
     found = LOCATION.match(location)
     path = (root / found.group(1)).resolve()
-    if not path.is_file() or not path.is_relative_to(root.resolve()):
+    if not path.is_file() or not path.is_relative_to(repository_root(root)):
         return [f"{name}: 근거의 파일이 없음 (server/ 기준의 경로를 적는다): {location}"]
     start = int(found.group(2))
     end = int(found.group(3) or start)
