@@ -17,11 +17,12 @@ const sameFile = (a: File, b: File) => a.name === b.name && a.size === b.size;
  * 고른 파일을 검사하고(checkFiles), 통과한 파일을 이름 자연 정렬(LOG-104)로 쌓는다.
  * 검사 중을 1.2초 보여 준 뒤 결과를 낸다. 쌓인 파일과 합쳐 10개·20MB를 센다.
  * 새 파일을 고르거나 파일을 빼면 이전 오류는 사라진다(위키 2.2.2 "새 파일을 고르면 사라져요").
+ * `initialErrors`는 처음에 보일 오류다. 글 뽑기에 실패해 돌아왔을 때 쓴다.
  */
-export const useFileCheck = () => {
+export const useFileCheck = (initialErrors: FileCheckError[] = []) => {
   const [checking, setChecking] = useState(false);
   const [files, setFiles] = useState<File[]>([]);
-  const [errors, setErrors] = useState<FileCheckError[]>([]);
+  const [errors, setErrors] = useState<FileCheckError[]>(initialErrors);
   const timer = useRef<number | undefined>(undefined);
   // 검사 중에 파일을 빼도 끝나는 시점의 목록과 합쳐 세도록 최신 목록을 따로 둔다.
   const filesRef = useRef(files);
