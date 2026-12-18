@@ -21,12 +21,15 @@ import com.ttadak.section.implement.SectionReader;
 import com.ttadak.section.implement.SplitSource;
 import com.ttadak.section.implement.SplitSourceReader;
 import com.ttadak.study.implement.StudyReader;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+@Slf4j
 @RequiredArgsConstructor
 @Service
 public class SectionService {
@@ -46,7 +49,12 @@ public class SectionService {
     }
 
     /** AI의 응답을 기다리므로 트랜잭션을 열지 않는다. 원문 읽기와 결과 저장은 각자의 트랜잭션에서 한다. */
-    public void splitDraft(Long materialId, SplitMethod splitMethod) {
+    public void splitDraft(Long materialId, SplitMethod splitMethod, LocalDateTime requestedAt) {
+        // 결과를 버릴 나누기는 AI에 요청하지 않는다.
+        if (Material.isSplitExpired(requestedAt, LocalDateTime.now())) {
+            log.info("[SectionService] 시간을 넘긴 회차 나누기 시작하지 않음 - materialId={}", materialId);
+            return;
+        }
         Optional<SplitSource> foundSplitSource = splitSourceReader.find(materialId);
 
         // 지운 자료의 회차 나누기는 시작하지 않는다.
@@ -58,7 +66,7 @@ public class SectionService {
         // 나누지 않으면 AI가 실패해도 1회차를 대신 만들어, 언제나 초안이 있다.
         if (splitMethod == SplitMethod.NONE) {
             Draft draft = draftMaker.makeRefined(splitSource);
-            draftManager.complete(materialId, draft);
+            draftManager.complete(materialId, draft, requestedAt);
             return;
         }
 
@@ -66,11 +74,11 @@ public class SectionService {
 
         // 두 번의 요청에서 결과 검사를 통과한 초안이 없다.
         if (draft.isEmpty()) {
-            draftManager.fail(materialId);
+            draftManager.fail(materialId, requestedAt);
             return;
         }
         // 결과 검사를 통과한 초안이다.
-        draftManager.complete(materialId, draft.get());
+        draftManager.complete(materialId, draft.get(), requestedAt);
     }
 
     /** 자료의 확정과 회차의 저장을 함께 한다. 확정 이벤트를 받는 쪽이 실패해도 함께 되돌린다. */

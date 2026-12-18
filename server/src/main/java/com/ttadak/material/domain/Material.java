@@ -10,6 +10,7 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -24,6 +25,7 @@ import org.hibernate.type.SqlTypes;
 @Entity
 public class Material extends BaseEntity {
 
+    public static final Duration SPLIT_TIMEOUT = Duration.ofMinutes(5);
     private static final int MAX_TITLE_LENGTH = 30;
     private static final int MAX_FILE_COUNT = 10;
     private static final int MIN_CHARACTER_COUNT = 30;
@@ -92,6 +94,11 @@ public class Material extends BaseEntity {
         material.characterCount = 0;
 
         return material;
+    }
+
+    /** 요청한 지 5분을 넘긴 회차 나누기의 결과는 쓰지 않는다. */
+    public static boolean isSplitExpired(LocalDateTime requestedAt, LocalDateTime now) {
+        return now.isAfter(requestedAt.plus(SPLIT_TIMEOUT));
     }
 
     /** 글을 뽑거나 회차를 나누는 중인 자료는 이름을 바꾸지 못한다 (R-MAT-11). */

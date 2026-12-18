@@ -18,7 +18,7 @@ public class ResplitStartedListener {
     @Async
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void splitDraft(ResplitStartedEvent event) {
-        sectionService.splitDraft(event.materialId(), event.splitMethod());
+        sectionService.splitDraft(event.materialId(), event.splitMethod(), event.requestedAt());
     }
 
 }

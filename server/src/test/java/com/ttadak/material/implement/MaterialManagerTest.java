@@ -103,16 +103,19 @@ class MaterialManagerTest {
         });
     }
 
-    @Covers("129:AC-1")
+    @Covers({"129:AC-1", "286:AC-4"})
     @Test
     void 분량_안의_원문으로_글_뽑기를_마치면_그_자료의_원문_저장_이벤트가_한_번_나간다(ApplicationEvents events) {
         Material material = materialManager.upload(MEMBER_ID, "생물", List.of(file("1주차.txt")));
+        LocalDateTime before = LocalDateTime.now();
 
         materialManager.completeExtraction(material.getId(), List.of(new FileText(1, "가".repeat(30))));
 
-        assertThat(events.stream(MaterialExtractedEvent.class)).containsExactly(
-            new MaterialExtractedEvent(material.getId())
-        );
+        LocalDateTime after = LocalDateTime.now();
+        assertThat(events.stream(MaterialExtractedEvent.class)).singleElement().satisfies(event -> {
+            assertThat(event.materialId()).isEqualTo(material.getId());
+            assertThat(event.requestedAt()).isBetween(before, after);
+        });
     }
 
     @Covers("129:AC-2")
@@ -316,14 +319,18 @@ class MaterialManagerTest {
         assertThat(materialRepository.findAll()).isEmpty();
     }
 
-    @Covers("57:AC-5")
+    @Covers({"57:AC-5", "286:AC-4"})
     @Test
     void 글을_붙여넣으면_그_자료의_원문_저장_이벤트가_한_번_나간다(ApplicationEvents events) {
+        LocalDateTime before = LocalDateTime.now();
+
         Material material = materialManager.paste(MEMBER_ID, "붙여넣은 글", "가".repeat(30));
 
-        assertThat(events.stream(MaterialExtractedEvent.class)).containsExactly(
-            new MaterialExtractedEvent(material.getId())
-        );
+        LocalDateTime after = LocalDateTime.now();
+        assertThat(events.stream(MaterialExtractedEvent.class)).singleElement().satisfies(event -> {
+            assertThat(event.materialId()).isEqualTo(material.getId());
+            assertThat(event.requestedAt()).isBetween(before, after);
+        });
     }
 
     @Covers("57:AC-6")
