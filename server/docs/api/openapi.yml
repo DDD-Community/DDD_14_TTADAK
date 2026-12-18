@@ -574,7 +574,7 @@ paths:
         정렬(sort):
         - RECENTLY_STUDIED(기본값): 최근 학습 시각(lastStudiedAt)이 늦은 자료가 먼저다. 필사한 적이 없는 자료는 넣은 시각(createdAt)으로 견준다.
         - RECENTLY_ADDED: 넣은 시각(createdAt)이 늦은 자료가 먼저다.
-        - TITLE: 자료 이름(title)의 오름차순이다.
+        - TITLE: 자료 이름(title)의 오름차순이다. 숫자, 한글, 영문의 차례이고 이름 속 숫자는 크기순이다.
 
         목록에 오는 자료:
         - 글 뽑는 중(EXTRACTING)인 자료와 글 뽑기에 실패한 자료는 오지 않는다.
