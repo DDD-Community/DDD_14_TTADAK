@@ -20,6 +20,8 @@ type Props = {
   state: TranscriptionState;
   current: SentenceState | null;
   tone: TraceCardTone;
+  /** 카드 위 안내 문구. 단계마다 다르다(빈칸 Figma 0.2.2.2.2) */
+  guide?: string;
   /** 정확도(LOG-710). 판정한 칸이 없으면 null이고 `–`로 보인다 */
   accuracy: number | null;
   remaining: number;
@@ -50,6 +52,7 @@ export const TraceCard = ({
   state,
   current,
   tone,
+  guide = '원문을 보며 그대로 따라 쳐 보세요.',
   accuracy,
   remaining,
   completed,
@@ -80,9 +83,7 @@ export const TraceCard = ({
         onFocusRequest();
       }}
     >
-      <p className="text-caption-16 font-semibold text-tertiary">
-        원문을 보며 그대로 따라 쳐 보세요.
-      </p>
+      <p className="text-caption-16 font-semibold text-tertiary">{guide}</p>
       {/* 문단이 길면 이 영역만 스크롤한다 */}
       <div className="min-h-0 flex-1 overflow-y-auto text-body-24 font-bold">
         {/* 처음 안내가 강조할 문단 자리. 가장 긴 줄 폭만큼만 차지한다 */}
