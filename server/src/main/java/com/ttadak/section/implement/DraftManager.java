@@ -12,7 +12,6 @@ import com.ttadak.section.domain.SplitMethod;
 import com.ttadak.shared.entity.EntityStatus;
 import com.ttadak.shared.error.CustomException;
 import com.ttadak.shared.error.ErrorCode;
-import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -31,7 +30,6 @@ import org.springframework.transaction.annotation.Transactional;
 @Component
 public class DraftManager {
 
-    private static final Duration STUCK_TIMEOUT = Duration.ofMinutes(5);
     private static final List<ProcessingStatus> MAKING_DRAFT_STATUSES = List.of(
         ProcessingStatus.SPLITTING,
         ProcessingStatus.REFINING
@@ -52,7 +50,7 @@ public class DraftManager {
             case AUTO -> material.resplit();
             case NONE -> material.refine();
         }
-        eventPublisher.publishEvent(new ResplitStartedEvent(materialId, splitMethod));
+        eventPublisher.publishEvent(new ResplitStartedEvent(materialId, splitMethod, LocalDateTime.now()));
         log.info("[DraftManager] 다시 나누기 시작 - materialId={}, splitMethod={}", materialId, splitMethod);
 
         return material;
@@ -70,12 +68,17 @@ public class DraftManager {
         return material;
     }
 
-    /** 회차를 나누는 사이에 지운 자료면 결과를 버린다. */
+    /** 회차를 나누는 사이에 지운 자료이거나 요청한 지 5분을 넘겼으면 결과를 버린다. */
     @Transactional
-    public void complete(Long materialId, Draft draft) {
+    public void complete(Long materialId, Draft draft, LocalDateTime requestedAt) {
         Optional<Material> material = materialRepository.findWithLockByIdAndStatus(materialId, EntityStatus.ACTIVE);
         if (material.isEmpty()) {
             log.info("[DraftManager] 지운 자료의 회차 나누기 결과 버림 - materialId={}", materialId);
+            return;
+        }
+        // 잠금을 기다리는 사이에 새 나누기가 시작될 수 있어, 지금 시각은 자료를 잠근 뒤에 읽는다.
+        if (Material.isSplitExpired(requestedAt, LocalDateTime.now())) {
+            log.info("[DraftManager] 시간을 넘긴 회차 나누기 결과 버림 - materialId={}", materialId);
             return;
         }
         MaterialContent content = materialContentRepository.findByMaterialIdAndStatus(materialId, EntityStatus.ACTIVE)
@@ -88,12 +91,17 @@ public class DraftManager {
         material.get().completeSplitting(content, materialDraft);
     }
 
-    /** 회차를 나누는 사이에 지운 자료면 결과를 버린다. */
+    /** 회차를 나누는 사이에 지운 자료이거나 요청한 지 5분을 넘겼으면 결과를 버린다. */
     @Transactional
-    public void fail(Long materialId) {
+    public void fail(Long materialId, LocalDateTime requestedAt) {
         Optional<Material> material = materialRepository.findWithLockByIdAndStatus(materialId, EntityStatus.ACTIVE);
         if (material.isEmpty()) {
             log.info("[DraftManager] 지운 자료의 회차 나누기 결과 버림 - materialId={}", materialId);
+            return;
+        }
+        // 잠금을 기다리는 사이에 새 나누기가 시작될 수 있어, 지금 시각은 자료를 잠근 뒤에 읽는다.
+        if (Material.isSplitExpired(requestedAt, LocalDateTime.now())) {
+            log.info("[DraftManager] 시간을 넘긴 회차 나누기 결과 버림 - materialId={}", materialId);
             return;
         }
         MaterialContent content = materialContentRepository.findByMaterialIdAndStatus(materialId, EntityStatus.ACTIVE)
@@ -110,7 +118,7 @@ public class DraftManager {
     public void failStuckSplits(LocalDateTime now) {
         List<Material> stuckMaterials = materialRepository.findAllByProcessingStatusInAndUpdatedAtBeforeAndStatus(
             MAKING_DRAFT_STATUSES,
-            now.minus(STUCK_TIMEOUT),
+            now.minus(Material.SPLIT_TIMEOUT),
             EntityStatus.ACTIVE
         );
 

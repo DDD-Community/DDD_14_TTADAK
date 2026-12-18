@@ -2,6 +2,8 @@ package com.ttadak.section.listener;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 
 import com.ttadak.material.domain.DraftSection;
 import com.ttadak.material.domain.FailureReason;
@@ -13,6 +15,8 @@ import com.ttadak.material.fixture.MaterialContentFixture;
 import com.ttadak.material.fixture.MaterialFixture;
 import com.ttadak.material.infrastructure.MaterialContentRepository;
 import com.ttadak.material.infrastructure.MaterialRepository;
+import com.ttadak.section.application.SectionService;
+import com.ttadak.section.domain.ResplitStartedEvent;
 import com.ttadak.section.domain.SplitMethod;
 import com.ttadak.section.implement.DraftManager;
 import com.ttadak.section.implement.SplitSection;
@@ -20,6 +24,7 @@ import com.ttadak.shared.AsyncIntegrationTest;
 import com.ttadak.shared.Covers;
 import com.ttadak.shared.FakeSectionSplitter;
 import java.time.Duration;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import lombok.RequiredArgsConstructor;
@@ -95,6 +100,18 @@ class ResplitStartedListenerTest {
                     .extracting(Material::getProcessingStatus)
                     .isEqualTo(ProcessingStatus.DRAFT)
             );
+    }
+
+    @Covers("286:AC-5")
+    @Test
+    void 이벤트가_담은_요청한_시각으로_회차_나누기를_시작한다() {
+        SectionService sectionService = mock(SectionService.class);
+        LocalDateTime requestedAt = LocalDateTime.of(2026, 12, 18, 12, 0, 0);
+
+        new ResplitStartedListener(sectionService)
+            .splitDraft(new ResplitStartedEvent(1L, SplitMethod.NONE, requestedAt));
+
+        verify(sectionService).splitDraft(1L, SplitMethod.NONE, requestedAt);
     }
 
     private Long draftMaterial(FailureReason failureReason, List<DraftSection> draft) {

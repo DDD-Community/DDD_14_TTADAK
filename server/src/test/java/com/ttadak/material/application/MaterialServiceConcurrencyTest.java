@@ -26,6 +26,7 @@ import com.ttadak.shared.FakeSectionsDeletedListener;
 import com.ttadak.shared.IntegrationTest;
 import com.ttadak.shared.error.CustomException;
 import com.ttadak.shared.error.ErrorCode;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedQueue;
@@ -130,7 +131,7 @@ class MaterialServiceConcurrencyTest {
             executor.submit(() -> {
                 try {
                     start.await();
-                    sectionService.splitDraft(materialId, SplitMethod.AUTO);
+                    sectionService.splitDraft(materialId, SplitMethod.AUTO, LocalDateTime.now());
                 } catch (Throwable ex) {
                     unexpected.add(ex);
                 } finally {

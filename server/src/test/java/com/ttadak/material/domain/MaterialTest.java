@@ -9,6 +9,7 @@ import com.ttadak.shared.Covers;
 import com.ttadak.shared.error.CustomException;
 import com.ttadak.shared.error.ErrorCode;
 import com.ttadak.shared.error.FieldViolation;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.IntStream;
@@ -777,6 +778,21 @@ class MaterialTest {
                 );
             });
         assertThat(material.getTitle()).isEqualTo("한국사 핵심정리");
+    }
+
+    @Covers({"286:AC-3", "286:AC-4"})
+    @ParameterizedTest(name = "요청한 지 {0}초")
+    @CsvSource({
+        "299, false",
+        "300, false",
+        "301, true"
+    })
+    void 회차_나누기는_요청한_지_5분을_넘긴_때에만_시간을_넘긴_것이다(long elapsedSeconds, boolean expected) {
+        LocalDateTime requestedAt = LocalDateTime.of(2026, 12, 18, 12, 0, 0);
+
+        boolean splitExpired = Material.isSplitExpired(requestedAt, requestedAt.plusSeconds(elapsedSeconds));
+
+        assertThat(splitExpired).isEqualTo(expected);
     }
 
     private Material extractingMaterial() {

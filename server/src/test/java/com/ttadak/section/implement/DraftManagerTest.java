@@ -48,13 +48,13 @@ class DraftManagerTest {
     private final MaterialContentRepository materialContentRepository;
     private final JdbcTemplate jdbcTemplate;
 
-    @Covers("84:AC-1")
+    @Covers({"84:AC-1", "286:AC-4"})
     @ParameterizedTest(name = "{0}이면 {1}")
     @CsvSource({
         "AUTO, SPLITTING",
         "NONE, REFINING"
     })
-    void 회원이_초안이_있는_자료를_다시_나누면_나누기_방식에_맞는_처리_상태가_되고_자료와_나누기_방식을_담은_다시_나누기_이벤트가_나간다(
+    void 회원이_초안이_있는_자료를_다시_나누면_나누기_방식에_맞는_처리_상태가_되고_자료와_나누기_방식과_요청한_시각을_담은_다시_나누기_이벤트가_나간다(
         SplitMethod splitMethod,
         ProcessingStatus expectedStatus,
         ApplicationEvents events
@@ -66,12 +66,17 @@ class DraftManagerTest {
                 .create()
         );
 
+        LocalDateTime before = LocalDateTime.now();
+
         Material resplit = draftManager.startResplit(MEMBER_ID, material.getId(), splitMethod);
 
+        LocalDateTime after = LocalDateTime.now();
         assertThat(resplit.getProcessingStatus()).isEqualTo(expectedStatus);
-        assertThat(events.stream(ResplitStartedEvent.class)).containsExactly(
-            new ResplitStartedEvent(material.getId(), splitMethod)
-        );
+        assertThat(events.stream(ResplitStartedEvent.class)).singleElement().satisfies(event -> {
+            assertThat(event.materialId()).isEqualTo(material.getId());
+            assertThat(event.splitMethod()).isEqualTo(splitMethod);
+            assertThat(event.requestedAt()).isBetween(before, after);
+        });
     }
 
     @Covers("84:AC-3")
@@ -160,7 +165,7 @@ class DraftManagerTest {
     void 앞의_초안이_있는_자료의_회차_나누기가_실패하면_초안이_그대로이고_DRAFT와_SPLIT_FAILED가_된다() {
         Long materialId = splittingMaterialWithDraftUpdatedAt(NOW, DRAFT);
 
-        draftManager.fail(materialId);
+        draftManager.fail(materialId, LocalDateTime.now());
 
         assertThat(materialRepository.findById(materialId)).get().satisfies(material -> {
             assertThat(material.getProcessingStatus()).isEqualTo(ProcessingStatus.DRAFT);
@@ -287,7 +292,7 @@ class DraftManagerTest {
         materialManager.delete(MEMBER_ID, materialId, NOW);
         Draft newDraft = Draft.unsplit("한국사 핵심정리", "신석기 시대 사람들은 간석기를 쓰며...");
 
-        draftManager.complete(materialId, newDraft);
+        draftManager.complete(materialId, newDraft, LocalDateTime.now());
 
         assertThat(materialRepository.findById(materialId)).get().satisfies(material -> {
             assertThat(material.isDeleted()).isTrue();
@@ -305,7 +310,7 @@ class DraftManagerTest {
         Long materialId = splittingMaterialWithDraftUpdatedAt(NOW, DRAFT);
         materialManager.delete(MEMBER_ID, materialId, NOW);
 
-        draftManager.fail(materialId);
+        draftManager.fail(materialId, LocalDateTime.now());
 
         assertThat(materialRepository.findById(materialId)).get().satisfies(material -> {
             assertThat(material.isDeleted()).isTrue();
@@ -315,6 +320,51 @@ class DraftManagerTest {
         assertThat(materialContentRepository.findAll()).singleElement().satisfies(content -> {
             assertThat(content.isDeleted()).isTrue();
             assertThat(content.getDraft()).isEqualTo(DRAFT);
+        });
+    }
+
+    @Covers({"286:AC-4", "R-MAT-6"})
+    @Test
+    void 요청한_지_5분_안에_끝난_회차_나누기의_결과는_저장하고_DRAFT가_된다() {
+        Long materialId = splittingMaterialWithDraftUpdatedAt(NOW, DRAFT);
+        Draft newDraft = Draft.unsplit("한국사 핵심정리", "신석기 시대 사람들은 간석기를 쓰며...");
+
+        draftManager.complete(materialId, newDraft, LocalDateTime.now().minusMinutes(4));
+
+        assertThat(materialRepository.findById(materialId)).get()
+            .extracting(Material::getProcessingStatus)
+            .isEqualTo(ProcessingStatus.DRAFT);
+        assertThat(materialContentRepository.findAll()).singleElement()
+            .extracting(MaterialContent::getDraft)
+            .isNotEqualTo(DRAFT);
+    }
+
+    @Covers({"286:AC-1", "286:AC-3"})
+    @Test
+    void 요청한_지_5분을_넘긴_앞의_나누기가_성공으로_끝나면_처리_상태는_나누는_중이고_초안이_그대로다() {
+        Long materialId = splittingMaterialWithDraftUpdatedAt(NOW, DRAFT);
+        Draft lateDraft = Draft.unsplit("한국사 핵심정리", "신석기 시대 사람들은 간석기를 쓰며...");
+
+        draftManager.complete(materialId, lateDraft, LocalDateTime.now().minusMinutes(6));
+
+        assertThat(materialRepository.findById(materialId)).get()
+            .extracting(Material::getProcessingStatus)
+            .isEqualTo(ProcessingStatus.SPLITTING);
+        assertThat(materialContentRepository.findAll()).singleElement()
+            .extracting(MaterialContent::getDraft)
+            .isEqualTo(DRAFT);
+    }
+
+    @Covers({"286:AC-2", "286:AC-3"})
+    @Test
+    void 요청한_지_5분을_넘긴_앞의_나누기가_실패로_끝나면_처리_상태는_나누는_중이고_실패_이유가_없다() {
+        Long materialId = splittingMaterialWithDraftUpdatedAt(NOW, DRAFT);
+
+        draftManager.fail(materialId, LocalDateTime.now().minusMinutes(6));
+
+        assertThat(materialRepository.findById(materialId)).get().satisfies(material -> {
+            assertThat(material.getProcessingStatus()).isEqualTo(ProcessingStatus.SPLITTING);
+            assertThat(material.getFailureReason()).isNull();
         });
     }
 
