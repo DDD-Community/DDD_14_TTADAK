@@ -47,7 +47,8 @@ public final class PdfFixture {
     private PDRectangle pageSize = PDRectangle.LETTER;
     private String userPassword;
     private boolean contentCopyForbidden;
-    private Character unreadableLetter;
+    private Character mappedLetter;
+    private int mappedCodePoint;
     private Long contentBytes;
     private boolean contentFilteredTwice;
     private Long fontBytes;
@@ -92,7 +93,15 @@ public final class PdfFixture {
 
     /** 이 글자는 PDF에서 대체 문자(U+FFFD)로 읽힌다. 글꼴의 ToUnicode가 그 글자를 U+FFFD에 잇는다. */
     public PdfFixture unreadableLetter(char letter) {
-        this.unreadableLetter = letter;
+        this.mappedLetter = letter;
+        this.mappedCodePoint = 0xFFFD;
+        return this;
+    }
+
+    /** 이 글자는 PDF에서 NUL 문자(U+0000)로 읽힌다. 글꼴의 ToUnicode가 그 글자를 U+0000에 잇는다. */
+    public PdfFixture nulLetter(char letter) {
+        this.mappedLetter = letter;
+        this.mappedCodePoint = 0x0000;
         return this;
     }
 
@@ -133,7 +142,7 @@ public final class PdfFixture {
     public byte[] create() {
         try (PDDocument document = new PDDocument()) {
             PDType1Font font = new PDType1Font(Standard14Fonts.FontName.HELVETICA);
-            mapToReplacementCharacter(document, font);
+            mapLetter(document, font);
             for (Consumer<PageWriter> page : pages) {
                 PDPage pdPage = new PDPage(pageSize);
                 document.addPage(pdPage);
@@ -255,17 +264,17 @@ public final class PdfFixture {
         }
     }
 
-    private void mapToReplacementCharacter(PDDocument document, PDType1Font font) throws IOException {
-        if (unreadableLetter == null) {
+    private void mapLetter(PDDocument document, PDType1Font font) throws IOException {
+        if (mappedLetter == null) {
             return;
         }
         String cmap = """
             /CIDInit /ProcSet findresource begin 12 dict begin begincmap
             /CMapName /Unreadable def
             1 begincodespacerange <00> <FF> endcodespacerange
-            1 beginbfchar <%02X> <FFFD> endbfchar
+            1 beginbfchar <%02X> <%04X> endbfchar
             endcmap CMapName currentdict /CMap defineresource pop end end
-            """.formatted((int) unreadableLetter);
+            """.formatted((int) mappedLetter, mappedCodePoint);
         PDStream toUnicode = new PDStream(document);
         try (OutputStream out = toUnicode.createOutputStream()) {
             out.write(cmap.getBytes(StandardCharsets.US_ASCII));

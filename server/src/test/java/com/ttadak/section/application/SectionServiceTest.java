@@ -346,6 +346,28 @@ class SectionServiceTest {
             .containsExactly(tuple(materialId, 1, "구석기 시대"), tuple(materialId, 2, "신석기 시대"));
     }
 
+    @Covers("289:AC-5")
+    @Test
+    void NUL_문자가_있는_목록을_확정하면_NUL_문자를_뺀_회차와_문장이_저장된다() {
+        Long materialId = draftMaterial();
+        ConfirmDraft confirmDraft = ConfirmDraft.of(
+            materialId,
+            List.of(
+                ConfirmSection.of("구석기\0 시대", List.of("뗀\0석기"), "뗀석기를\0 썼다.")
+            )
+        );
+
+        sectionService.confirm(MEMBER_ID, confirmDraft);
+
+        assertThat(sectionRepository.findAll()).singleElement().satisfies(section -> {
+            assertThat(section.getTitle()).isEqualTo("구석기 시대");
+            assertThat(section.getKeywords()).containsExactly("뗀석기");
+        });
+        assertThat(sentenceRepository.findAll())
+            .extracting(Sentence::getText)
+            .containsExactly("뗀석기를 썼다.");
+    }
+
     @Covers("86:AC-10")
     @Test
     void 규칙을_어긴_목록을_확정하면_회차가_저장되지_않고_자료의_처리_상태와_실패_이유가_그대로다() {
