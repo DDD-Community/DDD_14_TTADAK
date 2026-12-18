@@ -209,7 +209,7 @@ class PdfPageParserTest {
         IllegalStateException bug = new IllegalStateException("우리 코드의 버그");
 
         try (PDDocument document = Loader.loadPDF(content)) {
-            assertThatThrownBy(() -> pdfPageParser.parse(document, page -> {
+            assertThatThrownBy(() -> pdfPageParser.parse(document, new PdfReadBudget(System::nanoTime), page -> {
                 throw bug;
             })).isSameAs(bug);
         }
@@ -243,7 +243,7 @@ class PdfPageParserTest {
     private PdfPage read(byte[] content) throws IOException {
         try (PDDocument document = Loader.loadPDF(content)) {
             List<PdfPage> pages = new ArrayList<>();
-            pdfPageParser.parse(document, pages::add);
+            pdfPageParser.parse(document, new PdfReadBudget(System::nanoTime), pages::add);
             return pages.getFirst();
         }
     }
