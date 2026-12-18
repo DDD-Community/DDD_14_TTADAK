@@ -1,5 +1,6 @@
 import type { ReactNode, Ref } from 'react';
 
+import { BlankText } from '@/features/transcription/components/BlankText';
 import { CurrentSentence } from '@/features/transcription/components/CurrentSentence';
 import type { SentenceState } from '@/features/transcription/model/trace/sentence';
 import type { TranscriptionState } from '@/features/transcription/model/trace/transcription';
@@ -90,7 +91,14 @@ export const TraceCard = ({
         <div data-tutorial="lines" className="flex w-fit max-w-full flex-col gap-2.5">
           {paragraph.map((sentence) => {
             if (sentence.seq === state.openedSeq && current) {
-              return <CurrentSentence key={sentence.seq} text={sentence.text} sentence={current} />;
+              return (
+                <CurrentSentence
+                  key={sentence.seq}
+                  text={sentence.text}
+                  sentence={current}
+                  blanks={sentence.blanks}
+                />
+              );
             }
             return (
               <p
@@ -100,7 +108,15 @@ export const TraceCard = ({
                   sentence.seq < state.openedSeq ? 'text-primary' : 'text-tertiary',
                 )}
               >
-                {sentence.text}
+                {sentence.blanks ? (
+                  <BlankText
+                    text={sentence.text}
+                    blanks={sentence.blanks}
+                    revealed={sentence.written}
+                  />
+                ) : (
+                  sentence.text
+                )}
               </p>
             );
           })}

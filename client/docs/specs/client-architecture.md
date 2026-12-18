@@ -20,6 +20,7 @@ src/
 │  │  └─ materials.$materialId.sections.$sectionId.trace.tsx  `/materials/$materialId/sections/$sectionId/trace` 따라 쓰기
 │  ├─ index.tsx       `/` 시작 화면 (공개, 로그인했으면 `/home`으로 보냄)
 │  ├─ sample/trace.tsx `/sample/trace` 샘플 따라 쓰기 체험 (공개)
+│  ├─ sample/blank.tsx `/sample/blank` 샘플 빈칸 필사 체험 (공개)
 │  ├─ login/          `/login` (공개)
 │  └─ -components/    라우트에서만 쓰는 컴포넌트 (`-` 접두사는 라우트 트리에서 빠진다)
 ├─ pages/             라우트 단위 화면. features를 조립한다

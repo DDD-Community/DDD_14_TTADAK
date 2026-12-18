@@ -14,6 +14,7 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedHomeRouteImport } from './routes/_authenticated/home'
 import { Route as AuthenticatedUploadRouteImport } from './routes/_authenticated/upload'
 import { Route as LoginIndexRouteImport } from './routes/login/index'
+import { Route as SampleBlankRouteImport } from './routes/sample/blank'
 import { Route as SampleTraceRouteImport } from './routes/sample/trace'
 import { Route as AuthenticatedMaterialsMaterialIdIndexRouteImport } from './routes/_authenticated/materials.$materialId.index'
 import { Route as AuthenticatedMaterialsMaterialIdSplitRouteImport } from './routes/_authenticated/materials.$materialId.split'
@@ -41,6 +42,11 @@ const AuthenticatedUploadRoute = AuthenticatedUploadRouteImport.update({
 const LoginIndexRoute = LoginIndexRouteImport.update({
   id: '/login/',
   path: '/login/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SampleBlankRoute = SampleBlankRouteImport.update({
+  id: '/sample/blank',
+  path: '/sample/blank',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SampleTraceRoute = SampleTraceRouteImport.update({
@@ -71,6 +77,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/home': typeof AuthenticatedHomeRoute
   '/upload': typeof AuthenticatedUploadRoute
+  '/sample/blank': typeof SampleBlankRoute
   '/sample/trace': typeof SampleTraceRoute
   '/login/': typeof LoginIndexRoute
   '/materials/$materialId/split': typeof AuthenticatedMaterialsMaterialIdSplitRoute
@@ -81,6 +88,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/home': typeof AuthenticatedHomeRoute
   '/upload': typeof AuthenticatedUploadRoute
+  '/sample/blank': typeof SampleBlankRoute
   '/sample/trace': typeof SampleTraceRoute
   '/login': typeof LoginIndexRoute
   '/materials/$materialId/split': typeof AuthenticatedMaterialsMaterialIdSplitRoute
@@ -93,6 +101,7 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/_authenticated/home': typeof AuthenticatedHomeRoute
   '/_authenticated/upload': typeof AuthenticatedUploadRoute
+  '/sample/blank': typeof SampleBlankRoute
   '/sample/trace': typeof SampleTraceRoute
   '/login/': typeof LoginIndexRoute
   '/_authenticated/materials/$materialId/split': typeof AuthenticatedMaterialsMaterialIdSplitRoute
@@ -105,6 +114,7 @@ export interface FileRouteTypes {
     | '/'
     | '/home'
     | '/upload'
+    | '/sample/blank'
     | '/sample/trace'
     | '/login/'
     | '/materials/$materialId/split'
@@ -115,6 +125,7 @@ export interface FileRouteTypes {
     | '/'
     | '/home'
     | '/upload'
+    | '/sample/blank'
     | '/sample/trace'
     | '/login'
     | '/materials/$materialId/split'
@@ -126,6 +137,7 @@ export interface FileRouteTypes {
     | '/_authenticated'
     | '/_authenticated/home'
     | '/_authenticated/upload'
+    | '/sample/blank'
     | '/sample/trace'
     | '/login/'
     | '/_authenticated/materials/$materialId/split'
@@ -136,6 +148,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
+  SampleBlankRoute: typeof SampleBlankRoute
   SampleTraceRoute: typeof SampleTraceRoute
   LoginIndexRoute: typeof LoginIndexRoute
 }
@@ -175,6 +188,13 @@ declare module '@tanstack/react-router' {
       path: '/login'
       fullPath: '/login/'
       preLoaderRoute: typeof LoginIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sample/blank': {
+      id: '/sample/blank'
+      path: '/sample/blank'
+      fullPath: '/sample/blank'
+      preLoaderRoute: typeof SampleBlankRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/sample/trace': {
@@ -233,6 +253,7 @@ const AuthenticatedRouteRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
+  SampleBlankRoute: SampleBlankRoute,
   SampleTraceRoute: SampleTraceRoute,
   LoginIndexRoute: LoginIndexRoute,
 }

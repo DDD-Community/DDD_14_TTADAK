@@ -123,10 +123,10 @@ export const SAMPLE_SECTION = {
 
 커밋은 공통 모듈(1) → 빈칸(2–4) → 백지(5–8) 순으로 나눈다(12/19 지시).
 
-- [ ] 1. 공통 모듈(커밋 1): 샘플 자료 `sampleSection.ts`와 판 만들기, 따라 쓰기 판을 이걸로 바꿈, `shake.ts`, `TraceCard` 안내 문구 prop, `TraceEnd` `step` prop
-- [ ] 2. 빈칸 모델: `blankCells` 테스트 → 구현(샘플 빈칸이 모두 칸 범위로 바뀌는지 포함)
-- [ ] 3. 빈칸 보드: 가리기 → `BlankPlayer`. 필사 단계 부품 구조(이름 유지, 빈칸·백지 모델 자리) ADR
-- [ ] 4. `/sample/blank` 화면·라우트·따라 쓰기 완료에서 잇기. spec(onboarding-sample, 새 `transcription-blank-ui`, transcription-trace-ui의 `TracePlayer`·`TraceEnd`, transcription-trace-logic의 층 구조·`blanks`·공개 목록·이름, client-architecture 라우트 트리). 브라우저 확인
+- [x] 1. 공통 모듈(커밋 1): 샘플 자료 `sampleSection.ts`와 판 만들기, 따라 쓰기 판을 이걸로 바꿈, `shake.ts`, `TraceCard` 안내 문구 prop, `TraceEnd` `step` prop
+- [x] 2. 빈칸 모델: `blankCells` 테스트 → 구현(샘플 빈칸이 모두 칸 범위로 바뀌는지 포함)
+- [x] 3. 빈칸 보드: 가리기 → `BlankPlayer`. 필사 단계 부품 구조(이름 유지, 빈칸·백지 모델 자리) ADR
+- [x] 4. `/sample/blank` 화면·라우트·따라 쓰기 완료에서 잇기. spec(onboarding-sample, 새 `transcription-blank-ui`, transcription-trace-ui의 `TracePlayer`·`TraceEnd`, transcription-trace-logic의 층 구조·`blanks`·공개 목록·이름, client-architecture 라우트 트리). 브라우저 확인
 - [ ] 5. 백지 모델: `recall` reducer·`initialConsonants`·`compare` 테스트 → 구현
 - [ ] 6. 백지 부품: `RecallInput`(조합 Enter)·`RecallPlayer`·`RecallHintPanel`·원문 3초
 - [ ] 7. `RecallEnd`(플레이스홀더 그림)·`RecallResult`
@@ -145,3 +145,4 @@ export const SAMPLE_SECTION = {
 - 2026-12-19: 사용자 답 반영해 다시 씀. 퀴즈 빼고 백지 넣음(따라 쓰기 → 빈칸 → 백지). 빈칸은 C안, 틀려도 다음 문장으로 넘어감. 건너뛴 문장 완료 화면 없이 0.2.2.2.10만. 백지 완료 그림은 플레이스홀더. 샘플 자료는 API 모양으로 새로 만듦. Figma 프레임을 브라우저에서 읽어 node id를 적음. 빈칸 힌트는 Figma에 없어 뺌.
 - 2026-12-19: 독립 리뷰(필수 3·권장 10) 반영. 필수: 백지 비교를 위키 LOG-1006–1008 편집 거리로, 백지 입력은 `useTypingInput` 대신 커서 편집되는 `textarea`(LOG-1001·1002), 원문 3초는 blur+`readOnly`. 안 쓴 문장 처리는 위키 LOG-1008로 정해 질문에서 뺌. Figma에 없는 위키 항목은 범위 밖에 적음.
 - 2026-12-19: 구현 시작. 처음 안내는 모두 빼고 `TracePlayer`는 고치지 않기로 함(사용자가 처음 안내 작업 중). 커밋은 공통 모듈 → 빈칸 → 백지. 백지 완료 → 결과 넘김은 답을 받기 전까지 2초로 둔다.
+- 2026-12-19: 커밋 1(공통 모듈). 빈칸 구현: `blankCells`, `CurrentSentence`·`BlankText` 가리기, `BlankPlayer`(처음 안내 없음), `/sample/blank`, `SampleExitDialog`, ADR 0011, spec. 1920·390에서 오류 표시·틀린 채 다음 문장(정답 안 보임) 확인, 콘솔 오류 없음.

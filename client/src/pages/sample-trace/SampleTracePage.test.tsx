@@ -34,6 +34,11 @@ const renderPage = () => {
         path: '/sample/trace',
         component: SampleTracePage,
       }),
+      createRoute({
+        getParentRoute: () => rootRoute,
+        path: '/sample/blank',
+        component: () => <h1>빈칸</h1>,
+      }),
     ]),
     history: createMemoryHistory({ initialEntries: ['/sample/trace'] }),
   });
@@ -92,10 +97,10 @@ describe('SampleTracePage', () => {
     });
   });
 
-  it('다 쓰고 완료하면 쓴 글자 수를 보이고, 회차 목록으로 버튼 없이 다음 단계만 둔다', async () => {
+  it('다 쓰고 완료하면 쓴 글자 수를 보이고, 회차 목록으로 버튼 없이 샘플 빈칸 필사로 잇는다', async () => {
     markTutorialSeen('sample-trace');
     const user = userEvent.setup();
-    renderPage();
+    const router = renderPage();
 
     await screen.findByRole('heading', { name: /기억의 3단계/ });
     await user.keyboard('가나');
@@ -104,6 +109,7 @@ describe('SampleTracePage', () => {
     expect(await screen.findByRole('heading', { name: '따라 쓰기 단계를 마쳤어요' })).toBeVisible();
     expect(screen.getByText('내가 쓴 글자 수').parentElement).toHaveTextContent('2자');
     expect(screen.queryByRole('button', { name: '회차 목록으로' })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '빈칸 필사 시작하기' })).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: '빈칸 필사 시작하기' }));
+    await vi.waitFor(() => expect(router.state.location.pathname).toBe('/sample/blank'));
   });
 });

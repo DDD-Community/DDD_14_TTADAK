@@ -18,3 +18,12 @@ export const SAMPLE_TRACE_STUDY: TracePlayerStudy = {
     written: false,
   })),
 };
+
+/** 샘플 빈칸 필사 판(1회차). 따라 쓰기 판에 문장마다 가릴 빈칸 자리를 더한다 */
+export const SAMPLE_BLANK_STUDY: TracePlayerStudy = {
+  ...SAMPLE_TRACE_STUDY,
+  sentences: SAMPLE_TRACE_STUDY.sentences.map((sentence, index) => ({
+    ...sentence,
+    blanks: SAMPLE_SECTION.sentences[index].blanks,
+  })),
+};

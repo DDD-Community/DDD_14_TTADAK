@@ -11,6 +11,7 @@ import {
   type SentenceState,
   sentenceStep,
 } from '@/features/transcription/model/trace/sentence';
+import type { SourceBlank } from '@/features/transcription/model/blank/blankCells';
 import { toTarget } from '@/features/transcription/model/trace/target';
 
 /** 서버 문장(Sentence)에 이 판에서의 씀 여부를 더한 입력 */
@@ -25,6 +26,8 @@ export type TranscriptionSentence = {
   written: boolean;
   /** 앞 방문의 문장 기록으로 만든 정확도 조각(씀인 문장만). 지금은 API가 없어 비워 둔다 */
   accuracy?: SentenceAccuracy;
+  /** 빈칸 필사에서 가릴 원문 자리. 판정·진행은 보지 않고 화면만 쓴다. 따라 쓰기는 없다 */
+  blanks?: SourceBlank[];
 };
 
 export type TranscriptionState = {

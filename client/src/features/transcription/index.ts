@@ -2,8 +2,16 @@ export {
   type TraceStudy,
   useTraceStudyQuery,
 } from '@/features/transcription/api/useTraceStudyQuery';
+export {
+  BlankPlayer,
+  type BlankPlayerProps,
+} from '@/features/transcription/components/BlankPlayer';
 export { TraceBoard, type TraceBoardProps } from '@/features/transcription/components/TraceBoard';
-export { TraceEnd, type TraceEndProps } from '@/features/transcription/components/TraceEnd';
+export {
+  TraceEnd,
+  type TraceEndProps,
+  type TraceEndStep,
+} from '@/features/transcription/components/TraceEnd';
 export {
   TracePlayer,
   type TracePlayerHandle,
