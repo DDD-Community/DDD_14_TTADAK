@@ -47,3 +47,23 @@
 - 남은 일:
   - PR의 CI 확인과 리뷰, 병합.
   - 설명 문서를 claude.ai의 Share에서 공개로 바꾼다. 담당자가 해야 한다.
+
+## #292 문장 기록 API 계약에 STUDY_RECORD_BUSY 추가
+- 한 일:
+  - 계약의 문장 기록 저장에 409 `STUDY_RECORD_BUSY`와 400 `DEFAULT_MALFORMED_REQUEST`를 더하고, `format: date-time`을 모두 뺐다. 전체 검사(테스트 1347개)가 통과했다.
+  - AI 리뷰를 받았다(차단 0건, 권고 0건). `확인 필요` 2건을 반영했다.
+  - 설명 문서를 만들었다: https://claude.ai/artifact/DnPjUuZpcM1aGsfLFX7LMi
+- 사람이 정한 것:
+  - 응답 시각 필드의 `format: date-time`도 이 티켓에서 함께 고친다.
+- AI가 정한 것:
+  - 서버의 동작이 그대로인 문서 수정이라 spec, plan 없이 진행했다.
+  - 테스트 시간을 줄이려고 scratchpad의 Gradle init 스크립트로 테스트 JVM을 2개로 나눠 돌렸다.
+- 막혔거나 교정받은 것:
+  - `/var/run/docker.sock`이 없어 첫 검사에서 테스트 314개가 실패했다. 실행할 때만 `DOCKER_HOST`를 OrbStack 소켓으로 지정했다. #285, #289에 이어 반복됐다.
+  - 커밋할 때 `lefthook`이 PATH에 없어 git 훅이 돌지 않았다.
+  - 계약의 수정을 하네스 개선 모음 티켓에 넣자고 권했다가, 담당자의 질문을 받고 거뒀다.
+- 남은 일:
+  - PR의 CI 확인과 리뷰, 병합.
+  - 프론트에 PR 본문의 확인 요청을 알리고 합의한다.
+  - 설명 문서를 claude.ai의 Share에서 공개로 바꾼다. 담당자가 해야 한다.
+  - #285, #289의 워크트리와 브랜치를 지운다. 담당자의 확인을 기다린다.
