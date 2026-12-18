@@ -22,8 +22,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 다시 나누기를 시작하고, 회차 나누기의 결과를 자료에 남기고, 자료를 확정한다. 같은 자료의 확정, 다시 나누기, 결과 저장은 자료를 잠가 읽어 삭제와 차례로 처리한다. 나누기는 글 뽑기가 커밋된 뒤에
- * 시작하므로 지우지 않은 자료에는 자료 본문이 언제나 있다. 없으면 고칠 버그라서 `DEFAULT_INTERNAL_ERROR`를 던진다.
+ * 다시 나누기를 시작하고, 회차 나누기의 결과를 자료에 남기고, 자료를 확정한다. 같은 자료의 확정, 다시 나누기, 결과 저장, 멈춘 나누기의 정리는 자료를 잠가 읽어 서로, 그리고 삭제와 차례로 처리한다.
+ * 나누기는 글 뽑기가 커밋된 뒤에 시작하므로 지우지 않은 자료에는 자료 본문이 언제나 있다. 없으면 고칠 버그라서 `DEFAULT_INTERNAL_ERROR`를 던진다.
  */
 @Slf4j
 @RequiredArgsConstructor
@@ -116,11 +116,12 @@ public class DraftManager {
     /** SPLITTING이나 REFINING이 된 지 5분이 넘은 자료의 회차 나누기를 실패시킨다. 그 처리 상태가 된 시각은 자료가 바뀐 시각으로 센다. */
     @Transactional
     public void failStuckSplits(LocalDateTime now) {
-        List<Material> stuckMaterials = materialRepository.findAllByProcessingStatusInAndUpdatedAtBeforeAndStatus(
-            MAKING_DRAFT_STATUSES,
-            now.minus(Material.SPLIT_TIMEOUT),
-            EntityStatus.ACTIVE
-        );
+        List<Material> stuckMaterials = materialRepository
+            .findAllWithLockByProcessingStatusInAndUpdatedAtBeforeAndStatus(
+                MAKING_DRAFT_STATUSES,
+                now.minus(Material.SPLIT_TIMEOUT),
+                EntityStatus.ACTIVE
+            );
 
         for (Material material : stuckMaterials) {
             Long materialId = material.getId();

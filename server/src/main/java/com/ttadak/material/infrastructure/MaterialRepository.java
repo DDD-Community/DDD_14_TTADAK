@@ -58,7 +58,9 @@ public interface MaterialRepository extends JpaRepository<Material, Long>, Mater
         EntityStatus status
     );
 
-    List<Material> findAllByProcessingStatusInAndUpdatedAtBeforeAndStatus(
+    /** 멈춘 회차 나누기의 정리를 결과 저장과 차례로 처리하려고 그 행들을 잠가 읽는다. 잠금을 기다린 행은 조건을 다시 확인해, 그 사이에 결과를 저장한 자료는 빠진다. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    List<Material> findAllWithLockByProcessingStatusInAndUpdatedAtBeforeAndStatus(
         Collection<ProcessingStatus> processingStatuses,
         LocalDateTime updatedAt,
         EntityStatus status
