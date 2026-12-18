@@ -4,12 +4,14 @@ import { SplitHeading, type SplitSource } from '@/features/section-split/compone
 import {
   type DraftItem,
   displayTitle,
+  editParagraph,
   mergeWithNext,
   SECTION_MAX_CHARS,
   splitItem,
   toParagraphs,
 } from '@/features/section-split/model/draftSections';
 import iconCircleAlert from '@/shared/assets/icon-circle-alert.svg';
+import iconPencil from '@/shared/assets/icon-pencil.svg';
 import iconScissors from '@/shared/assets/icon-scissors.svg';
 import { cn } from '@/shared/lib/cn';
 import { Button, dismissToast, Icon, toast } from '@/shared/ui';
@@ -45,6 +47,8 @@ export const ContentEditor = ({
 }: ContentEditorProps) => {
   const [items, setItems] = useState(initialItems);
   const [selectedKey, setSelectedKey] = useState(initialKey);
+  // 고치고 있는 문단. 한 번에 하나만 고친다.
+  const [editing, setEditing] = useState<{ key: string; index: number }>();
   const sectionRefs = useRef(new Map<string, HTMLElement>());
   // 나누기 토스트. 이 화면을 떠나면 되돌릴 목록이 없으니 함께 닫는다.
   const splitToasts = useRef(new Set<number>());
@@ -69,6 +73,11 @@ export const ContentEditor = ({
     });
   };
 
+  const saveParagraph = (key: string, index: number, text: string) => {
+    setItems((current) => editParagraph(current, key, index, text));
+    setEditing(undefined);
+  };
+
   const split = (item: DraftItem, order: number, paragraphIndex: number) => {
     const next = splitItem(items, item.key, paragraphIndex);
     const backKey = next[next.findIndex((kept) => kept.key === item.key) + 1]?.key;
@@ -79,7 +88,7 @@ export const ContentEditor = ({
       paragraphs[paragraphIndex]?.start,
     );
     setItems(next);
-    // 되돌리기는 나눈 두 회차만 다시 합친다. 그 뒤에 한 다른 나누기는 남는다.
+    // 되돌리기는 나눈 두 회차만 다시 합친다. 그 뒤에 고친 글자나 다른 나누기는 남는다.
     const id = toast({
       message: `${order}회차를 2개로 나눴어요`,
       action: {
@@ -98,7 +107,7 @@ export const ContentEditor = ({
     <>
       <SplitHeading
         title="직접 내용 수정하기"
-        description="문단 사이를 눌러 회차를 나눌 수 있어요."
+        description="문단 사이를 눌러 회차를 나누고, 잘못 들어간 글자는 문단을 눌러 바로 고칠 수 있어요."
         source={source}
         actions={
           <>
@@ -195,6 +204,10 @@ export const ContentEditor = ({
           )}
           <div className="flex flex-wrap items-center gap-x-6 gap-y-2 bg-subtle px-5 py-3 text-caption-14 font-semibold text-secondary sm:px-8">
             <p className="flex items-center gap-1.5">
+              <Icon src={iconPencil} className="size-4" />
+              문단을 누르면 글자를 고칠 수 있어요
+            </p>
+            <p className="flex items-center gap-1.5">
               <Icon src={iconScissors} className="size-4.5" />
               문단 사이를 누르면 여기서 회차를 나눠요
             </p>
@@ -228,13 +241,26 @@ export const ContentEditor = ({
                           onSplit={() => split(item, order, paragraphIndex)}
                         />
                       )}
-                      {/* 원문을 누르면 그 회차를 고른 회차로 삼아 위 머리줄(글자 수·초과 알림)을 맞춘다. 키보드는 왼쪽 목록으로 고른다. */}
-                      <p
-                        onPointerDown={() => setSelectedKey(item.key)}
-                        className="rounded-12 border-2 border-transparent px-3.5 py-1.5 text-caption-18 font-bold break-keep whitespace-pre-wrap text-primary"
-                      >
-                        {paragraph.text}
-                      </p>
+                      {editing?.key === item.key && editing.index === paragraphIndex ? (
+                        <ParagraphEditor
+                          label={`${order}회차 ${paragraphIndex + 1}번째 문단`}
+                          initialText={paragraph.text}
+                          onSave={(text) => saveParagraph(item.key, paragraphIndex, text)}
+                          onCancel={() => setEditing(undefined)}
+                        />
+                      ) : (
+                        <button
+                          type="button"
+                          aria-label={`${order}회차 ${paragraphIndex + 1}번째 문단 고치기`}
+                          onClick={() => {
+                            setSelectedKey(item.key);
+                            setEditing({ key: item.key, index: paragraphIndex });
+                          }}
+                          className="block w-full cursor-text rounded-12 border-2 border-transparent px-3.5 py-1.5 text-left text-caption-18 font-bold break-keep whitespace-pre-wrap text-primary outline-none hover:bg-subtle focus-visible:ring-3 focus-visible:ring-accent"
+                        >
+                          {paragraph.text}
+                        </button>
+                      )}
                     </div>
                   ))}
                 </div>
@@ -316,3 +342,60 @@ const Notes = ({ className }: { className?: string }) => (
     <p className="text-secondary">· 한 회차는 1,800자까지예요.</p>
   </div>
 );
+
+/**
+ * 고치는 중인 문단. Figma 컴포넌트 "원문 편집 / 문단" 설명의 편집 상태: 주황 테두리, 흰 배경.
+ * Enter나 칸 밖을 누르면 저장하고 ESC는 고치기 전으로 돌린다. 줄바꿈은 문단을 나누는 표시라 넣지 않는다.
+ */
+const ParagraphEditor = ({
+  label,
+  initialText,
+  onSave,
+  onCancel,
+}: {
+  label: string;
+  initialText: string;
+  onSave: (text: string) => void;
+  onCancel: () => void;
+}) => {
+  const [text, setText] = useState(initialText);
+  const ref = useRef<HTMLTextAreaElement>(null);
+  // Enter·ESC로 끝낸 뒤 칸이 사라지며 blur가 한 번 더 와도 두 번 처리하지 않는다.
+  const finished = useRef(false);
+  const finish = (save: boolean) => {
+    if (finished.current) return;
+    finished.current = true;
+    if (save) onSave(text);
+    else onCancel();
+  };
+
+  // 문단을 누르자마자 고칠 수 있게 포커스를 두고 커서를 끝에 둔다.
+  useEffect(() => {
+    const element = ref.current;
+    if (!element) return;
+    element.focus();
+    element.setSelectionRange(element.value.length, element.value.length);
+  }, []);
+
+  return (
+    <textarea
+      ref={ref}
+      aria-label={label}
+      value={text}
+      rows={1}
+      onChange={(event) => setText(event.target.value.replace(/[\r\n]+/g, ' '))}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+          event.preventDefault();
+          finish(true);
+        }
+        if (event.key === 'Escape') {
+          event.preventDefault();
+          finish(false);
+        }
+      }}
+      onBlur={() => finish(true)}
+      className="block w-full resize-none rounded-12 border-2 border-brand bg-default px-3.5 py-1.5 text-caption-18 font-bold break-keep text-primary caret-brand outline-none field-sizing-content"
+    />
+  );
+};

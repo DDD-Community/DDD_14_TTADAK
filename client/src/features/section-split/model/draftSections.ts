@@ -134,7 +134,7 @@ export const moveItem = (items: DraftItem[], from: number, to: number) => {
 
 /**
  * 나누기를 되돌린다. key인 회차 바로 뒤가 backKey인 회차면 둘을 separator로 이어 하나로 합친다.
- * 그 뒤에 한 다른 나누기는 그대로 남는다. 그사이 둘이 붙어 있지 않게 되었으면 그대로 둔다.
+ * 나눈 뒤 두 회차에서 고친 글자는 그대로 남는다. 그사이 둘이 붙어 있지 않게 되었으면 그대로 둔다.
  */
 export const mergeWithNext = (
   items: DraftItem[],
@@ -155,4 +155,22 @@ export const mergeWithNext = (
     key: front.key,
   };
   return [...items.slice(0, index), merged, ...items.slice(index + 2)];
+};
+
+/**
+ * key인 회차의 index번째 문단 글을 바꾼다(Figma 3.2.6 "문단을 누르면 글자를 고칠 수 있어요").
+ * 줄바꿈은 문단을 나누는 표시라 빈칸으로 바꾸고, 앞뒤 빈칸은 뺀다. 비우면 고치지 않는다.
+ * 글자 수와 예상 시간은 다시 센다.
+ */
+export const editParagraph = (items: DraftItem[], key: string, index: number, text: string) => {
+  const next = text.replace(/[\r\n]+/g, ' ').trim();
+  if (next === '') return items;
+  return items.map((item) => {
+    if (item.key !== key) return item;
+    const paragraph = toParagraphs(item.content)[index];
+    if (!paragraph || paragraph.text === next) return item;
+    const content =
+      item.content.slice(0, paragraph.start) + next + item.content.slice(paragraph.end);
+    return { ...makeItem({ title: item.title, keywords: item.keywords, content }), key: item.key };
+  });
 };

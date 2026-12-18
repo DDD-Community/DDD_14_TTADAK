@@ -234,23 +234,31 @@ describe('DraftReview 직접 내용 수정하기', () => {
     ]);
   });
 
-  it('문단은 읽기만 하고 글자를 고칠 수 없다(1사이클 제외)', async () => {
+  it('문단을 눌러 글자를 고치면 저장할 때 확정에 고친 글이 들어간다', async () => {
     const user = userEvent.setup();
-    await openEditor(user);
+    const { onConfirm } = await openEditor(user);
 
-    expect(screen.getByText('둘째 문단')).toBeVisible();
-    expect(screen.queryByRole('button', { name: /문단 고치기/ })).not.toBeInTheDocument();
-    expect(screen.queryByText('문단을 누르면 글자를 고칠 수 있어요')).not.toBeInTheDocument();
-    await user.click(screen.getByText('둘째 문단'));
-    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
-  });
+    await user.click(screen.getByRole('button', { name: '1회차 2번째 문단 고치기' }));
+    const field = screen.getByRole('textbox', { name: '1회차 2번째 문단' });
+    expect(field).toHaveFocus();
+    await user.clear(field);
+    await user.type(field, '고친 문단{Enter}');
 
-  it('원문을 누르면 그 회차를 고른다', async () => {
-    const user = userEvent.setup();
-    await openEditor(user);
+    expect(screen.getByRole('button', { name: '1회차 2번째 문단 고치기' })).toHaveTextContent(
+      '고친 문단',
+    );
+    // ESC는 고치기 전으로 돌린다.
+    await user.click(screen.getByRole('button', { name: '1회차 1번째 문단 고치기' }));
+    await user.type(screen.getByRole('textbox', { name: '1회차 1번째 문단' }), '덧붙임{Escape}');
+    expect(screen.getByRole('button', { name: '1회차 1번째 문단 고치기' })).toHaveTextContent(
+      /^첫 문단$/,
+    );
 
-    await user.pointer({ keys: '[MouseLeft]', target: screen.getByText('나'.repeat(900)) });
-    expect(screen.getByRole('button', { current: true })).toHaveTextContent('2회차');
+    await user.click(screen.getByRole('button', { name: '저장하기' }));
+    await user.click(screen.getByRole('button', { name: '이대로 시작하기' }));
+    expect(onConfirm.mock.calls[0]?.[0][0]).toMatchObject({
+      content: '첫 문단\n\n고친 문단\n\n셋째 문단',
+    });
   });
 
   it('토스트의 되돌리기로 나누기 전으로 돌린다', async () => {
