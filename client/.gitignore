@@ -29,3 +29,6 @@ dist-ssr
 
 # Orval이 openapi에서 만드는 API 코드 (docs/specs/client-api.md)
 src/shared/api/generated
+
+# TanStack Router 임시 폴더
+.tanstack/

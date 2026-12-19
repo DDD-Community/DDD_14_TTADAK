@@ -9,21 +9,30 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
-import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index'
+import { Route as AuthenticatedHomeRouteImport } from './routes/_authenticated/home'
 import { Route as AuthenticatedUploadRouteImport } from './routes/_authenticated/upload'
 import { Route as LoginIndexRouteImport } from './routes/login/index'
+import { Route as SampleBlankRouteImport } from './routes/sample/blank'
+import { Route as SampleRecallRouteImport } from './routes/sample/recall'
+import { Route as SampleTraceRouteImport } from './routes/sample/trace'
 import { Route as AuthenticatedMaterialsMaterialIdIndexRouteImport } from './routes/_authenticated/materials.$materialId.index'
 import { Route as AuthenticatedMaterialsMaterialIdSplitRouteImport } from './routes/_authenticated/materials.$materialId.split'
 import { Route as AuthenticatedMaterialsMaterialIdSectionsSectionIdTraceRouteImport } from './routes/_authenticated/materials.$materialId.sections.$sectionId.trace'
 
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
   id: '/_authenticated',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AuthenticatedIndexRoute = AuthenticatedIndexRouteImport.update({
-  id: '/',
-  path: '/',
+const AuthenticatedHomeRoute = AuthenticatedHomeRouteImport.update({
+  id: '/home',
+  path: '/home',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedUploadRoute = AuthenticatedUploadRouteImport.update({
@@ -34,6 +43,21 @@ const AuthenticatedUploadRoute = AuthenticatedUploadRouteImport.update({
 const LoginIndexRoute = LoginIndexRouteImport.update({
   id: '/login/',
   path: '/login/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SampleBlankRoute = SampleBlankRouteImport.update({
+  id: '/sample/blank',
+  path: '/sample/blank',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SampleRecallRoute = SampleRecallRouteImport.update({
+  id: '/sample/recall',
+  path: '/sample/recall',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SampleTraceRoute = SampleTraceRouteImport.update({
+  id: '/sample/trace',
+  path: '/sample/trace',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedMaterialsMaterialIdIndexRoute =
@@ -56,16 +80,24 @@ const AuthenticatedMaterialsMaterialIdSectionsSectionIdTraceRoute =
   } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof AuthenticatedIndexRoute
+  '/': typeof IndexRoute
+  '/home': typeof AuthenticatedHomeRoute
   '/upload': typeof AuthenticatedUploadRoute
+  '/sample/blank': typeof SampleBlankRoute
+  '/sample/recall': typeof SampleRecallRoute
+  '/sample/trace': typeof SampleTraceRoute
   '/login/': typeof LoginIndexRoute
   '/materials/$materialId/split': typeof AuthenticatedMaterialsMaterialIdSplitRoute
   '/materials/$materialId/': typeof AuthenticatedMaterialsMaterialIdIndexRoute
   '/materials/$materialId/sections/$sectionId/trace': typeof AuthenticatedMaterialsMaterialIdSectionsSectionIdTraceRoute
 }
 export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/home': typeof AuthenticatedHomeRoute
   '/upload': typeof AuthenticatedUploadRoute
-  '/': typeof AuthenticatedIndexRoute
+  '/sample/blank': typeof SampleBlankRoute
+  '/sample/recall': typeof SampleRecallRoute
+  '/sample/trace': typeof SampleTraceRoute
   '/login': typeof LoginIndexRoute
   '/materials/$materialId/split': typeof AuthenticatedMaterialsMaterialIdSplitRoute
   '/materials/$materialId': typeof AuthenticatedMaterialsMaterialIdIndexRoute
@@ -73,9 +105,13 @@ export interface FileRoutesByTo {
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/_authenticated/home': typeof AuthenticatedHomeRoute
   '/_authenticated/upload': typeof AuthenticatedUploadRoute
-  '/_authenticated/': typeof AuthenticatedIndexRoute
+  '/sample/blank': typeof SampleBlankRoute
+  '/sample/recall': typeof SampleRecallRoute
+  '/sample/trace': typeof SampleTraceRoute
   '/login/': typeof LoginIndexRoute
   '/_authenticated/materials/$materialId/split': typeof AuthenticatedMaterialsMaterialIdSplitRoute
   '/_authenticated/materials/$materialId/': typeof AuthenticatedMaterialsMaterialIdIndexRoute
@@ -85,24 +121,36 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/home'
     | '/upload'
+    | '/sample/blank'
+    | '/sample/recall'
+    | '/sample/trace'
     | '/login/'
     | '/materials/$materialId/split'
     | '/materials/$materialId/'
     | '/materials/$materialId/sections/$sectionId/trace'
   fileRoutesByTo: FileRoutesByTo
   to:
-    | '/upload'
     | '/'
+    | '/home'
+    | '/upload'
+    | '/sample/blank'
+    | '/sample/recall'
+    | '/sample/trace'
     | '/login'
     | '/materials/$materialId/split'
     | '/materials/$materialId'
     | '/materials/$materialId/sections/$sectionId/trace'
   id:
     | '__root__'
+    | '/'
     | '/_authenticated'
+    | '/_authenticated/home'
     | '/_authenticated/upload'
-    | '/_authenticated/'
+    | '/sample/blank'
+    | '/sample/recall'
+    | '/sample/trace'
     | '/login/'
     | '/_authenticated/materials/$materialId/split'
     | '/_authenticated/materials/$materialId/'
@@ -110,12 +158,23 @@ export interface FileRouteTypes {
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
+  SampleBlankRoute: typeof SampleBlankRoute
+  SampleRecallRoute: typeof SampleRecallRoute
+  SampleTraceRoute: typeof SampleTraceRoute
   LoginIndexRoute: typeof LoginIndexRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated': {
       id: '/_authenticated'
       path: ''
@@ -123,11 +182,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_authenticated/': {
-      id: '/_authenticated/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof AuthenticatedIndexRouteImport
+    '/_authenticated/home': {
+      id: '/_authenticated/home'
+      path: '/home'
+      fullPath: '/home'
+      preLoaderRoute: typeof AuthenticatedHomeRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/upload': {
@@ -142,6 +201,27 @@ declare module '@tanstack/react-router' {
       path: '/login'
       fullPath: '/login/'
       preLoaderRoute: typeof LoginIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sample/blank': {
+      id: '/sample/blank'
+      path: '/sample/blank'
+      fullPath: '/sample/blank'
+      preLoaderRoute: typeof SampleBlankRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sample/recall': {
+      id: '/sample/recall'
+      path: '/sample/recall'
+      fullPath: '/sample/recall'
+      preLoaderRoute: typeof SampleRecallRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sample/trace': {
+      id: '/sample/trace'
+      path: '/sample/trace'
+      fullPath: '/sample/trace'
+      preLoaderRoute: typeof SampleTraceRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/materials/$materialId/': {
@@ -169,16 +249,16 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthenticatedRouteRouteChildren {
+  AuthenticatedHomeRoute: typeof AuthenticatedHomeRoute
   AuthenticatedUploadRoute: typeof AuthenticatedUploadRoute
-  AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
   AuthenticatedMaterialsMaterialIdSplitRoute: typeof AuthenticatedMaterialsMaterialIdSplitRoute
   AuthenticatedMaterialsMaterialIdIndexRoute: typeof AuthenticatedMaterialsMaterialIdIndexRoute
   AuthenticatedMaterialsMaterialIdSectionsSectionIdTraceRoute: typeof AuthenticatedMaterialsMaterialIdSectionsSectionIdTraceRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedHomeRoute: AuthenticatedHomeRoute,
   AuthenticatedUploadRoute: AuthenticatedUploadRoute,
-  AuthenticatedIndexRoute: AuthenticatedIndexRoute,
   AuthenticatedMaterialsMaterialIdSplitRoute:
     AuthenticatedMaterialsMaterialIdSplitRoute,
   AuthenticatedMaterialsMaterialIdIndexRoute:
@@ -191,7 +271,11 @@ const AuthenticatedRouteRouteWithChildren =
   AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
+  SampleBlankRoute: SampleBlankRoute,
+  SampleRecallRoute: SampleRecallRoute,
+  SampleTraceRoute: SampleTraceRoute,
   LoginIndexRoute: LoginIndexRoute,
 }
 export const routeTree = rootRouteImport

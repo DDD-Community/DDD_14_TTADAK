@@ -11,6 +11,7 @@ import { useAuthStore } from '@/features/auth';
 import { getLoginMockHandler } from '@/shared/api/generated/auth/auth.msw';
 import { getGetMyProfileMockHandler } from '@/shared/api/generated/member/member.msw';
 import { server } from '@/test/server';
+import { markTutorialSeen } from '@/shared/lib/tutorialSeen';
 
 const homeState = vi.hoisted(() => ({ shouldThrow: false }));
 
@@ -55,11 +56,50 @@ afterEach(() => {
 });
 
 describe('router', () => {
-  it('로그인했으면 / 경로에서 홈 화면을 보여 준다', async () => {
+  it('로그인했으면 /home 경로에서 내 자료 화면을 보여 준다', async () => {
     signIn();
-    renderAt('/');
+    renderAt('/home');
 
     expect(await screen.findByRole('heading', { name: '타닥' })).toBeInTheDocument();
+  });
+
+  it('로그인하지 않았으면 / 경로에서 시작 화면을 보여 준다', async () => {
+    const router = renderAt('/');
+
+    expect(
+      await screen.findByRole('heading', { name: '내 자료로 노트 만들기' }),
+    ).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/');
+  });
+
+  it('로그인했으면 / 경로에서 내 자료(/home)로 보낸다', async () => {
+    signIn();
+    const router = renderAt('/');
+
+    expect(await screen.findByRole('heading', { name: '타닥' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/home');
+  });
+
+  it('시작 화면에서 샘플로 체험하기를 누르면 로그인 없이 샘플 따라 쓰기를 연다', async () => {
+    const user = userEvent.setup();
+    // 처음 안내가 떠 있으면 뒤 화면이 예시 판이라 샘플 회차 제목이 보이지 않는다
+    markTutorialSeen('sample-trace');
+    const router = renderAt('/');
+
+    await user.click(await screen.findByRole('link', { name: '샘플로 체험하기' }));
+
+    expect(await screen.findByRole('heading', { name: /기억의 3단계/ })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/sample/trace');
+  });
+
+  it('시작 화면에서 내 자료로 시작하기를 누르면 로그인 뒤 자료 넣기로 돌아오게 한다', async () => {
+    const user = userEvent.setup();
+    const router = renderAt('/');
+
+    await user.click(await screen.findByRole('link', { name: '내 자료로 시작하기' }));
+
+    expect(await screen.findByRole('heading', { name: '로그인' })).toBeInTheDocument();
+    expect(router.state.location.search).toEqual({ redirect: '/upload' });
   });
 
   it('없는 경로에서 404 화면을 보여 주고, 홈으로 돌아갈 수 있다', async () => {
@@ -74,7 +114,7 @@ describe('router', () => {
     await user.click(screen.getByRole('link', { name: '홈으로 가기' }));
 
     expect(await screen.findByRole('heading', { name: '타닥' })).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe('/');
+    expect(router.state.location.pathname).toBe('/home');
   });
 
   it('따라 쓰기 주소의 자료·회차 id가 숫자면 따라 쓰기를 연다', async () => {
@@ -106,7 +146,7 @@ describe('router', () => {
     signIn();
     homeState.shouldThrow = true;
     const user = userEvent.setup();
-    renderAt('/');
+    renderAt('/home');
 
     expect(await screen.findByRole('heading', { name: '문제가 생겼어요' })).toBeInTheDocument();
 
@@ -119,11 +159,11 @@ describe('router', () => {
 
 describe('로그인 가드', () => {
   it('로그인하지 않았으면 원래 주소를 redirect에 담아 로그인 화면으로 보낸다', async () => {
-    const router = renderAt('/?tab=recent');
+    const router = renderAt('/home?tab=recent');
 
     expect(await screen.findByRole('heading', { name: '로그인' })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/login');
-    expect(router.state.location.search).toEqual({ redirect: '/?tab=recent' });
+    expect(router.state.location.search).toEqual({ redirect: '/home?tab=recent' });
   });
 
   it.each(['/upload', '/materials/1/split', '/materials/1/sections/2/trace'])(
@@ -141,15 +181,15 @@ describe('로그인 가드', () => {
     server.use(getLoginMockHandler({ accessToken: 'access', refreshToken: 'refresh' }));
     server.use(getGetMyProfileMockHandler({ memberId: 1 }));
     const user = userEvent.setup();
-    const router = renderAt('/?tab=recent');
+    const router = renderAt('/home?tab=recent');
 
     await user.click(await screen.findByRole('button', { name: 'Google 로그인' }));
 
     expect(await screen.findByRole('heading', { name: '타닥' })).toBeInTheDocument();
-    expect(router.state.location.href).toBe('/?tab=recent');
+    expect(router.state.location.href).toBe('/home?tab=recent');
   });
 
-  it('redirect가 다른 출처를 가리키면 버리고 로그인 뒤 홈으로 간다', async () => {
+  it('redirect가 다른 출처를 가리키면 버리고 로그인 뒤 내 자료로 간다', async () => {
     server.use(getLoginMockHandler({ accessToken: 'access', refreshToken: 'refresh' }));
     server.use(getGetMyProfileMockHandler({ memberId: 1 }));
     const user = userEvent.setup();
@@ -162,15 +202,15 @@ describe('로그인 가드', () => {
     await user.click(await screen.findByRole('button', { name: 'Google 로그인' }));
 
     expect(await screen.findByRole('heading', { name: '타닥' })).toBeInTheDocument();
-    expect(router.state.location.href).toBe('/');
+    expect(router.state.location.href).toBe('/home');
   });
 
-  it('로그인한 사용자가 /login에 들어오면 /로 보낸다', async () => {
+  it('로그인한 사용자가 /login에 들어오면 /home으로 보낸다', async () => {
     signIn();
     const router = renderAt('/login?redirect=%2Fupload');
 
     expect(await screen.findByRole('heading', { name: '타닥' })).toBeInTheDocument();
-    expect(router.state.location.href).toBe('/');
+    expect(router.state.location.href).toBe('/home');
   });
 
   it('/login에서 내 정보 확인이 실패하면 로그인 화면을 보여 준다', async () => {
@@ -198,15 +238,15 @@ describe('로그인 가드', () => {
         ),
       ),
     );
-    const router = renderAt('/');
+    const router = renderAt('/home');
 
     expect(await screen.findByRole('heading', { name: '문제가 생겼어요' })).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe('/');
+    expect(router.state.location.pathname).toBe('/home');
   });
 
   it('보던 중 토큰이 지워지고 라우트를 다시 검사하면 지금 주소를 담아 로그인 화면으로 보낸다', async () => {
     signIn();
-    const router = renderAt('/?tab=recent');
+    const router = renderAt('/home?tab=recent');
     expect(await screen.findByRole('heading', { name: '타닥' })).toBeInTheDocument();
 
     // 세션 만료 때 App.tsx의 onSessionExpired가 하는 일.
@@ -214,6 +254,6 @@ describe('로그인 가드', () => {
     await router.invalidate();
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/login'));
-    expect(router.state.location.search).toEqual({ redirect: '/?tab=recent' });
+    expect(router.state.location.search).toEqual({ redirect: '/home?tab=recent' });
   });
 });

@@ -1,4 +1,12 @@
-import { type CSSProperties, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import {
+  type CSSProperties,
+  type RefObject,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 
 import { cn } from '@/shared/lib/cn';
 
@@ -77,6 +85,85 @@ const cardStyle = (hole: Rect, step: TutorialStep): CSSProperties => {
   return styles[step.placement];
 };
 
+type Box = { top: number; bottom: number; left: number; right: number };
+
+const overlapsX = (a: Box, b: Box) => a.left < b.right && a.right > b.left;
+
+/**
+ * 카드가 앞 카드와 겹치면 앞 카드 아래로 내린다(예: 백지 힌트 창처럼 강조 칸이 카드보다 낮게 붙어 있을 때).
+ * 내린 카드 묶음이 시작 버튼이나 화면 아래에 닿으면 묶음을 통째로 올린다(낮은 화면).
+ * 떠오르기 애니메이션의 transform에 흔들리지 않게 레이아웃 자리(offset)로 재고, translate로 옮긴다.
+ * 잰 값으로 다시 그릴 일이 없어 상태 없이 요소에 바로 적는다
+ */
+function useCardStacking(
+  holes: (Rect | null)[],
+  narrow: boolean,
+  actionRef: RefObject<HTMLButtonElement | null>,
+) {
+  const cardRefs = useRef<(HTMLLIElement | null)[]>([]);
+  useLayoutEffect(() => {
+    const cards = holes.map((_, index) => cardRefs.current[index] ?? null);
+    if (narrow) {
+      for (const card of cards) if (card) card.style.translate = '';
+      return;
+    }
+    // 번호 차례로 한 번 훑는다. 앞 카드 아래로 밀린 카드는 그 카드의 묶음에 든다.
+    // 세로 차례가 번호 차례와 다른 배치는 다시 겹칠 수 있다(지금 안내에는 없다)
+    const placed: (Box & { card: HTMLLIElement; group: number })[] = [];
+    for (const card of cards) {
+      if (!card) continue;
+      const left = card.offsetLeft;
+      const right = left + card.offsetWidth;
+      const height = card.offsetHeight;
+      let top = card.offsetTop;
+      let group = placed.length;
+      for (const other of placed) {
+        const overlaps =
+          overlapsX({ top, bottom: top + height, left, right }, other) &&
+          top < other.bottom + CARD_GAP &&
+          top + height > other.top;
+        if (overlaps) {
+          top = other.bottom + CARD_GAP;
+          group = other.group;
+        }
+      }
+      placed.push({ card, top, bottom: top + height, left, right, group });
+    }
+
+    // 밀려 쌓인 묶음이 시작 버튼(가로로 겹칠 때)이나 화면 아래에 닿으면 묶음을 통째로 올린다
+    const button = actionRef.current;
+    // 시작 버튼은 top·left가 가운데이고 Tailwind translate로 반만큼 당긴다
+    const buttonBox = button && {
+      top: button.offsetTop - button.offsetHeight / 2,
+      bottom: button.offsetTop + button.offsetHeight / 2,
+      left: button.offsetLeft - button.offsetWidth / 2,
+      right: button.offsetLeft + button.offsetWidth / 2,
+    };
+    for (const group of new Set(placed.map((box) => box.group))) {
+      const stack = placed.filter((box) => box.group === group);
+      if (stack.length < 2) continue;
+      const stackTop = Math.min(...stack.map((box) => box.top));
+      let limit = window.innerHeight - VIEWPORT_MARGIN;
+      if (buttonBox && buttonBox.top > stackTop && stack.some((box) => overlapsX(box, buttonBox))) {
+        limit = Math.min(limit, buttonBox.top - CARD_GAP);
+      }
+      const overflow = Math.max(...stack.map((box) => box.bottom)) - limit;
+      // 화면 위로는 내보내지 않는다. 자리가 모자라면 버튼과 겹친 채 둔다
+      const lift = Math.max(0, Math.min(overflow, stackTop - VIEWPORT_MARGIN));
+      for (const box of stack) {
+        box.top -= lift;
+        box.bottom -= lift;
+      }
+    }
+
+    for (const box of placed) {
+      const shift = box.top - box.card.offsetTop;
+      box.card.style.translate = shift ? `0 ${shift}px` : '';
+    }
+  }, [holes, narrow, actionRef]);
+  return cardRefs;
+}
+
 /** 강조 칸 자리를 재고, 창 크기·스크롤·요소 크기가 바뀌면 다시 잰다 */
 function useHoles(open: boolean, steps: TutorialStep[], actionTarget?: () => Element | null) {
   const [holes, setHoles] = useState<(Rect | null)[]>([]);
@@ -149,6 +236,7 @@ export const TutorialOverlay = ({
   const descriptionId = useId();
   const actionRef = useRef<HTMLButtonElement>(null);
   const { holes, action, narrow } = useHoles(open, steps, actionTarget);
+  const cardRefs = useCardStacking(holes, narrow, actionRef);
   const closeRef = useRef(onClose);
   useEffect(() => {
     closeRef.current = onClose;
@@ -166,6 +254,13 @@ export const TutorialOverlay = ({
     const onKeyDown = (event: KeyboardEvent) => {
       // 수식 키만 누른 것은 무시한다(창 바꾸기 등). 단축키·기능 키는 브라우저에 맡기고 바로 닫는다
       if (MODIFIER_KEYS.has(event.key)) return;
+      // 누르고 있어 반복되는 키는 막기만 하고 닫지 않는다. 막지 않으면 Enter 반복이 시작 버튼을 눌러
+      // 여러 쪽 안내를 보지 못하고 넘기거나, 글자가 뒤 화면으로 간다
+      if (event.repeat) {
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
       if (event.metaKey || event.ctrlKey || event.altKey || /^F\d{1,2}$/.test(event.key)) {
         closeRef.current();
         return;
@@ -246,6 +341,9 @@ export const TutorialOverlay = ({
           return (
             <li
               key={step.title}
+              ref={(element) => {
+                cardRefs.current[index] = element;
+              }}
               className={cn(
                 'flex flex-col gap-2 rounded-16 bg-default px-6 py-5 shadow-drag',
                 RISE_CLASS,

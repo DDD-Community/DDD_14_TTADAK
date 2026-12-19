@@ -162,7 +162,7 @@ export const SectionSplitPage = ({ materialId }: SectionSplitPageProps) => {
             }
             backLink={
               <Link
-                to="/"
+                to="/home"
                 className="text-caption-14 font-semibold text-tertiary underline underline-offset-2 outline-none focus-visible:rounded-4 focus-visible:ring-3 focus-visible:ring-accent"
               >
                 내 자료로 돌아가기

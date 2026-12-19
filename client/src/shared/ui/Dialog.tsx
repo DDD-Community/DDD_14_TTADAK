@@ -15,6 +15,11 @@ export type DialogProps = {
   children?: ReactNode;
   confirmLabel: string;
   cancelLabel?: string;
+  /**
+   * 취소 버튼만 눌렀을 때 부른다. 주면 창을 닫지 않으니 닫기도 여기서 한다.
+   * ESC·배경 클릭과 다른 일을 해야 할 때 쓴다(예: 나가기 확인 창의 왼쪽 버튼이 나가기).
+   */
+  onCancelClick?: () => void;
   onConfirm: () => void;
   /** 지우기·탈퇴처럼 되돌릴 수 없는 확인이면 확인 버튼을 빨간색으로 그린다. */
   destructive?: boolean;
@@ -37,6 +42,7 @@ export const Dialog = ({
   children,
   confirmLabel,
   cancelLabel = '취소',
+  onCancelClick,
   onConfirm,
   destructive = false,
   confirmLoading = false,
@@ -105,7 +111,7 @@ export const Dialog = ({
           variant="secondary"
           className="flex-1"
           disabled={confirmLoading}
-          onClick={requestClose}
+          onClick={onCancelClick ?? requestClose}
         >
           {cancelLabel}
         </Button>

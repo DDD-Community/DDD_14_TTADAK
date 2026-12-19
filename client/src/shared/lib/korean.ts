@@ -11,3 +11,18 @@ export const objectParticle = (word: string) => {
   if (code === undefined || code < HANGUL_START || code > HANGUL_END) return '를';
   return (code - HANGUL_START) % 28 === 0 ? '를' : '을';
 };
+
+const INITIALS = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+
+/**
+ * 첫 자음(초성) 힌트. 한글 음절은 초성으로 바꾸고, 공백·부호·한글이 아닌 글자는 그대로 둔다.
+ * 예: "부호화는 정보를" → "ㅂㅎㅎㄴ ㅈㅂㄹ", "일이다." → "ㅇㅇㄷ."
+ */
+export const initialConsonants = (text: string) =>
+  Array.from(text.normalize('NFC'))
+    .map((char) => {
+      const code = char.codePointAt(0) ?? 0;
+      if (code < HANGUL_START || code > HANGUL_END) return char;
+      return INITIALS[Math.floor((code - HANGUL_START) / 588)];
+    })
+    .join('');

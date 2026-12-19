@@ -11,6 +11,7 @@ import {
   type SentenceState,
   sentenceStep,
 } from '@/features/transcription/model/trace/sentence';
+import type { SourceBlank } from '@/features/transcription/model/blank/blankCells';
 import { toTarget } from '@/features/transcription/model/trace/target';
 
 /** 서버 문장(Sentence)에 이 판에서의 씀 여부를 더한 입력 */
@@ -25,6 +26,8 @@ export type TranscriptionSentence = {
   written: boolean;
   /** 앞 방문의 문장 기록으로 만든 정확도 조각(씀인 문장만). 지금은 API가 없어 비워 둔다 */
   accuracy?: SentenceAccuracy;
+  /** 빈칸 필사에서 가릴 원문 자리. 판정·진행은 보지 않고 화면만 쓴다. 따라 쓰기는 없다 */
+  blanks?: SourceBlank[];
 };
 
 export type TranscriptionState = {
@@ -192,6 +195,17 @@ export function transcriptionStep(
 /** 안 쓴 칠 문장 수(LOG-904의 n). 칠 글이 없는 문장은 씀으로 두어 세지 않는다 */
 export function remainingCount(state: TranscriptionState): number {
   return countUnwritten(state.sentences);
+}
+
+/**
+ * 쓴 글자 수(TRN-15). 씀인 문장의 칠 글 칸 수 합이다. 서버 판은 서버가 같은 값을 주고,
+ * 서버에 남기지 않는 샘플 체험은 이 값을 쓴다
+ */
+export function writtenCellCount(state: TranscriptionState): number {
+  return state.sentences.reduce(
+    (sum, sentence) => sum + (sentence.written ? sentence.target.length : 0),
+    0,
+  );
 }
 
 /** 단계 진행률(LOG-902). 하나라도 썼으면 1% 이상, 다 썼을 때만 100%다 */

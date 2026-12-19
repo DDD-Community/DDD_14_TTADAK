@@ -1,3 +1,4 @@
+import type { SourceBlank } from '@/features/transcription/model/blank/blankCells';
 import { toTarget } from '@/features/transcription/model/trace/target';
 import {
   initTranscription,
@@ -9,8 +10,8 @@ import {
 export type TranscriptionPreview = {
   sectionOrder: number;
   sectionTitle: string;
-  /** 한 문단으로 보인다 */
-  sentences: { text: string }[];
+  /** 한 문단으로 보인다. `blanks`가 있으면 빈칸 필사처럼 그 자리를 가린다 */
+  sentences: { text: string; blanks?: SourceBlank[] }[];
   /**
    * 커서 자리. sentence번째 문장(0부터)의 원문 앞 offset글자까지 친 상태다.
    * 칠 글이 있는 문장 안, 문장 끝 앞에 두고, 한자 괄호·` / ` 한가운데나 공백 바로 뒤에 두지 않는다
@@ -33,6 +34,7 @@ export function previewTranscription(preview: TranscriptionPreview): Transcripti
       seq: index + 1,
       paragraphSeq: 1,
       text: sentence.text,
+      blanks: sentence.blanks,
       written: false,
     })),
     0,

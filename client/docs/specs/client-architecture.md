@@ -13,11 +13,15 @@ src/
 ├─ routes/            파일 기반 라우트 정의 (TanStack Router)
 │  ├─ __root.tsx      루트 레이아웃·404·에러 경계
 │  ├─ _authenticated/ 로그인이 필요한 화면. route.tsx의 beforeLoad가 가드다
-│  │  ├─ index.tsx    `/` 내 자료
+│  │  ├─ home.tsx     `/home` 내 자료
 │  │  ├─ upload.tsx   `/upload` 자료 넣기
 │  │  ├─ materials.$materialId.split.tsx  `/materials/$materialId/split` 회차 나누기
 │  │  ├─ materials.$materialId.index.tsx  `/materials/$materialId` 회차 목록
 │  │  └─ materials.$materialId.sections.$sectionId.trace.tsx  `/materials/$materialId/sections/$sectionId/trace` 따라 쓰기
+│  ├─ index.tsx       `/` 시작 화면 (공개, 로그인했으면 `/home`으로 보냄)
+│  ├─ sample/trace.tsx `/sample/trace` 샘플 따라 쓰기 체험 (공개)
+│  ├─ sample/blank.tsx `/sample/blank` 샘플 빈칸 필사 체험 (공개)
+│  ├─ sample/recall.tsx `/sample/recall` 샘플 백지 필사 체험 (공개)
 │  ├─ login/          `/login` (공개)
 │  └─ -components/    라우트에서만 쓰는 컴포넌트 (`-` 접두사는 라우트 트리에서 빠진다)
 ├─ pages/             라우트 단위 화면. features를 조립한다
@@ -73,6 +77,7 @@ src/
 
 ## 변경 이력
 
+- 2026-12-16: `/`를 공개 시작 화면으로, 내 자료를 `/home`으로 옮김. 샘플 체험 `/sample/trace` 추가. 로그인 뒤 기본 이동과 로그인한 사용자의 `/login`은 `/home`으로 간다(#284).
 - 2026-12-15: 자료 넣기·회차 나누기·따라 쓰기를 로그인 가드 아래로 옮김. 따라 쓰기 경로를 `/sections/$sectionId/trace`에서 `/materials/$materialId/sections/$sectionId/trace`로 바꿈.
 - 2026-12-14: 회차 목록 라우트(`/materials/$materialId`) 추가. feature 폴더 목록에 순수 함수용 `lib/`를 적음.
 - 2026-12-14: 로그인한 사용자가 `/login`에 들어오면 `/`로 보냄.

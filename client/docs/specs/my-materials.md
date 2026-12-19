@@ -22,7 +22,7 @@
 ## 구조
 
 ```text
-routes/_authenticated/index.tsx     validateSearch로 ?sort= 검사
+routes/_authenticated/home.tsx      `/home`. validateSearch로 ?sort= 검사
 routes/-components/HomeRoute.tsx    search → HomePage(sort, onSortChange)
 pages/app-header/AppHeader.tsx      로그인한 화면의 공통 헤더(내 자료 탭, 로그아웃)
 pages/home/
@@ -114,3 +114,4 @@ features/material/
 - 2026-12-14: 빈 화면·조회 실패·로딩 스켈레톤을 시안대로 만들고 [자료 넣기]를 둠.
 - 2026-12-14: 확정한 자료의 카드 버튼을 회차 목록으로 연결.
 - 2026-12-15: 실패·확정 전 카드 버튼을 회차 나누기로 연결.
+- 2026-12-16: 경로를 `/`에서 `/home`으로 옮김. `/`는 시작 화면([onboarding-sample](onboarding-sample.md))이다.

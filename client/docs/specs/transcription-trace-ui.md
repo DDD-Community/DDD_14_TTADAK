@@ -6,6 +6,8 @@
 - 정책 원문: 위키 [따라 쓰기](../../../wiki/docs/policy/typing.md), [진행·이어서 하기](../../../wiki/docs/policy/progress.md).
 
 > 상태: 구현됨 (이슈 #201). 경로는 `/materials/$materialId/sections/$sectionId/trace`(로그인 필요), 코드는 `src/pages/trace-study/`와 `src/features/transcription/components/`에 있다.
+>
+> 보드는 둘로 나뉜다. `TracePlayer`는 서버를 부르지 않는 본문(회차·진행·카드·처음 안내·이어 하기 알림)이고, `TraceBoard`는 여기에 이어 하기 위치 저장과 완료 화면의 쓴 글자 수 받기를 붙인다. 샘플 체험([onboarding-sample](onboarding-sample.md))은 `TracePlayer`를 그대로 쓴다.
 
 ## 구성
 
@@ -60,9 +62,9 @@ LOG-713(칸 색)이 정해지면 칸 모양을 맞춘다.
 
 ## 처음 안내
 
-Figma 4.1.1. 이 브라우저에서 닫은 적이 없으면(`tutorialSeen` id `trace`) 들어올 때 `TutorialOverlay`를 띄운다.
+Figma 4.1.1. 이 브라우저에서 닫은 적이 없으면(`tutorialSeen` id `trace`, 샘플 체험은 `sample-trace`로 따로 센다) 들어올 때 `TutorialOverlay`를 띄운다.
 
-안내 내용은 `components/traceTutorial.ts`의 `TRACE_TUTORIAL`(`ScreenTutorial`: 이름·버튼 글자·카드·예시 판)에 두고, `hooks/useScreenTutorial`이 열고 닫으며 `data-tutorial` 이름을 강조할 요소로 바꾼다. 다른 안내는 `TraceBoard`의 `tutorial` prop으로 넣는다.
+안내 내용은 `components/traceTutorial.ts`의 `TRACE_TUTORIAL`(`ScreenTutorial`: 이름·버튼 글자·카드·예시 판)에 두고, `hooks/useScreenTutorial`이 열고 닫으며 `data-tutorial` 이름을 강조할 요소로 바꾼다. 다른 안내는 `TraceBoard`·`TracePlayer`의 `tutorial` prop으로 넣는다(빈칸은 `BlankPlayer`가 `BLANK_TUTORIAL`을 넣는다). 안내가 여러 쪽이면 `ScreenTutorial`의 `morePages`에 둔다. 쪽마다 버튼 글자·카드가 다르고, 마지막 쪽을 닫아야 본 것으로 남긴다(백지 안내).
 
 **예시 판.** 안내가 떠 있는 동안 뒤 화면은 실제 자료가 아니라 고정 예시 판을 같은 부품(회차 제목·진행 막대·카드)으로 그린다. 부품이 같아 화면이 바뀌어도 강조 칸이 따라간다.
 
@@ -83,10 +85,10 @@ Figma 4.1.1. 이 브라우저에서 닫은 적이 없으면(`tutorialSeen` id `t
 
 ## 단계 완료 화면
 
-Figma 4.1.11(위키 4.6). 보드 자리에 그린다(`TraceEnd`). 헤더는 그대로 두고, 들어오면 제목에 포커스를 둔다.
+Figma 4.1.11(위키 4.6). 보드 자리에 그린다(`TraceEnd`). 빈칸 단계 완료(Figma 0.2.2.2.10)도 같은 부품에 `step="blank"`를 주어 그린다(단계 표시 마침·마침·지금, 제목 "빈칸 필사 단계를 마쳤어요", 다음 버튼 "백지 필사 시작하기"). 헤더는 그대로 두고, 들어오면 제목에 포커스를 둔다.
 
 - 언제: [완료하기]를 누르거나(모든 칠 문장이 씀, Figma 4.1.10), 마지막 문장을 마치거나 넘겼는데 안 쓴 문장이 남았을 때. 건너뛴 문장이 남아도 같은 화면이다(12/14 결정). 위키 LOG-904·4.7(건너뛴 문장 안내, Figma 4.1.12)과 다르다.
-- 구성: 단계 표시(따라쓰기 마침 · 빈칸 지금 · 백지 전), 주황 체크 이미지, "따라 쓰기 단계를 마쳤어요", 회차 줄, 내가 쓴 글자 수, [회차 목록으로]·[빈칸 필사 시작하기].
+- 구성: 단계 표시(따라쓰기 마침 · 빈칸 지금 · 백지 전), 주황 체크 이미지, "따라 쓰기 단계를 마쳤어요", 회차 줄, 내가 쓴 글자 수, [회차 목록으로]·[빈칸 필사 시작하기]. [회차 목록으로]는 `onGoToList`가 없으면 숨긴다(샘플 체험).
 - 쓴 글자 수: 화면에 들어가면 칸 수 남기기(`PUT .../cell-counts`)를 다시 불러 응답의 `writtenCharCount`를 쓴다(`useWrittenCharCount`). 이미 남긴 판이라 서버는 보낸 값을 버리고 지금 값을 준다. 서버가 끝나지 않은 판에도 쓴 글자 수를 준다고 가정한다(BE 작업 전, 12/14 결정). 받는 중이면 `–`(스크린리더는 "불러오는 중"), `null`이거나 실패하면 칸을 숨긴다. 다시 보내지 않는다. 열 때 이미 끝난 판은 다시 부르면 409(AC-11)라 열 때 받은 값을 쓴다. 문장 기록(#222)을 보내게 되면 마지막 기록으로 판이 끝나 다시 부르기가 409가 되므로, 그 응답의 `writtenCharCount`로 바꾼다.
 - [빈칸 필사 시작하기]는 빈칸 화면이 없어 누를 수 없다(`onStartNext`가 없으면 disabled).
 - 단계 표시(`StepIndicator`): 마침은 주황 바탕과 체크, 지금은 주황 테두리(`aria-current="step"`), 전은 회색. 앞 칩이 전이 아니면 잇는 선이 주황이다.
@@ -99,7 +101,7 @@ Figma 4.1.11(위키 4.6). 보드 자리에 그린다(`TraceEnd`). 헤더는 그�
 2. 앞 방문 정확도는 `accuracyPercent`로 조각을 만들어 채운다(`toTranscriptionSentences`). BE가 문장별 기록이나 칸 수 합계를 주면 이 함수만 바꾼다.
 3. 이어 하기 위치(`PATCH /study-records/{id}`의 `lastOpenedSeq`)는 처음 연 문장이 서버 값과 다를 때, 문장을 열 때, ✕를 누를 때 남긴다(`useLastOpenedSeqSaver`). 서버 값과 같거나 0이면 보내지 않고, 기다리지 않으며 실패를 알리지 않는다. `STUDY_RECORD_NOT_IN_PROGRESS`(409)를 받으면 더 보내지 않는다.
 4. 단계 완료 화면에 들어가면 칸 수 남기기를 다시 불러 쓴 글자 수를 받는다.
-5. ✕는 내 자료(`/`)로 간다. 단계 완료 화면의 회차 목록으로는 주소의 자료(`$materialId`) 회차 목록으로 간다. 나가기 확인 창, 문장 기록 보내기는 아직 없다.
+5. ✕는 내 자료(`/home`)로 간다. 단계 완료 화면의 회차 목록으로는 주소의 자료(`$materialId`) 회차 목록으로 간다. 나가기 확인 창, 문장 기록 보내기는 아직 없다.
 
 ## 화면 크기
 
@@ -113,4 +115,8 @@ Figma는 1920×1080만 있다. 카드 높이는 화면 높이에 맞춰 480–74
 - 2026-12-14: 건너뛴 문장 화면을 없애고, 남은 문장이 있어도 단계 완료 화면을 보임. 쓴 글자 수는 서버 값으로 받음.
 - 2026-12-15: 회차 목록으로 버튼을 회차 목록 화면과 연결(`?materialId=`).
 - 2026-12-15: 경로를 `/materials/$materialId/sections/$sectionId/trace`로 바꾸고 로그인 가드 아래로 옮김.
+- 2026-12-16: 보드를 `TracePlayer`(서버 없음)와 `TraceBoard`(서버 연결)로 나눔. 샘플 체험이 `TracePlayer`를 씀(#284). 내 자료 경로가 `/home`으로 바뀜.
+- 2026-12-19: `TraceCard` 안내 문구를 `guide` prop으로(기본은 따라 쓰기 문구), `TraceEnd`에 `step`(따라 쓰기·빈칸) 추가.
+- 2026-12-19: `TraceEnd`의 내가 쓴 글자 수 칸을 백지 완료와 함께 쓰도록 `WrittenCharCount`로 뺌.
 - 2026-12-19: 처음 안내 중 뒤 화면을 고정 예시 판으로 그림. 안내 내용을 `ScreenTutorial` 정의와 `useScreenTutorial`로 뺌(#308).
+- 2026-12-19: `TracePlayer`에 `guide`·`inputLabel` prop(빈칸이 감싸 씀), 처음 안내 여러 쪽(`morePages`).

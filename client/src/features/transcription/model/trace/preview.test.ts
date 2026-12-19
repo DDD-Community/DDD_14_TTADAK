@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import { previewTranscription } from '@/features/transcription/model/trace/preview';
+import {
+  previewTranscription,
+  type TranscriptionPreview,
+} from '@/features/transcription/model/trace/preview';
 import {
   progressPercent,
   remainingCount,
@@ -13,8 +16,10 @@ const SENTENCES = [
   { text: '청동기 시대에 단군왕검이 고조선을 건국하였다.' },
 ];
 
-const preview = (cursor: { sentence: number; offset: number }, sentences = SENTENCES) =>
-  previewTranscription({ sectionOrder: 1, sectionTitle: '제목', sentences, cursor });
+const preview = (
+  cursor: { sentence: number; offset: number },
+  sentences: TranscriptionPreview['sentences'] = SENTENCES,
+) => previewTranscription({ sectionOrder: 1, sectionTitle: '제목', sentences, cursor });
 
 describe('previewTranscription', () => {
   it('커서 앞 문장은 씀, 커서 문장은 앞부분만 친 채로 연다', () => {
@@ -54,5 +59,16 @@ describe('previewTranscription', () => {
     const typed = cells.filter((cell) => cell.status !== 'yet');
     expect(typed.length).toBe('엽록체는 "빛"을 받아...'.length);
     expect(typed.every((cell) => cell.status === 'ok')).toBe(true);
+  });
+
+  it('빈칸 자리를 문장에 그대로 넘긴다', () => {
+    const blanks = [{ start: 11, end: 14 }];
+    const state = preview({ sentence: 0, offset: 0 }, [
+      { text: SENTENCES[0].text, blanks },
+      ...SENTENCES.slice(1),
+    ]);
+
+    expect(state.sentences[0].blanks).toEqual(blanks);
+    expect(state.sentences[1].blanks).toBeUndefined();
   });
 });

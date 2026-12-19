@@ -433,7 +433,10 @@ describe('SectionSplitPage', () => {
         screen.getByText('원문은 그대로 있어요. 다시 나누거나, 나누지 않고 시작할 수 있어요.'),
       ).toBeVisible();
       expect(screen.getByText('이럴 때 자주 생겨요')).toBeVisible();
-      expect(screen.getByRole('link', { name: '내 자료로 돌아가기' })).toHaveAttribute('href', '/');
+      expect(screen.getByRole('link', { name: '내 자료로 돌아가기' })).toHaveAttribute(
+        'href',
+        '/home',
+      );
     });
 
     it('다시 나누기는 AI로 다시 나누고 나누는 중 화면으로 돌아간다', async () => {
