@@ -8,8 +8,8 @@ description: "글꼴은 Pretendard Variable 하나예요. 크기·굵기·행간
 | 묶음 | 정한 값 | 상태 |
 | --- | --- | --- |
 | 1 글꼴 | Pretendard Variable, 굵기 Medium·SemiBold·Bold | 검토 필요 |
-| 2 스타일 | Heading 5 · Title 2 · Body 5 · Caption 8 · 묶음 없음 2 | 검토 필요 |
-| 3 정리할 것 | 중복 1개, 이름과 굵기가 다른 것 1개, 묶음 없는 것 2개 | 검토 필요 (DS-06) |
+| 2 스타일 | Heading 5 · Title 2 · Body 5 · Caption 8 · 묶음 없음 2(`16 Bold`, `18 Bold`) | 검토 필요 |
+| 3 정리할 것 | 겹치거나 이름이 다른 스타일 3개(중복 1, 이름과 굵기가 다른 것 1, 묶음 없는 것 1), 행간이 다른 짝 1 | 검토 필요 (DS-06) |
 
 ## 1. 어떤 글꼴을 쓰나요 {#s1}
 
@@ -47,12 +47,12 @@ description: "글꼴은 Pretendard Variable 하나예요. 크기·굵기·행간
 
 ## 3. 정리할 스타일은 무엇인가요 {#s3}
 
-이름이 겹치거나 실제 값과 다른 스타일이에요(DS-06).
+이름이 겹치거나 실제 값과 다른 스타일 3개와, 행간이 다른 짝 1개예요(DS-06).
 
 | 스타일 | 지금 | 정할 것 |
 | --- | --- | --- |
 | `Heading/36 Bold (중복)` | `Heading/36 Bold`와 값이 같음 | 지울지 |
-| `18 Bold` | 이름은 Bold인데 실제 굵기는 Medium, 행간 180%, 묶음 없음 | 이름을 고칠지, `Caption/18 Bold`로 합칠지 |
+| `18 Bold` | 이름은 Bold인데 실제 굵기는 Medium, 행간 180%. 묶음 없는 것으로도 셈 | 이름을 고칠지, `Caption/18 Bold`로 합칠지 |
 | `16 Bold` | 묶음 없음. `Caption/16`에 Bold가 없음 | `Caption/16 Bold`로 옮길지 |
 | `Caption/18 Bold`와 `Caption/18 Bold Underline` | 행간이 180%와 160%로 다름 | 행간을 맞출지 |
 

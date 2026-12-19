@@ -28,7 +28,7 @@ description: "그림자·빛·흐림·포커스와 그라데이션이에요. Fig
 | `Button/Inner Shadow Orange` | 안쪽 그림자 | `#D9680A` | 75% | 0, −2 | 1.5 | 0 | – |
 | `Button/Inner Shadow Black` | 안쪽 그림자 | `#2D2D2D` | 100% | 0, −2 | 1.5 | 0 | – |
 
-- Shadow 4단계의 이름 순서(Small → Large)와 투명도 순서가 맞지 않아요. Default가 가장 진해요.
+- Small·Medium·Large는 이름 순서대로 커지고 진해져요. Default만 그 순서에서 벗어나요(가장 진하고, Small보다 작아요).
 - 효과 색은 Color 변수에 묶여 있지 않고 값으로 들어가 있어요. 주황·빨강·보라는 Brand/Primary·Status/Error·Brand/Secondary와 같은 값이에요.
 
 ## 2. 흐림은 어떤 값이 있나요 {#s2}

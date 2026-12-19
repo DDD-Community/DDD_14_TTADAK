@@ -92,7 +92,7 @@ description: "역할(글자·아이콘·바탕·선·브랜드·상태·힌트)�
 
 | 변수 | 값 | 가리키는 변수 | 쓰는 곳 | 흰 바탕 대비 |
 | --- | --- | --- | --- | ---: |
-| `Status/Error` (12/19 초안) | <span class="sw" style="background:#E5484D"></span>`#E5484D` | – | 오류 아이콘·테두리 | 3.91:1 |
+| `Status/Error` | <span class="sw" style="background:#E5484D"></span>`#E5484D` | – | 오류 아이콘·테두리 | 3.91:1 |
 | `Status/Error Text` (12/19 초안) | <span class="sw" style="background:#C8242B"></span>`#C8242B` | `Palette/Red/700` | 오류 글자 | 5.61:1 |
 | `Status/Error Light` | <span class="sw" style="background:#FFEBEB"></span>`#FFEBEB` | – | 오류 바탕 | – |
 | `Status/Success` (12/19 초안) | <span class="sw" style="background:#1A7F37"></span>`#1A7F37` | `Palette/Green/700` | 성공 아이콘·글자 | 5.08:1 |
@@ -105,6 +105,11 @@ description: "역할(글자·아이콘·바탕·선·브랜드·상태·힌트)�
 ### 힌트 {#s2-7}
 
 빈칸의 초성 힌트(LOG-809)를 보여 줄 때 써요. Hint/Text를 Hint/Background 위에 올리면 대비 5.72:1이에요.
+
+| 변수 | 값 | 가리키는 변수 | 쓰는 곳 | 흰 바탕 대비 |
+| --- | --- | --- | --- | ---: |
+| `Hint/Text` (12/19 초안) | <span class="sw" style="background:#6E3CC9"></span>`#6E3CC9` | `Brand/Secondary Dark` | 초성 힌트 글자 | 6.66:1 |
+| `Hint/Background` (12/19 초안) | <span class="sw" style="background:#F1EBFC"></span>`#F1EBFC` | `Brand/Secondary Light` | 초성 힌트 바탕 | – |
 
 ::: figure 힌트 세 단계 예. 색 조합만 보여 주는 예이고, 화면 모양은 디자인에서 정해요. 단어는 빈칸 정책서의 예예요.
 <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center"><span style="background:#F1EBFC;color:#6E3CC9;font-weight:600;padding:6px 14px;border-radius:8px;letter-spacing:.06em">ㅌㄹㅋㅇㄷ</span><span style="background:#F1EBFC;color:#6E3CC9;font-weight:600;padding:6px 14px;border-radius:8px;letter-spacing:.06em">틸ㄹㅋㅇㄷ</span><span style="background:#fff;color:#1A1A1A;font-weight:600;padding:6px 14px;border-radius:8px;border:1px solid #E6E6E6">틸라코이드</span></div>
