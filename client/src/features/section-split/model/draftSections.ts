@@ -86,8 +86,17 @@ export const renameItem = (items: DraftItem[], key: string, title: string) =>
 export const removeItem = (items: DraftItem[], key: string) =>
   items.filter((item) => item.key !== key);
 
-/** 회차 한 개의 권장 최대 글자 수(SEC-20). 넘으면 알리지만 막지는 않는다(SEC-25 미정). */
+/** 회차 한 개의 최대 글자 수(SEC-20). */
 export const SECTION_MAX_CHARS = 1800;
+
+/**
+ * 1,800자를 넘는 회차가 있으면 직접 내용 수정하기의 [저장하기]를 막을지. Figma 12/17(1952:21604)은 막는다.
+ * 서버는 확정 때 이 검사를 뺐고(PR #257) 위키 SEC-25는 결정 대기라, 팀 답이 "막지 않음"이면 false로만 바꾼다.
+ */
+export const BLOCK_SAVE_OVER_MAX = true;
+
+/** 회차가 1,800자를 넘는지. */
+export const isOverMax = (item: Pick<DraftItem, 'charCount'>) => item.charCount > SECTION_MAX_CHARS;
 
 /** 원문의 문단 하나. start·end는 회차 글(content) 안의 위치다. */
 export type Paragraph = { text: string; start: number; end: number };

@@ -1,11 +1,17 @@
-import { useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 
 import { SplitHeading, type SplitSource } from '@/features/section-split/components/SplitHeading';
+import { shake } from '@/features/section-split/lib/shake';
 import {
+  BLOCK_SAVE_OVER_MAX,
+  clampTitle,
   type DraftItem,
   displayTitle,
   editParagraph,
+  isOverMax,
+  isTitleValid,
   mergeWithNext,
+  renameItem,
   SECTION_MAX_CHARS,
   splitItem,
   toParagraphs,
@@ -29,14 +35,29 @@ export type ContentEditorProps = {
 const countLabel = (charCount: number) =>
   `${charCount.toLocaleString('ko-KR')} / ${SECTION_MAX_CHARS.toLocaleString('ko-KR')}자`;
 
+/** 원문 상자(container) 안에서만 section이 맨 위에 오게 스크롤한다. 바깥 페이지는 움직이지 않는다. */
+const scrollWithin = (
+  container: HTMLElement | null,
+  section: HTMLElement | undefined,
+  behavior: ScrollBehavior,
+) => {
+  if (!container || !section || typeof container.scrollTo !== 'function') return;
+  const top =
+    section.getBoundingClientRect().top -
+    container.getBoundingClientRect().top +
+    container.scrollTop;
+  container.scrollTo({ top, behavior });
+};
+
 const prefersReducedMotion = () =>
   typeof window.matchMedia === 'function' &&
   window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /**
- * 직접 내용 수정하기(위키 3.2.6, Figma 1198:47056·1198:47169·1198:47293). 왼쪽은 회차 목록,
- * 오른쪽은 자료 전체 원문이다. 문단을 누르면 글자를 고치고, 같은 회차의 문단 사이에서
- * [여기서 나누기]로 회차를 나눈다. 1,800자를 넘는 회차는 빨갛게 알리고(3.2.7), Figma처럼 저장은 막지 않는다.
+ * 직접 내용 수정하기(위키 3.2.6, Figma 12/17 수정본 섹션 1952:18812). 왼쪽은 회차 목록, 오른쪽은 자료 전체 원문이다.
+ * 문단을 누르면 글자를 고치고, 같은 회차의 문단 사이에서 [여기서 나누기]로 회차를 나누며, 회차 구분선의 칩을 눌러
+ * 제목을 고친다. 지금 회차가 1,800자를 넘으면 원문 상자를 빨갛게 알리고(1952:21604), 넘는 회차가 있으면 저장을 막는다.
+ * Figma의 세로 막대 목록·구분선 끌기·휴지통·쪽 번호는 이번에 넣지 않았다.
  */
 export const ContentEditor = ({
   items: initialItems,
@@ -49,7 +70,12 @@ export const ContentEditor = ({
   const [selectedKey, setSelectedKey] = useState(initialKey);
   // 고치고 있는 문단. 한 번에 하나만 고친다.
   const [editing, setEditing] = useState<{ key: string; index: number }>();
+  // 구분선 칩에서 제목을 고치고 있는 회차.
+  const [renamingKey, setRenamingKey] = useState<string>();
   const sectionRefs = useRef(new Map<string, HTMLElement>());
+  const scrollRef = useRef<HTMLDivElement>(null);
+  // 목록을 눌러 옮기는 동안에는 스크롤 위치로 지금 회차를 바꾸지 않는다. 끝까지 못 내려가는 마지막 회차를 눌러도 그대로 둔다.
+  const followScrollAfter = useRef(0);
   // 나누기 토스트. 이 화면을 떠나면 되돌릴 목록이 없으니 함께 닫는다.
   const splitToasts = useRef(new Set<number>());
 
@@ -63,14 +89,42 @@ export const ContentEditor = ({
     0,
   );
   const selected = items[selectedIndex];
+  const selectedOver = selected !== undefined && isOverMax(selected);
   const totalChars = items.reduce((sum, item) => sum + item.charCount, 0);
+  const saveBlocked = BLOCK_SAVE_OVER_MAX && items.some(isOverMax);
+
+  const scrollToSection = (key: string, behavior: ScrollBehavior) =>
+    scrollWithin(scrollRef.current, sectionRefs.current.get(key), behavior);
+
+  // ⋯ 메뉴를 연 회차부터 보여 준다. 목록(initialItems)은 이 화면이 열려 있는 동안 바뀌지 않는다.
+  const firstKey = initialItems[0]?.key;
+  useEffect(() => {
+    if (initialKey === firstKey) return;
+    scrollWithin(scrollRef.current, sectionRefs.current.get(initialKey), 'auto');
+  }, [initialKey, firstKey, scrollRef, sectionRefs]);
 
   const select = (key: string) => {
     setSelectedKey(key);
-    sectionRefs.current.get(key)?.scrollIntoView({
-      behavior: prefersReducedMotion() ? 'auto' : 'smooth',
-      block: 'start',
-    });
+    followScrollAfter.current = Date.now() + 1000;
+    scrollToSection(key, prefersReducedMotion() ? 'auto' : 'smooth');
+  };
+
+  /** 원문을 스크롤하면 맨 위에 걸친 회차를 지금 회차로 삼는다(Figma 스크롤스파이의 "현재 회차"). */
+  const followScroll = () => {
+    const container = scrollRef.current;
+    if (!container || Date.now() < followScrollAfter.current) return;
+    const containerTop = container.getBoundingClientRect().top;
+    let current = items[0]?.key;
+    for (const item of items) {
+      const section = sectionRefs.current.get(item.key);
+      if (section && section.getBoundingClientRect().top - containerTop <= 32) current = item.key;
+    }
+    if (current && current !== selectedKey) setSelectedKey(current);
+  };
+
+  const rename = (key: string, title: string) => {
+    setItems((current) => renameItem(current, key, title));
+    setRenamingKey(undefined);
   };
 
   const saveParagraph = (key: string, index: number, text: string) => {
@@ -114,12 +168,15 @@ export const ContentEditor = ({
             <Button variant="secondary" onClick={onCancel}>
               취소하기
             </Button>
-            <Button onClick={() => onSave(items)}>저장하기</Button>
+            <Button disabled={saveBlocked} onClick={() => onSave(items)}>
+              저장하기
+            </Button>
           </>
         }
       />
-      <div className="relative flex flex-col gap-6 lg:flex-row lg:items-start">
-        <aside className="flex flex-col gap-6 lg:sticky lg:top-6 lg:w-80 lg:shrink-0">
+      {/* Figma처럼 원문 상자는 화면 높이에 맞추고 상자 안에서 스크롤한다(1920×1080에서 684). */}
+      <div className="flex flex-col gap-6 lg:h-[max(30rem,calc(100dvh-26.25rem))] lg:flex-row">
+        <aside className="flex flex-col gap-6 lg:w-80 lg:shrink-0 lg:overflow-y-auto">
           <div className="flex items-center gap-2">
             <h2 className="text-caption-18 font-bold text-primary">회차</h2>
             <p className="text-caption-14 font-semibold text-tertiary">
@@ -128,7 +185,7 @@ export const ContentEditor = ({
           </div>
           <ol aria-label="수정할 회차" className="flex flex-col gap-1.5">
             {items.map((item, index) => {
-              const over = item.charCount > SECTION_MAX_CHARS;
+              const over = isOverMax(item);
               const current = item.key === selected?.key;
               return (
                 <li key={item.key}>
@@ -173,46 +230,50 @@ export const ContentEditor = ({
               );
             })}
           </ol>
-          <Notes className="min-[1700px]:hidden" />
         </aside>
-        {/* Figma에서는 본문 1200 폭 오른쪽 밖(왼쪽 끝에서 19)에 있다. 그 자리가 남는 넓은 화면에서만 옮긴다. */}
-        <Notes className="absolute top-0 left-full ml-5 hidden w-56 min-[1700px]:flex" />
 
         <section
           aria-label="원문"
-          className="min-w-0 flex-1 rounded-16 border border-default bg-default"
-        >
-          {selected && (
-            <header className="sticky top-0 z-10 flex flex-wrap items-center gap-3 rounded-t-16 border-b border-default bg-default px-5 py-4 sm:px-8 sm:py-5">
-              <span className="rounded-full bg-brand-light px-2 py-0.5 text-caption-12 font-semibold text-brand">
-                {selectedIndex + 1}회차
-              </span>
-              <h2 className="min-w-0 flex-1 text-title-20 font-bold break-keep text-primary">
-                {displayTitle(selected, selectedIndex)}
-              </h2>
-              {selected.charCount > SECTION_MAX_CHARS ? (
-                <p className="flex items-center gap-1.5 rounded-full border border-error bg-error-light px-3 py-1.5 text-caption-14 font-semibold text-error">
-                  <Icon src={iconCircleAlert} className="size-5" />
-                  1800자까지만 나눌 수 있어요. {countLabel(selected.charCount)}
-                </p>
-              ) : (
-                <p className="rounded-full bg-subtle px-3 py-1.5 text-caption-14 font-semibold text-secondary">
-                  {countLabel(selected.charCount)}
-                </p>
-              )}
-            </header>
+          className={cn(
+            'flex min-h-[30rem] min-w-0 flex-1 flex-col overflow-hidden rounded-24 bg-default lg:min-h-0',
+            selectedOver ? 'border-2 border-error' : 'border border-default',
           )}
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 bg-subtle px-5 py-3 text-caption-14 font-semibold text-secondary sm:px-8">
+        >
+          {/* Figma "사용 안내"(1952:21471). 글자를 고치는 중에는 연필 안내만 남긴다(1952:21802). */}
+          <div
+            className={cn(
+              'flex flex-wrap items-center gap-x-6 gap-y-2 px-8 py-3 text-caption-14 font-semibold text-secondary',
+              selectedOver ? 'bg-error-light' : 'bg-subtle',
+            )}
+          >
             <p className="flex items-center gap-1.5">
               <Icon src={iconPencil} className="size-4" />
               문단을 누르면 글자를 고칠 수 있어요
             </p>
-            <p className="flex items-center gap-1.5">
-              <Icon src={iconScissors} className="size-4.5" />
-              문단 사이를 누르면 여기서 회차를 나눠요
-            </p>
+            {!editing && (
+              <p className="flex items-center gap-1.5">
+                <Icon src={iconScissors} className="size-4.5" />
+                문단 사이를 누르면 여기서 회차를 나눠요
+              </p>
+            )}
+            {selected &&
+              (selectedOver ? (
+                <p className="ml-auto flex items-center gap-1.5 rounded-full border border-error bg-error-light px-3 py-1.5 whitespace-pre text-error">
+                  <Icon src={iconCircleAlert} className="size-5" />
+                  1800자까지만 나눌 수 있어요.{'  '}
+                  {countLabel(selected.charCount)}
+                </p>
+              ) : (
+                <p className="ml-auto rounded-full bg-subtle px-3 py-1.5">
+                  {countLabel(selected.charCount)}
+                </p>
+              ))}
           </div>
-          <div className="flex flex-col px-3 py-6 sm:px-8">
+          <div
+            ref={scrollRef}
+            onScroll={followScroll}
+            className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-8 py-6"
+          >
             {items.map((item, index) => {
               const order = index + 1;
               const paragraphs = toParagraphs(item.content);
@@ -223,21 +284,36 @@ export const ContentEditor = ({
                     if (element) sectionRefs.current.set(item.key, element);
                     else sectionRefs.current.delete(item.key);
                   }}
-                  className="scroll-mt-24"
+                  className="flex flex-col"
                 >
-                  {index > 0 && (
-                    <Boundary
-                      label={
-                        item.title.trim() === '' ? `${order}회차` : `${order}회차 · ${item.title}`
-                      }
-                    />
-                  )}
+                  <SectionAnchor>
+                    {renamingKey === item.key ? (
+                      <ChipTitleEditor
+                        order={order}
+                        initialTitle={item.title}
+                        onSubmit={(title) => rename(item.key, title)}
+                        onCancel={() => setRenamingKey(undefined)}
+                      />
+                    ) : (
+                      <button
+                        type="button"
+                        aria-label={`${order}회차 제목 고치기`}
+                        onClick={() => {
+                          setSelectedKey(item.key);
+                          setRenamingKey(item.key);
+                        }}
+                        className="flex items-center gap-1.5 rounded-full bg-brand py-1.5 pr-3 pl-3.5 text-caption-14 font-bold whitespace-nowrap text-white outline-none focus-visible:ring-3 focus-visible:ring-accent"
+                      >
+                        {item.title.trim() === '' ? `${order}회차` : `${order}회차 | ${item.title}`}
+                        <Icon src={iconPencil} className="size-3.5" />
+                      </button>
+                    )}
+                  </SectionAnchor>
                   {paragraphs.map((paragraph, paragraphIndex) => (
                     <div key={paragraph.start}>
                       {paragraphIndex > 0 && (
                         <SplitHere
                           label={`${order}회차 ${paragraphIndex}번째 문단 뒤에서 나누기`}
-                          over={item.charCount > SECTION_MAX_CHARS}
                           onSplit={() => split(item, order, paragraphIndex)}
                         />
                       )}
@@ -256,7 +332,7 @@ export const ContentEditor = ({
                             setSelectedKey(item.key);
                             setEditing({ key: item.key, index: paragraphIndex });
                           }}
-                          className="block w-full cursor-text rounded-12 border-2 border-transparent px-3.5 py-1.5 text-left text-caption-18 font-bold break-keep whitespace-pre-wrap text-primary outline-none hover:bg-subtle focus-visible:ring-3 focus-visible:ring-accent"
+                          className="block w-full cursor-text rounded-12 border-2 border-transparent px-3.5 py-1.5 text-left text-caption-14 font-semibold break-keep whitespace-pre-wrap text-primary outline-none focus-visible:ring-3 focus-visible:ring-accent"
                         >
                           {paragraph.text}
                         </button>
@@ -266,7 +342,13 @@ export const ContentEditor = ({
                 </div>
               );
             })}
-            <Boundary label="자료 끝" />
+            {/* Figma "섹션 앵커/자료 끝"(1952:21596). 쪽 번호(p.N)는 그리지 않는다(SEC-19). */}
+            <SectionAnchor className="pb-2">
+              <p className="flex items-center gap-1.5 rounded-full bg-brand px-4 py-1.5 text-caption-14 font-bold whitespace-nowrap text-white">
+                <Icon src={iconScissors} className="size-4" />
+                자료 끝
+              </p>
+            </SectionAnchor>
           </div>
         </section>
       </div>
@@ -274,73 +356,118 @@ export const ContentEditor = ({
   );
 };
 
-/** 회차가 바뀌는 자리. Figma "다음 회차 경계". */
-const Boundary = ({ label }: { label: string }) => (
-  <div className="flex items-center gap-3 py-2">
-    <span className="flex-1 border-t border-strong" />
-    <span className="text-caption-14 font-semibold text-tertiary">{label}</span>
-    <span className="flex-1 border-t border-strong" />
+/** 회차 구분선. Figma "섹션 앵커"(1952:21487): 주황 점선 사이에 칩. */
+const SectionAnchor = ({ children, className }: { children: ReactNode; className?: string }) => (
+  <div className={cn('flex items-center gap-3 pt-2 pb-3', className)}>
+    <span aria-hidden className="flex-1 border-t-[1.5px] border-dashed border-brand" />
+    {children}
+    <span aria-hidden className="flex-1 border-t-[1.5px] border-dashed border-brand" />
   </div>
 );
 
 /**
- * 문단 사이의 [여기서 나누기]. 평소에는 틈만 보이고, 마우스를 올리거나 키보드로 오면
- * 점선과 버튼이 나타난다(Figma 컴포넌트 "원문 편집 / 문단" 설명).
+ * 구분선 칩에서 고치는 회차 제목. Figma "회차 제목 (수정 중)"(1952:23954): 흰 바탕·주황 테두리, "n회차 |" 뒤에 입력.
+ * 규칙은 회차 카드 제목(#110)과 같다. 1–30자, Enter나 칸 밖은 저장, ESC는 취소, 비면 저장하지 않고 0.4초 흔든다.
  */
-const SplitHere = ({
-  label,
-  over,
-  onSplit,
+const ChipTitleEditor = ({
+  order,
+  initialTitle,
+  onSubmit,
+  onCancel,
 }: {
-  label: string;
-  /** 회차가 1,800자를 넘으면 빨간 점선·버튼으로 나누기를 권한다(Figma 3.2.7). */
-  over: boolean;
-  onSplit: () => void;
-}) => (
+  order: number;
+  initialTitle: string;
+  onSubmit: (title: string) => void;
+  onCancel: () => void;
+}) => {
+  const [value, setValue] = useState(initialTitle);
+  const [error, setError] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
+  // Enter·ESC로 끝낸 뒤 칸이 사라지며 blur가 한 번 더 와도 두 번 처리하지 않는다.
+  const finished = useRef(false);
+
+  useEffect(() => {
+    const element = inputRef.current;
+    if (!element) return;
+    element.focus();
+    element.setSelectionRange(element.value.length, element.value.length);
+  }, []);
+
+  const submit = () => {
+    if (finished.current) return;
+    if (!isTitleValid(value)) {
+      setError(true);
+      shake(boxRef.current);
+      return;
+    }
+    finished.current = true;
+    onSubmit(value);
+  };
+
+  return (
+    <div
+      ref={boxRef}
+      className={cn(
+        'flex items-center gap-1.5 rounded-full border bg-default py-1.5 pr-3 pl-3.5 text-caption-14 font-medium whitespace-nowrap',
+        error ? 'border-error' : 'border-brand',
+      )}
+    >
+      <span className="text-brand">{order}회차</span>
+      <span aria-hidden className="text-tertiary">
+        |
+      </span>
+      <input
+        ref={inputRef}
+        aria-label={`${order}회차 제목`}
+        aria-invalid={error || undefined}
+        value={value}
+        onChange={(event) => {
+          setValue(clampTitle(event.target.value));
+          if (error) setError(false);
+        }}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+            event.preventDefault();
+            submit();
+          }
+          if (event.key === 'Escape') {
+            event.preventDefault();
+            finished.current = true;
+            onCancel();
+          }
+        }}
+        onBlur={submit}
+        className="field-sizing-content min-w-8 bg-transparent text-primary caret-black outline-none"
+      />
+    </div>
+  );
+};
+
+/**
+ * 문단 사이 12px 틈. Figma "원문/문단 사이 나누기"(1948:5863): 평소에는 왼쪽에 흐린 가위, 마우스를 올리거나
+ * 키보드로 오면 회색 점선과 주황 테두리 [여기서 나누기]가 나타난다.
+ */
+const SplitHere = ({ label, onSplit }: { label: string; onSplit: () => void }) => (
   <button
     type="button"
     aria-label={label}
     onClick={onSplit}
-    className="group relative block h-4 w-full focus-visible:outline-none"
+    className="group relative block h-3 w-full outline-none before:absolute before:inset-x-0 before:-inset-y-1 before:content-['']"
   >
-    <span className="absolute inset-x-0 top-1/2 flex -translate-y-1/2 items-center gap-3 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 motion-reduce:transition-none">
-      <span
-        className={cn(
-          'flex-1 border-t-[1.5px] border-dashed',
-          over ? 'border-error' : 'border-brand',
-        )}
-      />
-      <span
-        className={cn(
-          'flex items-center gap-1.5 rounded-full px-4 py-1.5 text-caption-14 font-medium whitespace-nowrap text-white',
-          over ? 'bg-error' : 'bg-brand',
-        )}
-      >
+    <Icon
+      src={iconScissors}
+      className="absolute top-1/2 left-0 size-3.5 -translate-y-1/2 text-disabled group-hover:opacity-0 group-focus-visible:opacity-0"
+    />
+    <span className="pointer-events-none absolute inset-x-0 top-1/2 flex -translate-y-1/2 items-center gap-3 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 motion-reduce:transition-none">
+      <span className="flex-1 border-t-2 border-dashed border-gray-350" />
+      <span className="flex items-center gap-1.5 rounded-full border border-brand bg-default px-4 py-1.5 text-caption-14 font-medium whitespace-nowrap text-brand group-hover:pointer-events-auto">
         <Icon src={iconScissors} className="size-4" />
         여기서 나누기
       </span>
-      <span
-        className={cn(
-          'flex-1 border-t-[1.5px] border-dashed',
-          over ? 'border-error' : 'border-brand',
-        )}
-      />
+      <span className="flex-1 border-t-2 border-dashed border-gray-350" />
     </span>
   </button>
-);
-
-/** 오른쪽 위 "알아 두세요". Figma 1198:47280. */
-const Notes = ({ className }: { className?: string }) => (
-  <div
-    className={cn(
-      'flex flex-col gap-2 rounded-16 bg-subtle px-5 py-4 text-caption-14 font-semibold',
-      className,
-    )}
-  >
-    <p className="text-primary">알아 두세요</p>
-    <p className="text-secondary">· 문단 사이에서만 나눌 수 있어요.</p>
-    <p className="text-secondary">· 한 회차는 1,800자까지예요.</p>
-  </div>
 );
 
 /**
@@ -395,7 +522,7 @@ const ParagraphEditor = ({
         }
       }}
       onBlur={() => finish(true)}
-      className="block w-full resize-none rounded-12 border-2 border-brand bg-default px-3.5 py-1.5 text-caption-18 font-bold break-keep text-primary caret-brand outline-none field-sizing-content"
+      className="block w-full resize-none rounded-12 border-2 border-brand bg-default px-3.5 py-1.5 text-caption-14 font-semibold break-keep text-primary caret-brand outline-none field-sizing-content"
     />
   );
 };
