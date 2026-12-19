@@ -405,3 +405,8 @@ main { min-width: 0; padding: 36px 40px 96px; }
   .pager { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* 디자인 시스템: 색 칩(값 칸 앞)과 그림자 견본 */
+.sw { display: inline-block; width: 14px; height: 14px; margin-right: 6px; border: 1px solid var(--line-strong); border-radius: 4px; vertical-align: -2px; }
+.fx { display: inline-block; width: 44px; height: 28px; margin: 14px 18px; border-radius: 8px; background: #fff; vertical-align: middle; }
+.vp-doc td:has(> .sw) { white-space: nowrap; }

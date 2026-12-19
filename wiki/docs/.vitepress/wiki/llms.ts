@@ -65,8 +65,8 @@ function toPlain(body: string, site: string) {
 
 export function writeLlms(docs: string, outDir: string, site: string) {
   const index: string[] = ['# 따닥 위키', '', '> 따닥 기획·정책 라이브 위키 (DDD 14기 WEB 1팀). 개발과 디자인은 이 위키를 기준으로 진행해요.', '']
-  index.push('서비스·정책서·화면 설계서 전체 본문: ' + `${site}/llms-full.txt`, '')
-  const full: string[] = ['# 따닥 위키 (서비스·정책서·화면 설계서 전체 본문)', '', `출처: ${site}/`, '']
+  index.push('서비스·정책서·화면 설계서·디자인 시스템 전체 본문: ' + `${site}/llms-full.txt`, '')
+  const full: string[] = ['# 따닥 위키 (서비스·정책서·화면 설계서·디자인 시스템 전체 본문)', '', `출처: ${site}/`, '']
   for (const t of tabs) {
     index.push(`## ${t.text}`, '')
     for (const g of t.groups) {
@@ -77,7 +77,7 @@ export function writeLlms(docs: string, outDir: string, site: string) {
     }
     index.push('')
   }
-  for (const it of allPages.filter((p) => p.tab === '서비스' || p.tab === '정책서' || p.tab === '화면 설계서')) {
+  for (const it of allPages.filter((p) => p.tab === '서비스' || p.tab === '정책서' || p.tab === '화면 설계서' || p.tab === '디자인 시스템')) {
     const p = readPage(docs, it.link)
     full.push(`---`, '', `# ${p.title || it.text}`, '', `주소: ${site}${it.link}`, '')
     if (p.description) full.push(p.description, '')
