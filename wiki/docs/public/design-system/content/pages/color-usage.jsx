@@ -21,7 +21,7 @@ TDS.register('color-usage.jsx', 'color-usage', {
             </div>
             <div className="dodont__body">
               <p className="dodont__label">이렇게 써요</p>
-              <p>주황은 중요한 누르는 것과 진행 막대 채움에, 보라는 상태 같은 부가 요소의 테두리에 써요. 보라 글자는 Brand/Secondary Dark(6.66:1)예요. 주황 버튼의 글자색은 DS-01에서 정해요.</p>
+              <p>주황은 중요한 누르는 것과 진행 막대 채움에, 보라는 상태 같은 부가 요소의 테두리에 써요. 보라 글자는 Brand/Secondary Dark(6.66:1)예요. 주황 버튼의 글자색은 아래 "정할 항목"에서 정해요.</p>
             </div>
           </div>
           <div className="dodont__item dodont__item--dont">
@@ -75,7 +75,7 @@ TDS.register('color-usage.jsx', 'color-usage', {
                 <tr><td>Border</td><td className="sub">선(STROKE_COLOR)</td></tr>
                 <tr><td>Status</td><td className="sub">모든 칠 · 선</td></tr>
                 <tr><td>Palette</td><td className="sub">모든 칠 · 선 · 효과</td></tr>
-                <tr><td>Brand 6개 · Base 2개</td><td className="sub">모든 속성(ALL_SCOPES) — 정할 것(DS-04)</td></tr>
+                <tr><td>Brand 6개 · Base 2개</td><td className="sub">모든 속성(ALL_SCOPES) — 글자 · 면 · 선 중 어디에 쓸지 정하기 전</td></tr>
               </tbody>
             </table>
           </div>

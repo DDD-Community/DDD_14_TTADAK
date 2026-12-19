@@ -1,5 +1,5 @@
 /* Foundations · Color · Overview — 규칙 · 변경 기록 · 진행 상태 */
-/* 주황(진행 막대 채움)과 보라(테두리 칩). 주황 버튼 글자색은 DS-01이라 견본에 넣지 않아요 */
+/* 주황(진행 막대 채움)과 보라(테두리 칩). 주황 버튼 글자색은 정하기 전이라 견본에 넣지 않아요 */
 function BrandSample() {
   return (
     <div style={{ display: 'flex', gap: 14, alignItems: 'center' }}>
@@ -24,17 +24,17 @@ TDS.register('color.jsx', 'color', {
             visual: <BrandSample />,
             label: '현행만 · 브랜드', title: '주황은 누르는 것, 보라는 부가 상태',
             items: ['주황(Brand/Primary)은 중요한 누르는 것에 써요', '보라(Brand/Secondary)는 상태 같은 부가 요소의 테두리에 써요'],
-            why: 'Figma 파운데이션 페이지의 Color 메모: "중요한 누르는 것 - 주황 / 상태 같은 부가적인 요소에 보라색 (테두리)". 주황 버튼의 글자색은 아직 정하지 않아 견본에 넣지 않았어요(DS-01).',
+            why: 'Figma 파운데이션 페이지의 Color 메모: "중요한 누르는 것 - 주황 / 상태 같은 부가적인 요소에 보라색 (테두리)". 주황 버튼의 글자색은 아직 정하지 않아 견본에 넣지 않았어요.',
           },
           {
             visual: <div style={{ display: 'flex', gap: 10 }}><span style={{ background: '#FF8D23', color: '#fff', fontWeight: 600, padding: '8px 14px', borderRadius: 8 }}>2.31</span><span style={{ background: '#fff', color: '#9A9A9A', fontWeight: 600, padding: '8px 14px', borderRadius: 8, border: '1px solid #E6E6E6' }}>2.81</span></div>,
             label: '미결정 · 대비', title: '글자는 4.5:1 이상',
-            items: ['흰 바탕 글자 4.5:1, 24px 이상이나 18.67px 이상 굵은 글자는 3:1', '주황 위 흰 글자(DS-01)와 Text/Tertiary(DS-02)가 못 미쳐요'],
+            items: ['흰 바탕 글자 4.5:1, 24px 이상이나 18.67px 이상 굵은 글자는 3:1', '주황 위 흰 글자(2.31:1)와 회색 Text/Tertiary(2.81:1)가 못 미쳐요'],
           },
           {
             visual: <span style={{ fontWeight: 700 }}>Icon/Tertiary <DraftTag /></span>,
             label: '검토 필요 · 초안', title: '12/19 초안 26개',
-            items: ['Icon · Background · Border · Status · Hint의 빈 역할을 채운 초안이에요', '초안 표시가 붙은 변수는 디자인 검토 전이에요(DS-03)'],
+            items: ['Icon · Background · Border · Status · Hint의 빈 역할을 채운 초안이에요', '초안 표시가 붙은 변수는 디자인 검토 전이에요'],
           },
         ]} />
       ),
@@ -55,26 +55,14 @@ TDS.register('color.jsx', 'color', {
         </div>
       ),
     },
-    {
-      id: 'status', title: '진행 상태 · 2026-12-20',
-      body: () => (
-        <div className="panel panel-grid">
-          <div>
-            <h3>반영 상태</h3>
-            <ul className="marks">
-              <li className="done">Figma: 역할 변수 39 · 원색 29, 쓰임 범위(scope) 지정</li>
-              <li className="done">코드: 12/19 전 변수는 client/src/index.css 토큰으로 반영</li>
-              <li className="done">초안 26개는 Figma에만 있어요</li>
-            </ul>
-          </div>
-          <div>
-            <h3>남은 결정</h3>
-            <ul className="marks">
-              {TDS.openItems.filter((o) => ['DS-01', 'DS-02', 'DS-03', 'DS-04'].includes(o.id)).map((o) => <li key={o.id} className="open">[{o.id}] {o.title}: {o.decide}</li>)}
-            </ul>
-          </div>
-        </div>
-      ),
-    },
+    progressSection([
+      ['디자인 결정', '주황 버튼 글자색 — 흰 글자는 2.31:1로 기준 4.5:1에 못 미쳐요. 검정 글자(8.23:1) · 배경을 Primary Dark로(3.54:1, 큰 글자만 통과) · 예외로 기록 중 하나'],
+      ['디자인 결정', '회색 글자 Text/Tertiary(#9A9A9A, 2.81:1) — 읽어야 하는 글자에 쓸지, 자리표시(placeholder)에만 쓸지'],
+      ['디자인 결정', '12/19 초안 26개(Icon · Background · Border · Status · Hint) — 이름과 값을 그대로 쓸지, 고칠지'],
+      ['디자인 결정', '쓰임 범위가 열린 변수 — Brand 6개 · Base 2개가 모든 속성에 떠요. 글자 · 면 · 선 가운데 어디에 쓸지'],
+      ['디자인 결정', 'Primitive → Semantic 2단 구조 — 화면에 원색(Palette)을 바로 칠한 곳을 역할 변수로 바꿀지'],
+      ['화면에서 확인', '1사이클 화면에서 원색을 바로 칠한 곳과 역할 변수를 쓴 곳 세기'],
+      ['코드 반영', '정한 이름 · 값으로 client/src/index.css 색 토큰 바꾸기, 초안 26개 더하기'],
+    ]),
   ],
 });

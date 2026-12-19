@@ -18,7 +18,7 @@ TDS.register('typography.jsx', 'typography', {
           {
             visual: <div style={{ fontSize: 15, lineHeight: 1.6, width: 220, borderTop: '1px dashed #d6d8dc', borderBottom: '1px dashed #d6d8dc' }}>행간 160%로 두 줄을 쓰면<br />이만큼 떨어져요</div>,
             label: '검토 필요 · 행간', title: '행간 160%',
-            items: ['모든 스타일이 160%예요', 'Caption/18 Bold와 18 Bold만 180%예요(DS-06에서 맞출지 정해요)'],
+            items: ['모든 스타일이 160%예요', 'Caption/18 Bold와 18 Bold만 180%예요. 맞출지는 정하기 전이에요'],
           },
           {
             visual: <span style={{ fontSize: 20, fontWeight: 700 }}>Caption<span className="muted">/</span>16 SemiBold</span>,
@@ -30,7 +30,7 @@ TDS.register('typography.jsx', 'typography', {
     },
     {
       id: 'cleanup', title: '정리할 스타일',
-      description: 'DS-06',
+      description: '겹치거나 이름과 값이 다른 스타일이에요',
       body: () => (
         <div className="table-wrap">
           <table className="data-table">
@@ -40,27 +40,15 @@ TDS.register('typography.jsx', 'typography', {
         </div>
       ),
     },
-    {
-      id: 'status', title: '진행 상태 · 2026-12-20',
-      body: () => (
-        <div className="panel panel-grid">
-          <div>
-            <h3>반영 상태</h3>
-            <ul className="marks">
-              <li className="done">Figma: 텍스트 스타일 22개, 모두 Pretendard Variable</li>
-              <li className="done">코드: 크기 토큰 11개(text-heading-48 ~ text-caption-12)</li>
-            </ul>
-          </div>
-          <div>
-            <h3>남은 결정</h3>
-            <ul className="marks">
-              <li className="open">[DS-06] 겹치거나 이름과 다른 스타일 3개, 행간이 다른 짝 1개</li>
-              <li className="open">스타일마다 쓰는 화면 요소</li>
-            </ul>
-          </div>
-        </div>
-      ),
-    },
+    progressSection([
+      ['디자인 결정', 'Heading/36 Bold가 두 개예요. 하나를 지울지'],
+      ['디자인 결정', '18 Bold — 이름은 Bold인데 실제 굵기는 Medium이에요. 이름을 고칠지, Caption/18 Bold로 합칠지'],
+      ['디자인 결정', '16 Bold — 어느 묶음에도 없어요. Caption/16 Bold로 옮길지'],
+      ['디자인 결정', '행간 — Caption/18 Bold만 180%예요. 다른 스타일처럼 160%로 맞출지'],
+      ['디자인 결정', '스타일별 쓰는 자리 — 화면 제목 · 본문 · 버튼 · 캡션에 어느 스타일을 쓸지(Type Matrix의 빈칸 포함)'],
+      ['화면에서 확인', '1사이클 화면에서 스타일 없이 크기 · 굵기를 직접 준 글자 찾기'],
+      ['코드 반영', '정리한 이름으로 text-* 토큰 바꾸기'],
+    ]),
   ],
 });
 
@@ -98,5 +86,48 @@ TDS.register('typography.jsx', 'type-scale', {
         </div>
       ),
     },
+  ],
+});
+
+/* Type Matrix — 크기 × 굵기. 빈칸은 Figma에 스타일이 없는 조합 */
+function TypeMatrix() {
+  const sizes = Array.from(new Set(TDS.typeStyles.map((t) => t.size))).sort((a, b) => b - a);
+  const weights = [[500, 'Medium'], [600, 'SemiBold'], [700, 'Bold']];
+  return (
+    <div className="table-wrap">
+      <table className="data-table type-matrix">
+        <thead><tr><th className="num">크기</th>{weights.map(([w, n]) => <th key={w}>{n} {w}</th>)}</tr></thead>
+        <tbody>
+          {sizes.map((size) => (
+            <tr key={size}>
+              <td className="num"><b>{size}</b></td>
+              {weights.map(([w]) => {
+                const hit = TDS.typeStyles.filter((t) => t.size === size && t.weight === w);
+                return (
+                  <td key={w}>
+                    {hit.length ? hit.map((t) => (
+                      <span key={t.name} className="type-matrix__cell">
+                        <span style={{ fontSize: Math.min(size, 32), fontWeight: w, lineHeight: 1.3 }}>가</span>
+                        <span className="type-matrix__name">{t.name}{t.lh !== 160 && <span className="muted"> · 행간 {t.lh}%</span>}</span>
+                      </span>
+                    )) : <span className="muted">—</span>}
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+TDS.register('typography.jsx', 'type-matrix', {
+  sections: [
+    { id: 'matrix', title: '크기 × 굵기', body: () => (<><p>Figma 텍스트 스타일 {TDS.typeStyles.length}개를 크기와 굵기로 놓았어요. 견본 글자는 32px까지만 키워 그려요.</p><TypeMatrix /></>) },
+    progressSection([
+      ['디자인 결정', '빈칸 가운데 필요한 조합 — 예: 16 Bold를 Caption/16 Bold로 둘지'],
+      ['디자인 결정', '같은 칸에 두 개가 있는 조합을 하나로 줄일지'],
+    ]),
   ],
 });

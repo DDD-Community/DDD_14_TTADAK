@@ -128,7 +128,7 @@ TDS.codeComponents = [
     id: 'icon-component', name: 'Icon', group: 'utilities', file: 'Icon.tsx', figma: '아이콘/에셋 (386:8160)',
     summary: '한 색 SVG 아이콘을 글자 색으로 칠해 그려요. 장식용(aria-hidden)이에요.',
     props: ['src: shared/assets/icon-*.svg', 'className: 크기 size-*, 색 text-*'],
-    rules: ['아이콘 크기·선 굵기·색 규칙은 아직 없어요(DS-10).'],
+    rules: ['아이콘 크기·선 굵기·색 규칙은 아직 없어요. Icon 페이지의 남은 결정을 봐요.'],
   },
   {
     id: 'file-icon-cluster', name: 'FileIconCluster', group: 'utilities', file: 'FileIconCluster.tsx', figma: '파일 아이콘 (166×84)',

@@ -61,7 +61,7 @@ function NavNode({ node, activeId, folded, onToggle }) {
   if (typeof node === 'string') {
     const page = TDS.pages[node];
     if (!page) return null;
-    if (page.disabled) return <li><span className="nav-link nav-link--disabled" aria-disabled="true" title="아직 없음">{page.navLabel || page.title}</span></li>;
+    if (page.disabled) return <li><span className="nav-link nav-link--disabled" aria-disabled="true" title="시작 전">{page.navLabel || page.title}</span></li>;
     return <li><a className="nav-link" href={'#' + node} aria-current={node === activeId ? 'page' : undefined}>{page.navLabel || page.title}</a></li>;
   }
   if (node.display === 'tabs') {

@@ -194,3 +194,11 @@ TDS.screens = [
   ]
  }
 ];
+
+/* 화면별 작업 현황 (Progress Board › Screens)
+ * 리뉴얼한 디자인 시스템을 화면에 입혔는지 추적해요. 원본(빙글)과 같은 상태 4개를 써요.
+ *   todo 확인 전 · doing 작업 중 · done 완료 · na 해당 없음
+ * 적지 않은 화면은 "확인 전"이에요. 상태를 바꾼 날 date('YYYY-MM-DD')와 memo를 같이 적어요.
+ * 예) 'SCR-UPL-01': { status: 'doing', memo: '버튼 v1로 교체 중', date: '2027-01-08' }, */
+TDS.screenSource = { label: '위키 화면 설계서', path: 'wiki/docs/screens/*.md', baseDate: '2026.12.20' };
+TDS.screenWork = {};

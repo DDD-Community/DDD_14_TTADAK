@@ -1,7 +1,7 @@
 /* =============================================================
  * 따닥 Figma 값 (기준: Figma 파일 "DDD Web 1팀 따닥" 파운데이션 페이지)
  * - 값은 Figma 변수의 기본 모드 값이에요. Figma를 바꾸면 같은 날 이 파일도 고쳐요.
- * - draft: true 는 12/19에 빈 역할을 채우려고 더한 초안이에요(DS-03).
+ * - draft: true 는 12/19에 빈 역할을 채우려고 더한 초안이에요.
  * - code 는 client/src/index.css 의 CSS 변수 이름이에요. 없으면 코드에 아직 없어요.
  * - contrast 는 흰 바탕(#FFFFFF) 기준 WCAG 대비예요.
  * ============================================================= */
@@ -19,7 +19,7 @@ TDS.semantic = [
     tokens: [
       { name: 'Text/Primary', hex: '#1A1A1A', use: '제목·본문', contrast: 17.4, code: '--text-color-primary' },
       { name: 'Text/Secondary', hex: '#6B6B6B', use: '설명·보조 본문', contrast: 5.33, code: '--text-color-secondary' },
-      { name: 'Text/Tertiary', hex: '#9A9A9A', use: '자리표시·비활성 안내 (DS-02)', contrast: 2.81, code: '--text-color-tertiary' },
+      { name: 'Text/Tertiary', hex: '#9A9A9A', use: '자리표시·비활성 안내', contrast: 2.81, code: '--text-color-tertiary' },
       { name: 'Text/Disabled', hex: '#C8C8C8', use: '비활성 글자', contrast: 1.67, code: '--text-color-disabled' },
       { name: 'Text/White', hex: '#FFFFFF', use: '어두운 면 위 글자', code: '--color-white' },
     ],
@@ -53,7 +53,7 @@ TDS.semantic = [
     ],
   },
   {
-    id: 'brand', title: 'Brand', ko: '브랜드', scope: '6개는 모든 속성(ALL_SCOPES, DS-04), 나머지 1개는 확인 못 함',
+    id: 'brand', title: 'Brand', ko: '브랜드', scope: '6개는 모든 속성(ALL_SCOPES), 나머지 1개는 확인 못 함',
     tokens: [
       { name: 'Brand/Primary', hex: '#FF8D23', use: '중요한 누르는 것(주황)', contrast: 2.31, code: '--color-brand' },
       { name: 'Brand/Primary Dark', hex: '#D9680A', use: '주황 눌림', contrast: 3.54, code: '--color-brand-dark' },
@@ -88,7 +88,7 @@ TDS.semantic = [
     ],
   },
   {
-    id: 'etc', title: 'Base · Overlay', ko: '그 밖', scope: 'Base 2개는 모든 속성(ALL_SCOPES, DS-04), Overlay는 확인 못 함',
+    id: 'etc', title: 'Base · Overlay', ko: '그 밖', scope: 'Base 2개는 모든 속성(ALL_SCOPES), Overlay는 확인 못 함',
     tokens: [
       { name: 'Base/Black', hex: '#101010', use: '검정', contrast: 19.03, code: '--color-black' },
       { name: 'Base/Pure Black', hex: '#000000', use: '순수 검정 30%(투명)', code: '--color-pure-black' },
@@ -110,8 +110,8 @@ TDS.palette = [
 
 /* 대비 기준(흰 바탕 글자 4.5:1, 24px 이상·18.67px 이상 굵은 글자 3:1)을 넘지 못하는 조합 */
 TDS.contrastIssues = [
-  { pair: '흰 글자 on Brand/Primary #FF8D23', fg: '#FFFFFF', bg: '#FF8D23', ratio: 2.31, decide: 'DS-01. 검정 글자 #101010이면 8.23:1, 배경을 Primary Dark로 바꾸면 3.54:1(큰 글자만 통과)' },
-  { pair: 'Text/Tertiary #9A9A9A on 흰 바탕', fg: '#9A9A9A', bg: '#FFFFFF', ratio: 2.81, decide: 'DS-02. 읽어야 하는 글자에 쓸지' },
+  { pair: '흰 글자 on Brand/Primary #FF8D23', fg: '#FFFFFF', bg: '#FF8D23', ratio: 2.31, decide: '정하기 전. 검정 글자 #101010이면 8.23:1, 배경을 Primary Dark로 바꾸면 3.54:1(큰 글자만 통과)' },
+  { pair: 'Text/Tertiary #9A9A9A on 흰 바탕', fg: '#9A9A9A', bg: '#FFFFFF', ratio: 2.81, decide: '정하기 전. 읽어야 하는 글자에 쓸지, 자리표시에만 쓸지' },
   { pair: 'Status/Error #E5484D 글자', fg: '#E5484D', bg: '#FFFFFF', ratio: 3.91, decide: '글자는 Status/Error Text(5.61:1)를 써요' },
   { pair: 'Brand/Secondary #9361E5 글자', fg: '#9361E5', bg: '#FFFFFF', ratio: 4.13, decide: '글자는 Brand/Secondary Dark(6.66:1)를 써요' },
 ];

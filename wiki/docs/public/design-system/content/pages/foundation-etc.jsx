@@ -1,21 +1,4 @@
-/* Foundations · Icon / Layout / Motion */
-TDS.register('foundation-etc.jsx', 'icon', {
-  sections: [
-    {
-      id: 'now', title: '지금 있는 것',
-      body: () => (
-        <ul className="dash">
-          <li>아이콘 SVG는 Figma "아이콘/에셋"(386:8160)에 있고, 디자이너가 정리한 파일을 코드 <code>client/src/shared/assets/</code>에 그대로 둬요.</li>
-          <li>한 색 아이콘은 <a href="#icon-component">Icon</a> 컴포넌트로 그리고 색은 글자 색(text-*)으로 줘요. 로고는 그림으로 넣어요.</li>
-          <li>12/19 초안에 Icon 색 변수 5개가 있어요(<a href="#color-semantic--icon">Color · Semantic</a>).</li>
-        </ul>
-      ),
-    },
-    { id: 'rules', title: '규칙', body: () => <EmptyState title="크기 단계 · 선 굵기 · 색 규칙이 아직 없어요(DS-10)." /> },
-    { id: 'open', title: '정할 항목', body: () => <OpenItemsTable ids={['DS-10']} /> },
-  ],
-});
-
+/* Foundations · Layout / Motion (Icon은 icon.jsx) */
 TDS.register('foundation-etc.jsx', 'layout', {
   sections: [
     {

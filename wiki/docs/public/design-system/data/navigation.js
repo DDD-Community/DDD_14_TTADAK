@@ -25,14 +25,20 @@ TDS.navigation = [
       'foundations-overview',
       'design-tokens',
       { id: 'g-color', title: 'Color', page: 'color', display: 'tabs', children: ['color-semantic', 'color-palette', 'color-usage'] },
-      { id: 'g-typography', title: 'Typography', page: 'typography', display: 'tabs', children: ['type-scale'] },
-      { id: 'g-elevation', title: 'Elevation', page: 'elevation', display: 'tabs', children: ['elevation-tokens'] },
-      'icon',
-      { id: 'g-spacing', title: 'Spacing', page: 'spacing', display: 'tabs', children: ['spacing-tokens'] },
-      { id: 'g-radius', title: 'Radius', page: 'radius', display: 'tabs', children: ['radius-tokens'] },
+      { id: 'g-typography', title: 'Typography', page: 'typography', display: 'tabs', children: ['type-scale', 'type-matrix'] },
+      /* 탭 양식은 원본과 같아요: Overview · Tokens · Usage (Icon만 Overview · Usage · Library) */
+      { id: 'g-states', title: 'State', page: 'states', display: 'tabs', children: ['states-tokens', 'states-usage'] },
+      { id: 'g-elevation', title: 'Elevation', page: 'elevation', display: 'tabs', children: ['elevation-tokens', 'elevation-usage'] },
+      { id: 'g-icon', title: 'Icon', page: 'icon', display: 'tabs', children: ['icon-usage', 'icon-library'] },
+      { id: 'g-spacing', title: 'Spacing', page: 'spacing', display: 'tabs', children: ['spacing-tokens', 'spacing-usage'] },
+      { id: 'g-radius', title: 'Radius', page: 'radius', display: 'tabs', children: ['radius-tokens', 'radius-usage'] },
       'stroke',
       'layout',
       'motion',
+      /* 시작 전: 사이드바에 회색으로만 보여요(pages.js 의 disabled) */
+      'voice-and-tone',
+      'writing',
+      'feedback',
     ],
   },
   {
@@ -53,6 +59,6 @@ TDS.navigation = [
     title: 'Resources',
     layout: 'doc',
     overviewGrouping: 'flat',
-    children: ['resources-overview', 'figma-file', 'code-tokens', 'changelog', 'contributing'],
+    children: ['resources-overview', 'migration-guide', 'figma-file', 'code-tokens', 'changelog', 'glossary', 'contributing'],
   },
 ];
