@@ -46,12 +46,14 @@ TDS.navigation = [
     title: 'Components',
     layout: 'wide',
     overviewGrouping: 'groups',
-    children: ['components-overview', 'figma-sets'].concat(
-      (TDS.componentGroups || []).map((g) => ({
-        id: 'cg-' + g.id,
-        title: g.title,
-        children: TDS.codeComponents.filter((c) => c.group === g.id).map((c) => c.id),
-      }))
+    children: ['components-overview'].concat(
+      (TDS.componentGroups || [])
+        .map((g) => ({
+          id: 'cg-' + g.id,
+          title: g.title,
+          children: TDS.codeComponents.concat(TDS.serviceComponents || []).filter((c) => c.group === g.id).map((c) => c.id),
+        }))
+        .filter((g) => g.children.length)
     ),
   },
   {
@@ -59,6 +61,6 @@ TDS.navigation = [
     title: 'Resources',
     layout: 'doc',
     overviewGrouping: 'flat',
-    children: ['resources-overview', 'migration-guide', 'figma-file', 'code-tokens', 'changelog', 'glossary', 'contributing'],
+    children: ['resources-overview', 'migration-guide', 'figma-file', 'figma-sets', 'code-tokens', 'changelog', 'glossary', 'contributing'],
   },
 ];
