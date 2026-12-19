@@ -60,7 +60,8 @@ export const RecallResult = ({ sentences, writtenAction, correctedAction }: Reca
   const charCount = countWrittenChars(writtenSentences.map((sentence) => sentence.written));
 
   return (
-    <section aria-labelledby={titleId} className="flex flex-col break-keep">
+    // 띄어쓰기 없이 긴 글도 카드 폭에서 줄을 넘긴다(break-keep만으로는 카드 밖으로 삐져나간다)
+    <section aria-labelledby={titleId} className="flex flex-col break-keep wrap-anywhere">
       <h1
         id={titleId}
         ref={titleRef}
@@ -131,12 +132,12 @@ export const RecallResult = ({ sentences, writtenAction, correctedAction }: Reca
                   >
                     {index + 1}
                   </span>
-                  <span className="text-tertiary">{note.written ?? '빠짐'}</span>
+                  <span className="min-w-0 text-tertiary">{note.written ?? '빠짐'}</span>
                   <span aria-hidden className="text-tertiary">
                     →
                   </span>
                   <span className="sr-only">고친 글:</span>
-                  <span className="text-error">{note.original}</span>
+                  <span className="max-w-1/2 shrink-0 text-error">{note.original}</span>
                 </li>
               ))}
             </ol>
