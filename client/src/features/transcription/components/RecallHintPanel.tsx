@@ -50,6 +50,7 @@ export const RecallHintPanel = ({
       <div className="flex flex-col items-center gap-2">
         <button
           type="button"
+          data-tutorial="hint"
           aria-expanded={false}
           onClick={onToggle}
           className="flex w-20 flex-col items-center gap-1 rounded-20 border-2 border-brand-soft bg-default px-3 py-3"
@@ -86,7 +87,7 @@ export const RecallHintPanel = ({
       </button>
       <div id={bodyId} className="mt-5 flex flex-col">
         {keywords.length > 0 && (
-          <>
+          <div data-tutorial="hint-keywords">
             <p className="text-caption-12 font-semibold text-tertiary">핵심 키워드</p>
             <ul className="mt-2 flex flex-wrap gap-1.5">
               {keywords.map((keyword) => (
@@ -98,35 +99,33 @@ export const RecallHintPanel = ({
                 </li>
               ))}
             </ul>
-          </>
+          </div>
         )}
-        <p
-          className={cn(
-            'text-caption-12 font-semibold text-tertiary',
-            keywords.length > 0 && 'mt-5',
-          )}
-        >
-          첫 자음 힌트
-        </p>
-        <p className="mt-2 text-caption-16 font-bold tracking-[0.2em] break-keep">
-          {consonantWords.map((word, index) => (
-            <span key={index} className={index < writtenCount ? 'text-disabled' : 'text-primary'}>
-              {word}{' '}
-            </span>
-          ))}
-        </p>
+        {/* 처음 안내가 키워드·첫 자음·원문 보기를 하나씩 가리키도록 묶는다(Figma 0.2.2.3.1.2) */}
+        <div data-tutorial="hint-initials" className={cn(keywords.length > 0 && 'mt-5')}>
+          <p className="text-caption-12 font-semibold text-tertiary">첫 자음 힌트</p>
+          <p className="mt-2 text-caption-16 font-bold tracking-[0.2em] break-keep">
+            {consonantWords.map((word, index) => (
+              <span key={index} className={index < writtenCount ? 'text-disabled' : 'text-primary'}>
+                {word}{' '}
+              </span>
+            ))}
+          </p>
+        </div>
         <hr className="my-5 border-default" />
-        <Button variant="secondary" disabled={peeksLeft === 0 || peeking} onClick={onPeek}>
-          원문 3초 보기
-        </Button>
-        <p
-          className={cn(
-            'mt-3 text-caption-12',
-            peeksLeft === 0 ? 'font-semibold text-error' : 'text-tertiary',
-          )}
-        >
-          남은 원문 보기 {peeksLeft}번
-        </p>
+        <div data-tutorial="hint-peek" className="flex flex-col">
+          <Button variant="secondary" disabled={peeksLeft === 0 || peeking} onClick={onPeek}>
+            원문 3초 보기
+          </Button>
+          <p
+            className={cn(
+              'mt-3 text-caption-12',
+              peeksLeft === 0 ? 'font-semibold text-error' : 'text-tertiary',
+            )}
+          >
+            남은 원문 보기 {peeksLeft}번
+          </p>
+        </div>
       </div>
     </section>
   );

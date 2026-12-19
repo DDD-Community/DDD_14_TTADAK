@@ -35,6 +35,7 @@ export const SampleRecallPage = () => {
           <RecallPlayer
             ref={playerRef}
             study={SAMPLE_RECALL_STUDY}
+            tutorialId="sample-recall"
             onExit={() => setExitOpen(true)}
             onComplete={(state) => setPhase({ name: 'end', state })}
           />

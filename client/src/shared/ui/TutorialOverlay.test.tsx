@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { TutorialOverlay, type TutorialStep } from '@/shared/ui/TutorialOverlay';
 
@@ -41,6 +41,11 @@ const Screen = ({ open, onClose }: { open: boolean; onClose: () => void }) => {
     </>
   );
 };
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  document.body.innerHTML = '';
+});
 
 describe('TutorialOverlay', () => {
   it('강조할 요소가 있는 단계만 번호를 붙여 보이고, 시작 버튼에 포커스를 준다', () => {
@@ -124,6 +129,89 @@ describe('TutorialOverlay', () => {
     const notPrevented = fireEvent.keyDown(window, { key: 'r', metaKey: true });
     expect(notPrevented).toBe(true);
     expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  // jsdom은 배치를 하지 않으니 강조할 요소 자리와 카드 크기(380×130)를 정해 준다. 카드 자리는 인라인 style에서 읽는다
+  const stackedCards = (tops: [number, number][]) => {
+    tops.forEach(([top, height], index) => {
+      const element = document.createElement('div');
+      element.id = `target-${index}`;
+      element.getBoundingClientRect = () => new DOMRect(1000, top, 200, height);
+      document.body.append(element);
+    });
+    const box = (element: HTMLElement) => ({
+      top: element.style.top
+        ? parseFloat(element.style.top)
+        : window.innerHeight - parseFloat(element.style.bottom) - 130,
+      left: parseFloat(element.style.left),
+    });
+    const prototype = HTMLElement.prototype;
+    vi.spyOn(prototype, 'offsetTop', 'get').mockImplementation(function (this: HTMLElement) {
+      return box(this).top;
+    });
+    vi.spyOn(prototype, 'offsetLeft', 'get').mockImplementation(function (this: HTMLElement) {
+      return box(this).left;
+    });
+    vi.spyOn(prototype, 'offsetHeight', 'get').mockReturnValue(130);
+    vi.spyOn(prototype, 'offsetWidth', 'get').mockReturnValue(380);
+
+    render(
+      <TutorialOverlay
+        open
+        steps={tops.map((_, index) => ({
+          target: () => document.getElementById(`target-${index}`),
+          title: `카드 ${index}`,
+          description: '설명',
+          placement: 'left',
+          align: 'end',
+        }))}
+        actionLabel="시작"
+        onClose={vi.fn()}
+        label="안내"
+      />,
+    );
+    const cards = within(screen.getByRole('dialog')).getAllByRole('listitem');
+    // translate까지 더한 화면 위 자리
+    return cards.map((card) => {
+      const shift = card.style.translate ? parseFloat(card.style.translate.split(' ')[1]) : 0;
+      return box(card).top + shift;
+    });
+  };
+
+  it('강조 칸이 카드보다 낮게 붙어 있어 카드가 겹치면, 뒤 카드를 앞 카드 아래로 내린다', () => {
+    const [first, second, third] = stackedCards([
+      [200, 40],
+      [260, 60],
+      [500, 40],
+    ]);
+
+    // 둘째 카드는 첫 카드 아래 끝 + 20으로, 멀리 떨어진 셋째 카드는 제자리(아래 끝 맞춤)
+    expect(second).toBe(first + 130 + 20);
+    expect(third).toBe(500 + 40 + 12 - 130);
+  });
+
+  it('내린 카드 묶음이 화면 아래에 닿으면 묶음을 통째로 올린다', () => {
+    // jsdom 창 높이 768. 그대로 쌓으면 셋째 카드 아래 끝이 768을 넘는다
+    const tops = stackedCards([
+      [500, 40],
+      [560, 40],
+      [620, 40],
+    ]);
+
+    expect(tops[1]).toBe(tops[0] + 150);
+    expect(tops[2]).toBe(tops[1] + 150);
+    expect(tops[2] + 130).toBe(window.innerHeight - 16);
+  });
+
+  it('누르고 있어 반복되는 키로는 닫지 않는다', () => {
+    const onClose = vi.fn();
+    render(<Screen open onClose={onClose} />);
+
+    fireEvent.keyDown(window, { key: 'a', repeat: true });
+    fireEvent.keyUp(window, { key: 'a' });
+    fireEvent.keyDown(window, { key: 'Tab', altKey: true, repeat: true });
+
+    expect(onClose).not.toHaveBeenCalled();
   });
 
   it('안내 카드를 대화 상자의 설명으로 잇는다', () => {

@@ -10,6 +10,7 @@ import {
 } from 'react';
 
 import { SectionHeading } from '@/features/transcription/components/SectionHeading';
+import { shake } from '@/features/transcription/components/shake';
 import { TraceCard, type TraceCardTone } from '@/features/transcription/components/TraceCard';
 import { TraceProgressBar } from '@/features/transcription/components/TraceProgressBar';
 import { TRACE_TUTORIAL } from '@/features/transcription/components/traceTutorial';
@@ -56,6 +57,10 @@ export type TracePlayerProps = {
   tutorialId: string;
   /** 처음 안내 내용과 예시 판. 기본은 따라 쓰기 안내 */
   tutorial?: ScreenTutorial<TranscriptionPreview>;
+  /** 카드 위 안내 문구. 기본은 따라 쓰기 문구 */
+  guide?: string;
+  /** 숨긴 입력 칸의 이름(스크린리더). 기본은 "따라 쓸 글" */
+  inputLabel?: string;
   /** ✕를 눌렀다. 지금 연 문장 seq를 넘긴다 */
   onExit: (openedSeq: number) => void;
   /** 문장을 열었다. 들어올 때 처음 연 문장도 한 번 부른다(이어 하기 위치 저장, LOG-906) */
@@ -67,25 +72,6 @@ export type TracePlayerProps = {
 // 첫 칸 정답 일치 때 주황 빛을 잠깐 보인다(TRN-07)
 const MATCH_GLOW_MS = 600;
 
-const prefersReducedMotion = () =>
-  typeof window.matchMedia === 'function' &&
-  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-// 흔들림(TRN-07). 좌우로 짧게 세 번. 동작 줄이기를 켜면 흔들지 않는다(테두리 색은 그대로 바뀐다)
-function shake(element: HTMLElement | null) {
-  if (!element || prefersReducedMotion() || typeof element.animate !== 'function') return;
-  element.animate(
-    [
-      { transform: 'translateX(0)' },
-      { transform: 'translateX(-8px)' },
-      { transform: 'translateX(8px)' },
-      { transform: 'translateX(-4px)' },
-      { transform: 'translateX(0)' },
-    ],
-    { duration: 300, easing: 'ease-out' },
-  );
-}
-
 /**
  * 따라 쓰기 본문(Figma 4.1.2): 회차 · 나가기, 진행 막대, 따라 쓰기 카드. 서버를 부르지 않는다.
  * 서버 판은 `TraceBoard`가, 샘플 체험은 샘플 화면이 감싸 저장·완료 화면을 정한다.
@@ -96,6 +82,8 @@ export const TracePlayer = ({
   study,
   tutorialId,
   tutorial = TRACE_TUTORIAL,
+  guide,
+  inputLabel = '따라 쓸 글',
   onExit,
   onOpened,
   renderEnd,
@@ -224,6 +212,7 @@ export const TracePlayer = ({
           state={shown}
           current={shownCurrent}
           tone={tone}
+          guide={guide}
           accuracy={transcriptionAccuracy(shown)}
           remaining={remainingCount(shown)}
           completed={completed}
@@ -246,7 +235,7 @@ export const TracePlayer = ({
             <input
               {...inputProps}
               ref={inputRefCallback}
-              aria-label="따라 쓸 글"
+              aria-label={inputLabel}
               className="pointer-events-none absolute top-10 left-6 size-px opacity-0"
             />
           }

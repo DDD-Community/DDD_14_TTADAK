@@ -64,7 +64,7 @@ LOG-713(칸 색)이 정해지면 칸 모양을 맞춘다.
 
 Figma 4.1.1. 이 브라우저에서 닫은 적이 없으면(`tutorialSeen` id `trace`, 샘플 체험은 `sample-trace`로 따로 센다) 들어올 때 `TutorialOverlay`를 띄운다.
 
-안내 내용은 `components/traceTutorial.ts`의 `TRACE_TUTORIAL`(`ScreenTutorial`: 이름·버튼 글자·카드·예시 판)에 두고, `hooks/useScreenTutorial`이 열고 닫으며 `data-tutorial` 이름을 강조할 요소로 바꾼다. 다른 안내는 `TraceBoard`의 `tutorial` prop으로 넣는다.
+안내 내용은 `components/traceTutorial.ts`의 `TRACE_TUTORIAL`(`ScreenTutorial`: 이름·버튼 글자·카드·예시 판)에 두고, `hooks/useScreenTutorial`이 열고 닫으며 `data-tutorial` 이름을 강조할 요소로 바꾼다. 다른 안내는 `TraceBoard`·`TracePlayer`의 `tutorial` prop으로 넣는다(빈칸은 `BlankPlayer`가 `BLANK_TUTORIAL`을 넣는다). 안내가 여러 쪽이면 `ScreenTutorial`의 `morePages`에 둔다. 쪽마다 버튼 글자·카드가 다르고, 마지막 쪽을 닫아야 본 것으로 남긴다(백지 안내).
 
 **예시 판.** 안내가 떠 있는 동안 뒤 화면은 실제 자료가 아니라 고정 예시 판을 같은 부품(회차 제목·진행 막대·카드)으로 그린다. 부품이 같아 화면이 바뀌어도 강조 칸이 따라간다.
 
@@ -119,3 +119,4 @@ Figma는 1920×1080만 있다. 카드 높이는 화면 높이에 맞춰 480–74
 - 2026-12-19: `TraceCard` 안내 문구를 `guide` prop으로(기본은 따라 쓰기 문구), `TraceEnd`에 `step`(따라 쓰기·빈칸) 추가.
 - 2026-12-19: `TraceEnd`의 내가 쓴 글자 수 칸을 백지 완료와 함께 쓰도록 `WrittenCharCount`로 뺌.
 - 2026-12-19: 처음 안내 중 뒤 화면을 고정 예시 판으로 그림. 안내 내용을 `ScreenTutorial` 정의와 `useScreenTutorial`로 뺌(#308).
+- 2026-12-19: `TracePlayer`에 `guide`·`inputLabel` prop(빈칸이 감싸 씀), 처음 안내 여러 쪽(`morePages`).

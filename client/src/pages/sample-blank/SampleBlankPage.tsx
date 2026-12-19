@@ -27,6 +27,7 @@ export const SampleBlankPage = () => {
         <BlankPlayer
           ref={playerRef}
           study={SAMPLE_BLANK_STUDY}
+          tutorialId="sample-blank"
           onExit={() => setExitOpen(true)}
           renderEnd={(state) => (
             <TraceEnd

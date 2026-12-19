@@ -5,15 +5,15 @@
 - 디자인 원문: Figma "1사이클 UI 최종" 페이지의 0.2.2.2.2 체험\_빈칸(`1198:44039`), 0.2.2.2.3 오류, 0.2.2.2.9 100% 완료, 0.2.2.2.10 단계 완료. Figma와 위키가 다르면 Figma를 따른다.
 - 정책 원문: 위키 [빈칸](../../../wiki/docs/policy/blanks.md).
 
-> 상태: 샘플 체험에서만 쓴다(이슈 #284). 코드는 `src/features/transcription/components/BlankPlayer.tsx`·`BlankText.tsx`·`blankClass.ts`, `model/blank/`에 있다. 서버 빈칸 판이 생기면 `BlankPlayer`를 감싸는 `BlankBoard`를 더한다([ADR 0011](../adr/0011-transcription-steps-share-model.md)).
+> 상태: 샘플 체험에서만 쓴다(이슈 #284). 코드는 `src/features/transcription/components/BlankPlayer.tsx`·`blankTutorial.ts`·`BlankText.tsx`·`blankClass.ts`, `model/blank/`에 있다. 서버 빈칸 판이 생기면 `BlankPlayer`를 감싸는 `BlankBoard`를 더한다([ADR 0011](../adr/0011-transcription-steps-share-model.md)).
 
 ## 구성
 
-따라 쓰기와 같은 `SectionHeading`·`TraceProgressBar`·`TraceCard`를 쓴다. 다른 점:
+`BlankPlayer`는 `TracePlayer`를 감싸 안내 문구·입력 칸 이름·처음 안내만 바꾼다. 판·이동·처음 안내 동작은 따라 쓰기와 같다. 다른 점:
 
-- 카드 안내 문구: "빈칸을 포함해 전체 내용을 채워보세요."(`TraceCard`의 `guide`).
-- 입력 칸 이름: "빈칸 필사할 글".
-- 처음 안내(Figma 0.2.2.2.1)는 아직 없다. 처음 안내 작업(tutorial-preview plan) 뒤 붙인다.
+- 카드 안내 문구: "빈칸을 포함해 전체 내용을 채워보세요."(`TracePlayer`의 `guide`).
+- 입력 칸 이름: "빈칸 필사할 글"(`TracePlayer`의 `inputLabel`).
+- 처음 안내(Figma 0.2.2.2.1): `BLANK_TUTORIAL`. 따라 쓰기 안내([처음 안내](transcription-trace-ui.md#처음-안내))와 카드 자리·내용이 같고, 이름 "빈칸 필사 안내", 첫 카드 제목 "빈칸을 포함해서 필사해요.", 버튼 "빈칸 필사 시작하기"만 다르다. 예시 판은 따라 쓰기 예시와 같은 글에 빈칸(뗀석기 / 빗살무늬 토기·농경 / 고조선)을 뚫는다. Figma 예시 글(기억의 3단계) 대신 따라 쓰기 안내와 같은 글을 쓴다. `tutorialId`는 쓰는 쪽이 준다.
 - 빈칸 힌트(위키 LOG-809)는 Figma 화면에 없어 두지 않는다.
 
 ## 빈칸 그리기
@@ -39,3 +39,4 @@
 ## 변경 이력
 
 - 2026-12-19: 최초 작성과 구현(#284, 샘플 체험).
+- 2026-12-19: `BlankPlayer`를 `TracePlayer` 감싸개로 바꾸고 처음 안내(0.2.2.2.1) 추가.

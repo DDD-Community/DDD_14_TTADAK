@@ -54,4 +54,43 @@ describe('useScreenTutorial', () => {
 
     expect(setup().hook.result.current.open).toBe(false);
   });
+
+  it('다음 쪽이 있으면 닫을 때 다음 쪽을 보이고, 마지막 쪽을 닫아야 본 것으로 남긴다', () => {
+    const root = document.createElement('div');
+    root.innerHTML = '<p data-tutorial="lines"></p><p data-tutorial="hint"></p>';
+    const onClosed = vi.fn();
+    const tutorial: ScreenTutorial<null> = {
+      ...TUTORIAL,
+      actionLabel: '다음 설명 확인하기',
+      morePages: [
+        {
+          actionLabel: '시작하기',
+          actionTarget: 'footer',
+          steps: [{ target: 'hint', title: '힌트', description: '설명', placement: 'left' }],
+        },
+      ],
+    };
+    const hook = renderHook(() =>
+      useScreenTutorial({ tutorial, tutorialId: 'test', rootRef: { current: root }, onClosed }),
+    );
+    expect(hook.result.current.page).toBe(0);
+    expect(hook.result.current.overlayProps.actionLabel).toBe('다음 설명 확인하기');
+
+    act(() => hook.result.current.overlayProps.onClose());
+
+    expect(hook.result.current.open).toBe(true);
+    expect(hook.result.current.page).toBe(1);
+    expect(hook.result.current.overlayProps.actionLabel).toBe('시작하기');
+    expect(hook.result.current.overlayProps.steps[0].target()).toBe(
+      root.querySelector('[data-tutorial="hint"]'),
+    );
+    expect(window.localStorage.getItem('ttadak.tutorial-seen.test')).toBeNull();
+    expect(onClosed).not.toHaveBeenCalled();
+
+    act(() => hook.result.current.overlayProps.onClose());
+
+    expect(hook.result.current.open).toBe(false);
+    expect(window.localStorage.getItem('ttadak.tutorial-seen.test')).toBe('1');
+    expect(onClosed).toHaveBeenCalledOnce();
+  });
 });

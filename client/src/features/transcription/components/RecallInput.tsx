@@ -5,6 +5,7 @@ import {
   type Ref,
   useLayoutEffect,
   useRef,
+  useState,
 } from 'react';
 
 import { RECALL_MAX_LENGTH } from '@/features/transcription/model/recall/recall';
@@ -28,8 +29,10 @@ type Props = {
   /** Shift 없는 Tab. 힌트 창을 열고 닫는다 */
   onToggleHint: () => void;
   onPasteBlocked: () => void;
-  /** 원문 3초 보기 동안 입력을 막는다 */
+  /** 원문 3초 보기·처음 안내 동안 입력을 막는다 */
   readOnly: boolean;
+  /** 처음 그릴 때 포커스를 줄지. 처음 안내가 떠 있으면 주지 않는다(한글 조합이 뒤 칸에 들어갈 수 있다). 기본 true */
+  autoFocus?: boolean;
   className?: string;
 };
 
@@ -46,11 +49,14 @@ export const RecallInput = ({
   onToggleHint,
   onPasteBlocked,
   readOnly,
+  autoFocus = true,
   className,
 }: Props) => {
   const localRef = useRef<HTMLTextAreaElement | null>(null);
   // 조합 중에 눌린 Enter. 조합이 끝나면(compositionend) 넘긴다. 두 번 누르지 않아도 되게 한다
   const pendingEnter = useRef(false);
+  // 처음 그릴 때의 값만 쓴다. 안내를 닫으면 부모가 포커스를 준다
+  const [focusOnMount] = useState(autoFocus);
 
   // 문장마다 새로 그린다(부모가 문장 seq를 key로 준다). 처음 그릴 때 커서를 글 끝에 둔다.
   // 포커스는 다른 곳에 없을 때만 준다(진행 막대를 키보드로 옮기는 중이면 빼앗지 않는다)
@@ -59,10 +65,10 @@ export const RecallInput = ({
     if (element) {
       fitHeight(element);
       const active = document.activeElement;
-      if (!active || active === document.body) element.focus();
+      if (focusOnMount && (!active || active === document.body)) element.focus();
       element.setSelectionRange(element.value.length, element.value.length);
     }
-  }, []);
+  }, [focusOnMount]);
 
   const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (event.key === 'Tab' && !event.shiftKey) {

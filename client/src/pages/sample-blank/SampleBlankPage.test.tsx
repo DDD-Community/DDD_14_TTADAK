@@ -10,6 +10,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { SampleBlankPage } from '@/pages/sample-blank/SampleBlankPage';
+import { hasSeenTutorial, markTutorialSeen } from '@/shared/lib/tutorialSeen';
 import { renderWithProviders } from '@/test/render';
 
 // 짧은 두 문장으로 바꾼다. 첫 문장의 "다라", 둘째 문장의 "바"가 빈칸이다
@@ -69,7 +70,34 @@ const lines = () =>
   screen.getAllByRole('paragraph').filter((p) => p.closest('[data-tutorial="lines"]'));
 
 describe('SampleBlankPage', () => {
-  beforeEach(() => window.localStorage.clear());
+  beforeEach(() => {
+    window.localStorage.clear();
+    markTutorialSeen('sample-blank');
+  });
+
+  it('처음 들어오면 빈칸 안내와 빈칸이 뚫린 예시 판을 보이고, 닫으면 샘플 판을 보인다', async () => {
+    window.localStorage.clear();
+    const user = userEvent.setup();
+    renderPage();
+
+    const dialog = await screen.findByRole('dialog', { name: '빈칸 필사 안내' });
+    // 강조할 자리를 다음 프레임에 재고 카드를 그린다
+    expect((await within(dialog).findAllByRole('listitem'))[0]).toHaveTextContent(
+      '빈칸을 포함해서 필사해요.',
+    );
+    expect(within(dialog).getByRole('button', { name: '빈칸 필사 시작하기' })).toBeVisible();
+    expect(screen.getByRole('heading', { name: /선사 시대부터 남북국 시대까지/ })).toBeVisible();
+    // 예시 판은 첫 문장을 다 쓰고 둘째 문장을 쓰는 중이다. 아직 안 쓴 셋째 문장의 "고조선"은 빈칸이라 가려진다
+    expect(visibleText(lines()[0])).toContain('뗀석기');
+    expect(visibleText(lines()[2])).not.toContain('고조선');
+
+    await user.keyboard('a');
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /기억의 3단계/ })).toBeVisible();
+    expect(hasSeenTutorial('sample-blank')).toBe(true);
+    expect(screen.getByRole('textbox', { name: '빈칸 필사할 글' })).toHaveFocus();
+  });
 
   it('빈칸 단계 헤더와 빈칸 안내 문구를 보이고, 빈칸 정답은 보이지 않고 낭독기에 "빈칸"으로 읽힌다', async () => {
     renderPage();

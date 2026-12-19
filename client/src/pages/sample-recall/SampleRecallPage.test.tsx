@@ -7,10 +7,11 @@ import {
 } from '@tanstack/react-router';
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { RECALL_END_DELAY_MS } from '@/features/transcription';
 import { SampleRecallPage } from '@/pages/sample-recall/SampleRecallPage';
+import { hasSeenTutorial, markTutorialSeen } from '@/shared/lib/tutorialSeen';
 import { renderWithProviders } from '@/test/render';
 
 vi.mock('@/pages/sample-trace/sampleStudy', () => ({
@@ -50,11 +51,60 @@ const renderPage = () => {
 
 const input = () => screen.getByRole<HTMLTextAreaElement>('textbox', { name: '백지에 쓸 글' });
 
+beforeEach(() => {
+  window.localStorage.clear();
+  markTutorialSeen('sample-recall');
+});
+
 afterEach(() => {
   vi.useRealTimers();
 });
 
 describe('SampleRecallPage', () => {
+  it('처음 들어오면 두 쪽 안내를 예시 판 위에 보이고, 둘째 쪽은 힌트 창을 연 채 보인다. 다 닫으면 샘플 판에서 쓴다', async () => {
+    window.localStorage.clear();
+    const user = userEvent.setup();
+    renderPage();
+
+    const first = await screen.findByRole('dialog', { name: '백지 필사 안내' });
+    const firstCards = await within(first).findAllByRole('listitem');
+    expect(firstCards.map((card) => card.textContent)).toEqual([
+      expect.stringContaining('원문 없이 떠올려 써요'),
+      expect.stringContaining('막히면 힌트를 열어요'),
+      expect.stringContaining('Enter로 다음 문장으로 가요'),
+    ]);
+    expect(within(first).getByRole('button', { name: '다음 설명 확인하기' })).toBeVisible();
+    // 뒤 화면은 예시 판이다. 힌트 창은 닫혀 있다
+    expect(screen.getByRole('heading', { name: /선사 시대부터 남북국 시대까지/ })).toBeVisible();
+    expect(input()).toHaveValue('신석기 시대에는 빗살무늬 토기를');
+    expect(input()).not.toHaveFocus();
+    expect(screen.queryByRole('region', { name: '힌트' })).not.toBeInTheDocument();
+
+    await user.keyboard('a');
+
+    const second = screen.getByRole('dialog', { name: '백지 필사 안내' });
+    const secondCards = await within(second).findAllByRole('listitem');
+    expect(secondCards.map((card) => card.textContent)).toEqual([
+      expect.stringContaining('핵심 키워드로 떠올려요'),
+      expect.stringContaining('첫 자음으로 문장을 떠올려요'),
+      expect.stringContaining('원문을 3초만 볼 수 있어요'),
+    ]);
+    expect(within(second).getByRole('button', { name: '백지 필사 시작하기' })).toBeVisible();
+    const hint = screen.getByRole('region', { name: '힌트' });
+    expect(within(hint).getByText('빗살무늬 토기')).toBeVisible();
+    expect(hasSeenTutorial('sample-recall')).toBe(false);
+
+    await user.keyboard('a');
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(hasSeenTutorial('sample-recall')).toBe(true);
+    expect(screen.getByRole('heading', { name: /기억의 3단계/ })).toBeVisible();
+    expect(screen.queryByRole('region', { name: '힌트' })).not.toBeInTheDocument();
+    // 안내를 닫은 키는 치지 않고, 샘플 첫 문장 빈 칸에 포커스가 있다
+    expect(input()).toHaveValue('');
+    expect(input()).toHaveFocus();
+  });
+
   it('백지 단계 헤더와 안내를 보이고 원문은 보이지 않는다. 입력 칸에 포커스가 있다', async () => {
     renderPage();
 

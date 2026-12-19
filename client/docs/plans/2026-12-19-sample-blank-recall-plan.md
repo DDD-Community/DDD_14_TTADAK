@@ -131,6 +131,7 @@ export const SAMPLE_SECTION = {
 - [x] 6. 백지 부품: `RecallInput`(조합 Enter)·`RecallPlayer`·`RecallHintPanel`·원문 3초
 - [x] 7. `RecallEnd`(플레이스홀더 그림)·`RecallResult`
 - [x] 8. `/sample/recall` 화면·라우트·빈칸 완료에서 잇기. spec(onboarding-sample, 새 `transcription-recall-ui`, transcription-trace-logic 층 구조·공개 목록, client-architecture 라우트 트리). 브라우저 확인
+- [x] 9. main의 처음 안내(#309)를 빈칸·백지에 적용: `BlankPlayer`를 `TracePlayer` 감싸개로(빈칸 안내 0.2.2.2.1), 예시 판에 빈칸, 백지 두 쪽 안내(0.2.2.3.1.1·0.2.2.3.1.2)와 예시 판
 
 ## 검증 방법
 
@@ -151,3 +152,6 @@ export const SAMPLE_SECTION = {
 - 2026-12-19: 후속 리뷰(필수 0·권장 2·사소 4) 반영. 조합 Enter는 기다리지 않고 바로 넘기고 뒤따르는 Enter는 부모가 100ms 안이면 버림, 남은 조합 Enter 표시 지우기, 문장 이동 전 blur로 조합 확정, 쓴 줄은 눌러도 포커스를 받지 않음, Safari 순서 테스트.
 - 2026-12-19: 사용자 요청으로 샘플 8문장을 Figma 카드처럼 3문장씩 문단으로 묶음(`paragraphSeq` 1·1·1·2·2·2·3·3). 백지 카드도 따라 쓰기처럼 지금 문단만 보이게 맞춤(원문 보기의 다음 문장도 같은 문단 안).
 - 2026-12-19: 사용자 요청으로 백지 단계 완료(0.2.2.3.11) 애니메이션 구현. Figma 프로토타입을 보니 끝 모습이 `TraceEnd`와 같은 구성(단계 표시 모두 마침·회차·글자 수)이라 맞추고, 키캡·그림자는 SVG로 그려 떨어뜨리고 그라데이션을 번지게 함. 넘김 2초 → 3.2초(애니메이션 뒤 머묾). 자리 표시 그림 파일은 지움.
+- 2026-12-19: 사용자 요청으로 최신 main(처음 안내 #309) 머지. `TraceBoard` 충돌은 `TracePlayer`로 옮겨 풂. 빈칸·백지에도 처음 안내를 붙이기 시작(단계 9).
+- 2026-12-19: 단계 9 구현. `BlankPlayer`는 `TracePlayer`(새 prop `guide`·`inputLabel`) 감싸개, `BLANK_TUTORIAL`과 예시 판 빈칸(`previewTranscription`의 `blanks`). 백지는 `useScreenTutorial`에 여러 쪽(`morePages`)을 더해 두 쪽 안내, `previewRecall` 예시 판, 둘째 쪽은 힌트 창을 연 채. 힌트 창 카드가 겹쳐 `TutorialOverlay`가 겹치는 카드를 내리게 함. 셋째 카드 설명은 백지에 없는 이전·다음 버튼 대신 실제 동작으로 적음. 예시 판 글은 Figma(기억의 3단계) 대신 따라 쓰기 안내와 같은 글. 1920·375에서 확인.
+- 2026-12-19: 독립 리뷰(필수 0·권장 9) 중 5개 반영. 여러 쪽 안내의 `key={page}`는 꼭 필요하다고 주석을 고침, 안내를 닫으면 백지 입력 칸을 새로 그림, 반복 키로는 안내를 닫지 않음, 빈칸 예시 낱말이 없으면 바로 오류, 1366×768에서 힌트 창 카드가 시작 버튼을 덮어 내린 묶음을 올리게 함. 남긴 것: 안내 중 가드 테스트(오버레이가 키·클릭을 먼저 막아 가드는 겹 안전장치), 쪽 수 낭독(버튼 이름이 다음 쪽을 알림), `useState` 대신 `useRef`(lint가 렌더 중 ref 읽기를 막음).
