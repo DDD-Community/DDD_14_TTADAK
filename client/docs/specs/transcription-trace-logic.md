@@ -52,9 +52,11 @@ features/transcription/
     accuracy.ts           정확도 조각 타입, 여러 문장 합치기      (LOG-710)
     sentence.ts           문장 하나의 step, 문장 정확도 조각      (LOG-707–711)
     transcription.ts      판의 step: 문장 목록·이동·씀·판 완료   (LOG-901–908)
+    preview.ts            처음 안내 뒤에 보일 고정 예시 판        (실제 step으로 커서 앞까지 친다)
   hooks/
     useTranscription.ts   transcription step을 돌리고 이펙트를 핸들러로 나눔
     useTypingInput.ts     숨긴 input의 DOM 이벤트 → 액션
+    useScreenTutorial.ts  처음 안내 열고 닫기, data-tutorial 이름 → 강조할 요소
 ```
 
 - feature 이름은 `transcription`(필사)이다. 따라 쓰기는 서버 `Activity`의 `TRACE`라서 하위 폴더 이름을 `trace`로 둔다.
@@ -277,3 +279,4 @@ LOG-910의 보내기와 다시 보내기는 이 모듈 범위가 아니다. 따�
 - 2026-12-11: 최초 작성과 구현. 상태를 리듀서 + 이펙트로 둠 ([ADR 0010](../adr/0010-transcription-reducer-effects.md)). 구현하며 정한 것: `sentenceAccuracy`를 `sentence.ts`에 둠, 정확도 중복 세기 방지, 진행률 1%·100% 규칙, `durationSec` 반올림, 공개 목록 확장.
 - 2026-12-14: 정확도를 #195 결정(LOG-710, 12/12)대로 바꿈. 마치지 않고 떠난 문장은 빼고, 이미 씀인 문장은 처음 결과를 유지. 기준을 처음 판정으로 정해 `AccuracyBasis`와 `currentCorrect`를 없앰.
 - 2026-12-14: 화면을 붙이며 `remainingCount`, `TraceBoard`·`useTraceStudyQuery`를 공개하고, 원문을 그대로 보이며 칸을 칠하기 위한 `toTargetSegments`(원문 조각 ↔ 칠 글)를 `target.ts`에 더함.
+- 2026-12-19: `preview.ts`(`previewTranscription`)와 `useScreenTutorial` 추가(#308). 예시 판은 커서 앞 문장을 칠 글 그대로, 커서 문장은 `toTarget(원문 앞부분)`을 실제 step에 넣어 만든다.

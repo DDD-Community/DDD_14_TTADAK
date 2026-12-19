@@ -54,6 +54,17 @@ describe('TutorialOverlay', () => {
     expect(screen.getByRole('button', { name: '따라쓰기 시작하기' })).toHaveFocus();
   });
 
+  it('안내 카드는 번호 차례로 떠오르고, 시작 버튼은 모든 카드 다음에 떠오른다', () => {
+    render(<Screen open onClose={vi.fn()} />);
+
+    const items = within(screen.getByRole('dialog')).getAllByRole('listitem');
+    // 셋째 단계는 강조할 요소가 없어 빠지지만, 남은 카드는 번호 차례를 그대로 쓴다
+    expect(items.map((item) => item.style.animationDelay)).toEqual(['150ms', '300ms']);
+    expect(screen.getByRole('button', { name: '따라쓰기 시작하기' }).style.animationDelay).toBe(
+      '600ms',
+    );
+  });
+
   it('아무 키나 누르면 닫고, 그 키는 뒤 화면으로 넘기지 않는다', async () => {
     const user = userEvent.setup();
     const onClose = vi.fn();

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { useLastOpenedSeqSaver } from '@/features/transcription/api/useLastOpenedSeqSaver';
 import { useWrittenCharCount } from '@/features/transcription/api/useWrittenCharCount';
@@ -7,17 +7,25 @@ import { SectionHeading } from '@/features/transcription/components/SectionHeadi
 import { TraceCard, type TraceCardTone } from '@/features/transcription/components/TraceCard';
 import { TraceEnd } from '@/features/transcription/components/TraceEnd';
 import { TraceProgressBar } from '@/features/transcription/components/TraceProgressBar';
+import { TRACE_TUTORIAL } from '@/features/transcription/components/traceTutorial';
+import {
+  type ScreenTutorial,
+  useScreenTutorial,
+} from '@/features/transcription/hooks/useScreenTutorial';
 import {
   type TranscriptionHandlers,
   useTranscription,
 } from '@/features/transcription/hooks/useTranscription';
+import {
+  previewTranscription,
+  type TranscriptionPreview,
+} from '@/features/transcription/model/trace/preview';
 import { hanEngHint } from '@/features/transcription/model/trace/sentence';
 import {
   progressPercent,
   remainingCount,
   transcriptionAccuracy,
 } from '@/features/transcription/model/trace/transcription';
-import { hasSeenTutorial, markTutorialSeen } from '@/shared/lib/tutorialSeen';
 import { toast, TutorialOverlay } from '@/shared/ui';
 
 export type TraceBoardProps = {
@@ -28,6 +36,8 @@ export type TraceBoardProps = {
   onGoToList: () => void;
   /** 단계 완료 화면의 빈칸 필사 시작하기. 없으면 누를 수 없다 */
   onStartNext?: () => void;
+  /** 처음 안내 내용과 예시 판. 기본은 따라 쓰기 안내 */
+  tutorial?: ScreenTutorial<TranscriptionPreview>;
 } & Pick<TranscriptionHandlers, 'onMatched'>;
 
 // 첫 칸 정답 일치 때 주황 빛을 잠깐 보인다(TRN-07)
@@ -65,6 +75,7 @@ export const TraceBoard = ({
   onGoToList,
   onStartNext,
   onMatched,
+  tutorial = TRACE_TUTORIAL,
 }: TraceBoardProps) => {
   const cardRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -109,7 +120,17 @@ export const TraceBoard = ({
   }, [hint]);
 
   // 처음 안내(Figma 4.1.1). 이 브라우저에서 닫은 적이 없으면 들어올 때 보인다
-  const [tutorialOpen, setTutorialOpen] = useState(() => !hasSeenTutorial(TUTORIAL_ID));
+  const rootRef = useRef<HTMLDivElement>(null);
+  const { open: tutorialOpen, overlayProps } = useScreenTutorial({
+    tutorial,
+    tutorialId: TUTORIAL_ID,
+    rootRef,
+    onClosed: () => inputRef.current?.focus(),
+  });
+  // 안내가 떠 있는 동안에는 실제 판 대신 예시 판을 같은 부품으로 그린다. 판 상태·저장·알림은 실제 판 그대로다
+  const preview = useMemo(() => previewTranscription(tutorial.preview), [tutorial.preview]);
+  const shown = tutorialOpen ? preview : state;
+  const shownCurrent = tutorialOpen ? preview.current : current;
 
   // 이어 하기(Figma 4.1.5). 앞 방문에 연 문장이 있으면 들어올 때 연 문장을 한 번 알린다.
   // 처음 안내가 떠 있으면 시작 버튼과 겹쳐서 닫은 뒤에 알린다. 이미 다 쓴 판은 알리지 않는다
@@ -126,17 +147,8 @@ export const TraceBoard = ({
     toast({ message: `지난번 ${resumedAt + 1}번째 문장부터 이어서 할게요.` });
   }, [resumedAt, tutorialOpen]);
 
-  const rootRef = useRef<HTMLDivElement>(null);
-  const tutorialTarget = (name: string) => () =>
-    rootRef.current?.querySelector(`[data-tutorial="${name}"]`) ?? null;
-  const closeTutorial = () => {
-    markTutorialSeen(TUTORIAL_ID);
-    setTutorialOpen(false);
-    inputRef.current?.focus();
-  };
-
   // 안내가 떠 있으면 입력 칸에 포커스를 주지 않는다. 한글 조합은 키를 막아도 입력 칸에 들어갈 수 있다.
-  // 들어올 때 한 번만 본다. 안내를 닫을 때는 closeTutorial이 포커스를 준다
+  // 들어올 때 한 번만 본다. 안내를 닫을 때는 onClosed가 포커스를 준다
   const tutorialAtStart = useRef(tutorialOpen);
   useEffect(() => {
     if (!tutorialAtStart.current) inputRef.current?.focus();
@@ -158,11 +170,12 @@ export const TraceBoard = ({
     [attachInput],
   );
 
-  const percent = progressPercent(state);
-  const completed = typable.length > 0 && typable.every((sentence) => sentence.written);
+  const percent = progressPercent(shown);
+  const shownTypable = shown.sentences.filter((sentence) => sentence.target !== '');
+  const completed = shownTypable.length > 0 && shownTypable.every((sentence) => sentence.written);
   // 틀린 칸이 있으면 빨간 테두리(Figma 4.1.6). 위키 TRN-07은 문장 끝에서만이지만 Figma를 따른다
   const hasError =
-    current?.cells.some((cell) => cell.status === 'bad' || cell.status === 'over') ?? false;
+    shownCurrent?.cells.some((cell) => cell.status === 'bad' || cell.status === 'over') ?? false;
   const tone: TraceCardTone = hasError ? 'error' : glow || percent === 100 ? 'done' : 'default';
 
   if (ended) {
@@ -186,45 +199,10 @@ export const TraceBoard = ({
 
   return (
     <div ref={rootRef} className="flex flex-col">
-      <TutorialOverlay
-        open={tutorialOpen}
-        label="따라 쓰기 안내"
-        actionLabel="따라쓰기 시작하기"
-        actionTarget={tutorialTarget('footer')}
-        onClose={closeTutorial}
-        steps={[
-          {
-            target: tutorialTarget('lines'),
-            title: '회색 글자 위에 그대로 따라 쳐요',
-            description:
-              '맞게 친 글자는 진하게 바뀌어요. 문장을 넘길 때는 Enter나 Space를 치면 넘어가요',
-            placement: 'right',
-          },
-          {
-            target: tutorialTarget('progress'),
-            title: '진행 상황을 알 수 있어요',
-            description: '지금까지 얼마나 썼는지 볼 수 있어요.',
-            placement: 'bottom',
-            align: 'end',
-          },
-          {
-            target: tutorialTarget('moves'),
-            title: '다시 쓰거나 건너뛸 수 있어요',
-            description:
-              '이전·다음 문장 버튼으로 오가요. 건너뛴 문장은 단계가 끝날 때 알려 드려요.',
-            placement: 'top',
-          },
-          {
-            target: tutorialTarget('stats'),
-            title: '정확도와 남은 문장을 알려줘요',
-            description: '정확도는 처음 친 글자로 세요.',
-            placement: 'top',
-          },
-        ]}
-      />
+      <TutorialOverlay {...overlayProps} />
       <SectionHeading
-        sectionOrder={study.sectionOrder}
-        sectionTitle={study.sectionTitle}
+        sectionOrder={tutorialOpen ? tutorial.preview.sectionOrder : study.sectionOrder}
+        sectionTitle={tutorialOpen ? tutorial.preview.sectionTitle : study.sectionTitle}
         onExit={() => {
           saveOpenedSeq(state.openedSeq);
           onExit(state.openedSeq);
@@ -232,31 +210,37 @@ export const TraceBoard = ({
       />
       <div className="mt-7.5">
         <TraceProgressBar
-          sentences={state.sentences}
-          openedSeq={state.openedSeq}
+          sentences={shown.sentences}
+          openedSeq={shown.openedSeq}
           percent={percent}
-          onSeek={(seq) => dispatch({ type: 'goTo', seq })}
+          onSeek={(seq) => {
+            if (!tutorialOpen) dispatch({ type: 'goTo', seq });
+          }}
         />
       </div>
       <div className="mt-9">
         <TraceCard
           ref={cardRef}
-          state={state}
-          current={current}
+          state={shown}
+          current={shownCurrent}
           tone={tone}
-          accuracy={transcriptionAccuracy(state)}
-          remaining={remainingCount(state)}
+          accuracy={transcriptionAccuracy(shown)}
+          remaining={remainingCount(shown)}
           completed={completed}
           // 버튼을 눌러도 바로 이어서 칠 수 있게 입력 칸으로 포커스를 돌린다
           onPrev={() => {
+            if (tutorialOpen) return;
             dispatch({ type: 'prev' });
             inputRef.current?.focus();
           }}
           onNext={() => {
+            if (tutorialOpen) return;
             dispatch({ type: 'next' });
             inputRef.current?.focus();
           }}
-          onComplete={() => setEnded(true)}
+          onComplete={() => {
+            if (!tutorialOpen) setEnded(true);
+          }}
           onFocusRequest={() => inputRef.current?.focus()}
           input={
             <input
