@@ -54,7 +54,7 @@ TDS.codeComponents = [
     id: 'more-button', name: 'MoreButton', group: 'actions', file: 'MoreButton.tsx', figma: '더보기 버튼 (143:717)',
     summary: '⋯ 버튼이에요. DropdownMenu의 기본 열기 버튼이에요.',
     props: ['aria-label 필수', '열린 상태는 aria-expanded'],
-    a11y: ['aria-label이 꼭 있어야 해요(글자 없는 버튼)', '열린 상태를 aria-expanded로 알려요', '포커스는 보라 3px 고리'],
+    a11y: ['aria-label이 꼭 있어야 해요(글자 없는 버튼)', 'DropdownMenu 열기 버튼으로 쓰면 열린 상태를 aria-expanded로 알려요', '포커스는 보라 3px 고리'],
     open: [['디자인 결정', '원본의 Icon Button처럼 아이콘만 있는 버튼 묶음으로 넓힐지(닫기 · 뒤로 등)'], ['디자인 결정', '누르는 영역 최소 크기(접근성 기준과 같이)']],
   },
   {
@@ -106,7 +106,7 @@ TDS.codeComponents = [
       'action 버튼은 한 번 누르면 토스트를 닫아요. 한꺼번에 3개까지 쌓여요.',
       '모달 Dialog가 열려 있으면 그 안으로 옮겨 그려요.',
     ],
-    a11y: ['마우스를 올리거나 포커스가 있으면 사라지는 시간이 멈춰요', 'action 버튼은 보라 3px 포커스 고리', '알림을 스크린 리더가 읽는지는 확인 못 함'],
+    a11y: ['마우스를 올리거나 포커스가 있으면 사라지는 시간이 멈춰요', 'action 버튼은 보라 3px 포커스 고리', '알림 묶음에 role="status" · aria-live="polite"를 줘서 스크린 리더가 읽어요'],
     open: [['디자인 결정', '안내를 주황 바탕 · 흰 글자로 둘지 — 대비 2.31:1(Color 남은 결정과 같이)'], ['디자인 결정', '보이는 시간(3초 · action 5초)과 위치(아래 60px)'], ['디자인 결정', '그림자를 둘지(Elevation 남은 결정과 같이)']],
   },
   {
@@ -114,7 +114,7 @@ TDS.codeComponents = [
     summary: '키캡 칸 4개가 차례로 눌리는 로딩 표시예요.',
     props: ['label: 스크린리더 문구', 'role="status"'],
     rules: ['4단계 색이 0.667초마다 돌아요(animate-keypress).'],
-    a11y: ['role="status"와 label로 불러오는 중임을 알려요', '움직임 줄이기 설정에서 멈추는지는 확인 못 함'],
+    a11y: ['role="status"와 label로 불러오는 중임을 알려요', '움직임 줄이기 설정이면 애니메이션을 멈춰요(motion-reduce)'],
     open: [['디자인 결정', '키캡 로딩과 스켈레톤(목록 자리) 가운데 언제 무엇을 쓸지 — Feedback 패턴과 같이'], ['디자인 결정', '크기 단계']],
   },
   {
@@ -149,7 +149,7 @@ TDS.codeComponents = [
       '안내 카드는 번호 차례로 아래에서 떠올라요(animate-tutorial-rise).',
       '아무 키를 떼거나 아무 곳 클릭이 끝날 때 닫혀요.',
     ],
-    a11y: ['라벨(label)로 안내 덮개 이름을 줘요', '아무 키나 클릭으로 닫혀요', '포커스가 안내 카드로 옮겨 가는지는 확인 못 함'],
+    a11y: ['라벨(label)로 안내 덮개 이름을 줘요', '아무 키나 클릭으로 닫혀요', '열면 시작 버튼에 포커스가 가요(포커스 고리는 키보드로 열 때만 보여요)', 'role="dialog" · aria-modal과 설명(aria-describedby)을 줘요'],
     open: [['디자인 결정', '덮개 검정 30%를 다이얼로그 뒤 배경(60%)과 다른 값으로 둘지'], ['디자인 결정', '강조 테두리(주황 2px)를 포커스 규칙과 맞출지']],
   },
   {
