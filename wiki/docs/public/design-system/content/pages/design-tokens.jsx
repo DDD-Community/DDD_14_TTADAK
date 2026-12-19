@@ -36,7 +36,7 @@ TDS.register('design-tokens.jsx', 'design-tokens', {
           { visual: <span style={{ fontSize: 20, fontWeight: 700 }}>Text<span className="muted">/</span>Primary</span>, label: '검토 필요 · 역할 변수', title: '역할/이름', items: ['무엇에 칠하는지(Text · Icon · Background · Border · Brand · Status · Hint)가 앞에 와요', '화면에는 역할 변수만 칠해요'] },
           { visual: <span style={{ fontSize: 20, fontWeight: 700 }}>Palette<span className="muted">/</span>Gray<span className="muted">/</span>500</span>, label: '검토 필요 · 원색', title: 'Palette/색/단계', items: ['역할 변수가 가리키는 원래 값이에요', '단계 숫자가 클수록 진해요'] },
           { visual: <span style={{ fontSize: 20, fontWeight: 700 }}>Heading<span className="muted">/</span>48 Bold</span>, label: '검토 필요 · 글자', title: '역할/크기 굵기', items: ['크기는 px, 굵기는 Medium · SemiBold · Bold', '코드는 text-heading-48 + font-bold로 나눠 써요'] },
-          { visual: <span style={{ fontSize: 20, fontWeight: 700 }}>Spacing<span className="muted">/</span>16</span>, label: '검토 필요 · 숫자', title: '묶음/값', items: ['Spacing · Radius · Stroke는 값이 곧 이름이에요', '이름 없는 변수 5개는 정리할 대상이에요(DS-05)'] },
+          { visual: <span style={{ fontSize: 20, fontWeight: 700 }}>Spacing<span className="muted">/</span>16</span>, label: '검토 필요 · 숫자', title: '묶음/값', items: ['Spacing · Radius · Stroke는 값이 곧 이름이에요', '이름 없는 변수 5개는 정리할 대상이에요(Spacing · Tokens)'] },
         ]} />
       ),
     },

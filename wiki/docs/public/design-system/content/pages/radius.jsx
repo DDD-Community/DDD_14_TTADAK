@@ -1,4 +1,4 @@
-/* Foundations · Radius · Overview / Tokens + Stroke */
+/* Foundations · Radius · Overview / Tokens / Usage + Stroke */
 TDS.register('radius.jsx', 'radius', {
   sections: [
     {
@@ -13,12 +13,18 @@ TDS.register('radius.jsx', 'radius', {
           {
             visual: <div style={{ display: 'flex', gap: 12 }}>{[3, 5, 15].map((r) => <span key={r} className="radius-card__shape" style={{ width: 56, height: 44, borderRadius: r }} />)}</div>,
             label: '검토 필요 · 홀수', title: '3 · 5 · 15',
-            items: ['짝수 단계 사이의 홀수 값이에요', '쓰는 곳을 확인한 뒤 짝수 단계로 합칠지 정해요(DS-07)'],
+            items: ['짝수 단계 사이의 홀수 값이에요', '쓰는 곳을 확인한 뒤 짝수 단계로 합칠지 정해요'],
           },
         ]} />
       ),
     },
-    { id: 'open', title: '정할 항목', body: () => <OpenItemsTable ids={['DS-07']} /> },
+    progressSection([
+      ['디자인 결정', '단계 줄이기 — 지금 17단계예요. 요소 크기에 맞춘 몇 단계(예: 작은 것 · 버튼 · 카드 · 큰 박스 · Full)로 줄일지'],
+      ['디자인 결정', '홀수 값 3 · 5 · 15 — 입력 칸이 15를 써요. 16으로 합칠지, 남길지'],
+      ['디자인 결정', '이름 방식 — Radius/16처럼 숫자로 둘지, 역할 이름(button · card · dialog)을 붙일지'],
+      ['디자인 결정', '버튼 라운드 — 공통 버튼은 16, outline만 Full이에요. 둘을 맞출지'],
+      ['코드 반영', '정한 단계 밖의 rounded-* 를 lint로 막기'],
+    ]),
   ],
 });
 
@@ -33,7 +39,7 @@ TDS.register('radius.jsx', 'radius-tokens', {
             return (
               <div key={r} className="radius-card">
                 <div className="radius-card__stage"><span className="radius-card__shape" style={{ borderRadius: Math.min(px, 24) }} /></div>
-                <p className="radius-card__name">Radius/{r}{[3, 5, 15].includes(r) && <span className="muted cap"> · DS-07</span>}</p>
+                <p className="radius-card__name">Radius/{r}{[3, 5, 15].includes(r) && <span className="muted cap"> · 홀수 값</span>}</p>
                 <p className="radius-card__value">{px}px · <code className="tok">rounded-{r === 'Full' ? 'full' : r}</code></p>
                 {TDS.radiusUse[r] && <p className="radius-card__value">{TDS.radiusUse[r]}</p>}
               </div>
@@ -42,6 +48,48 @@ TDS.register('radius.jsx', 'radius-tokens', {
         </div>
       ),
     },
+  ],
+});
+
+/* Usage — 지금 코드의 라운드(현행). 그림은 따닥 컴포넌트를 CSS로 그려요 */
+const RADIUS_NOW = [
+  { r: 40, name: '필사 카드', file: 'TraceCard.tsx', shape: 'trace' },
+  { r: 24, name: '확인 다이얼로그', file: 'Dialog.tsx', shape: 'dialog' },
+  { r: 20, name: '입력 칸(큰 것)', file: 'Input.tsx', shape: 'input' },
+  { r: 16, name: '공통 버튼 · 메뉴(아이콘 있음)', file: 'Button.tsx · DropdownMenu.tsx', shape: 'button' },
+  { r: 15, name: '입력 칸', file: 'Input.tsx', shape: 'input' },
+  { r: 14, name: '메뉴(아이콘 없음)', file: 'DropdownMenu.tsx', shape: 'menu' },
+  { r: 'Full', name: '토스트 · 진행 칩 · outline 버튼', file: 'Toast.tsx · Chip.tsx', shape: 'pill' },
+];
+
+TDS.register('radius.jsx', 'radius-usage', {
+  sections: [
+    {
+      id: 'example', title: '적용 예시',
+      description: '지금 코드 값이에요. 요소별 단계는 아직 정하지 않았어요',
+      body: () => (
+        <div className="radius-grid">
+          {RADIUS_NOW.map((x) => {
+            const px = x.r === 'Full' ? 999 : x.r;
+            return (
+              <div key={x.name} className="radius-card">
+                <div className="radius-card__stage">
+                  <span className="radius-use" data-shape={x.shape} style={{ borderRadius: Math.min(px, 40) }}>{x.shape === 'pill' ? '자료를 삭제했어요' : x.shape === 'button' ? '삭제' : ''}</span>
+                </div>
+                <p className="radius-card__name">{x.name}</p>
+                <p className="radius-card__value">Radius/{x.r} · <code className="tok">rounded-{x.r === 'Full' ? 'full' : x.r}</code></p>
+                <p className="radius-card__value">{x.file}</p>
+              </div>
+            );
+          })}
+        </div>
+      ),
+    },
+    progressSection([
+      ['디자인 결정', '큰 요소일수록 라운드를 키우는 규칙(필사 카드 40 > 다이얼로그 24 > 버튼 16)을 규칙으로 둘지'],
+      ['디자인 결정', '입력 칸 15 · 20, 메뉴 14 · 16처럼 같은 컴포넌트 안에서 갈리는 값을 하나로 맞출지'],
+      ['화면에서 확인', '1사이클 화면에서 Radius 표에 없는 값을 쓴 곳 찾기'],
+    ]),
   ],
 });
 

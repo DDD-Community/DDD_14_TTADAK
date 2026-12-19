@@ -34,7 +34,7 @@ TDS.register('color-semantic.jsx', 'color-semantic', {
       id: 'summary', title: 'Semantic Color · ' + SEMANTIC_TOTAL,
       body: () => (
         <>
-          <p>화면에 실제로 칠하는 변수예요. 역할마다 묶었고, "초안"은 12/19에 빈 역할을 채우려고 더한 변수예요(DS-03).</p>
+          <p>화면에 실제로 칠하는 변수예요. 역할마다 묶었고, "초안"은 12/19에 빈 역할을 채우려고 더한 변수로, 디자인 검토 전이에요.</p>
           <div className="chip-row">
             {TDS.semantic.map((g) => (
               <a key={g.id} className="chip-stat" href={'#color-semantic--' + g.id}>

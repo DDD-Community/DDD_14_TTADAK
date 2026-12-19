@@ -6,7 +6,7 @@ function Tok({ children }) {
   return <code className="tok">{children}</code>;
 }
 function DraftTag() {
-  return <span className="tag-draft" title="12/19에 더한 초안. 디자인 검토 전(DS-03)">초안</span>;
+  return <span className="tag-draft" title="12/19에 더한 초안. 디자인 검토 전">초안</span>;
 }
 function Ratio({ value }) {
   if (value == null) return <span className="muted">–</span>;
