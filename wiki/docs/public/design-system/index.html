@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>따닥 디자인 시스템</title>
+  <meta name="description" content="따닥의 색·글자·간격·효과·컴포넌트를 Figma 기준으로 모은 디자인 시스템이에요." />
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+  <link rel="stylesheet" href="styles/tokens.css" />
+  <link rel="stylesheet" href="styles/base.css" />
+</head>
+<body>
+  <noscript>이 사이트는 자바스크립트가 켜져 있어야 보여요.</noscript>
+  <div id="root"></div>
+
+  <!-- 라이브러리 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone@7.24.7/babel.min.js"></script>
+
+  <!-- 데이터 (순서 중요: components → pages → navigation → sitemap) -->
+  <script src="data/statuses.js"></script>
+  <script src="data/tokens.js"></script>
+  <script src="data/components.js"></script>
+  <script src="data/screens.js"></script>
+  <script src="data/pages.js"></script>
+  <script src="data/navigation.js"></script>
+  <script src="lib/sitemap.js"></script>
+  <script src="content/index.js"></script>
+
+  <!-- 공통 부품 -->
+  <script type="text/babel" data-presets="react" src="components/Icon.jsx"></script>
+  <script type="text/babel" data-presets="react" src="components/StatusBadge.jsx"></script>
+  <script type="text/babel" data-presets="react" src="components/Breadcrumb.jsx"></script>
+  <script type="text/babel" data-presets="react" src="components/EmptyState.jsx"></script>
+  <script type="text/babel" data-presets="react" src="components/PageTabs.jsx"></script>
+  <script type="text/babel" data-presets="react" src="components/TableOfContents.jsx"></script>
+  <script type="text/babel" data-presets="react" src="components/SitemapInfo.jsx"></script>
+  <script type="text/babel" data-presets="react" src="components/PageNav.jsx"></script>
+  <script type="text/babel" data-presets="react" src="components/DocCard.jsx"></script>
+  <script type="text/babel" data-presets="react" src="components/RuleCards.jsx"></script>
+  <script type="text/babel" data-presets="react" src="components/Tokens.jsx"></script>
+
+  <!-- 본문 -->
+  <script type="text/babel" data-presets="react" src="content/pages/progress-board.jsx"></script>
+  <script type="text/babel" data-presets="react" src="content/pages/screens.jsx"></script>
+  <script type="text/babel" data-presets="react" src="content/pages/design-tokens.jsx"></script>
+  <script type="text/babel" data-presets="react" src="content/pages/color.jsx"></script>
+  <script type="text/babel" data-presets="react" src="content/pages/color-semantic.jsx"></script>
+  <script type="text/babel" data-presets="react" src="content/pages/color-palette.jsx"></script>
+  <script type="text/babel" data-presets="react" src="content/pages/color-usage.jsx"></script>
+  <script type="text/babel" data-presets="react" src="content/pages/typography.jsx"></script>
+  <script type="text/babel" data-presets="react" src="content/pages/elevation.jsx"></script>
+  <script type="text/babel" data-presets="react" src="content/pages/spacing.jsx"></script>
+  <script type="text/babel" data-presets="react" src="content/pages/radius.jsx"></script>
+  <script type="text/babel" data-presets="react" src="content/pages/foundation-etc.jsx"></script>
+  <script type="text/babel" data-presets="react" src="content/pages/components.jsx"></script>
+  <script type="text/babel" data-presets="react" src="content/pages/resources.jsx"></script>
+
+  <!-- 틀 -->
+  <script type="text/babel" data-presets="react" src="layout/Header.jsx"></script>
+  <script type="text/babel" data-presets="react" src="layout/Sidebar.jsx"></script>
+  <script type="text/babel" data-presets="react" src="layout/DocLayout.jsx"></script>
+  <script type="text/babel" data-presets="react" src="layout/OverviewTemplate.jsx"></script>
+  <script type="text/babel" data-presets="react" src="layout/PageTemplate.jsx"></script>
+  <script type="text/babel" data-presets="react" src="app.jsx"></script>
+</body>
+</html>

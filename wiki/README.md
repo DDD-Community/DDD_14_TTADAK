@@ -3,9 +3,10 @@
 따닥(DDD 14기 WEB 1팀)의 기획·정책 라이브 위키입니다. 개발과 디자인은 이 위키를 기준으로 진행합니다.
 
 - 사이트: https://ddd-community.github.io/DDD_14_TTADAK/
-- 위쪽 탭: **서비스**(`docs/service/`), **정책서**(`docs/policy/`, 개발 기준), **화면 설계서**(`docs/screens/`), **디자인 시스템**(`docs/design/`, Figma 변수·스타일을 옮겨 적음), **결정 기록**(`docs/decisions/`), **갱신 기록**(`docs/guide/changelog.md`).
+- 위쪽 탭: **서비스**(`docs/service/`), **정책서**(`docs/policy/`, 개발 기준), **화면 설계서**(`docs/screens/`), **결정 기록**(`docs/decisions/`), **갱신 기록**(`docs/guide/changelog.md`).
+- 디자인 시스템은 위키와 따로 된 사이트입니다(`docs/public/design-system/`, 주소 `/design-system/`). 왼쪽 위 "따닥 위키 | 따닥 디자인 시스템"으로 오갑니다. 고치는 법은 그 사이트의 Resources › Contributing에 있습니다.
 - 탭과 왼쪽 메뉴는 `docs/.vitepress/wiki/nav.ts` 한 곳에서 정합니다. 페이지를 더하면 여기에 한 줄을 더합니다. 메뉴 순서가 "이전·다음" 순서입니다.
-- AI에 넘길 때: 페이지마다 "Markdown 복사" 버튼, 위키 전체는 빌드할 때 만드는 `llms.txt`(목차)와 `llms-full.txt`(서비스·정책서·화면 설계서·디자인 시스템 본문)를 씁니다.
+- AI에 넘길 때: 페이지마다 "Markdown 복사" 버튼, 위키 전체는 빌드할 때 만드는 `llms.txt`(목차)와 `llms-full.txt`(서비스·정책서·화면 설계서 본문)를 씁니다.
 
 ## 정책서·서비스 페이지 쓰는 법
 

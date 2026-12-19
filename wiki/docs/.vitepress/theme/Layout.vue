@@ -48,6 +48,7 @@ const CHAPTER: Record<number, string> = {
   1: 'files', 2: 'extract', 3: 'extract', 4: 'extract', 5: 'session-split', 6: 'sentence-split',
   7: 'typing', 8: 'blanks', 9: 'progress', 10: 'recall', 11: 'time',
 }
+const isDsRedirect = computed(() => String(frontmatter.value.redirect || '').startsWith('/design-system'))
 function redirectTarget(): string | null {
   const to = frontmatter.value.redirect
   if (!to) return null
@@ -193,7 +194,12 @@ watch(
   <div class="wiki" :class="{ 'is-doc': isDoc }">
     <header class="top">
       <div class="top-in">
-        <a class="brand" :href="withBase('/policy/how-to-read')"><span class="brand-mark">따</span>따닥 위키</a>
+        <nav class="brand-switch" aria-label="사이트 전환">
+          <a class="brand" :href="withBase('/policy/how-to-read')" aria-current="page"><span class="brand-mark">따</span>따닥 위키</a>
+          <span class="brand-sep" aria-hidden="true">|</span>
+          <!-- 디자인 시스템은 위키 밖의 따로 된 사이트(public/design-system)라 VitePress 라우터를 거치지 않게 target을 붙여요 -->
+          <a class="brand-alt" :href="withBase('/design-system/')" target="_self">따닥 디자인 시스템</a>
+        </nav>
         <div class="top-tools">
           <button class="icon-btn" type="button" :aria-label="isDark ? '밝은 화면으로' : '어두운 화면으로'" @click="toggleDark">
             <svg v-if="isDark" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3" /><path d="M8 1.5v1.5M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1 1M11.6 11.6l1 1M3.4 12.6l1-1M11.6 4.4l1-1" /></svg>
@@ -217,7 +223,6 @@ watch(
             <template v-else-if="t.icon === 'doc'"><path d="M3.5 2.5h6l3 3v8h-9z" /><path d="M9.5 2.5v3h3M5.5 8.5h5M5.5 11h5" /></template>
             <template v-else-if="t.icon === 'screen'"><rect x="2.5" y="3" width="11" height="10" rx="1.5" /><path d="M2.5 6h11M6 6v7" /></template>
             <template v-else-if="t.icon === 'later'"><path d="M2.5 8h10M9 4.5 12.5 8 9 11.5" /></template>
-            <template v-else-if="t.icon === 'design'"><circle cx="8" cy="8" r="5.5" /><circle cx="6" cy="6.5" r=".9" /><circle cx="9.5" cy="6" r=".9" /><path d="M10.5 10.5c-1 .9-2.3 1-3.3.4" /></template>
             <template v-else-if="t.icon === 'check'"><path d="M3.5 2.5h9v11h-9z" /><path d="m5.8 8 1.6 1.6 3-3.2" /></template>
             <template v-else><circle cx="8" cy="8" r="5.5" /><path d="M8 5v3.2l2 1.3" /></template>
           </svg>
@@ -252,8 +257,8 @@ watch(
           </template>
           <template v-else-if="frontmatter.redirect">
             <h1>{{ title }}</h1>
-            <p class="lede">{{ here === '/' ? '위키 읽는 법으로 이동해요.' : '이 문서는 새 위키로 옮겼어요. 잠시 뒤 새 주소로 이동해요.' }}</p>
-            <p><a class="glink" :href="withBase(frontmatter.redirect === 'logic' ? '/policy/how-to-read' : frontmatter.redirect)">바로 가기</a></p>
+            <p class="lede">{{ here === '/' ? '위키 읽는 법으로 이동해요.' : isDsRedirect ? '디자인 시스템은 따로 된 사이트로 옮겼어요. 잠시 뒤 새 주소로 이동해요.' : '이 문서는 새 위키로 옮겼어요. 잠시 뒤 새 주소로 이동해요.' }}</p>
+            <p><a class="glink" :href="withBase(frontmatter.redirect === 'logic' ? '/policy/how-to-read' : frontmatter.redirect)" :target="isDsRedirect ? '_self' : undefined">바로 가기</a></p>
           </template>
           <template v-else>
             <details class="mnav acc">
