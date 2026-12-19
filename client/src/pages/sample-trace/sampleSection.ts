@@ -20,6 +20,9 @@ export type SampleSection = {
   sentences: SampleSentence[];
 };
 
+// Figma 카드처럼 3문장씩 한 문단으로 묶는다. 카드는 지금 문장이 든 문단만 보인다
+const SENTENCES_PER_PARAGRAPH = 3;
+
 const sentence = (seq: number, text: string, answers: string[]): SampleSentence => {
   // 빈칸 자리는 정답을 앞에서부터 찾아 정한다. 같은 말이 두 번 나오면 앞의 빈칸 뒤에서 찾는다
   let from = 0;
@@ -29,7 +32,13 @@ const sentence = (seq: number, text: string, answers: string[]): SampleSentence 
     from = start + answer.length;
     return { start, end: from };
   });
-  return { sentenceId: seq, seq, paragraphSeq: 1, text, blanks };
+  return {
+    sentenceId: seq,
+    seq,
+    paragraphSeq: Math.ceil(seq / SENTENCES_PER_PARAGRAPH),
+    text,
+    blanks,
+  };
 };
 
 /**

@@ -40,7 +40,7 @@
 따라 쓰기 화면([transcription-trace-ui](transcription-trace-ui.md))의 `TracePlayer`를 그대로 쓴다. 판정·진행·정확도·처음 안내·한/영 안내·붙여넣기 막음은 같다. 다른 점만 적는다.
 
 - 헤더: `GuestHeader currentStep="따라쓰기"`. 학습 단계 탭과 [로그인].
-- 자료: `pages/sample-trace/sampleSection.ts`에 고정으로 둔다(1회차 "기억의 3단계", 8문장, 키워드, 문장별 빈칸). 모양은 회차 목록의 회차(`sectionId`·`sectionOrder`·`title`·`keywords`)와 판 열기의 문장(`sentenceId`·`seq`·`paragraphSeq`·`text`)을 따르고, API에 아직 없는 빈칸(`blanks`의 `start`·`end`, 정답은 원문에서 구함)만 더했다. 따라 쓰기 판(`sampleStudy.ts`)은 여기서 만든다.
+- 자료: `pages/sample-trace/sampleSection.ts`에 고정으로 둔다(1회차 "기억의 3단계", 8문장을 Figma 카드처럼 3문장씩 문단으로 묶음(3·3·2), 키워드, 문장별 빈칸). 모양은 회차 목록의 회차(`sectionId`·`sectionOrder`·`title`·`keywords`)와 판 열기의 문장(`sentenceId`·`seq`·`paragraphSeq`·`text`)을 따르고, API에 아직 없는 빈칸(`blanks`의 `start`·`end`, 정답은 원문에서 구함)만 더했다. 따라 쓰기 판(`sampleStudy.ts`)은 여기서 만든다.
 - 서버: 부르지 않는다. 판을 열거나 칸 수·위치·문장 기록을 남기지 않는다. 그래서 기록 저장 실패(0.2.2.1.6)와 이어서 하기(0.2.2.1.9)는 없고, 들어올 때마다 처음부터 한다.
 - 처음 안내: `tutorialSeen` id `sample-trace`. 내 자료 따라 쓰기(`trace`)와 따로 센다.
 - 나가기(✕): 확인 창 "학습을 그만둘까요?"(Figma 0.2.2.1.7). [회차 목록으로]는 샘플에 회차 목록이 없어 시작 화면(`/`)으로 간다. [계속 쓰기]·ESC·배경 클릭은 창을 닫고 입력 칸으로 포커스를 돌린다. 문구는 Figma대로 두었다(샘플은 실제로 저장하지 않는다).

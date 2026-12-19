@@ -106,12 +106,14 @@ export const RecallPlayer = ({ ref, study, onExit, onComplete }: RecallPlayerPro
     target: toTarget(sentence.text),
   }));
 
-  // 지금 문장까지와, 그 뒤라도 이미 쓴 문장을 보인다. 원문 보기 동안은 다음 문장 원문도 보인다
+  // 지금 문장이 든 문단만 보인다(따라 쓰기 카드와 같음, TRN-06). 그 안에서 지금 문장까지와, 그 뒤라도
+  // 이미 쓴 문장을 보인다. 원문 보기 동안은 같은 문단의 다음 문장 원문도 보인다
   const visible = state.sentences.filter(
     (sentence, index) =>
-      index <= openedIndex ||
-      isRecallWritten(state, sentence.seq) ||
-      (peeking && sentence.seq === nextSentence?.seq),
+      sentence.paragraphSeq === opened?.paragraphSeq &&
+      (index <= openedIndex ||
+        isRecallWritten(state, sentence.seq) ||
+        (peeking && sentence.seq === nextSentence?.seq)),
   );
 
   return (

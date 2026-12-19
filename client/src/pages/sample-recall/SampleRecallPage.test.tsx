@@ -20,7 +20,7 @@ vi.mock('@/pages/sample-trace/sampleStudy', () => ({
     sentences: [
       { sentenceId: 1, seq: 1, paragraphSeq: 1, text: '기억은 인출의 단계다.' },
       { sentenceId: 2, seq: 2, paragraphSeq: 1, text: '부호화는 바꾸는 일이다.' },
-      { sentenceId: 3, seq: 3, paragraphSeq: 1, text: '실마리가 없다.' },
+      { sentenceId: 3, seq: 3, paragraphSeq: 2, text: '실마리가 없다.' },
     ],
   },
 }));
@@ -79,6 +79,21 @@ describe('SampleRecallPage', () => {
     input().setSelectionRange(4, 4);
     await user.keyboard('인출의 ');
     expect(input()).toHaveValue('기억은 인출의 단계다.');
+  });
+
+  it('지금 문장이 든 문단만 보인다. 다음 문단으로 가면 앞 문단 줄은 숨는다', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByRole('heading', { name: /기억의 3단계/ });
+
+    await user.keyboard('가{Enter}나');
+    expect(screen.getByRole('button', { name: '가' })).toBeInTheDocument();
+    await user.keyboard('{Enter}');
+    expect(screen.queryByRole('button', { name: '가' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '나' })).not.toBeInTheDocument();
+    fireEvent.keyDown(screen.getByRole('slider'), { key: 'Home' });
+    expect(input()).toHaveValue('가');
+    expect(screen.getByRole('button', { name: '나' })).toBeInTheDocument();
   });
 
   it('한글 조합 중 Enter는 조합이 끝난 뒤 한 번만 다음 문장으로 넘긴다', async () => {

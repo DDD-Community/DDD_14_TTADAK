@@ -3,9 +3,13 @@ import { describe, expect, it } from 'vitest';
 import { SAMPLE_SECTION } from '@/pages/sample-trace/sampleSection';
 
 describe('SAMPLE_SECTION', () => {
-  it('문장마다 차례와 id가 1부터 이어지고 한 문단이다', () => {
+  it('문장마다 차례와 id가 1부터 이어지고 3문장씩 문단으로 묶인다', () => {
     SAMPLE_SECTION.sentences.forEach((sentence, index) => {
-      expect(sentence).toMatchObject({ sentenceId: index + 1, seq: index + 1, paragraphSeq: 1 });
+      expect(sentence).toMatchObject({
+        sentenceId: index + 1,
+        seq: index + 1,
+        paragraphSeq: Math.floor(index / 3) + 1,
+      });
     });
   });
 
