@@ -2,6 +2,7 @@ package com.ttadak.section.implement;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.awaitility.Awaitility.await;
 
 import com.ttadak.material.domain.DraftSection;
 import com.ttadak.material.domain.FailureReason;
@@ -20,8 +21,14 @@ import com.ttadak.shared.Covers;
 import com.ttadak.shared.IntegrationTest;
 import com.ttadak.shared.error.CustomException;
 import com.ttadak.shared.error.ErrorCode;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -30,6 +37,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.event.ApplicationEvents;
 import org.springframework.test.context.event.RecordApplicationEvents;
+import org.springframework.transaction.support.TransactionTemplate;
 
 @RequiredArgsConstructor
 @IntegrationTest
@@ -47,6 +55,7 @@ class DraftManagerTest {
     private final MaterialRepository materialRepository;
     private final MaterialContentRepository materialContentRepository;
     private final JdbcTemplate jdbcTemplate;
+    private final TransactionTemplate transactionTemplate;
 
     @Covers({"84:AC-1", "286:AC-4"})
     @ParameterizedTest(name = "{0}이면 {1}")
@@ -366,6 +375,56 @@ class DraftManagerTest {
             assertThat(material.getProcessingStatus()).isEqualTo(ProcessingStatus.SPLITTING);
             assertThat(material.getFailureReason()).isNull();
         });
+    }
+
+    @Covers("R-MAT-6")
+    @Test
+    void 회차_나누기의_결과를_저장하는_중에_멈춘_회차_나누기를_정리해도_저장한_결과의_처리_상태가_그대로다() throws Exception {
+        LocalDateTime requestedAt = LocalDateTime.now().minusMinutes(4);
+        Long materialId = splittingMaterialUpdatedAt(requestedAt);
+        Draft draft = Draft.unsplit("한국사 핵심정리", "신석기 시대 사람들은 간석기를 쓰며...");
+        var saved = new CountDownLatch(1);
+        var commit = new CountDownLatch(1);
+
+        try (ExecutorService executor = Executors.newFixedThreadPool(2)) {
+            Future<?> completion = executor.submit(() -> transactionTemplate.executeWithoutResult(status -> {
+                draftManager.complete(materialId, draft, requestedAt);
+                saved.countDown();
+                awaitQuietly(commit);
+            }));
+            Future<?> cleanup;
+            try {
+                assertThat(saved.await(5, TimeUnit.SECONDS)).isTrue();
+                cleanup = executor.submit(() -> draftManager.failStuckSplits(requestedAt.plusSeconds(301)));
+                await().atMost(Duration.ofSeconds(5)).until(this::isWaitingForLock);
+            } finally {
+                commit.countDown();
+            }
+            completion.get(5, TimeUnit.SECONDS);
+            cleanup.get(5, TimeUnit.SECONDS);
+        }
+
+        assertThat(materialRepository.findById(materialId)).get().satisfies(material -> {
+            assertThat(material.getProcessingStatus()).isEqualTo(ProcessingStatus.DRAFT);
+            assertThat(material.getFailureReason()).isNull();
+        });
+    }
+
+    private boolean isWaitingForLock() {
+        Integer waitingCount = jdbcTemplate.queryForObject(
+            "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'",
+            Integer.class
+        );
+
+        return waitingCount > 0;
+    }
+
+    private static void awaitQuietly(CountDownLatch latch) {
+        try {
+            latch.await(10, TimeUnit.SECONDS);
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     private Long splittingMaterialUpdatedAt(LocalDateTime updatedAt) {
