@@ -221,7 +221,7 @@ TDS.pages = {
   /* ---------- Components ---------- */
   'components-overview': {
     title: 'Components', kind: 'overview',
-    description: '여러 화면이 함께 쓰는 공용 컴포넌트예요. 한 화면에서만 쓰는 부품은 그 화면에서 만들어요.',
+    description: '여러 화면이 함께 쓰는 공용 컴포넌트와, 한 기능에서만 쓰는 서비스 컴포넌트예요. 모두 "현행만"에서 시작해요.',
   },
   'figma-sets': {
     title: 'Figma Sets',
@@ -260,11 +260,12 @@ TDS.pages = {
 };
 
 /* 컴포넌트 페이지는 data/components.js 에서 만들어요 */
-(TDS.codeComponents || []).forEach((c) => {
+(TDS.codeComponents || []).concat(TDS.serviceComponents || []).forEach((c) => {
   TDS.pages[c.id] = {
     title: c.name,
+    navLabel: c.ko ? c.name + ' · ' + c.ko : undefined,
     description: c.summary,
     design: 'currentOnly', code: 'applied',
-    origin: UI_SRC,
+    origin: c.group === 'service' ? 'client/src/' + c.file.split(' · ')[0] : UI_SRC,
   };
 });

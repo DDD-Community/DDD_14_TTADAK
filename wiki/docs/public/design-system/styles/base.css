@@ -569,3 +569,4 @@ a.doc-card:hover .doc-card__thumb { background: #eaecef; }
 .screen-table tr.group a { color: inherit; text-decoration: underline; text-decoration-color: var(--c-line-strong); text-underline-offset: 3px; }
 .icon-library__item code { overflow-wrap: anywhere; }
 .scene-sample__stage .scene-trace { width: 140px; } /* 빛(48px 번짐)이 칸 안에 보이도록 */
+.prose h3.h3 { margin-top: var(--s6); margin-bottom: var(--s2); font-size: var(--t-ui); line-height: var(--t-ui-lh); }
