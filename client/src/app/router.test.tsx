@@ -11,6 +11,7 @@ import { useAuthStore } from '@/features/auth';
 import { getLoginMockHandler } from '@/shared/api/generated/auth/auth.msw';
 import { getGetMyProfileMockHandler } from '@/shared/api/generated/member/member.msw';
 import { server } from '@/test/server';
+import { markTutorialSeen } from '@/shared/lib/tutorialSeen';
 
 const homeState = vi.hoisted(() => ({ shouldThrow: false }));
 
@@ -81,6 +82,8 @@ describe('router', () => {
 
   it('시작 화면에서 샘플로 체험하기를 누르면 로그인 없이 샘플 따라 쓰기를 연다', async () => {
     const user = userEvent.setup();
+    // 처음 안내가 떠 있으면 뒤 화면이 예시 판이라 샘플 회차 제목이 보이지 않는다
+    markTutorialSeen('sample-trace');
     const router = renderAt('/');
 
     await user.click(await screen.findByRole('link', { name: '샘플로 체험하기' }));

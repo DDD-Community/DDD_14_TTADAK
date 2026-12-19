@@ -2,6 +2,7 @@ package com.ttadak.section.implement;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.awaitility.Awaitility.await;
 
 import com.ttadak.material.domain.DraftSection;
 import com.ttadak.material.domain.FailureReason;
@@ -20,8 +21,14 @@ import com.ttadak.shared.Covers;
 import com.ttadak.shared.IntegrationTest;
 import com.ttadak.shared.error.CustomException;
 import com.ttadak.shared.error.ErrorCode;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -30,6 +37,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.event.ApplicationEvents;
 import org.springframework.test.context.event.RecordApplicationEvents;
+import org.springframework.transaction.support.TransactionTemplate;
 
 @RequiredArgsConstructor
 @IntegrationTest
@@ -47,14 +55,15 @@ class DraftManagerTest {
     private final MaterialRepository materialRepository;
     private final MaterialContentRepository materialContentRepository;
     private final JdbcTemplate jdbcTemplate;
+    private final TransactionTemplate transactionTemplate;
 
-    @Covers("84:AC-1")
+    @Covers({"84:AC-1", "286:AC-4"})
     @ParameterizedTest(name = "{0}이면 {1}")
     @CsvSource({
         "AUTO, SPLITTING",
         "NONE, REFINING"
     })
-    void 회원이_초안이_있는_자료를_다시_나누면_나누기_방식에_맞는_처리_상태가_되고_자료와_나누기_방식을_담은_다시_나누기_이벤트가_나간다(
+    void 회원이_초안이_있는_자료를_다시_나누면_나누기_방식에_맞는_처리_상태가_되고_자료와_나누기_방식과_요청한_시각을_담은_다시_나누기_이벤트가_나간다(
         SplitMethod splitMethod,
         ProcessingStatus expectedStatus,
         ApplicationEvents events
@@ -66,12 +75,17 @@ class DraftManagerTest {
                 .create()
         );
 
+        LocalDateTime before = LocalDateTime.now();
+
         Material resplit = draftManager.startResplit(MEMBER_ID, material.getId(), splitMethod);
 
+        LocalDateTime after = LocalDateTime.now();
         assertThat(resplit.getProcessingStatus()).isEqualTo(expectedStatus);
-        assertThat(events.stream(ResplitStartedEvent.class)).containsExactly(
-            new ResplitStartedEvent(material.getId(), splitMethod)
-        );
+        assertThat(events.stream(ResplitStartedEvent.class)).singleElement().satisfies(event -> {
+            assertThat(event.materialId()).isEqualTo(material.getId());
+            assertThat(event.splitMethod()).isEqualTo(splitMethod);
+            assertThat(event.requestedAt()).isBetween(before, after);
+        });
     }
 
     @Covers("84:AC-3")
@@ -160,7 +174,7 @@ class DraftManagerTest {
     void 앞의_초안이_있는_자료의_회차_나누기가_실패하면_초안이_그대로이고_DRAFT와_SPLIT_FAILED가_된다() {
         Long materialId = splittingMaterialWithDraftUpdatedAt(NOW, DRAFT);
 
-        draftManager.fail(materialId);
+        draftManager.fail(materialId, LocalDateTime.now());
 
         assertThat(materialRepository.findById(materialId)).get().satisfies(material -> {
             assertThat(material.getProcessingStatus()).isEqualTo(ProcessingStatus.DRAFT);
@@ -287,7 +301,7 @@ class DraftManagerTest {
         materialManager.delete(MEMBER_ID, materialId, NOW);
         Draft newDraft = Draft.unsplit("한국사 핵심정리", "신석기 시대 사람들은 간석기를 쓰며...");
 
-        draftManager.complete(materialId, newDraft);
+        draftManager.complete(materialId, newDraft, LocalDateTime.now());
 
         assertThat(materialRepository.findById(materialId)).get().satisfies(material -> {
             assertThat(material.isDeleted()).isTrue();
@@ -305,7 +319,7 @@ class DraftManagerTest {
         Long materialId = splittingMaterialWithDraftUpdatedAt(NOW, DRAFT);
         materialManager.delete(MEMBER_ID, materialId, NOW);
 
-        draftManager.fail(materialId);
+        draftManager.fail(materialId, LocalDateTime.now());
 
         assertThat(materialRepository.findById(materialId)).get().satisfies(material -> {
             assertThat(material.isDeleted()).isTrue();
@@ -316,6 +330,101 @@ class DraftManagerTest {
             assertThat(content.isDeleted()).isTrue();
             assertThat(content.getDraft()).isEqualTo(DRAFT);
         });
+    }
+
+    @Covers({"286:AC-4", "R-MAT-6"})
+    @Test
+    void 요청한_지_5분_안에_끝난_회차_나누기의_결과는_저장하고_DRAFT가_된다() {
+        Long materialId = splittingMaterialWithDraftUpdatedAt(NOW, DRAFT);
+        Draft newDraft = Draft.unsplit("한국사 핵심정리", "신석기 시대 사람들은 간석기를 쓰며...");
+
+        draftManager.complete(materialId, newDraft, LocalDateTime.now().minusMinutes(4));
+
+        assertThat(materialRepository.findById(materialId)).get()
+            .extracting(Material::getProcessingStatus)
+            .isEqualTo(ProcessingStatus.DRAFT);
+        assertThat(materialContentRepository.findAll()).singleElement()
+            .extracting(MaterialContent::getDraft)
+            .isNotEqualTo(DRAFT);
+    }
+
+    @Covers({"286:AC-1", "286:AC-3"})
+    @Test
+    void 요청한_지_5분을_넘긴_앞의_나누기가_성공으로_끝나면_처리_상태는_나누는_중이고_초안이_그대로다() {
+        Long materialId = splittingMaterialWithDraftUpdatedAt(NOW, DRAFT);
+        Draft lateDraft = Draft.unsplit("한국사 핵심정리", "신석기 시대 사람들은 간석기를 쓰며...");
+
+        draftManager.complete(materialId, lateDraft, LocalDateTime.now().minusMinutes(6));
+
+        assertThat(materialRepository.findById(materialId)).get()
+            .extracting(Material::getProcessingStatus)
+            .isEqualTo(ProcessingStatus.SPLITTING);
+        assertThat(materialContentRepository.findAll()).singleElement()
+            .extracting(MaterialContent::getDraft)
+            .isEqualTo(DRAFT);
+    }
+
+    @Covers({"286:AC-2", "286:AC-3"})
+    @Test
+    void 요청한_지_5분을_넘긴_앞의_나누기가_실패로_끝나면_처리_상태는_나누는_중이고_실패_이유가_없다() {
+        Long materialId = splittingMaterialWithDraftUpdatedAt(NOW, DRAFT);
+
+        draftManager.fail(materialId, LocalDateTime.now().minusMinutes(6));
+
+        assertThat(materialRepository.findById(materialId)).get().satisfies(material -> {
+            assertThat(material.getProcessingStatus()).isEqualTo(ProcessingStatus.SPLITTING);
+            assertThat(material.getFailureReason()).isNull();
+        });
+    }
+
+    @Covers("R-MAT-6")
+    @Test
+    void 회차_나누기의_결과를_저장하는_중에_멈춘_회차_나누기를_정리해도_저장한_결과의_처리_상태가_그대로다() throws Exception {
+        LocalDateTime requestedAt = LocalDateTime.now().minusMinutes(4);
+        Long materialId = splittingMaterialUpdatedAt(requestedAt);
+        Draft draft = Draft.unsplit("한국사 핵심정리", "신석기 시대 사람들은 간석기를 쓰며...");
+        var saved = new CountDownLatch(1);
+        var commit = new CountDownLatch(1);
+
+        try (ExecutorService executor = Executors.newFixedThreadPool(2)) {
+            Future<?> completion = executor.submit(() -> transactionTemplate.executeWithoutResult(status -> {
+                draftManager.complete(materialId, draft, requestedAt);
+                saved.countDown();
+                awaitQuietly(commit);
+            }));
+            Future<?> cleanup;
+            try {
+                assertThat(saved.await(5, TimeUnit.SECONDS)).isTrue();
+                cleanup = executor.submit(() -> draftManager.failStuckSplits(requestedAt.plusSeconds(301)));
+                await().atMost(Duration.ofSeconds(5)).until(this::isWaitingForLock);
+            } finally {
+                commit.countDown();
+            }
+            completion.get(5, TimeUnit.SECONDS);
+            cleanup.get(5, TimeUnit.SECONDS);
+        }
+
+        assertThat(materialRepository.findById(materialId)).get().satisfies(material -> {
+            assertThat(material.getProcessingStatus()).isEqualTo(ProcessingStatus.DRAFT);
+            assertThat(material.getFailureReason()).isNull();
+        });
+    }
+
+    private boolean isWaitingForLock() {
+        Integer waitingCount = jdbcTemplate.queryForObject(
+            "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'",
+            Integer.class
+        );
+
+        return waitingCount > 0;
+    }
+
+    private static void awaitQuietly(CountDownLatch latch) {
+        try {
+            latch.await(10, TimeUnit.SECONDS);
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     private Long splittingMaterialUpdatedAt(LocalDateTime updatedAt) {

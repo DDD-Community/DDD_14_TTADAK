@@ -5,6 +5,8 @@ info:
     DDD 14기 타닥 프로젝트 1사이클 API 명세서.
 
     모든 응답의 헤더 `X-Trace-Id`에 요청마다 다른 요청 식별자가 있다. 허용한 출처의 브라우저 코드가 읽을 수 있다. 오류를 문의할 때 이 값을 함께 알린다.
+
+    모든 시각은 시간대 표시(Z, +09:00)가 없는 한국 시간(KST)이다. 예: `2026-12-11T21:30:05`
   version: 0.1.0
   contact:
     name: DDD 14기 타닥 팀
@@ -113,7 +115,7 @@ components:
     FailureReason:
       type: string
       enum: [TOO_SHORT, TOO_LONG, ENCODING_FAILED, SCANNED_PDF, ENCRYPTED_PDF, EXTRACTION_FAILED, CONTENT_TOO_LARGE, SPLIT_FAILED]
-      description: "TOO_SHORT: 30자 미만 | TOO_LONG: 100,000자 초과 | ENCODING_FAILED: 글자 인코딩 판별 실패 | SCANNED_PDF: 스캔 PDF | ENCRYPTED_PDF: 암호 걸린 PDF | EXTRACTION_FAILED: 그 밖의 글 뽑기 실패 | CONTENT_TOO_LARGE: 압축을 풀면 너무 커지는 파일(docx 하나를 푼 크기 30MB 초과, PDF 하나의 쪽 내용을 푼 크기 100MB 초과나 넣은 글꼴을 푼 크기 30MB 초과나 객체 스트림과 xref 스트림을 푼 크기의 합계 10MB 초과)나 쪽이 2,000쪽을 넘는 PDF | SPLIT_FAILED: 회차 나누기 실패"
+      description: "TOO_SHORT: 30자 미만 | TOO_LONG: 100,000자 초과 | ENCODING_FAILED: 글자 인코딩 판별 실패 | SCANNED_PDF: 스캔 PDF | ENCRYPTED_PDF: 암호 걸린 PDF | EXTRACTION_FAILED: 그 밖의 글 뽑기 실패 | CONTENT_TOO_LARGE: 압축을 풀면 너무 커지는 파일(docx 하나를 푼 크기 30MB 초과, PDF 하나의 쪽 내용을 푼 크기 100MB 초과나 넣은 글꼴을 푼 크기 30MB 초과나 객체 스트림과 xref 스트림을 푼 크기의 합계 10MB 초과)나 쪽이 2,000쪽을 넘거나 글자가 2,000,000개를 넘거나 한 쪽의 글자가 100,000개를 넘는 PDF, 자동 번호 하나의 글자가 100자를 넘는 docx | SPLIT_FAILED: 회차 나누기 실패"
 
     ConsentType:
       type: string
@@ -187,12 +189,10 @@ components:
           description: 카드의 버튼 이름
         lastStudiedAt:
           type: string
-          format: date-time
           nullable: true
           description: 최근 학습 시각. 서버가 이 자료의 문장 기록을 마지막으로 남긴 시각이고, 브라우저가 보낸 문장을 마친 시각(completedAt)이 아니다. 문장 기록과 따로 저장해, 드물게 마지막 문장 기록의 시각이 빠진다. 필사한 적이 없으면 null
         createdAt:
           type: string
-          format: date-time
           description: 자료를 넣은 시각
 
 
@@ -384,7 +384,6 @@ components:
           example: GOOGLE
         createdAt:
           type: string
-          format: date-time
 
   responses:
     BadRequest:
@@ -575,7 +574,7 @@ paths:
         정렬(sort):
         - RECENTLY_STUDIED(기본값): 최근 학습 시각(lastStudiedAt)이 늦은 자료가 먼저다. 필사한 적이 없는 자료는 넣은 시각(createdAt)으로 견준다.
         - RECENTLY_ADDED: 넣은 시각(createdAt)이 늦은 자료가 먼저다.
-        - TITLE: 자료 이름(title)의 오름차순이다.
+        - TITLE: 자료 이름(title)의 오름차순이다. 숫자, 한글, 영문의 차례이고 이름 속 숫자는 크기순이다.
 
         목록에 오는 자료:
         - 글 뽑는 중(EXTRACTING)인 자료와 글 뽑기에 실패한 자료는 오지 않는다.
@@ -685,7 +684,7 @@ paths:
         올리기 전에 화면이 거를 수 있는 것과 202 뒤에만 아는 것:
         - 확장자, 파일 개수, 파일 크기(20 × 1,024 × 1,024바이트)는 화면이 올리기 전에 거를 수 있다. 서버도 같은 기준으로 400을 돌려준다.
         - 파일의 내용을 읽어야 아는 실패는 202 뒤의 처리 상태 조회에서 FAILED와 failureReason으로만 알 수 있다. 화면이 미리 거르지 못한다.
-        - 예: txt·md의 글자 인코딩을 판별하지 못함(ENCODING_FAILED), docx가 손상됐거나 암호가 걸림(EXTRACTION_FAILED), docx를 풀면 30MB를 넘음(CONTENT_TOO_LARGE), PDF의 쪽 내용을 풀면 100MB를 넘거나 넣은 글꼴을 풀면 30MB를 넘거나 객체 스트림과 xref 스트림을 풀면 합계가 10MB를 넘거나 쪽이 2,000쪽을 넘음(CONTENT_TOO_LARGE). 그림이 많은 docx는 20MB보다 작아도 CONTENT_TOO_LARGE가 된다.
+        - 예: txt·md의 글자 인코딩을 판별하지 못함(ENCODING_FAILED), docx가 손상됐거나 암호가 걸림(EXTRACTION_FAILED), docx를 풀면 30MB를 넘음(CONTENT_TOO_LARGE), PDF의 쪽 내용을 풀면 100MB를 넘거나 넣은 글꼴을 풀면 30MB를 넘거나 객체 스트림과 xref 스트림을 풀면 합계가 10MB를 넘거나 쪽이 2,000쪽을 넘음(CONTENT_TOO_LARGE), PDF의 글자가 2,000,000개를 넘거나 한 쪽의 글자가 100,000개를 넘거나 docx의 자동 번호 하나의 글자가 100자를 넘음(CONTENT_TOO_LARGE). 그림이 많은 docx는 20MB보다 작아도 CONTENT_TOO_LARGE가 된다.
         - 파일 하나라도 글 뽑기에 실패하면 자료 전체가 FAILED다.
       operationId: uploadMaterial
       security:
@@ -1170,7 +1169,7 @@ paths:
 
         서버가 하는 일:
         - 받은 목록으로 회차를 만든다. 초안의 값은 쓰지 않는다. 회차의 sectionId는 이때 정해진다.
-        - 제목과 키워드는 앞뒤 공백을 지운 뒤에 검사하고 저장한다. 글은 받은 그대로 저장한다.
+        - 제목과 키워드는 앞뒤 공백을 지운 뒤에 검사하고 저장한다. 글은 NUL 문자(U+0000)만 빼고 받은 그대로 저장한다.
         - 글자 수와 예상 시간은 받은 글로 계산한다.
         - 확정하면 서버가 회차마다 문장을 만든다. 빈칸은 1사이클에 만들지 않는다.
         - 규칙을 어긴 곳이 여럿이어도 처음 찾은 하나만 알린다.
@@ -1686,8 +1685,7 @@ paths:
                   description: 쓴 시간(초). 첫 키부터 일치까지이고, 키 사이 30초가 넘는 간격은 뺀다(LOG-911)
                 completedAt:
                   type: string
-                  format: date-time
-                  description: 문장을 마친 시각. 다시 보낼 때도 처음 마친 시각이다
+                  description: 문장을 마친 시각. 다시 보낼 때도 처음 마친 시각이다. 시간대 표시(Z, +09:00)가 없는 한국 시간(KST)만 받는다
             example:
               sentenceId: 9003
               firstCorrectCount: 15
@@ -1717,7 +1715,9 @@ paths:
                     resumeSeq: null
                 error: null
         '400':
-          description: 필수 값이 없거나 범위를 벗어남, firstCorrectCount가 이 문장의 칸 수보다 큼 (DEFAULT_VALIDATION_FAILED)
+          description: |
+            - 필수 값이 없거나 범위를 벗어남, firstCorrectCount가 이 문장의 칸 수보다 큼 (DEFAULT_VALIDATION_FAILED)
+            - 본문을 읽을 수 없음. completedAt에 시간대 표시가 붙은 요청도 같다 (DEFAULT_MALFORMED_REQUEST)
           content:
             application/json:
               schema:
@@ -1734,6 +1734,7 @@ paths:
           description: |
             - 끝낸 판에 온 새 문장의 기록 (STUDY_RECORD_NOT_IN_PROGRESS). 기록을 버린다. 이미 기록이 있는 문장이면 409가 아니라 200이다
             - 칸 수를 남기지 않은 판 (STUDY_CELL_COUNTS_NOT_RECORDED)
+            - 저장 요청이 몰림 (STUDY_RECORD_BUSY). 기록이 남지 않는다. 브라우저는 버리지 않고 잠시 뒤 같은 값으로 다시 보낸다
           content:
             application/json:
               schema:

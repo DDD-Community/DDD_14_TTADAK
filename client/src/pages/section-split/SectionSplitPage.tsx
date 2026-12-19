@@ -88,8 +88,8 @@ export const SectionSplitPage = ({ materialId }: SectionSplitPageProps) => {
           <Icon src={iconCircleAlert} className="text-brand" />
         </span>
       ),
-      // Figma 3.2.1의 둘째 줄 "고친 글자는 남아요."는 쓰지 않는다. 글자 고치기를 1사이클에서 뺐다
-      // (client/docs/plans/2026-12-11-upload-section-split-plan.md, 12/13 결정). 글자 고치기가 생기면 되살린다.
+      // Figma 3.2.1의 둘째 줄 "고친 글자는 남아요."는 쓰지 않는다. 서버가 원문으로 다시 나눠 고친 글자가 사라지기 때문이다
+      // (client/docs/plans/2026-12-11-upload-section-split-plan.md, 12/15). 서버가 고친 글자를 지키게 되면 되살린다.
       description: '바꾼 순서와 수정한 제목이 모두 사라져요.',
       cancelLabel: '취소',
       confirmLabel: '전체 다시 나누기',

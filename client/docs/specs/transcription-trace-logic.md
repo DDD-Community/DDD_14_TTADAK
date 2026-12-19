@@ -57,9 +57,11 @@ features/transcription/
   model/recall/
     recall.ts             백지 판: 문장별 친 글·이동·원문 보기    (LOG-1001·1002·1004)
     compare.ts            백지 비교: 어절 편집 거리·오답 노트     (LOG-1006–1008)
+    preview.ts            처음 안내 뒤에 보일 고정 예시 판        (실제 step으로 커서 앞까지 친다)
   hooks/
     useTranscription.ts   transcription step을 돌리고 이펙트를 핸들러로 나눔
     useTypingInput.ts     숨긴 input의 DOM 이벤트 → 액션
+    useScreenTutorial.ts  처음 안내 열고 닫기, data-tutorial 이름 → 강조할 요소
 ```
 
 - feature 이름은 `transcription`(필사)이다. 따라 쓰기는 서버 `Activity`의 `TRACE`라서 하위 폴더 이름을 `trace`로 둔다.
@@ -285,3 +287,4 @@ LOG-910의 보내기와 다시 보내기는 이 모듈 범위가 아니다. 따�
 - 2026-12-14: 화면을 붙이며 `remainingCount`, `TraceBoard`·`useTraceStudyQuery`를 공개하고, 원문을 그대로 보이며 칸을 칠하기 위한 `toTargetSegments`(원문 조각 ↔ 칠 글)를 `target.ts`에 더함.
 - 2026-12-19: 빈칸 필사가 같은 모델을 쓰도록 `blanks`와 `model/blank/` 추가, 이름 유지 결정([ADR 0011](../adr/0011-transcription-steps-share-model.md)).
 - 2026-12-19: 백지 모델 `model/recall/`(판 reducer, 어절 비교) 추가. 백지는 따라 쓰기 판·입력을 쓰지 않는다([ADR 0011](../adr/0011-transcription-steps-share-model.md)).
+- 2026-12-19: `preview.ts`(`previewTranscription`)와 `useScreenTutorial` 추가(#308). 예시 판은 커서 앞 문장을 칠 글 그대로, 커서 문장은 `toTarget(원문 앞부분)`을 실제 step에 넣어 만든다.

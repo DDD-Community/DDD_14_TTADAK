@@ -1,16 +1,21 @@
 package com.ttadak.material.implement;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.ttadak.material.domain.FailureReason;
 import com.ttadak.material.domain.FileFormat;
 import com.ttadak.material.fixture.PdfBytesFixture;
 import com.ttadak.material.fixture.PdfFixture;
+import com.ttadak.material.fixture.PdfFixture.PageWriter;
 import com.ttadak.shared.Covers;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.Arrays;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
 import org.apache.pdfbox.cos.COSName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -37,6 +42,92 @@ class PdfExtractorTest {
     @Test
     void pdf를_맡는다() {
         assertThat(pdfExtractor.formats()).containsExactly(FileFormat.PDF);
+    }
+
+    /** 같은 자리에 겹쳐 그려 원문에는 한 번만 남는 글자도 센다. 한 쪽은 한도 안이고 파일의 합계가 넘는다. */
+    @Covers("288:AC-6")
+    @Test
+    void PDF의_글자가_2000000개를_넘으면_너무_큰_파일이다() {
+        PdfFixture fixture = PdfFixture.pdf();
+        for (int page = 0; page < 20; page++) {
+            fixture.page(PdfExtractorTest::drawLettersUpToPageLimit);
+        }
+        byte[] content = fixture.page(page -> page.text(72, 72, "J"))
+            .create();
+
+        assertThatThrownBy(() -> pdfExtractor.extract(content)).isInstanceOf(UnextractableFileException.class)
+            .hasFieldOrPropertyWithValue("reason", FailureReason.CONTENT_TOO_LARGE);
+    }
+
+    @Covers("288:AC-10")
+    @Test
+    void 쪽마다_100000개면_합계가_100000개를_넘어도_글을_뽑는다() {
+        byte[] content = PdfFixture.pdf()
+            .page(PdfExtractorTest::drawLettersUpToPageLimit)
+            .page(PdfExtractorTest::drawLettersUpToPageLimit)
+            .create();
+
+        assertThatCode(() -> pdfExtractor.extract(content)).doesNotThrowAnyException();
+    }
+
+    @Covers("288:AC-11")
+    @Test
+    void PDF의_한_쪽의_글자가_100000개를_넘으면_너무_큰_파일이다() {
+        byte[] content = PdfFixture.pdf()
+            .page(page -> {
+                drawLettersUpToPageLimit(page);
+                page.text(72, 72, "J");
+            })
+            .create();
+
+        assertThatThrownBy(() -> pdfExtractor.extract(content)).isInstanceOf(UnextractableFileException.class)
+            .hasFieldOrPropertyWithValue("reason", FailureReason.CONTENT_TOO_LARGE);
+    }
+
+    private static void drawLettersUpToPageLimit(PageWriter page) {
+        for (int time = 0; time < 100; time++) {
+            page.text(72, 72, "J".repeat(1_000));
+        }
+    }
+
+    /** 시간을 재는 함수가 부를 때마다 61초씩 흘러, 쪽을 읽는 첫 확인에서 60초를 넘는다. */
+    @Covers("288:AC-8")
+    @Test
+    void 쪽을_읽는_동안_60초를_넘으면_파일의_문제가_아닌_실패로_멈춘다() {
+        AtomicLong clock = new AtomicLong();
+        PdfExtractor slowExtractor = new PdfExtractor(
+            new PdfStructureCounter(),
+            new PdfPageCounter(),
+            new PdfSizeCounter(),
+            new PdfPageParser(),
+            new PdfPageMarginRemover(),
+            () -> clock.getAndAdd(Duration.ofSeconds(61).toNanos())
+        );
+        byte[] content = PdfFixture.pdf()
+            .page(page -> page.text(72, 72, LINE))
+            .create();
+
+        assertThatThrownBy(() -> slowExtractor.extract(content)).isInstanceOf(PdfReadTimeoutException.class);
+    }
+
+    /** 시간을 재는 함수가 열 번째 확인까지 0초를 주고 그 뒤에 61초를 줘, 쪽을 읽는 중간에 60초를 넘는다. */
+    @Covers("288:AC-8")
+    @Test
+    void 쪽을_읽는_중간에_60초를_넘으면_그_쪽에서_멈춘다() {
+        AtomicInteger checks = new AtomicInteger();
+        PdfExtractor slowExtractor = new PdfExtractor(
+            new PdfStructureCounter(),
+            new PdfPageCounter(),
+            new PdfSizeCounter(),
+            new PdfPageParser(),
+            new PdfPageMarginRemover(),
+            () -> checks.incrementAndGet() > 10 ? Duration.ofSeconds(61).toNanos() : 0
+        );
+        byte[] content = PdfFixture.pdf()
+            .page(page -> page.text(72, 72, LINE))
+            .create();
+
+        assertThatThrownBy(() -> slowExtractor.extract(content)).isInstanceOf(PdfReadTimeoutException.class);
     }
 
     @Covers("56:AC-12")
@@ -291,6 +382,18 @@ class PdfExtractorTest {
         String text = pdfExtractor.extract(content);
 
         assertThat(text).isEqualTo("J".repeat(95) + "Leaf");
+    }
+
+    @Covers("R-MAT-14")
+    @Test
+    void NUL_문자는_지운_뒤에_글자_수를_세어_NUL_문자만_있는_PDF는_스캔_PDF로_실패한다() {
+        byte[] content = PdfFixture.pdf()
+            .page(page -> page.text(72, 100, "X".repeat(60)))
+            .nulLetter('X')
+            .create();
+
+        assertThatThrownBy(() -> pdfExtractor.extract(content)).isInstanceOf(UnextractableFileException.class)
+            .hasFieldOrPropertyWithValue("reason", FailureReason.SCANNED_PDF);
     }
 
     @Covers("56:AC-7")

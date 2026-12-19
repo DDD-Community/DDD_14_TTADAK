@@ -2,6 +2,8 @@ package com.ttadak.section.listener;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
@@ -17,12 +19,15 @@ import com.ttadak.material.fixture.MaterialContentFixture;
 import com.ttadak.material.fixture.MaterialFixture;
 import com.ttadak.material.infrastructure.MaterialContentRepository;
 import com.ttadak.material.infrastructure.MaterialRepository;
+import com.ttadak.section.application.SectionService;
+import com.ttadak.section.domain.SplitMethod;
 import com.ttadak.section.implement.SplitSection;
 import com.ttadak.shared.AsyncIntegrationTest;
 import com.ttadak.shared.Covers;
 import com.ttadak.shared.FakeSectionSplitter;
 import com.ttadak.shared.error.AsyncExceptionHandler;
 import java.time.Duration;
+import java.time.LocalDateTime;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.AfterEach;
@@ -71,7 +76,7 @@ class MaterialExtractedListenerTest {
         sectionSplitter.willAnswer(List.of(new SplitSection("선사 시대", List.of("뗀석기"), SOURCE_TEXT)));
 
         transactionTemplate.executeWithoutResult(
-            status -> eventPublisher.publishEvent(new MaterialExtractedEvent(materialId))
+            status -> eventPublisher.publishEvent(new MaterialExtractedEvent(materialId, LocalDateTime.now()))
         );
 
         await().atMost(Duration.ofSeconds(5))
@@ -93,7 +98,7 @@ class MaterialExtractedListenerTest {
         sectionSplitter.willAnswer(List.of(new SplitSection("선사 시대", List.of("뗀석기"), SOURCE_TEXT)));
 
         transactionTemplate.executeWithoutResult(
-            status -> eventPublisher.publishEvent(new MaterialExtractedEvent(materialId))
+            status -> eventPublisher.publishEvent(new MaterialExtractedEvent(materialId, LocalDateTime.now()))
         );
 
         await().atMost(Duration.ofSeconds(5))
@@ -112,9 +117,9 @@ class MaterialExtractedListenerTest {
         Long materialId = material.getId();
         jdbcTemplate.update("UPDATE material SET processing_status = 'SPLITTING' WHERE id = ?", materialId);
 
-        transactionTemplate.executeWithoutResult(
-            status -> eventPublisher.publishEvent(new MaterialExtractedEvent(materialId))
-        );
+        var extractedEvent = new MaterialExtractedEvent(materialId, LocalDateTime.now());
+
+        transactionTemplate.executeWithoutResult(status -> eventPublisher.publishEvent(extractedEvent));
 
         await().atMost(Duration.ofSeconds(5))
             .untilAsserted(
@@ -124,10 +129,21 @@ class MaterialExtractedListenerTest {
                         "code=DEFAULT_INTERNAL_ERROR",
                         "message=자료 본문 없음 - materialId=" + materialId + ",",
                         "method=MaterialExtractedListener.splitDraft",
-                        "params=[MaterialExtractedEvent[materialId=" + materialId + "]]"
+                        "params=[" + extractedEvent + "]"
                     );
                 })
             );
+    }
+
+    @Covers("286:AC-5")
+    @Test
+    void 이벤트가_담은_요청한_시각으로_회차_나누기를_시작한다() {
+        SectionService sectionService = mock(SectionService.class);
+        LocalDateTime requestedAt = LocalDateTime.of(2026, 12, 18, 12, 0, 0);
+
+        new MaterialExtractedListener(sectionService).splitDraft(new MaterialExtractedEvent(1L, requestedAt));
+
+        verify(sectionService).splitDraft(1L, SplitMethod.AUTO, requestedAt);
     }
 
     private Long splittingMaterial() {

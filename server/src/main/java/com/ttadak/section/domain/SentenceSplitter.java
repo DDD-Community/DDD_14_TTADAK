@@ -282,12 +282,12 @@ public final class SentenceSplitter {
 
     /**
      * 자를 자리에서 20자 안의 가장 가까운 쉼표 뒤, 없으면 가장 가까운 공백. 돌려주는 자리의 시작은 앞 조각의 끝, 끝은 뒤 조각의 시작이다. 둘 다 없으면 null이다. 쉼표의 거리는 쉼표
-     * 뒤의 자리부터 센다.
+     * 뒤의 자리부터 센다. 숫자 안의 쉼표에서는 자르지 않는다.
      */
     private Span findCut(int pieceStart, int end, int target) {
         for (int distance = 0; distance <= MAX_COMMA_DISTANCE; distance++) {
             for (int cut : new int[]{target - distance, target + distance}) {
-                if (cut > pieceStart && cut < end && codePoints[cut - 1] == COMMA) {
+                if (cut > pieceStart && cut < end && codePoints[cut - 1] == COMMA && !isBetweenDigits(cut - 1)) {
                     return new Span(cut, cut);
                 }
             }
@@ -303,6 +303,13 @@ public final class SentenceSplitter {
         }
 
         return null;
+    }
+
+    private boolean isBetweenDigits(int comma) {
+        return comma > 0
+            && comma + 1 < codePoints.length
+            && Character.isDigit(codePoints[comma - 1])
+            && Character.isDigit(codePoints[comma + 1]);
     }
 
     /**

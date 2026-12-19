@@ -157,8 +157,9 @@ log-and-throw는 같은 예외를 로그로 남기고 다시 던지는 것이다
 ### 서비스와 구현 계층
 서비스의 책임과 트랜잭션을 여는 곳은 `docs/architecture.md`의 "계층의 책임"과 "트랜잭션"에 있다.
 
-- 의존을 생성자로 주입하는 클래스는 테스트 클래스를 포함해 `@RequiredArgsConstructor`를 **반드시** 써야 한다. 아래 줄의 클래스는 예외다. 로그는 `@Slf4j`로 남긴다.
+- 의존을 생성자로 주입하는 클래스는 테스트 클래스를 포함해 `@RequiredArgsConstructor`를 **반드시** 써야 한다. 아래 두 줄의 클래스는 예외다. 로그는 `@Slf4j`로 남긴다.
 - 주입받은 값을 바꿔 필드에 두는 클래스는 `@RequiredArgsConstructor` 대신 생성자를 직접 **쓸 수 있다**. 예: 설정 값을 가공해 필드에 두는 외부 연동 클래스, 포트를 받는 E2E 테스트.
+- 테스트가 바꿔 넣는 값을 생성자로 받는 클래스는 `@RequiredArgsConstructor` 대신 생성자를 직접 **쓸 수 있다**(2026-12-18 사용자 결정). 예: 시간을 재는 함수를 받는 생성자를 따로 두는 `PdfExtractor`.
 - 작업하는 사람은 응용 계층의 클래스 이름에 `UseCase`나 `Command` 접미사를 **절대** 붙여서는 안 된다.
 - 작업하는 사람은 응용 계층의 DTO를 record로 **반드시** 써야 한다.
 - 작업하는 사람은 응용 계층의 DTO에 `@Builder(access = AccessLevel.PRIVATE)`를 **반드시** 붙여야 한다. 정적 팩토리 메서드가 안에서 빌더를 쓴다.
@@ -218,7 +219,7 @@ return ApiResponse.success(MemberProfileResponse.from(member));
 도메인 객체는 도메인 계층의 클래스와 `BaseEntity`다. 코드의 시각은 `Asia/Seoul`의 `LocalDateTime`이고, 시간대는 전역 설정 한 곳에서 맞춘다.
 
 ### 마이그레이션
-운영과 테스트의 스키마는 Flyway가 `src/main/resources/db/migration/`의 파일로 만든다. 테스트 코드에만 있는 엔티티의 테이블은 `src/test/resources/db/migration/`의 파일로 만든다. 로컬 실행(`bootRun`)의 스키마는 JPA가 만든다.
+운영과 테스트의 스키마는 Flyway가 `src/main/resources/db/migration/`의 파일로 만든다. 테스트 코드에만 있는 엔티티의 테이블은 `src/test/resources/db/migration/`의 파일로 만든다. 로컬 실행(`bootRun`)의 스키마는 JPA가 만든다. JPA가 만들지 못하는 `material.title`의 정렬 규칙은 `application-local.yml`의 `spring.sql.init`이 마이그레이션 파일을 실행해 만든다.
 
 - 엔티티의 테이블 매핑을 바꾸면, 작업하는 사람은 같은 PR에 마이그레이션을 **반드시** 넣어야 한다(2026-12-15 사용자 결정).
 - 작업하는 사람은 새 마이그레이션 파일의 이름을 `V{yyyyMMddHHmm}__설명.sql`로 **반드시** 지어야 한다. 일시는 버전을 정하는 때의 KST다. 예: `V202612041520__add_section_keyword.sql`

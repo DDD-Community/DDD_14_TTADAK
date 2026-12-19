@@ -9,11 +9,12 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.Semaphore;
-import lombok.RequiredArgsConstructor;
+import java.util.function.LongSupplier;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.encryption.InvalidPasswordException;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /**
@@ -22,7 +23,6 @@ import org.springframework.stereotype.Component;
  */
 @Slf4j
 @Component
-@RequiredArgsConstructor
 public class PdfExtractor implements FileTextExtractor {
 
     private static final byte[] SIGNATURE = "%PDF-".getBytes(StandardCharsets.US_ASCII);
@@ -42,6 +42,41 @@ public class PdfExtractor implements FileTextExtractor {
     private final PdfPageMarginRemover pdfPageMarginRemover;
     // 빈이 하나라서 서버 하나의 PDF 글 뽑기를 함께 묶는다
     private final Semaphore permits = new Semaphore(MAX_CONCURRENT_EXTRACTIONS);
+    private final LongSupplier nanoTime;
+
+    @Autowired
+    public PdfExtractor(
+        PdfStructureCounter pdfStructureCounter,
+        PdfPageCounter pdfPageCounter,
+        PdfSizeCounter pdfSizeCounter,
+        PdfPageParser pdfPageParser,
+        PdfPageMarginRemover pdfPageMarginRemover
+    ) {
+        this(
+            pdfStructureCounter,
+            pdfPageCounter,
+            pdfSizeCounter,
+            pdfPageParser,
+            pdfPageMarginRemover,
+            System::nanoTime
+        );
+    }
+
+    PdfExtractor(
+        PdfStructureCounter pdfStructureCounter,
+        PdfPageCounter pdfPageCounter,
+        PdfSizeCounter pdfSizeCounter,
+        PdfPageParser pdfPageParser,
+        PdfPageMarginRemover pdfPageMarginRemover,
+        LongSupplier nanoTime
+    ) {
+        this.pdfStructureCounter = pdfStructureCounter;
+        this.pdfPageCounter = pdfPageCounter;
+        this.pdfSizeCounter = pdfSizeCounter;
+        this.pdfPageParser = pdfPageParser;
+        this.pdfPageMarginRemover = pdfPageMarginRemover;
+        this.nanoTime = nanoTime;
+    }
 
     @Override
     public Set<FileFormat> formats() {
@@ -50,8 +85,9 @@ public class PdfExtractor implements FileTextExtractor {
 
     /**
      * 파일의 문제로 글을 뽑지 못하면 {@link UnextractableFileException}을 던진다. 실패 이유는 열지 못하거나 쪽이 깨졌거나 글자가 깨졌거나 구조
-     * 스트림에 그림 압축 필터가 있으면 {@code EXTRACTION_FAILED}, 여는 데 암호가 필요하면 {@code ENCRYPTED_PDF}, 쪽 수나 풀어 읽는 양이 한도를 넘으면
-     * {@code CONTENT_TOO_LARGE}, 스캔 PDF면 {@code SCANNED_PDF}다. PDF 글 뽑기는 서버 하나에서 동시에 둘까지 돌고, 셋째부터는 앞의 것이 끝나기를
+     * 스트림에 그림 압축 필터가 있으면 {@code EXTRACTION_FAILED}, 여는 데 암호가 필요하면 {@code ENCRYPTED_PDF}, 쪽 수, 글자 수, 풀어 읽는 양이 한도를 넘으면
+     * {@code CONTENT_TOO_LARGE}, 스캔 PDF면 {@code SCANNED_PDF}다. 쪽을 읽는 동안 60초를 넘으면
+     * {@link PdfReadTimeoutException}을 던진다. PDF 글 뽑기는 서버 하나에서 동시에 둘까지 돌고, 셋째부터는 앞의 것이 끝나기를
      * 기다린다
      */
     @Override
@@ -66,6 +102,8 @@ public class PdfExtractor implements FileTextExtractor {
     }
 
     private String extractText(byte[] content) {
+        // 동시 실행 순서를 받은 뒤에 만들어, 기다린 시간은 세지 않는다 (288 AC-9)
+        PdfReadBudget budget = new PdfReadBudget(nanoTime);
         validateSignature(content);
         // 여는 단계에서 PDFBox가 푸는 스트림은 열기 전에 센다
         pdfStructureCounter.validate(content);
@@ -75,7 +113,7 @@ public class PdfExtractor implements FileTextExtractor {
             try {
                 pdfPageCounter.validate(document);
                 pdfSizeCounter.validate(document);
-                readPages(document, pages);
+                readPages(document, budget, pages);
                 return joinPages(pages);
             } finally {
                 logVerdict(document.getNumberOfPages(), pages);
@@ -128,8 +166,8 @@ public class PdfExtractor implements FileTextExtractor {
     }
 
     /** 읽은 쪽을 {@code pages}에 차례로 더한다. 줄은 NFC로 맞춘다. */
-    private void readPages(PDDocument document, List<PdfPage> pages) {
-        pdfPageParser.parse(document, page -> pages.add(page.normalized()));
+    private void readPages(PDDocument document, PdfReadBudget budget, List<PdfPage> pages) {
+        pdfPageParser.parse(document, budget, page -> pages.add(page.normalized()));
     }
 
     /** 공백을 뺀 글자 수가 쪽당 평균 50자 미만이면 스캔 PDF다. 쪽이 없는 PDF도 그렇다. */

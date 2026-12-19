@@ -19,7 +19,7 @@ public class MaterialExtractedListener {
     @Async
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void splitDraft(MaterialExtractedEvent event) {
-        sectionService.splitDraft(event.materialId(), SplitMethod.AUTO);
+        sectionService.splitDraft(event.materialId(), SplitMethod.AUTO, event.requestedAt());
     }
 
 }

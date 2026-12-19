@@ -21,6 +21,7 @@ import java.util.concurrent.Future;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.locks.LockSupport;
 import java.util.function.Consumer;
 import org.apache.pdfbox.pdmodel.PDDocument;
@@ -32,13 +33,15 @@ class PdfExtractorConcurrencyTest {
     private static final String LINE = "Photosynthesis converts light energy into chemical energy in plants.";
     private static final Duration WAIT = Duration.ofSeconds(5);
 
+    private final AtomicLong clock = new AtomicLong();
     private final HoldingPageParser pageParser = new HoldingPageParser();
     private final PdfExtractor pdfExtractor = new PdfExtractor(
         new PdfStructureCounter(),
         new PdfPageCounter(),
         new PdfSizeCounter(),
         pageParser,
-        new PdfPageMarginRemover()
+        new PdfPageMarginRemover(),
+        clock::get
     );
     private final ExecutorService executor = Executors.newFixedThreadPool(3);
     private final byte[] pdf = PdfFixture.pdf()
@@ -100,6 +103,27 @@ class PdfExtractorConcurrencyTest {
         assertThat(text).isEqualTo("첫째");
     }
 
+    /** 앞의 둘은 쪽을 읽기 전에 61초가 지나 시간을 넘는다. 셋째는 그 뒤에 순서를 받아 시간이 0초부터다. */
+    @Covers("288:AC-9")
+    @Test
+    void 동시_실행_순서를_60초_넘게_기다린_PDF도_글을_뽑는다() throws Exception {
+        for (int index = 0; index < 2; index++) {
+            executor.submit(() -> pdfExtractor.extract(pdf));
+        }
+        await().atMost(WAIT).until(() -> pageParser.reading.size() == 2);
+        List<Thread> threads = Collections.synchronizedList(new ArrayList<>());
+        Future<String> third = executor.submit(() -> {
+            threads.add(Thread.currentThread());
+            return pdfExtractor.extract(pdf);
+        });
+        await().atMost(WAIT).until(() -> waitingForPermit(threads).isPresent());
+
+        clock.set(Duration.ofSeconds(61).toNanos());
+        pageParser.releaseAll();
+
+        assertThat(third.get(WAIT.toSeconds(), TimeUnit.SECONDS)).isEqualTo(LINE);
+    }
+
     /** 쪽을 읽지 않고 허가를 기다리는 스레드. */
     private Optional<Thread> waitingForPermit(List<Thread> threads) {
         synchronized (threads) {
@@ -125,7 +149,7 @@ class PdfExtractorConcurrencyTest {
         private volatile int maxReading;
 
         @Override
-        void parse(PDDocument document, Consumer<PdfPage> pages) {
+        void parse(PDDocument document, PdfReadBudget budget, Consumer<PdfPage> pages) {
             reading.add(Thread.currentThread());
             synchronized (this) {
                 maxReading = Math.max(maxReading, reading.size());
@@ -136,7 +160,7 @@ class PdfExtractorConcurrencyTest {
                 Thread.currentThread().interrupt();
             }
             reading.remove(Thread.currentThread());
-            super.parse(document, pages);
+            super.parse(document, budget, pages);
         }
 
         private void releaseOne() {

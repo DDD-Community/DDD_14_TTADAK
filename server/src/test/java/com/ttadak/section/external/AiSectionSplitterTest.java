@@ -85,6 +85,26 @@ class AiSectionSplitterTest {
             .contains("띄어쓰기와 기호도 한 자로 센다", "SecurityFilterChain", "키워드의 앞뒤에 문장 부호를 붙이지 않는다");
     }
 
+    @Covers("285:AC-11")
+    @ParameterizedTest(name = "{0}")
+    @CsvSource({"나누기", "정제"})
+    void 지시에는_제목_줄과_문단의_줄바꿈을_남기고_끊긴_줄을_잇는_규칙과_번호를_남긴_예가_있다(String requestName) {
+        if (requestName.equals("나누기")) {
+            aiServer.willAnswer(Map.of("sections", List.of(section("람다식", List.of("람다식"), "람다식은 쓴다."))));
+            splitter.split(SOURCE_TEXT);
+        } else {
+            aiServer.willAnswer(section("람다식", List.of("람다식"), "람다식은 쓴다."));
+            splitter.refine(SOURCE_TEXT);
+        }
+
+        String systemText = aiServer.onlyRequest().systemText();
+
+        assertThat(systemText)
+            .contains("원문의 제목 줄은 content에도 남긴다", "문단 사이의 줄바꿈을 남긴다", "문장의 가운데에서 끊긴 줄은 앞 줄에 잇는다");
+        assertThat(systemText.substring(systemText.indexOf("옮긴 글:\n")))
+            .contains("1. 첫째 단계를 한다.\n2. 둘째 단계를 한다.");
+    }
+
     @Covers("145:AC-6")
     @Test
     void 나누기의_응답_형식은_회차마다_제목_키워드_글의_순서로_보낸다() {

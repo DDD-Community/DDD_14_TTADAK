@@ -377,6 +377,36 @@ describe('TraceBoard', () => {
       expect(getInput()).not.toHaveFocus();
     });
 
+    it('안내가 떠 있는 동안에는 실제 자료 대신 예시 판을 보이고, 닫으면 실제 판을 보인다', async () => {
+      await renderBoard(
+        opened([sentence(1, '가나'), sentence(2, '다라')], {
+          sectionOrder: 4,
+          sectionTitle: '실제 회차',
+        }),
+      );
+
+      expect(
+        screen.getByRole('heading', { name: '1회차 선사 시대부터 남북국 시대까지' }),
+      ).toBeVisible();
+      expect(
+        screen.getByText('구석기 시대 사람들은 뗀석기를 쓰며 이동 생활을 하였다.'),
+      ).toBeInTheDocument();
+      expect(screen.getByText('청동기 시대에 단군왕검이 고조선을 건국하였다.')).toBeInTheDocument();
+      expect(screen.queryByText('다라')).not.toBeInTheDocument();
+      expect(stat('정확도')).toBe('100%');
+      expect(stat('남은 문장')).toBe('2개');
+
+      fireEvent.click(screen.getByRole('dialog'));
+
+      expect(screen.getByRole('heading', { name: '4회차 실제 회차' })).toBeVisible();
+      expect(screen.getByText('다라')).toBeInTheDocument();
+      expect(
+        screen.queryByText('구석기 시대 사람들은 뗀석기를 쓰며 이동 생활을 하였다.'),
+      ).not.toBeInTheDocument();
+      expect(stat('정확도')).toBe('–');
+      expect(stat('남은 문장')).toBe('2개');
+    });
+
     it('아무 키나 누르면 닫고, 그 키는 치지 않으며 바로 칠 수 있게 입력 칸에 포커스를 준다', async () => {
       const user = userEvent.setup();
       await renderBoard(opened([sentence(1, '가나'), sentence(2, '다라')]));

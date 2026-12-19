@@ -77,7 +77,7 @@ public class MaterialManager {
                 )
             );
         materialContentRepository.save(materialContent);
-        eventPublisher.publishEvent(new MaterialExtractedEvent(material.getId()));
+        eventPublisher.publishEvent(new MaterialExtractedEvent(material.getId(), LocalDateTime.now()));
 
         log.info("[MaterialManager] 자료 붙여넣기 - materialId={}, memberId={}", material.getId(), memberId);
 
@@ -104,7 +104,8 @@ public class MaterialManager {
         applyToActiveMaterial(materialId, material -> {
             material.completeExtraction(content).ifPresent(materialContent -> {
                 materialContentRepository.save(materialContent);
-                eventPublisher.publishEvent(new MaterialExtractedEvent(materialContent.getMaterialId()));
+                eventPublisher
+                    .publishEvent(new MaterialExtractedEvent(materialContent.getMaterialId(), LocalDateTime.now()));
             });
 
             log.info(

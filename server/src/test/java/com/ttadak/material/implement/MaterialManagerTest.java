@@ -103,16 +103,19 @@ class MaterialManagerTest {
         });
     }
 
-    @Covers("129:AC-1")
+    @Covers({"129:AC-1", "286:AC-4"})
     @Test
     void 분량_안의_원문으로_글_뽑기를_마치면_그_자료의_원문_저장_이벤트가_한_번_나간다(ApplicationEvents events) {
         Material material = materialManager.upload(MEMBER_ID, "생물", List.of(file("1주차.txt")));
+        LocalDateTime before = LocalDateTime.now();
 
         materialManager.completeExtraction(material.getId(), List.of(new FileText(1, "가".repeat(30))));
 
-        assertThat(events.stream(MaterialExtractedEvent.class)).containsExactly(
-            new MaterialExtractedEvent(material.getId())
-        );
+        LocalDateTime after = LocalDateTime.now();
+        assertThat(events.stream(MaterialExtractedEvent.class)).singleElement().satisfies(event -> {
+            assertThat(event.materialId()).isEqualTo(material.getId());
+            assertThat(event.requestedAt()).isBetween(before, after);
+        });
     }
 
     @Covers("129:AC-2")
@@ -288,14 +291,46 @@ class MaterialManagerTest {
         });
     }
 
-    @Covers("57:AC-5")
+    @Covers({"289:AC-2", "R-MAT-14"})
+    @Test
+    void NUL_문자가_있는_글을_붙여넣으면_NUL_문자를_뺀_글이_원문이_된다() {
+        String text = "가".repeat(20) + "\0" + "나".repeat(10);
+
+        Material material = materialManager.paste(MEMBER_ID, "붙여넣은 글", text);
+
+        Material saved = materialRepository.findById(material.getId()).orElseThrow();
+        assertThat(saved.getCharacterCount()).isEqualTo(30);
+        assertThat(materialContentRepository.findAll()).singleElement()
+            .satisfies(
+                materialContent -> assertThat(materialContent.getContent())
+                    .containsExactly(new FileText(null, "가".repeat(20) + "나".repeat(10)))
+            );
+    }
+
+    @Covers("289:AC-2")
+    @Test
+    void NUL_문자를_빼면_30자보다_짧은_글은_붙여넣지_못한다() {
+        String text = "가".repeat(29) + "\0";
+
+        assertThatThrownBy(() -> materialManager.paste(MEMBER_ID, "붙여넣은 글", text))
+            .isInstanceOf(CustomException.class)
+            .extracting("errorCode")
+            .isEqualTo(ErrorCode.MATERIAL_TEXT_TOO_SHORT);
+        assertThat(materialRepository.findAll()).isEmpty();
+    }
+
+    @Covers({"57:AC-5", "286:AC-4"})
     @Test
     void 글을_붙여넣으면_그_자료의_원문_저장_이벤트가_한_번_나간다(ApplicationEvents events) {
+        LocalDateTime before = LocalDateTime.now();
+
         Material material = materialManager.paste(MEMBER_ID, "붙여넣은 글", "가".repeat(30));
 
-        assertThat(events.stream(MaterialExtractedEvent.class)).containsExactly(
-            new MaterialExtractedEvent(material.getId())
-        );
+        LocalDateTime after = LocalDateTime.now();
+        assertThat(events.stream(MaterialExtractedEvent.class)).singleElement().satisfies(event -> {
+            assertThat(event.materialId()).isEqualTo(material.getId());
+            assertThat(event.requestedAt()).isBetween(before, after);
+        });
     }
 
     @Covers("57:AC-6")

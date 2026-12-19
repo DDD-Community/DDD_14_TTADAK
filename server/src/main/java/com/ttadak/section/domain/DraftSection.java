@@ -1,5 +1,6 @@
 package com.ttadak.section.domain;
 
+import com.ttadak.shared.text.NulCharacters;
 import java.text.Normalizer;
 import java.util.List;
 import java.util.regex.Matcher;
@@ -39,14 +40,16 @@ public record DraftSection(
         return new DraftSection(fixedTitle, fixedKeywords, fixedContent);
     }
 
-    /** 회원이 조정한 회차. 제목과 키워드의 앞뒤 공백만 지우고, 규칙은 확정할 때 검사한다. */
+    /** 회원이 조정한 회차. NUL 문자와 제목·키워드의 앞뒤 공백만 지우고, 규칙은 확정할 때 검사한다. */
     public static DraftSection adjusted(String title, List<String> keywords, String content) {
-        String strippedTitle = title.strip();
-        List<String> strippedKeywords = keywords.stream()
+        String cleanedTitle = NulCharacters.remove(title).strip();
+        List<String> cleanedKeywords = keywords.stream()
+            .map(NulCharacters::remove)
             .map(String::strip)
             .toList();
+        String cleanedContent = NulCharacters.remove(content);
 
-        return new DraftSection(strippedTitle, strippedKeywords, content);
+        return new DraftSection(cleanedTitle, cleanedKeywords, cleanedContent);
     }
 
     /** AI 없이 원문으로 만든 회차. 글은 원문 전체, 제목은 자료의 이름, 키워드는 원문의 첫 낱말 하나다. */
@@ -71,6 +74,18 @@ public record DraftSection(
             return List.of(firstWordKeyword(content));
         }
         return keptKeywords;
+    }
+
+    /** 원문의 앞부분을 글에 되돌린 회차. 되돌린 글에 없는 키워드는 뺀다. */
+    DraftSection restoredBy(SourceOpening opening) {
+        String restoredContent = opening.restore(content);
+        if (restoredContent.equals(content)) {
+            return this;
+        }
+        DraftSection restored = new DraftSection(title, keywords, restoredContent);
+        List<String> restoredKeywords = restored.keywordsInContent();
+
+        return new DraftSection(title, restoredKeywords, restoredContent);
     }
 
     public int characterCount() {

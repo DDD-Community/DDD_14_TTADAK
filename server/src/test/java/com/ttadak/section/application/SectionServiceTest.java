@@ -47,6 +47,8 @@ import java.util.concurrent.TimeUnit;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Sort;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -93,7 +95,7 @@ class SectionServiceTest {
             )
         );
 
-        sectionService.splitDraft(materialId, SplitMethod.AUTO);
+        sectionService.splitDraft(materialId, SplitMethod.AUTO, LocalDateTime.now());
 
         assertThat(materialContentRepository.findAll()).singleElement()
             .extracting(MaterialContent::getDraft)
@@ -116,7 +118,7 @@ class SectionServiceTest {
         sectionSplitter.willFail();
         sectionSplitter.willFail();
 
-        sectionService.splitDraft(materialId, SplitMethod.AUTO);
+        sectionService.splitDraft(materialId, SplitMethod.AUTO, LocalDateTime.now());
 
         assertThat(materialContentRepository.findAll()).singleElement()
             .extracting(MaterialContent::getDraft)
@@ -137,7 +139,7 @@ class SectionServiceTest {
             )
         );
 
-        sectionService.splitDraft(materialId, SplitMethod.AUTO);
+        sectionService.splitDraft(materialId, SplitMethod.AUTO, LocalDateTime.now());
 
         assertThat(sectionSplitter.transactionActives()).containsExactly(false);
     }
@@ -153,7 +155,7 @@ class SectionServiceTest {
             )
         );
 
-        sectionService.splitDraft(materialId, SplitMethod.AUTO);
+        sectionService.splitDraft(materialId, SplitMethod.AUTO, LocalDateTime.now());
 
         assertThat(materialContentRepository.findAll()).singleElement()
             .extracting(MaterialContent::getDraft)
@@ -176,7 +178,7 @@ class SectionServiceTest {
         sectionSplitter.willFail();
         sectionSplitter.willFail();
 
-        sectionService.splitDraft(materialId, SplitMethod.AUTO);
+        sectionService.splitDraft(materialId, SplitMethod.AUTO, LocalDateTime.now());
 
         assertThat(materialContentRepository.findAll()).singleElement()
             .extracting(MaterialContent::getDraft)
@@ -196,7 +198,7 @@ class SectionServiceTest {
             new SplitSection("선사 시대", List.of("뗀석기"), sourceText)
         );
 
-        sectionService.splitDraft(materialId, SplitMethod.NONE);
+        sectionService.splitDraft(materialId, SplitMethod.NONE, LocalDateTime.now());
 
         assertThat(materialContentRepository.findAll()).singleElement()
             .extracting(MaterialContent::getDraft)
@@ -217,9 +219,23 @@ class SectionServiceTest {
         Long materialId = splittingMaterial();
         materialManager.delete(MEMBER_ID, materialId, DELETED_AT);
 
-        sectionService.splitDraft(materialId, SplitMethod.AUTO);
+        sectionService.splitDraft(materialId, SplitMethod.AUTO, LocalDateTime.now());
 
         assertThat(sectionSplitter.requests()).isEmpty();
+    }
+
+    @Covers("286:AC-5")
+    @ParameterizedTest
+    @EnumSource(SplitMethod.class)
+    void 시작하게_된_때에_요청한_지_5분을_넘긴_회차_나누기는_AI에_요청하지_않는다(SplitMethod splitMethod) {
+        Long materialId = splittingMaterial();
+
+        sectionService.splitDraft(materialId, splitMethod, LocalDateTime.now().minusMinutes(6));
+
+        assertThat(sectionSplitter.requests()).isEmpty();
+        assertThat(materialRepository.findById(materialId)).get()
+            .extracting(Material::getProcessingStatus)
+            .isEqualTo(ProcessingStatus.SPLITTING);
     }
 
     @Covers("174:AC-5")
@@ -235,7 +251,8 @@ class SectionServiceTest {
         );
 
         try (ExecutorService executor = Executors.newSingleThreadExecutor()) {
-            Future<?> splitting = executor.submit(() -> sectionService.splitDraft(materialId, SplitMethod.NONE));
+            Future<?> splitting = executor
+                .submit(() -> sectionService.splitDraft(materialId, SplitMethod.NONE, LocalDateTime.now()));
             try {
                 assertThat(requested.await(5, TimeUnit.SECONDS)).isTrue();
                 materialManager.delete(MEMBER_ID, materialId, DELETED_AT);
@@ -344,6 +361,28 @@ class SectionServiceTest {
         assertThat(sectionRepository.findAll(Sort.by("sectionOrder")))
             .extracting(Section::getMaterialId, Section::getSectionOrder, Section::getTitle)
             .containsExactly(tuple(materialId, 1, "구석기 시대"), tuple(materialId, 2, "신석기 시대"));
+    }
+
+    @Covers("289:AC-5")
+    @Test
+    void NUL_문자가_있는_목록을_확정하면_NUL_문자를_뺀_회차와_문장이_저장된다() {
+        Long materialId = draftMaterial();
+        ConfirmDraft confirmDraft = ConfirmDraft.of(
+            materialId,
+            List.of(
+                ConfirmSection.of("구석기\0 시대", List.of("뗀\0석기"), "뗀석기를\0 썼다.")
+            )
+        );
+
+        sectionService.confirm(MEMBER_ID, confirmDraft);
+
+        assertThat(sectionRepository.findAll()).singleElement().satisfies(section -> {
+            assertThat(section.getTitle()).isEqualTo("구석기 시대");
+            assertThat(section.getKeywords()).containsExactly("뗀석기");
+        });
+        assertThat(sentenceRepository.findAll())
+            .extracting(Sentence::getText)
+            .containsExactly("뗀석기를 썼다.");
     }
 
     @Covers("86:AC-10")

@@ -15,7 +15,7 @@ export type TraceBoardProps = {
   onGoToList: () => void;
   /** 단계 완료 화면의 빈칸 필사 시작하기. 없으면 누를 수 없다 */
   onStartNext?: () => void;
-} & Pick<TracePlayerProps, 'onMatched'>;
+} & Pick<TracePlayerProps, 'onMatched' | 'tutorial'>;
 
 type EndProps = Pick<TraceBoardProps, 'study' | 'onGoToList' | 'onStartNext'>;
 
@@ -51,12 +51,14 @@ export const TraceBoard = ({
   onGoToList,
   onStartNext,
   onMatched,
+  tutorial,
 }: TraceBoardProps) => {
   const saveOpenedSeq = useLastOpenedSeqSaver(study.studyRecordId, study.lastOpenedSeq);
   return (
     <TracePlayer
       study={study}
       tutorialId="trace"
+      tutorial={tutorial}
       onOpened={saveOpenedSeq}
       onMatched={onMatched}
       onExit={(seq) => {

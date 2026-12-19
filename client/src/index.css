@@ -181,6 +181,8 @@
       transform: scale(1);
     }
   }
+  /* Figma 4.1.1 처음 안내: 안내 카드와 시작 버튼이 차례로 아래에서 떠오른다. 차례는 쓰는 곳에서 animation-delay로 준다. */
+  --animate-tutorial-rise: tutorial-rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
 
   /* Figma 3.3 "img-x-3d" 프로토타입 그대로: 2초마다 튀어 오른 뒤 흔들리고 남은 시간은 멈춰 있다. */
   @keyframes pop-shake {
@@ -220,6 +222,17 @@
     from {
       opacity: 0;
       transform: translateY(14px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes tutorial-rise {
+    from {
+      opacity: 0;
+      transform: translateY(24px);
     }
     to {
       opacity: 1;

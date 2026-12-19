@@ -25,6 +25,7 @@ val poiVersion = "5.4.1"
 val springAiVersion = "2.0.3"
 val pdfboxVersion = "3.0.8"
 val querydslVersion = "7.8"
+val icu4jVersion = "79.1"
 val lombok = "org.projectlombok:lombok"
 
 dependencyManagement {
@@ -55,6 +56,8 @@ dependencies {
     implementation("org.apache.poi:poi-ooxml:$poiVersion")
     // POI가 쓰는 zip 읽기. 열기 전에 같은 방식으로 풀린 크기를 센다. 테스트(testcontainers가 1.28.0을 가져옴)와 운영이 같은 버전을 쓰게 적는다
     implementation("org.apache.commons:commons-compress:1.28.0")
+    // 화면과 같은 한국어 정렬
+    implementation("com.ibm.icu:icu4j:$icu4jVersion")
     // AI
     implementation("org.springframework.ai:spring-ai-client-chat")
     implementation("org.springframework.ai:spring-ai-anthropic")

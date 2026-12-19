@@ -5,10 +5,12 @@ import static java.util.Objects.requireNonNull;
 import com.ttadak.shared.entity.BaseEntity;
 import com.ttadak.shared.error.CustomException;
 import com.ttadak.shared.error.ErrorCode;
+import com.ttadak.shared.text.NulCharacters;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -23,6 +25,7 @@ import org.hibernate.type.SqlTypes;
 @Entity
 public class Material extends BaseEntity {
 
+    public static final Duration SPLIT_TIMEOUT = Duration.ofMinutes(5);
     private static final int MAX_TITLE_LENGTH = 30;
     private static final int MAX_FILE_COUNT = 10;
     private static final int MIN_CHARACTER_COUNT = 30;
@@ -57,13 +60,13 @@ public class Material extends BaseEntity {
 
     /** 올린 파일로 FILE 자료를 글을 뽑는 중으로 만든다 (R-MAT-2). */
     public static Material upload(Long memberId, String title, List<SourceFile> sourceFiles) {
-        validateTitle(title);
+        String cleanedTitle = cleanTitle(title);
         validateSourceFiles(sourceFiles);
 
         Material material = new Material();
 
         material.memberId = requireNonNull(memberId, "memberId");
-        material.title = title.strip();
+        material.title = cleanedTitle;
         material.inputType = InputType.FILE;
         material.sourceFiles = List.copyOf(requireNonNull(sourceFiles, "sourceFiles"));
         material.processingStatus = ProcessingStatus.EXTRACTING;
@@ -77,14 +80,14 @@ public class Material extends BaseEntity {
      * 않는다 (R-MAT-3).
      */
     public static Material paste(Long memberId, String title, FileText content) {
-        validateTitle(title);
+        String cleanedTitle = cleanTitle(title);
         requireNonNull(content, "content");
         validateTextLength(content.countCharacters());
 
         Material material = new Material();
 
         material.memberId = requireNonNull(memberId, "memberId");
-        material.title = title.strip();
+        material.title = cleanedTitle;
         material.inputType = InputType.TEXT;
         material.sourceFiles = List.of();
         material.processingStatus = ProcessingStatus.EXTRACTING;
@@ -93,14 +96,18 @@ public class Material extends BaseEntity {
         return material;
     }
 
+    /** 요청한 지 5분을 넘긴 회차 나누기의 결과는 쓰지 않는다. */
+    public static boolean isSplitExpired(LocalDateTime requestedAt, LocalDateTime now) {
+        return now.isAfter(requestedAt.plus(SPLIT_TIMEOUT));
+    }
+
     /** 글을 뽑거나 회차를 나누는 중인 자료는 이름을 바꾸지 못한다 (R-MAT-11). */
     public void rename(String title) {
         if (isProcessing()) {
             throw new CustomException(ErrorCode.MATERIAL_PROCESSING);
         }
-        validateTitle(title);
 
-        this.title = title.strip();
+        this.title = cleanTitle(title);
     }
 
     /** 회차를 나누거나 정제하는 중이 아니면 아무것도 바꾸지 않는다. 정리가 실패로 바꾼 뒤에 끝난 초안 만들기의 결과는 버린다. */
@@ -264,11 +271,13 @@ public class Material extends BaseEntity {
         return false;
     }
 
-    /** 자료의 이름은 앞뒤 공백을 지운 뒤 1자 이상 30자 이하다 (R-MAT-1). */
-    private static void validateTitle(String title) {
-        if (title == null || title.isBlank() || title.strip().length() > MAX_TITLE_LENGTH) {
+    /** NUL 문자와 앞뒤 공백을 지운 자료의 이름을 돌려준다. 지운 뒤의 이름은 1자 이상 30자 이하다 (R-MAT-1, R-MAT-14). */
+    private static String cleanTitle(String title) {
+        String cleanedTitle = title == null ? "" : NulCharacters.remove(title).strip();
+        if (cleanedTitle.isEmpty() || cleanedTitle.length() > MAX_TITLE_LENGTH) {
             throw CustomException.validation("title", "자료 이름은 1자 이상 30자 이하여야 합니다.");
         }
+        return cleanedTitle;
     }
 
     private static void validateTextLength(int characterCount) {

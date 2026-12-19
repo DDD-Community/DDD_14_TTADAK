@@ -9,6 +9,7 @@ import com.ttadak.shared.Covers;
 import com.ttadak.shared.error.CustomException;
 import com.ttadak.shared.error.ErrorCode;
 import com.ttadak.shared.error.FieldViolation;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.IntStream;
@@ -65,6 +66,58 @@ class MaterialTest {
                     new FieldViolation("title", "자료 이름은 1자 이상 30자 이하여야 합니다.")
                 );
             });
+    }
+
+    @Covers({"289:AC-3", "R-MAT-14"})
+    @Test
+    void 올리는_자료의_이름은_NUL_문자를_지운_뒤의_길이로_검사하고_저장한다() {
+        String title = "가".repeat(30);
+
+        Material material = MaterialFixture.material()
+            .title("\0 " + title + "\0")
+            .create();
+
+        assertThat(material.getTitle()).isEqualTo(title);
+    }
+
+    @Covers({"289:AC-3", "R-MAT-14"})
+    @Test
+    void 붙여넣는_자료의_이름에서_NUL_문자를_지운다() {
+        Material material = Material.paste(1L, "붙여넣은\0 글", new FileText(null, "가".repeat(30)));
+
+        assertThat(material.getTitle()).isEqualTo("붙여넣은 글");
+    }
+
+    @Covers({"289:AC-3", "R-MAT-14"})
+    @Test
+    void 바꾸는_자료의_이름에서_NUL_문자를_지운다() {
+        Material material = MaterialFixture.material()
+            .processingStatus(ProcessingStatus.DRAFT)
+            .create();
+
+        material.rename("한국사\0 총정리");
+
+        assertThat(material.getTitle()).isEqualTo("한국사 총정리");
+    }
+
+    @Covers({"289:AC-4", "R-MAT-14"})
+    @Test
+    void NUL_문자를_빼면_빈_이름으로는_바꾸지_못하고_이름이_그대로다() {
+        Material material = MaterialFixture.material()
+            .title("한국사 핵심정리")
+            .processingStatus(ProcessingStatus.DRAFT)
+            .create();
+
+        assertThatThrownBy(() -> material.rename("\0 \0"))
+            .isInstanceOf(CustomException.class)
+            .satisfies(ex -> {
+                CustomException exception = (CustomException) ex;
+                assertThat(exception.getErrorCode()).isEqualTo(ErrorCode.DEFAULT_VALIDATION_FAILED);
+                assertThat(exception.getErrors()).containsExactly(
+                    new FieldViolation("title", "자료 이름은 1자 이상 30자 이하여야 합니다.")
+                );
+            });
+        assertThat(material.getTitle()).isEqualTo("한국사 핵심정리");
     }
 
     @Covers({"R-MAT-2", "53:AC-6"})
@@ -725,6 +778,21 @@ class MaterialTest {
                 );
             });
         assertThat(material.getTitle()).isEqualTo("한국사 핵심정리");
+    }
+
+    @Covers({"286:AC-3", "286:AC-4"})
+    @ParameterizedTest(name = "요청한 지 {0}초")
+    @CsvSource({
+        "299, false",
+        "300, false",
+        "301, true"
+    })
+    void 회차_나누기는_요청한_지_5분을_넘긴_때에만_시간을_넘긴_것이다(long elapsedSeconds, boolean expected) {
+        LocalDateTime requestedAt = LocalDateTime.of(2026, 12, 18, 12, 0, 0);
+
+        boolean splitExpired = Material.isSplitExpired(requestedAt, requestedAt.plusSeconds(elapsedSeconds));
+
+        assertThat(splitExpired).isEqualTo(expected);
     }
 
     private Material extractingMaterial() {
