@@ -217,6 +217,7 @@ watch(
             <template v-else-if="t.icon === 'doc'"><path d="M3.5 2.5h6l3 3v8h-9z" /><path d="M9.5 2.5v3h3M5.5 8.5h5M5.5 11h5" /></template>
             <template v-else-if="t.icon === 'screen'"><rect x="2.5" y="3" width="11" height="10" rx="1.5" /><path d="M2.5 6h11M6 6v7" /></template>
             <template v-else-if="t.icon === 'later'"><path d="M2.5 8h10M9 4.5 12.5 8 9 11.5" /></template>
+            <template v-else-if="t.icon === 'design'"><circle cx="8" cy="8" r="5.5" /><circle cx="6" cy="6.5" r=".9" /><circle cx="9.5" cy="6" r=".9" /><path d="M10.5 10.5c-1 .9-2.3 1-3.3.4" /></template>
             <template v-else-if="t.icon === 'check'"><path d="M3.5 2.5h9v11h-9z" /><path d="m5.8 8 1.6 1.6 3-3.2" /></template>
             <template v-else><circle cx="8" cy="8" r="5.5" /><path d="M8 5v3.2l2 1.3" /></template>
           </svg>

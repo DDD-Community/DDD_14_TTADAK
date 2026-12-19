@@ -126,6 +126,28 @@ export const tabs: Tab[] = [
     ],
   },
   {
+    key: 'design',
+    text: '디자인 시스템',
+    link: '/design/',
+    icon: 'design',
+    match: '^/design/',
+    groups: [
+      {
+        text: '시작하기',
+        items: [{ text: '현황·정할 항목', link: '/design/' }],
+      },
+      {
+        text: '파운데이션',
+        items: [
+          { text: '색', link: '/design/color' },
+          { text: '글자', link: '/design/typography' },
+          { text: '간격·라운드·선', link: '/design/spacing' },
+          { text: '그림자·효과', link: '/design/effects' },
+        ],
+      },
+    ],
+  },
+  {
     key: 'later',
     text: '2사이클 이후',
     link: '/later/',
