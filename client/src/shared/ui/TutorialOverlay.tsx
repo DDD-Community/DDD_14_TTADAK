@@ -41,6 +41,12 @@ const VIEWPORT_MARGIN = 16;
 const MODIFIER_KEYS = new Set(['Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'Fn']);
 // 이보다 좁으면 카드를 강조 칸 옆에 둘 자리가 없어 화면 위에 차례로 쌓는다(Figma에 없는 크기)
 const NARROW_WIDTH = 768;
+// 안내 카드는 번호 차례로, 시작 버튼은 모든 카드 다음에 떠오른다(ms)
+const RISE_BASE_DELAY = 150;
+const RISE_GAP = 150;
+const riseDelay = (order: number) => `${RISE_BASE_DELAY + order * RISE_GAP}ms`;
+// 동작 줄이기를 켜면 떠오르지 않고 바로 보인다
+const RISE_CLASS = 'animate-tutorial-rise motion-reduce:animate-none';
 
 const toHole = (element: Element): Rect => {
   const rect = element.getBoundingClientRect();
@@ -126,6 +132,7 @@ function useHoles(open: boolean, steps: TutorialStep[], actionTarget?: () => Ele
  * 처음 안내(튜토리얼) 마스크. Figma 4.1.1 따라쓰기_튜토리얼(4.2.1 빈칸·0.2.2.1.1 체험 튜토리얼도 같은 구조):
  * 화면 전체를 검정 30%로 덮고, 강조할 요소 자리만 뚫어 주황 2px 테두리(Radius/16)를 두른다.
  * 강조 칸 옆에 번호 안내 카드(흰 바탕, Radius/16, Shadow/Medium, 폭 380)를 두고, 가운데에 시작 버튼을 둔다.
+ * 카드는 번호 차례로 아래에서 떠오르고 시작 버튼이 마지막에 떠오른다. 빠진 단계가 있어도 번호 차례를 지킨다.
  *
  * 아무 키나 아무 곳을 누르면 닫는다. 닫는 키는 뒤 화면(입력 칸 등)으로 넘기지 않는다.
  * 닫은 뒤 포커스는 쓰는 쪽이 옮긴다(예: 입력 칸).
@@ -241,9 +248,13 @@ export const TutorialOverlay = ({
               key={step.title}
               className={cn(
                 'flex flex-col gap-2 rounded-16 bg-default px-6 py-5 shadow-drag',
+                RISE_CLASS,
                 !narrow && 'absolute w-[380px]',
               )}
-              style={narrow ? undefined : cardStyle(hole, step)}
+              style={{
+                ...(narrow ? undefined : cardStyle(hole, step)),
+                animationDelay: riseDelay(index),
+              }}
             >
               <p className="flex items-center gap-2">
                 <span
@@ -265,13 +276,17 @@ export const TutorialOverlay = ({
         ref={actionRef}
         type="button"
         // 누르면 클릭이 바깥 틀로 올라가 닫는다. 키보드는 아무 키나 닫는다
-        className="absolute flex h-15 w-[299px] -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center justify-center rounded-20 bg-brand px-6 text-body-24 font-bold text-white outline-none hover:bg-orange-700 focus-visible:ring-3 focus-visible:ring-accent active:bg-brand-dark"
-        style={
-          action
+        className={cn(
+          'absolute flex h-15 w-[299px] -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center justify-center rounded-20 bg-brand px-6 text-body-24 font-bold text-white outline-none hover:bg-orange-700 focus-visible:ring-3 focus-visible:ring-accent active:bg-brand-dark',
+          RISE_CLASS,
+        )}
+        style={{
+          ...(action
             ? { left: action.left + action.width / 2, top: action.top + action.height / 2 }
             : // 맞출 요소가 없으면 화면 아래 가운데(아래에서 60)
-              { left: '50%', top: 'calc(100% - 90px)' }
-        }
+              { left: '50%', top: 'calc(100% - 90px)' }),
+          animationDelay: riseDelay(steps.length),
+        }}
       >
         {actionLabel}
       </button>
