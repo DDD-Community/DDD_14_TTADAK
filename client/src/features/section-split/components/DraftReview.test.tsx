@@ -283,7 +283,40 @@ describe('DraftReview 직접 내용 수정하기', () => {
     expect(cardTitles()).toEqual(['1회차 고려시대', '2회차 조선시대']);
   });
 
-  it('1,800자를 넘는 회차는 빨갛게 알린다', async () => {
+  it('구분선 칩에서 제목을 고치고, 비우면 저장하지 않는다', async () => {
+    const user = userEvent.setup();
+    const { onConfirm } = await openEditor(user);
+
+    await user.click(screen.getByRole('button', { name: '2회차 제목 고치기' }));
+    const field = screen.getByRole('textbox', { name: '2회차 제목' });
+    expect(field).toHaveFocus();
+    await user.clear(field);
+    await user.keyboard('{Enter}');
+    // 빈 제목은 저장하지 않고 칸을 그대로 둔다(#110 규칙).
+    expect(field).toHaveAttribute('aria-invalid', 'true');
+
+    await user.type(field, '조선 전기{Enter}');
+    expect(screen.getByRole('button', { name: '2회차 제목 고치기' })).toHaveTextContent(
+      '2회차 | 조선 전기',
+    );
+    expect(editorItems()[1]).toContain('조선 전기');
+
+    await user.click(screen.getByRole('button', { name: '저장하기' }));
+    await user.click(screen.getByRole('button', { name: '이대로 시작하기' }));
+    expect(onConfirm.mock.calls[0]?.[0][1]).toMatchObject({ title: '조선 전기' });
+  });
+
+  it('글자를 고치는 중에는 나누기 안내를 숨긴다', async () => {
+    const user = userEvent.setup();
+    await openEditor(user);
+
+    expect(screen.getByText('문단 사이를 누르면 여기서 회차를 나눠요')).toBeVisible();
+    await user.click(screen.getByRole('button', { name: '1회차 1번째 문단 고치기' }));
+    expect(screen.queryByText('문단 사이를 누르면 여기서 회차를 나눠요')).toBeNull();
+    expect(screen.getByText('문단을 누르면 글자를 고칠 수 있어요')).toBeVisible();
+  });
+
+  it('1,800자를 넘는 회차는 빨갛게 알리고 저장을 막는다', async () => {
     const user = userEvent.setup();
     render(
       <DraftReview
@@ -297,7 +330,7 @@ describe('DraftReview 직접 내용 수정하기', () => {
     await user.click(screen.getByRole('menuitem', { name: '직접 내용 수정하기' }));
 
     expect(screen.getByText(/1800자까지만 나눌 수 있어요\./)).toHaveTextContent('1,820 / 1,800자');
-    expect(screen.getByRole('button', { name: '저장하기' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: '저장하기' })).toBeDisabled();
   });
 });
 
