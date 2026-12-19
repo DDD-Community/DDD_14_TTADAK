@@ -125,7 +125,7 @@ TDS.register('states.jsx', 'states-usage', {
               <tr><td><a className="link" href="#button">Button</a></td><td className="sub">기본 · 마우스 올림 · 눌림 · 포커스 · 비활성 · 불러오는 중</td><td className="sub">destructive의 마우스 올림 · 눌림</td></tr>
               <tr><td><a className="link" href="#input">Input</a></td><td className="sub">기본 · 포커스 · 오류 · 비활성</td><td className="sub">마우스 올림</td></tr>
               <tr><td><a className="link" href="#chip">Chip</a></td><td className="sub">시작 전(회색) · 진행 중(주황 테두리) · 완료(주황 바탕 · 체크)</td><td className="sub">누를 수 없어 마우스 올림 · 눌림 없음</td></tr>
-              <tr><td>DropdownMenu</td><td className="sub">항목 마우스 올림 · 포커스(바탕 Subtle)</td><td className="sub">선택 표시</td></tr>
+              <tr><td>DropdownMenu</td><td className="sub">항목 마우스 올림 · 포커스(바탕 Subtle), 선택(고르는 메뉴일 때 주황 글자 · Subtle 바탕 · 체크)</td><td className="sub">—</td></tr>
               <tr><td>Toast</td><td className="sub">기본(주황) · 경고(빨강)</td><td className="sub">—</td></tr>
             </tbody>
           </table>

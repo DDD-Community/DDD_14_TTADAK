@@ -72,7 +72,7 @@ TDS.register('spacing.jsx', 'spacing-tokens', {
 /* Usage — 지금 코드의 공용 컴포넌트가 쓰는 간격(현행). 규칙이 아니라 관찰이에요 */
 const SPACING_NOW = [
   ['확인 다이얼로그', 'Dialog.tsx', '안쪽 여백 32 · 요소 사이 24', 'p-8 · gap-6'],
-  ['더보기 메뉴', 'DropdownMenu.tsx', '안쪽 여백 8 · 항목 사이 2', 'p-2 · gap-0.5'],
+  ['더보기 메뉴', 'DropdownMenu.tsx', '안쪽 여백 8 · 항목 사이 2(아이콘 있는 메뉴)', 'p-2 · gap-0.5'],
   ['토스트', 'Toast.tsx', '위아래 14', 'py-3.5'],
   ['입력 칸', 'Input.tsx', '좌우 16 또는 24 · 요소 사이 8 · 12', 'px-4 · px-6 · gap-2 · gap-3'],
   ['진행 칩', 'Chip.tsx', '위아래 6 · 아이콘과 글자 사이 4', 'py-1.5 · gap-1'],
