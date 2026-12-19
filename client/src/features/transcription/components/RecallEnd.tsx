@@ -57,43 +57,51 @@ export const RecallEnd = ({
   return (
     <section
       aria-labelledby={titleId}
-      className="flex flex-col items-center pt-16 text-center break-keep md:pt-[122px]"
+      className="flex flex-col items-center pt-16 text-center break-keep md:pt-24"
     >
-      {/* 화면 가운데에서 번지는 주황 그라데이션. 헤더·본문 뒤에 깐다 */}
-      <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
-        <div className="absolute top-1/2 left-1/2 h-[108vh] w-[96vw] -translate-x-1/2 -translate-y-1/2 animate-glow-spread bg-[radial-gradient(closest-side,var(--color-white)_0%,var(--color-brand-light)_45%,var(--color-brand-pale)_78%,transparent_100%)] motion-reduce:animate-none" />
-      </div>
+      {/*
+        화면 전체에 깐 주황 타원 그라데이션(Figma export: 화면 가운데, 반지름 화면의 절반,
+        brand 40% → 51.9%에서 20% → 투명). 헤더·본문 뒤에 깔고 가운데부터 번진다
+      */}
+      <div
+        aria-hidden
+        className="pointer-events-none fixed inset-0 -z-10 animate-glow-spread bg-[radial-gradient(closest-side,color-mix(in_srgb,var(--color-brand)_40%,transparent),color-mix(in_srgb,var(--color-brand)_20%,transparent)_51.9%,transparent)] motion-reduce:animate-none"
+      />
       <div className={RISE} style={{ animationDelay: RISE_DELAY.steps }}>
         <StepIndicator states={['done', 'done', 'done']} />
       </div>
-      <div aria-hidden className="relative mt-16 h-[246px] w-[268px] max-w-[60vw]">
+      {/*
+        Figma 크기 그대로: 그림자 255×218은 바닥에, 키캡 241×229는 위에 가운데로 둔다.
+        내려앉으면 키캡이 그림자를 덮고 왼쪽 아래 가장자리만 남는다
+      */}
+      <div aria-hidden className="relative mt-21 aspect-[255/246] w-[255px] max-w-[60vw]">
         <img
           src={keycapShadowSrc}
           alt=""
-          className="absolute bottom-2 left-1/2 w-[78%] -translate-x-[46%] scale-[0.88] opacity-60 animate-keycap-shadow motion-reduce:animate-none"
+          className="absolute bottom-0 left-0 w-full animate-keycap-shadow motion-reduce:animate-none"
         />
         <img
           src={keycapSrc}
           alt=""
-          className="absolute bottom-6 left-1/2 w-[80%] origin-bottom -translate-x-1/2 animate-keycap-drop motion-reduce:animate-none"
+          className="absolute top-0 left-1/2 w-[94.5%] origin-bottom -translate-x-1/2 animate-keycap-drop motion-reduce:animate-none"
         />
       </div>
       <h1
         id={titleId}
         ref={titleRef}
         tabIndex={-1}
-        className="mt-8 text-heading-36 font-bold text-primary outline-none"
+        className="mt-5 text-heading-36 font-bold text-primary outline-none"
       >
         백지 필사 단계를 마쳤어요
       </h1>
       <p
-        className={`mt-3 text-caption-18 font-bold text-secondary ${RISE}`}
+        className={`mt-12 text-caption-18 font-bold text-secondary ${RISE}`}
         style={{ animationDelay: RISE_DELAY.section }}
       >
         {sectionOrder}회차 · {sectionTitle}
       </p>
       <div className={RISE} style={{ animationDelay: RISE_DELAY.count }}>
-        <WrittenCharCount count={writtenCharCount} className="mt-9" />
+        <WrittenCharCount count={writtenCharCount} className="mt-10" />
       </div>
     </section>
   );
