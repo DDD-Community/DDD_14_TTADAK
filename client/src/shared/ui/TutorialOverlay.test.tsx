@@ -131,19 +131,32 @@ describe('TutorialOverlay', () => {
     expect(onClose).toHaveBeenCalledOnce();
   });
 
-  // jsdom은 배치를 하지 않으니 강조할 요소 자리와 카드 크기(380×130)를 정해 준다. 카드 자리는 인라인 style에서 읽는다
-  const stackedCards = (tops: [number, number][]) => {
-    tops.forEach(([top, height], index) => {
+  // jsdom은 배치를 하지 않으니 강조할 요소 자리와 크기(카드 380×130, 시작 버튼 299×60)를 정해 준다.
+  // 카드·버튼 자리는 인라인 style에서 읽는다(버튼은 기본 자리 `calc(100% - 90px)`·`50%`도 푼다)
+  const stackedCards = (tops: [number, number][], actionRect?: DOMRect) => {
+    const fixed = (id: string, rect: DOMRect) => {
       const element = document.createElement('div');
-      element.id = `target-${index}`;
-      element.getBoundingClientRect = () => new DOMRect(1000, top, 200, height);
+      element.id = id;
+      element.getBoundingClientRect = () => rect;
       document.body.append(element);
+    };
+    tops.forEach(([top, height], index) => {
+      fixed(`target-${index}`, new DOMRect(1000, top, 200, height));
     });
+    if (actionRect) fixed('action', actionRect);
+    const length = (value: string, whole: number) => {
+      const calc = /^calc\(100% - (\d+)px\)$/.exec(value);
+      if (calc) return whole - Number(calc[1]);
+      return value.endsWith('%') ? (whole * parseFloat(value)) / 100 : parseFloat(value);
+    };
+    const isButton = (element: HTMLElement) => element.tagName === 'BUTTON';
+    const size = (element: HTMLElement) =>
+      isButton(element) ? { width: 299, height: 60 } : { width: 380, height: 130 };
     const box = (element: HTMLElement) => ({
       top: element.style.top
-        ? parseFloat(element.style.top)
-        : window.innerHeight - parseFloat(element.style.bottom) - 130,
-      left: parseFloat(element.style.left),
+        ? length(element.style.top, window.innerHeight)
+        : window.innerHeight - parseFloat(element.style.bottom) - size(element).height,
+      left: length(element.style.left, window.innerWidth),
     });
     const prototype = HTMLElement.prototype;
     vi.spyOn(prototype, 'offsetTop', 'get').mockImplementation(function (this: HTMLElement) {
@@ -152,8 +165,12 @@ describe('TutorialOverlay', () => {
     vi.spyOn(prototype, 'offsetLeft', 'get').mockImplementation(function (this: HTMLElement) {
       return box(this).left;
     });
-    vi.spyOn(prototype, 'offsetHeight', 'get').mockReturnValue(130);
-    vi.spyOn(prototype, 'offsetWidth', 'get').mockReturnValue(380);
+    vi.spyOn(prototype, 'offsetHeight', 'get').mockImplementation(function (this: HTMLElement) {
+      return size(this).height;
+    });
+    vi.spyOn(prototype, 'offsetWidth', 'get').mockImplementation(function (this: HTMLElement) {
+      return size(this).width;
+    });
 
     render(
       <TutorialOverlay
@@ -166,6 +183,7 @@ describe('TutorialOverlay', () => {
           align: 'end',
         }))}
         actionLabel="시작"
+        actionTarget={actionRect ? () => document.getElementById('action') : undefined}
         onClose={vi.fn()}
         label="안내"
       />,
@@ -185,29 +203,49 @@ describe('TutorialOverlay', () => {
       [500, 40],
     ]);
 
-    // 둘째 카드는 첫 카드 아래 끝 + 20으로, 멀리 떨어진 셋째 카드는 제자리(아래 끝 맞춤)
+    // 둘째 카드는 첫 카드 아래 끝 + 20으로, 멀리 떨어진 셋째 카드는 제자리(강조 칸 아래 끝 + 12에 맞춤)
+    expect(first).toBe(200 + 40 + 12 - 130);
     expect(second).toBe(first + 130 + 20);
     expect(third).toBe(500 + 40 + 12 - 130);
   });
 
-  it('내린 카드 묶음이 화면 아래에 닿으면 묶음을 통째로 올린다', () => {
-    // jsdom 창 높이 768. 그대로 쌓으면 셋째 카드 아래 끝이 768을 넘는다
+  it('밀려 쌓인 묶음이 시작 버튼에 닿으면 버튼 위로 통째로 올린다', () => {
+    // 버튼은 기본 자리(화면 아래 가운데, jsdom 1024×768에서 위 끝 648)이고 카드와 가로로 겹친다
     const tops = stackedCards([
-      [500, 40],
-      [560, 40],
-      [620, 40],
+      [400, 40],
+      [440, 40],
+      [480, 40],
     ]);
+
+    expect(tops[1]).toBe(tops[0] + 150);
+    expect(tops[2]).toBe(tops[1] + 150);
+    expect(tops[2] + 130).toBe(768 - 90 - 30 - 20);
+  });
+
+  it('밀려 쌓인 묶음이 화면 아래에 닿으면 통째로 올린다', () => {
+    // 시작 버튼은 카드와 가로로 겹치지 않는 왼쪽에 둔다
+    const tops = stackedCards(
+      [
+        [500, 40],
+        [560, 40],
+        [620, 40],
+      ],
+      new DOMRect(0, 700, 100, 40),
+    );
 
     expect(tops[1]).toBe(tops[0] + 150);
     expect(tops[2]).toBe(tops[1] + 150);
     expect(tops[2] + 130).toBe(window.innerHeight - 16);
   });
 
-  it('누르고 있어 반복되는 키로는 닫지 않는다', () => {
+  it('누르고 있어 반복되는 키는 막기만 하고 닫지 않는다', () => {
     const onClose = vi.fn();
     render(<Screen open onClose={onClose} />);
+    const button = screen.getByRole('button', { name: '따라쓰기 시작하기' });
 
-    fireEvent.keyDown(window, { key: 'a', repeat: true });
+    // 막지 않으면 포커스된 시작 버튼이 Enter 반복으로 눌린다
+    expect(fireEvent.keyDown(button, { key: 'Enter', repeat: true })).toBe(false);
+    expect(fireEvent.keyDown(window, { key: 'a', repeat: true })).toBe(false);
     fireEvent.keyUp(window, { key: 'a' });
     fireEvent.keyDown(window, { key: 'Tab', altKey: true, repeat: true });
 

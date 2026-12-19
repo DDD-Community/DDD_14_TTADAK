@@ -107,45 +107,49 @@ function useCardStacking(
       for (const card of cards) if (card) card.style.translate = '';
       return;
     }
-    const placed: (Box & { card: HTMLLIElement; pushed: boolean })[] = [];
+    // 번호 차례로 한 번 훑는다. 앞 카드 아래로 밀린 카드는 그 카드의 묶음에 든다.
+    // 세로 차례가 번호 차례와 다른 배치는 다시 겹칠 수 있다(지금 안내에는 없다)
+    const placed: (Box & { card: HTMLLIElement; group: number })[] = [];
     for (const card of cards) {
       if (!card) continue;
       const left = card.offsetLeft;
       const right = left + card.offsetWidth;
       const height = card.offsetHeight;
       let top = card.offsetTop;
+      let group = placed.length;
       for (const other of placed) {
-        if (overlapsX({ top, bottom: top + height, left, right }, other)) {
-          if (top < other.bottom + CARD_GAP && top + height > other.top) {
-            top = other.bottom + CARD_GAP;
-          }
+        const overlaps =
+          overlapsX({ top, bottom: top + height, left, right }, other) &&
+          top < other.bottom + CARD_GAP &&
+          top + height > other.top;
+        if (overlaps) {
+          top = other.bottom + CARD_GAP;
+          group = other.group;
         }
       }
-      placed.push({ card, top, bottom: top + height, left, right, pushed: top !== card.offsetTop });
+      placed.push({ card, top, bottom: top + height, left, right, group });
     }
 
-    // 내린 카드와 같은 줄(가로로 겹침)에 있는 카드를 묶음으로 본다
-    const pushed = placed.filter((box) => box.pushed);
-    const stack = placed.filter((box) => pushed.some((other) => overlapsX(box, other)));
-    if (stack.length > 0) {
+    // 밀려 쌓인 묶음이 시작 버튼(가로로 겹칠 때)이나 화면 아래에 닿으면 묶음을 통째로 올린다
+    const button = actionRef.current;
+    // 시작 버튼은 top·left가 가운데이고 Tailwind translate로 반만큼 당긴다
+    const buttonBox = button && {
+      top: button.offsetTop - button.offsetHeight / 2,
+      bottom: button.offsetTop + button.offsetHeight / 2,
+      left: button.offsetLeft - button.offsetWidth / 2,
+      right: button.offsetLeft + button.offsetWidth / 2,
+    };
+    for (const group of new Set(placed.map((box) => box.group))) {
+      const stack = placed.filter((box) => box.group === group);
+      if (stack.length < 2) continue;
+      const stackTop = Math.min(...stack.map((box) => box.top));
       let limit = window.innerHeight - VIEWPORT_MARGIN;
-      const button = actionRef.current;
-      if (button) {
-        // 시작 버튼은 top·left가 가운데이고 Tailwind translate로 반만큼 당긴다
-        const buttonBox = {
-          top: button.offsetTop - button.offsetHeight / 2,
-          bottom: button.offsetTop + button.offsetHeight / 2,
-          left: button.offsetLeft - button.offsetWidth / 2,
-          right: button.offsetLeft + button.offsetWidth / 2,
-        };
-        const stackTop = Math.min(...stack.map((box) => box.top));
-        if (buttonBox.top > stackTop && stack.some((box) => overlapsX(box, buttonBox))) {
-          limit = Math.min(limit, buttonBox.top - CARD_GAP);
-        }
+      if (buttonBox && buttonBox.top > stackTop && stack.some((box) => overlapsX(box, buttonBox))) {
+        limit = Math.min(limit, buttonBox.top - CARD_GAP);
       }
       const overflow = Math.max(...stack.map((box) => box.bottom)) - limit;
-      const room = Math.min(...stack.map((box) => box.top)) - VIEWPORT_MARGIN;
-      const lift = Math.max(0, Math.min(overflow, room));
+      // 화면 위로는 내보내지 않는다. 자리가 모자라면 버튼과 겹친 채 둔다
+      const lift = Math.max(0, Math.min(overflow, stackTop - VIEWPORT_MARGIN));
       for (const box of stack) {
         box.top -= lift;
         box.bottom -= lift;
@@ -249,8 +253,14 @@ export const TutorialOverlay = ({
     let pressed = false;
     const onKeyDown = (event: KeyboardEvent) => {
       // 수식 키만 누른 것은 무시한다(창 바꾸기 등). 단축키·기능 키는 브라우저에 맡기고 바로 닫는다
-      // 누르고 있어 반복되는 키로는 닫지 않는다(여러 쪽 안내를 보지 못하고 넘기지 않게)
-      if (MODIFIER_KEYS.has(event.key) || event.repeat) return;
+      if (MODIFIER_KEYS.has(event.key)) return;
+      // 누르고 있어 반복되는 키는 막기만 하고 닫지 않는다. 막지 않으면 Enter 반복이 시작 버튼을 눌러
+      // 여러 쪽 안내를 보지 못하고 넘기거나, 글자가 뒤 화면으로 간다
+      if (event.repeat) {
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
       if (event.metaKey || event.ctrlKey || event.altKey || /^F\d{1,2}$/.test(event.key)) {
         closeRef.current();
         return;
