@@ -15,6 +15,7 @@ import { Route as AuthenticatedHomeRouteImport } from './routes/_authenticated/h
 import { Route as AuthenticatedUploadRouteImport } from './routes/_authenticated/upload'
 import { Route as LoginIndexRouteImport } from './routes/login/index'
 import { Route as SampleBlankRouteImport } from './routes/sample/blank'
+import { Route as SampleRecallRouteImport } from './routes/sample/recall'
 import { Route as SampleTraceRouteImport } from './routes/sample/trace'
 import { Route as AuthenticatedMaterialsMaterialIdIndexRouteImport } from './routes/_authenticated/materials.$materialId.index'
 import { Route as AuthenticatedMaterialsMaterialIdSplitRouteImport } from './routes/_authenticated/materials.$materialId.split'
@@ -49,6 +50,11 @@ const SampleBlankRoute = SampleBlankRouteImport.update({
   path: '/sample/blank',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SampleRecallRoute = SampleRecallRouteImport.update({
+  id: '/sample/recall',
+  path: '/sample/recall',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SampleTraceRoute = SampleTraceRouteImport.update({
   id: '/sample/trace',
   path: '/sample/trace',
@@ -78,6 +84,7 @@ export interface FileRoutesByFullPath {
   '/home': typeof AuthenticatedHomeRoute
   '/upload': typeof AuthenticatedUploadRoute
   '/sample/blank': typeof SampleBlankRoute
+  '/sample/recall': typeof SampleRecallRoute
   '/sample/trace': typeof SampleTraceRoute
   '/login/': typeof LoginIndexRoute
   '/materials/$materialId/split': typeof AuthenticatedMaterialsMaterialIdSplitRoute
@@ -89,6 +96,7 @@ export interface FileRoutesByTo {
   '/home': typeof AuthenticatedHomeRoute
   '/upload': typeof AuthenticatedUploadRoute
   '/sample/blank': typeof SampleBlankRoute
+  '/sample/recall': typeof SampleRecallRoute
   '/sample/trace': typeof SampleTraceRoute
   '/login': typeof LoginIndexRoute
   '/materials/$materialId/split': typeof AuthenticatedMaterialsMaterialIdSplitRoute
@@ -102,6 +110,7 @@ export interface FileRoutesById {
   '/_authenticated/home': typeof AuthenticatedHomeRoute
   '/_authenticated/upload': typeof AuthenticatedUploadRoute
   '/sample/blank': typeof SampleBlankRoute
+  '/sample/recall': typeof SampleRecallRoute
   '/sample/trace': typeof SampleTraceRoute
   '/login/': typeof LoginIndexRoute
   '/_authenticated/materials/$materialId/split': typeof AuthenticatedMaterialsMaterialIdSplitRoute
@@ -115,6 +124,7 @@ export interface FileRouteTypes {
     | '/home'
     | '/upload'
     | '/sample/blank'
+    | '/sample/recall'
     | '/sample/trace'
     | '/login/'
     | '/materials/$materialId/split'
@@ -126,6 +136,7 @@ export interface FileRouteTypes {
     | '/home'
     | '/upload'
     | '/sample/blank'
+    | '/sample/recall'
     | '/sample/trace'
     | '/login'
     | '/materials/$materialId/split'
@@ -138,6 +149,7 @@ export interface FileRouteTypes {
     | '/_authenticated/home'
     | '/_authenticated/upload'
     | '/sample/blank'
+    | '/sample/recall'
     | '/sample/trace'
     | '/login/'
     | '/_authenticated/materials/$materialId/split'
@@ -149,6 +161,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   SampleBlankRoute: typeof SampleBlankRoute
+  SampleRecallRoute: typeof SampleRecallRoute
   SampleTraceRoute: typeof SampleTraceRoute
   LoginIndexRoute: typeof LoginIndexRoute
 }
@@ -195,6 +208,13 @@ declare module '@tanstack/react-router' {
       path: '/sample/blank'
       fullPath: '/sample/blank'
       preLoaderRoute: typeof SampleBlankRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sample/recall': {
+      id: '/sample/recall'
+      path: '/sample/recall'
+      fullPath: '/sample/recall'
+      preLoaderRoute: typeof SampleRecallRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/sample/trace': {
@@ -254,6 +274,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   SampleBlankRoute: SampleBlankRoute,
+  SampleRecallRoute: SampleRecallRoute,
   SampleTraceRoute: SampleTraceRoute,
   LoginIndexRoute: LoginIndexRoute,
 }

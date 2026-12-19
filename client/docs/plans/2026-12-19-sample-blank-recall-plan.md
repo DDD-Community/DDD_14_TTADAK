@@ -13,7 +13,7 @@
 
 ## 범위 밖
 
-- 처음 안내(`TutorialOverlay`)와 관련된 모든 것: 빈칸·백지 처음 안내(0.2.2.2.1, 0.2.2.3.1.1·1.2)와 `TracePlayer`의 안내 코드. 사용자가 [tutorial-preview](2026-12-19-tutorial-preview-plan.md)에서 고치는 중이라 건드리지 않는다(12/19 지시). `TracePlayer` 파일 자체도 고치지 않는다
+- 처음 안내(`TutorialOverlay`)와 관련된 모든 것: 빈칸·백지 처음 안내(0.2.2.2.1, 0.2.2.3.1.1·1.2)와 `TracePlayer`의 안내 코드. 사용자가 tutorial-preview plan(브랜치 `feat/308-tutorial-preview`)에서 고치는 중이라 건드리지 않는다(12/19 지시). `TracePlayer` 파일 자체도 고치지 않는다
 - 퀴즈(Figma 5 퀴즈). 샘플 흐름은 백지 비교에서 끝난다
 - 0.2.2.2.11 빈칸 단계 완료(건너뛴 문장). 건너뛴 문장이 남아도 0.2.2.2.10을 쓴다(따라 쓰기 0.2.2.1.12를 쓰지 않는 것과 같음)
 - 빈칸 힌트(위키 LOG-809). Figma 빈칸 화면에 힌트 버튼이 없어 Figma를 따른다
@@ -127,10 +127,10 @@ export const SAMPLE_SECTION = {
 - [x] 2. 빈칸 모델: `blankCells` 테스트 → 구현(샘플 빈칸이 모두 칸 범위로 바뀌는지 포함)
 - [x] 3. 빈칸 보드: 가리기 → `BlankPlayer`. 필사 단계 부품 구조(이름 유지, 빈칸·백지 모델 자리) ADR
 - [x] 4. `/sample/blank` 화면·라우트·따라 쓰기 완료에서 잇기. spec(onboarding-sample, 새 `transcription-blank-ui`, transcription-trace-ui의 `TracePlayer`·`TraceEnd`, transcription-trace-logic의 층 구조·`blanks`·공개 목록·이름, client-architecture 라우트 트리). 브라우저 확인
-- [ ] 5. 백지 모델: `recall` reducer·`initialConsonants`·`compare` 테스트 → 구현
-- [ ] 6. 백지 부품: `RecallInput`(조합 Enter)·`RecallPlayer`·`RecallHintPanel`·원문 3초
-- [ ] 7. `RecallEnd`(플레이스홀더 그림)·`RecallResult`
-- [ ] 8. `/sample/recall` 화면·라우트·빈칸 완료에서 잇기. spec(onboarding-sample, 새 `transcription-recall-ui`, transcription-trace-logic 층 구조·공개 목록, client-architecture 라우트 트리). 브라우저 확인
+- [x] 5. 백지 모델: `recall` reducer·`initialConsonants`·`compare` 테스트 → 구현
+- [x] 6. 백지 부품: `RecallInput`(조합 Enter)·`RecallPlayer`·`RecallHintPanel`·원문 3초
+- [x] 7. `RecallEnd`(플레이스홀더 그림)·`RecallResult`
+- [x] 8. `/sample/recall` 화면·라우트·빈칸 완료에서 잇기. spec(onboarding-sample, 새 `transcription-recall-ui`, transcription-trace-logic 층 구조·공개 목록, client-architecture 라우트 트리). 브라우저 확인
 
 ## 검증 방법
 
@@ -146,3 +146,5 @@ export const SAMPLE_SECTION = {
 - 2026-12-19: 독립 리뷰(필수 3·권장 10) 반영. 필수: 백지 비교를 위키 LOG-1006–1008 편집 거리로, 백지 입력은 `useTypingInput` 대신 커서 편집되는 `textarea`(LOG-1001·1002), 원문 3초는 blur+`readOnly`. 안 쓴 문장 처리는 위키 LOG-1008로 정해 질문에서 뺌. Figma에 없는 위키 항목은 범위 밖에 적음.
 - 2026-12-19: 구현 시작. 처음 안내는 모두 빼고 `TracePlayer`는 고치지 않기로 함(사용자가 처음 안내 작업 중). 커밋은 공통 모듈 → 빈칸 → 백지. 백지 완료 → 결과 넘김은 답을 받기 전까지 2초로 둔다.
 - 2026-12-19: 커밋 1(공통 모듈). 빈칸 구현: `blankCells`, `CurrentSentence`·`BlankText` 가리기, `BlankPlayer`(처음 안내 없음), `/sample/blank`, `SampleExitDialog`, ADR 0011, spec. 1920·390에서 오류 표시·틀린 채 다음 문장(정답 안 보임) 확인, 콘솔 오류 없음.
+- 2026-12-19: 커밋 2(빈칸) 뒤 백지 구현: `recall`·`compare`·`initialConsonants`, `RecallInput`·`RecallHintPanel`·`RecallPlayer`·`RecallEnd`(자리 표시 그림)·`RecallResult`, `/sample/recall`, spec `transcription-recall-ui`. 결과는 어절 단위라 Figma의 어절 안 일부 빨강 대신 어절 전체를 빨갛게 함. 1920·390에서 힌트·원문 3초·완료·결과 확인.
+- 2026-12-19: 독립 리뷰(필수 2·권장 5·사소 6) 반영. 맥 Chrome의 조합 뒤 Enter 두 번 → 한 문장만 넘김, [완료하기]를 DOM에서 입력 칸 앞에 두어 Shift+Tab으로 닿음, 원문 보기 중 문장 이동 막음, 힌트 버튼·진행 막대·원문 보기 끝의 포커스 처리, 누르고 있는 Enter 무시, 테스트 보강.

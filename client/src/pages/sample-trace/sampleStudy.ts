@@ -1,4 +1,4 @@
-import type { TracePlayerStudy } from '@/features/transcription';
+import type { RecallStudy, TracePlayerStudy } from '@/features/transcription';
 import { SAMPLE_SECTION } from '@/pages/sample-trace/sampleSection';
 
 /**
@@ -25,5 +25,18 @@ export const SAMPLE_BLANK_STUDY: TracePlayerStudy = {
   sentences: SAMPLE_TRACE_STUDY.sentences.map((sentence, index) => ({
     ...sentence,
     blanks: SAMPLE_SECTION.sentences[index].blanks,
+  })),
+};
+
+/** 샘플 백지 필사 판(1회차). 힌트 창의 핵심 키워드는 회차 키워드다 */
+export const SAMPLE_RECALL_STUDY: RecallStudy = {
+  sectionOrder: SAMPLE_SECTION.sectionOrder,
+  sectionTitle: SAMPLE_SECTION.title,
+  keywords: SAMPLE_SECTION.keywords,
+  sentences: SAMPLE_SECTION.sentences.map(({ sentenceId, seq, paragraphSeq, text }) => ({
+    sentenceId,
+    seq,
+    paragraphSeq,
+    text,
   })),
 };

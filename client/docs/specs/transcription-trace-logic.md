@@ -54,6 +54,9 @@ features/transcription/
     transcription.ts      판의 step: 문장 목록·이동·씀·판 완료   (LOG-901–908)
   model/blank/
     blankCells.ts         원문 빈칸 자리 → 칠 글 칸 자리          (빈칸 C안, LOG-808)
+  model/recall/
+    recall.ts             백지 판: 문장별 친 글·이동·원문 보기    (LOG-1001·1002·1004)
+    compare.ts            백지 비교: 어절 편집 거리·오답 노트     (LOG-1006–1008)
   hooks/
     useTranscription.ts   transcription step을 돌리고 이펙트를 핸들러로 나눔
     useTypingInput.ts     숨긴 input의 DOM 이벤트 → 액션
@@ -62,7 +65,7 @@ features/transcription/
 - feature 이름은 `transcription`(필사)이다. 따라 쓰기는 서버 `Activity`의 `TRACE`라서 하위 폴더 이름을 `trace`로 둔다.
 - `model/trace/` 안의 `Transcription*` 이름(`TranscriptionState`, `useTranscription` 등)은 따라 쓰기와 빈칸 필사가 함께 쓴다. 빈칸 C안은 판정·진행이 따라 쓰기와 같아 이름을 그대로 두고, 화면만 보는 `blanks`를 더했다([ADR 0011](../adr/0011-transcription-steps-share-model.md)).
 - `model/`에는 스토어가 아니라 순수 로직을 둔다. 상태는 한 화면에서만 쓰는 지역 상태라 zustand를 쓰지 않고 훅(`useTranscription`)이 든다([client-architecture](client-architecture.md)의 "클라이언트 상태는 zustand"는 여러 곳에서 함께 쓰는 상태에 해당한다).
-- 밖(pages)에는 `features/transcription/index.ts`로 `useTranscription`과 `TranscriptionHandlers`, 타입(`TranscriptionSentence`·`TranscriptionState`·`SentenceState`·`Cell`·`CellStatus`·`SentenceRecordValues`·`ShakeReason`), 셀렉터(`transcriptionAccuracy`, `progressPercent`, `remainingCount`, `hanEngHint`), 화면 컴포넌트 `TraceBoard`(`TraceBoardProps`)·`TracePlayer`·`BlankPlayer`·`TraceEnd`(`TraceEndStep`)와 API 훅 `useTraceStudyQuery`(`TraceStudy`)만 공개한다. 셀렉터가 상태 타입을 받으므로 상태 타입도 공개한다. 판정 코어(`toTarget`·`judge`·`accuracy`)는 빈칸이 쓰게 되면 그때 공개한다.
+- 밖(pages)에는 `features/transcription/index.ts`로 `useTranscription`과 `TranscriptionHandlers`, 타입(`TranscriptionSentence`·`TranscriptionState`·`SentenceState`·`Cell`·`CellStatus`·`SentenceRecordValues`·`ShakeReason`), 셀렉터(`transcriptionAccuracy`, `progressPercent`, `remainingCount`, `hanEngHint`), 화면 컴포넌트 `TraceBoard`(`TraceBoardProps`)·`TracePlayer`·`BlankPlayer`·`TraceEnd`(`TraceEndStep`), 백지 화면 `RecallPlayer`(`RecallPlayerProps`·`RecallStudy`)·`RecallEnd`(`RecallEndProps`)·`RecallResult`(`RecallResultProps`)와 백지 타입(`RecallSentence`·`RecallState`)과 API 훅 `useTraceStudyQuery`(`TraceStudy`)만 공개한다. 셀렉터가 상태 타입을 받으므로 상태 타입도 공개한다. 판정 코어(`toTarget`·`judge`·`accuracy`)는 빈칸이 쓰게 되면 그때 공개한다.
 - `target`·`judge`·`accuracy`는 단계를 모른다. 빈칸은 이 셋을 쓰고, 무엇을 가릴지(마스킹)와 힌트 단계는 빈칸 쪽 표시 층에서 더한다.
 - `sentence`·`transcription`은 따라 쓰기와 빈칸이 함께 쓴다. 빈칸은 `blanks`를 보지 않고 똑같이 판정한다.
 - 모든 step은 순수 함수다. 시각은 액션에 `at`(ms)으로 받는다.
@@ -281,3 +284,4 @@ LOG-910의 보내기와 다시 보내기는 이 모듈 범위가 아니다. 따�
 - 2026-12-14: 정확도를 #195 결정(LOG-710, 12/12)대로 바꿈. 마치지 않고 떠난 문장은 빼고, 이미 씀인 문장은 처음 결과를 유지. 기준을 처음 판정으로 정해 `AccuracyBasis`와 `currentCorrect`를 없앰.
 - 2026-12-14: 화면을 붙이며 `remainingCount`, `TraceBoard`·`useTraceStudyQuery`를 공개하고, 원문을 그대로 보이며 칸을 칠하기 위한 `toTargetSegments`(원문 조각 ↔ 칠 글)를 `target.ts`에 더함.
 - 2026-12-19: 빈칸 필사가 같은 모델을 쓰도록 `blanks`와 `model/blank/` 추가, 이름 유지 결정([ADR 0011](../adr/0011-transcription-steps-share-model.md)).
+- 2026-12-19: 백지 모델 `model/recall/`(판 reducer, 어절 비교) 추가. 백지는 따라 쓰기 판·입력을 쓰지 않는다([ADR 0011](../adr/0011-transcription-steps-share-model.md)).

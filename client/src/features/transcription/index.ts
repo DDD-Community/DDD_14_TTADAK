@@ -6,6 +6,16 @@ export {
   BlankPlayer,
   type BlankPlayerProps,
 } from '@/features/transcription/components/BlankPlayer';
+export { RecallEnd, type RecallEndProps } from '@/features/transcription/components/RecallEnd';
+export {
+  RecallPlayer,
+  type RecallPlayerProps,
+  type RecallStudy,
+} from '@/features/transcription/components/RecallPlayer';
+export {
+  RecallResult,
+  type RecallResultProps,
+} from '@/features/transcription/components/RecallResult';
 export { TraceBoard, type TraceBoardProps } from '@/features/transcription/components/TraceBoard';
 export {
   TraceEnd,
@@ -37,3 +47,4 @@ export {
   writtenCellCount,
   type TranscriptionState,
 } from '@/features/transcription/model/trace/transcription';
+export type { RecallSentence, RecallState } from '@/features/transcription/model/recall/recall';

@@ -1,3 +1,4 @@
+import { useNavigate } from '@tanstack/react-router';
 import { useRef, useState } from 'react';
 
 import {
@@ -15,6 +16,7 @@ import { SAMPLE_BLANK_STUDY } from '@/pages/sample-trace/sampleStudy';
  * 들어올 때마다 처음부터 한다. 건너뛴 문장이 남아도 단계 완료(0.2.2.2.10)를 보인다(0.2.2.2.11은 쓰지 않음).
  */
 export const SampleBlankPage = () => {
+  const navigate = useNavigate();
   const playerRef = useRef<TracePlayerHandle>(null);
   const [exitOpen, setExitOpen] = useState(false);
 
@@ -32,7 +34,7 @@ export const SampleBlankPage = () => {
               sectionOrder={SAMPLE_BLANK_STUDY.sectionOrder}
               sectionTitle={SAMPLE_BLANK_STUDY.sectionTitle}
               writtenCharCount={writtenCellCount(state)}
-              // 백지 화면을 붙이면 /sample/recall로 잇는다
+              onStartNext={() => void navigate({ to: '/sample/recall' })}
             />
           )}
         />
