@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   createRecallState,
   PEEK_LIMIT,
+  recallCharCount,
   recallPercent,
   recallReducer,
   type RecallSentence,
@@ -53,5 +54,11 @@ describe('recallReducer', () => {
       state = recallReducer(state, { type: 'peek' });
     expect(state.peeksLeft).toBe(0);
     expect(state.peekedSeqs).toEqual([1]);
+  });
+
+  it('쓴 글자 수는 문장마다 앞뒤 공백을 빼고 센다', () => {
+    let state = recallReducer(createRecallState(sentences), { type: 'input', value: ' 가나 다 ' });
+    state = recallReducer(recallReducer(state, { type: 'next' }), { type: 'input', value: '라마' });
+    expect(recallCharCount(state)).toBe(6);
   });
 });

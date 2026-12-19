@@ -6,8 +6,9 @@ import {
   type RecallToken,
   type WrittenKind,
 } from '@/features/transcription/model/recall/compare';
+import { countWrittenChars } from '@/features/transcription/model/recall/recall';
 import { cn } from '@/shared/lib/cn';
-import { countChars, formatCharCount } from '@/shared/lib/charCount';
+import { formatCharCount } from '@/shared/lib/charCount';
 
 export type RecallResultProps = {
   /** 문장마다 원문과 쓴 글. 안 쓴 문장은 빈 글이다 */
@@ -56,10 +57,7 @@ export const RecallResult = ({ sentences, writtenAction, correctedAction }: Reca
   }, []);
 
   const writtenSentences = sentences.filter((sentence) => sentence.written.trim() !== '');
-  const charCount = writtenSentences.reduce(
-    (sum, sentence) => sum + countChars(sentence.written.trim()),
-    0,
-  );
+  const charCount = countWrittenChars(writtenSentences.map((sentence) => sentence.written));
 
   return (
     <section aria-labelledby={titleId} className="flex flex-col break-keep">

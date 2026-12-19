@@ -109,3 +109,4 @@ Figma는 1920×1080만 있다. 카드 높이는 화면 높이에 맞춰 480–74
 - 2026-12-15: 경로를 `/materials/$materialId/sections/$sectionId/trace`로 바꾸고 로그인 가드 아래로 옮김.
 - 2026-12-16: 보드를 `TracePlayer`(서버 없음)와 `TraceBoard`(서버 연결)로 나눔. 샘플 체험이 `TracePlayer`를 씀(#284). 내 자료 경로가 `/home`으로 바뀜.
 - 2026-12-19: `TraceCard` 안내 문구를 `guide` prop으로(기본은 따라 쓰기 문구), `TraceEnd`에 `step`(따라 쓰기·빈칸) 추가.
+- 2026-12-19: `TraceEnd`의 내가 쓴 글자 수 칸을 백지 완료와 함께 쓰도록 `WrittenCharCount`로 뺌.

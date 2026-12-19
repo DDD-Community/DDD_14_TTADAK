@@ -3,6 +3,7 @@ import { useRef, useState } from 'react';
 
 import {
   RecallEnd,
+  recallCharCount,
   RecallPlayer,
   RecallResult,
   type RecallState,
@@ -39,7 +40,12 @@ export const SampleRecallPage = () => {
           />
         )}
         {phase.name === 'end' && (
-          <RecallEnd onDone={() => setPhase({ name: 'result', state: phase.state })} />
+          <RecallEnd
+            sectionOrder={SAMPLE_RECALL_STUDY.sectionOrder}
+            sectionTitle={SAMPLE_RECALL_STUDY.sectionTitle}
+            writtenCharCount={recallCharCount(phase.state)}
+            onDone={() => setPhase({ name: 'result', state: phase.state })}
+          />
         )}
         {phase.name === 'result' && (
           <RecallResult

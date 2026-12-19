@@ -9,6 +9,7 @@ import { act, fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { RECALL_END_DELAY_MS } from '@/features/transcription';
 import { SampleRecallPage } from '@/pages/sample-recall/SampleRecallPage';
 import { renderWithProviders } from '@/test/render';
 
@@ -225,17 +226,23 @@ describe('SampleRecallPage', () => {
   });
 
   it('완료하면 완료 화면을 잠깐 보인 뒤 결과를 보이고, 다시하기는 처음부터, 로그인하기는 로그인으로 간다', async () => {
-    const user = userEvent.setup();
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     const router = renderPage();
     await screen.findByRole('heading', { name: /기억의 3단계/ });
 
     await user.keyboard('기억은 상실의 단계다.{Enter}{Enter}실마리가 없다');
     await user.click(screen.getByRole('button', { name: '완료하기' }));
-    expect(screen.getByRole('heading', { name: '백지 필사 단계를 마쳤어요' })).toBeVisible();
+    // 완료 화면(Figma 0.2.2.3.11): 세 단계 모두 마침, 회차, 쓴 글자 수
+    expect(screen.getByRole('heading', { name: '백지 필사 단계를 마쳤어요' })).toHaveFocus();
+    expect(screen.getAllByText('마침', { exact: false })).toHaveLength(3);
+    expect(screen.getByText('1회차 · 기억의 3단계')).toBeVisible();
+    expect(screen.getByText('내가 쓴 글자 수').parentElement).toHaveTextContent('19자');
+    act(() => {
+      vi.advanceTimersByTime(RECALL_END_DELAY_MS);
+    });
 
-    expect(
-      await screen.findByRole('heading', { name: '백지 쓰기 결과' }, { timeout: 3000 }),
-    ).toBeVisible();
+    expect(await screen.findByRole('heading', { name: '백지 쓰기 결과' })).toBeVisible();
     expect(screen.getByText('2문장 · 19자')).toBeVisible();
     // 내가 쓴 글의 다른 어절은 빨강, 오답 노트의 내가 쓴 말은 회색이다
     const [writtenWord, noteWord] = screen.getAllByText('상실의');
@@ -251,7 +258,10 @@ describe('SampleRecallPage', () => {
 
     await user.keyboard('가');
     await user.click(screen.getByRole('button', { name: '완료하기' }));
-    await user.click(await screen.findByRole('link', { name: '로그인하기' }, { timeout: 3000 }));
+    act(() => {
+      vi.advanceTimersByTime(RECALL_END_DELAY_MS);
+    });
+    await user.click(await screen.findByRole('link', { name: '로그인하기' }));
     await vi.waitFor(() => expect(router.state.location.pathname).toBe('/login'));
   });
 });

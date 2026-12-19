@@ -6,7 +6,11 @@ export {
   BlankPlayer,
   type BlankPlayerProps,
 } from '@/features/transcription/components/BlankPlayer';
-export { RecallEnd, type RecallEndProps } from '@/features/transcription/components/RecallEnd';
+export {
+  RECALL_END_DELAY_MS,
+  RecallEnd,
+  type RecallEndProps,
+} from '@/features/transcription/components/RecallEnd';
 export {
   RecallPlayer,
   type RecallPlayerProps,
@@ -47,4 +51,8 @@ export {
   writtenCellCount,
   type TranscriptionState,
 } from '@/features/transcription/model/trace/transcription';
-export type { RecallSentence, RecallState } from '@/features/transcription/model/recall/recall';
+export {
+  recallCharCount,
+  type RecallSentence,
+  type RecallState,
+} from '@/features/transcription/model/recall/recall';

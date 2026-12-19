@@ -1,3 +1,5 @@
+import { countChars } from '@/shared/lib/charCount';
+
 /**
  * 백지 필사 판(위키 LOG-1001·1002·1004, A안: 문장 하나씩). 쓰는 동안 비교하지 않고 친 글만 문장마다 남긴다.
  * 비교는 다 쓴 뒤 `compare.ts`가 한다. 서버 저장(LOG-1012)은 아직 없어 화면이 상태를 든다.
@@ -77,3 +79,10 @@ export const recallPercent = (state: RecallState) => {
   const written = state.sentences.filter((sentence) => isRecallWritten(state, sentence.seq)).length;
   return Math.round((written / state.sentences.length) * 100);
 };
+
+/** 쓴 글자 수. 문장마다 앞뒤 공백을 뺀 글을 센다. 완료 화면과 결과 화면이 함께 쓴다 */
+export const countWrittenChars = (texts: string[]) =>
+  texts.reduce((sum, text) => sum + countChars(text.trim()), 0);
+
+export const recallCharCount = (state: RecallState) =>
+  countWrittenChars(state.sentences.map((sentence) => state.texts[sentence.seq] ?? ''));

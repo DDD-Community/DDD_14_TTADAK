@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef } from 'react';
 
 import { StepIndicator } from '@/features/transcription/components/StepIndicator';
+import { WrittenCharCount } from '@/features/transcription/components/WrittenCharCount';
 import imgCheck from '@/shared/assets/img-check-3d-orange.png';
 import { Button } from '@/shared/ui';
 
@@ -80,24 +81,7 @@ export const TraceEnd = ({
       <p className="mt-3 text-caption-18 font-bold text-secondary">
         {sectionOrder}회차 · {sectionTitle}
       </p>
-      {writtenCharCount !== null && (
-        <p className="mt-9 flex h-21 items-center gap-4 rounded-20 border-[1.5px] border-brand bg-default px-7 py-4.5">
-          <span className="text-caption-16 font-semibold text-tertiary">내가 쓴 글자 수</span>
-          <span className="flex items-baseline gap-1 font-bold text-brand">
-            {writtenCharCount === undefined ? (
-              <>
-                <span aria-hidden className="text-heading-40">
-                  –
-                </span>
-                <span className="sr-only">불러오는 중</span>
-              </>
-            ) : (
-              <span className="text-heading-40">{writtenCharCount.toLocaleString('ko-KR')}</span>
-            )}
-            <span className="text-title-20">자</span>
-          </span>
-        </p>
-      )}
+      {writtenCharCount !== null && <WrittenCharCount count={writtenCharCount} className="mt-9" />}
       <div className="mt-9 flex gap-3">
         {onGoToList && (
           <Button variant="secondary" onClick={onGoToList}>
