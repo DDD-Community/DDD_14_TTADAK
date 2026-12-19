@@ -148,3 +148,4 @@ export const SAMPLE_SECTION = {
 - 2026-12-19: 커밋 1(공통 모듈). 빈칸 구현: `blankCells`, `CurrentSentence`·`BlankText` 가리기, `BlankPlayer`(처음 안내 없음), `/sample/blank`, `SampleExitDialog`, ADR 0011, spec. 1920·390에서 오류 표시·틀린 채 다음 문장(정답 안 보임) 확인, 콘솔 오류 없음.
 - 2026-12-19: 커밋 2(빈칸) 뒤 백지 구현: `recall`·`compare`·`initialConsonants`, `RecallInput`·`RecallHintPanel`·`RecallPlayer`·`RecallEnd`(자리 표시 그림)·`RecallResult`, `/sample/recall`, spec `transcription-recall-ui`. 결과는 어절 단위라 Figma의 어절 안 일부 빨강 대신 어절 전체를 빨갛게 함. 1920·390에서 힌트·원문 3초·완료·결과 확인.
 - 2026-12-19: 독립 리뷰(필수 2·권장 5·사소 6) 반영. 맥 Chrome의 조합 뒤 Enter 두 번 → 한 문장만 넘김, [완료하기]를 DOM에서 입력 칸 앞에 두어 Shift+Tab으로 닿음, 원문 보기 중 문장 이동 막음, 힌트 버튼·진행 막대·원문 보기 끝의 포커스 처리, 누르고 있는 Enter 무시, 테스트 보강.
+- 2026-12-19: 후속 리뷰(필수 0·권장 2·사소 4) 반영. 조합 Enter는 기다리지 않고 바로 넘기고 뒤따르는 Enter는 부모가 100ms 안이면 버림, 남은 조합 Enter 표시 지우기, 문장 이동 전 blur로 조합 확정, 쓴 줄은 눌러도 포커스를 받지 않음, Safari 순서 테스트.

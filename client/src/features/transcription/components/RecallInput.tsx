@@ -16,15 +16,15 @@ const fitHeight = (element: HTMLTextAreaElement) => {
   element.style.height = `${element.scrollHeight}px`;
 };
 
-// 조합이 끝난 뒤 Enter keydown이 다시 오는지 기다리는 시간
-const COMPOSED_ENTER_MS = 50;
-
 type Props = {
   ref?: Ref<HTMLTextAreaElement>;
   value: string;
   onChange: (value: string) => void;
-  /** Enter. 한글 조합 중에 눌렀으면 조합이 끝난 뒤 한 번 부른다 */
-  onEnter: () => void;
+  /**
+   * Enter. 한글 조합 중에 눌렀으면 조합이 끝날 때 `composed: true`로 한 번 부른다.
+   * 맥 Chrome은 그 뒤 조합 아닌 Enter를 한 번 더 보내는데, 입력 칸이 문장마다 새로 그려지므로 걸러 내기는 부모가 한다
+   */
+  onEnter: (composed: boolean) => void;
   /** Shift 없는 Tab. 힌트 창을 열고 닫는다 */
   onToggleHint: () => void;
   onPasteBlocked: () => void;
@@ -51,7 +51,6 @@ export const RecallInput = ({
   const localRef = useRef<HTMLTextAreaElement | null>(null);
   // 조합 중에 눌린 Enter. 조합이 끝나면(compositionend) 넘긴다. 두 번 누르지 않아도 되게 한다
   const pendingEnter = useRef(false);
-  const deferredEnter = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   // 문장마다 새로 그린다(부모가 문장 seq를 key로 준다). 처음 그릴 때 커서를 글 끝에 둔다.
   // 포커스는 다른 곳에 없을 때만 준다(진행 막대를 키보드로 옮기는 중이면 빼앗지 않는다)
@@ -63,7 +62,6 @@ export const RecallInput = ({
       if (!active || active === document.body) element.focus();
       element.setSelectionRange(element.value.length, element.value.length);
     }
-    return () => clearTimeout(deferredEnter.current);
   }, []);
 
   const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -80,10 +78,8 @@ export const RecallInput = ({
       pendingEnter.current = true;
       return;
     }
-    // 조합을 끝낸 Enter가 한 번 더 오는 브라우저(맥 Chrome)는 미뤄 둔 넘김을 이 Enter가 대신한다
-    clearTimeout(deferredEnter.current);
-    deferredEnter.current = undefined;
-    onEnter();
+    pendingEnter.current = false;
+    onEnter(false);
   };
 
   const block = (event: ClipboardEvent | DragEvent) => {
@@ -116,11 +112,13 @@ export const RecallInput = ({
         onChange(event.target.value.replace(/[\r\n]/g, ''));
       }}
       onKeyDown={handleKeyDown}
+      onCompositionStart={() => {
+        pendingEnter.current = false;
+      }}
       onCompositionEnd={() => {
         if (!pendingEnter.current) return;
         pendingEnter.current = false;
-        // 조합을 끝낸 Enter keydown이 곧 다시 오면 그쪽이 넘긴다. 오지 않는 브라우저를 위해 잠깐 뒤 넘긴다
-        deferredEnter.current = setTimeout(onEnter, COMPOSED_ENTER_MS);
+        if (!readOnly) onEnter(true);
       }}
       onPaste={block}
       onDrop={block}

@@ -34,6 +34,9 @@ export type RecallPlayerProps = {
   onComplete: (state: RecallState) => void;
 };
 
+// 조합 Enter 뒤 이 시간 안에 오는 조합 아닌 Enter는 같은 누름으로 본다
+const COMPOSED_ENTER_GUARD_MS = 100;
+
 /** 원문 3초 보기(LOG-1004) */
 export const PEEK_MS = 3000;
 
@@ -74,9 +77,21 @@ export const RecallPlayer = ({ ref, study, onExit, onComplete }: RecallPlayerPro
     }, PEEK_MS);
   };
 
-  // 원문 보기 동안은 다른 문장으로 가지 않는다(한 번의 보기로 여러 문장을 훑지 않게)
+  // 원문 보기 동안은 다른 문장으로 가지 않는다(한 번의 보기로 여러 문장을 훑지 않게).
+  // 진행 막대는 포커스를 빼지 않으므로 먼저 blur 해 조합 중 글자를 확정한다
   const goTo = (seq: number) => {
-    if (!peeking) dispatch({ type: 'goTo', seq });
+    if (peeking) return;
+    inputRef.current?.blur();
+    dispatch({ type: 'goTo', seq });
+  };
+
+  // 조합 Enter로 넘긴 시각. 맥 Chrome이 바로 뒤에 보내는 조합 아닌 Enter를 새 입력 칸에서 버린다
+  const composedEnterAt = useRef(-Infinity);
+  const handleEnter = (composed: boolean) => {
+    const now = performance.now();
+    if (composed) composedEnterAt.current = now;
+    else if (now - composedEnterAt.current < COMPOSED_ENTER_GUARD_MS) return;
+    dispatch({ type: 'next' });
   };
 
   // 힌트 창 버튼을 누르면 버튼이 바뀌어 포커스를 잃으므로 입력 칸으로 돌려놓는다
@@ -168,7 +183,7 @@ export const RecallPlayer = ({ ref, study, onExit, onComplete }: RecallPlayerPro
                       ref={inputRef}
                       value={text(sentence.seq)}
                       onChange={(value) => dispatch({ type: 'input', value })}
-                      onEnter={() => dispatch({ type: 'next' })}
+                      onEnter={handleEnter}
                       onToggleHint={() => setHintOpen((value) => !value)}
                       onPasteBlocked={() =>
                         toast({
@@ -195,6 +210,8 @@ export const RecallPlayer = ({ ref, study, onExit, onComplete }: RecallPlayerPro
                   key={sentence.seq}
                   type="button"
                   tabIndex={-1}
+                  // 눌러도 포커스를 받지 않는다(원문 보기 중 눌러 포커스가 여기 남지 않게)
+                  onMouseDown={(event) => event.preventDefault()}
                   onClick={() => goTo(sentence.seq)}
                   className={cn(
                     'text-left break-keep',

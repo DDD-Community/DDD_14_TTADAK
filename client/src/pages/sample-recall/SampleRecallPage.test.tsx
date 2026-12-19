@@ -88,9 +88,21 @@ describe('SampleRecallPage', () => {
     fireEvent.change(input(), { target: { value: '기억' } });
     fireEvent.keyDown(input(), { key: 'Enter', isComposing: true });
     fireEvent.compositionEnd(input());
-    expect(input()).toHaveValue('기억');
-    await vi.waitFor(() => expect(input()).toHaveValue(''));
+    expect(input()).toHaveValue('');
+    expect(input()).toHaveFocus();
     expect(screen.getAllByRole('button', { name: '기억' })).toHaveLength(1);
+  });
+
+  it('조합이 먼저 끝나고 Enter가 오는 순서(Safari)도 한 번만 넘긴다', async () => {
+    renderPage();
+    await screen.findByRole('heading', { name: /기억의 3단계/ });
+
+    fireEvent.change(input(), { target: { value: '기억' } });
+    fireEvent.compositionEnd(input());
+    fireEvent.keyDown(input(), { key: 'Enter', keyCode: 229, isComposing: false });
+    expect(input()).toHaveValue('');
+    expect(screen.getAllByRole('button', { name: '기억' })).toHaveLength(1);
+    expect(screen.queryByRole('button', { name: '쓰지 않은 문장' })).not.toBeInTheDocument();
   });
 
   it('조합을 끝낸 Enter가 한 번 더 와도(맥 Chrome) 한 문장만 넘긴다', async () => {
@@ -101,7 +113,6 @@ describe('SampleRecallPage', () => {
     fireEvent.keyDown(input(), { key: 'Enter', isComposing: true });
     fireEvent.compositionEnd(input());
     fireEvent.keyDown(input(), { key: 'Enter' });
-    await new Promise((resolve) => setTimeout(resolve, 100));
 
     // 2번 문장에 머문다. 앞 줄은 1번 문장 하나뿐이다
     expect(input()).toHaveValue('');
