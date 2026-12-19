@@ -13,14 +13,24 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { http, HttpResponse, delay } from 'msw';
 
 import { UploadPage } from '@/pages/upload/UploadPage';
+import type { UploadFailure } from '@/pages/upload/uploadFailure';
 import { getUploadMaterialMockHandler } from '@/shared/api/generated/material/material.msw';
 import { server } from '@/test/server';
 import { Toaster } from '@/shared/ui';
 import { useToastStore } from '@/shared/ui/toast-store';
 
 // 헤더 링크가 라우터 Link라서 이 화면 하나만 든 라우터로 띄운다.
-const renderUploadPage = async ({ withToaster = false } = {}) => {
+const renderUploadPage = async ({
+  withToaster = false,
+  failure,
+}: { withToaster?: boolean; failure?: UploadFailure } = {}) => {
   const rootRoute = createRootRoute();
+  // 글 뽑기 실패로 돌아오는 경우는 다른 화면에서 state를 실어 넘어온다.
+  const startRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/start',
+    component: () => null,
+  });
   const uploadRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/upload',
@@ -33,8 +43,8 @@ const renderUploadPage = async ({ withToaster = false } = {}) => {
     component: () => <h1>회차 나누는 중</h1>,
   });
   const router = createRouter({
-    routeTree: rootRoute.addChildren([uploadRoute, splitRoute]),
-    history: createMemoryHistory({ initialEntries: ['/upload'] }),
+    routeTree: rootRoute.addChildren([startRoute, uploadRoute, splitRoute]),
+    history: createMemoryHistory({ initialEntries: [failure ? '/start' : '/upload'] }),
   });
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
@@ -46,6 +56,9 @@ const renderUploadPage = async ({ withToaster = false } = {}) => {
       {withToaster && <Toaster />}
     </QueryClientProvider>,
   );
+  if (failure) {
+    await act(() => router.navigate({ to: '/upload', state: { uploadFailure: failure } }));
+  }
   await screen.findByRole('heading', { level: 1, name: '자료 넣기' });
   return { router };
 };
@@ -538,6 +551,35 @@ describe('UploadPage', () => {
       expect(
         await screen.findByRole('heading', { name: '넣은 파일 2개' }, { timeout: 2000 }),
       ).toBeVisible();
+    });
+  });
+  describe('글 뽑기에 실패해 돌아오면', () => {
+    it('파일이면 파일 탭에 이유별 오류를 보이고 회차 나누기는 누를 수 없다', async () => {
+      await renderUploadPage({ failure: { reason: 'SCANNED_PDF', pasted: false } });
+
+      expect(screen.getByRole('tab', { name: '파일 올리기' })).toHaveAttribute(
+        'aria-selected',
+        'true',
+      );
+      const alert = screen.getByRole('alert');
+      expect(within(alert).getByText('스캔한 PDF는 아직 올릴 수 없어요')).toBeVisible();
+      expect(within(alert).getByText('글자로 된 PDF를 올려 주세요.')).toBeVisible();
+      expect(screen.getByRole('button', { name: '회차 나누기' })).toBeDisabled();
+    });
+
+    it('붙여넣은 글이면 붙여넣기 탭에 보이고 새 글을 넣으면 사라진다', async () => {
+      await renderUploadPage({ failure: { reason: 'TOO_SHORT', pasted: true } });
+      const user = userEvent.setup();
+
+      expect(screen.getByRole('tab', { name: '텍스트 붙여넣기' })).toHaveAttribute(
+        'aria-selected',
+        'true',
+      );
+      expect(within(screen.getByRole('alert')).getByText('글이 너무 짧아요')).toBeVisible();
+
+      await user.type(screen.getByRole('textbox'), '새 글');
+
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     });
   });
 });

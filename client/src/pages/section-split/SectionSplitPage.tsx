@@ -18,8 +18,10 @@ import {
   useSplitAgainMutation,
   useSplitWait,
 } from '@/features/section-split';
+import { extractFailureError } from '@/features/upload';
 import { AppHeader } from '@/pages/app-header/AppHeader';
 import type { SplitEntry } from '@/pages/section-split/splitEntry';
+import type { UploadFailure } from '@/pages/upload/uploadFailure';
 import type { SplitMethod } from '@/shared/api/generated/model/splitMethod';
 import iconCircleAlert from '@/shared/assets/icon-circle-alert.svg';
 import { Button, dialog, Icon, toast } from '@/shared/ui';
@@ -145,6 +147,16 @@ export const SectionSplitPage = ({ materialId }: SectionSplitPageProps) => {
         </Body>
       </>
     );
+  }
+
+  // 글 뽑기 실패는 다시 나눌 수 없다(서버 409). 자료 넣기로 돌아가 이유별 오류를 보인다(위키 2.2.2).
+  const failureReason = statusQuery.data?.failureReason;
+  if (status === 'FAILED' && failureReason && extractFailureError(failureReason)) {
+    const uploadFailure: UploadFailure = {
+      reason: failureReason,
+      pasted: entry?.source.badge === '텍스트',
+    };
+    return <Navigate to="/upload" replace state={{ uploadFailure }} />;
   }
 
   // 나누기 실패(3.3). 2분이 넘으면 서버가 아직 나누는 중이어도 실패 화면을 보여 준다(SEC-07·27).

@@ -3,9 +3,24 @@ export const MAX_FILES = 10;
 /** 파일 하나와 자료 전체의 용량 한도, 20 × 1,024 × 1,024바이트(LOG-102) */
 export const MAX_BYTES = 20 * 1024 * 1024;
 
-/** 검사에 걸린 까닭. 문구는 위키 "오류 문구"(policy/files#s4-1)를 따른다. */
+/**
+ * 검사에 걸린 까닭. 문구는 위키 "오류 문구"(policy/files#s4-1)를 따른다.
+ * scanned부터는 올린 뒤 서버가 글을 뽑지 못한 까닭이다(extractFailureError).
+ */
 export type FileCheckErrorKind =
-  'format' | 'ppt' | 'hwp' | 'doc' | 'image' | 'empty' | 'size' | 'count';
+  | 'format'
+  | 'ppt'
+  | 'hwp'
+  | 'doc'
+  | 'image'
+  | 'empty'
+  | 'size'
+  | 'count'
+  | 'scanned'
+  | 'encrypted'
+  | 'short'
+  | 'long'
+  | 'unreadable';
 
 export type FileCheckError = {
   kind: FileCheckErrorKind;

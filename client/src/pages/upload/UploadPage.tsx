@@ -1,10 +1,11 @@
-import { useNavigate } from '@tanstack/react-router';
+import { useNavigate, useRouterState } from '@tanstack/react-router';
 import { useState } from 'react';
 
 import {
   checkPasteText,
   defaultMaterialName,
   defaultPasteName,
+  extractFailureError,
   fileTypeLabel,
   FileCheckAlert,
   FileDragOverlay,
@@ -21,6 +22,7 @@ import {
 } from '@/features/upload';
 import { AppHeader } from '@/pages/app-header/AppHeader';
 import type { SplitEntry } from '@/pages/section-split/splitEntry';
+import type { UploadFailure } from '@/pages/upload/uploadFailure';
 import { type UploadMethod, UploadMethodTabs } from '@/pages/upload/UploadMethodTabs';
 import { countChars } from '@/shared/lib/charCount';
 import { cn } from '@/shared/lib/cn';
@@ -31,8 +33,18 @@ import { Button, Input, toast } from '@/shared/ui';
  * TODO(#64): 비로그인이면 로그인 화면으로 보낸다.
  */
 export const UploadPage = () => {
-  const [method, setMethod] = useState<UploadMethod>('file');
-  const { checking, files, errors, check, remove, restore } = useFileCheck();
+  // 회차 구분 화면에서 글 뽑기에 실패해 돌아왔으면 그 오류를 처음부터 보인다(위키 2.2.2).
+  const failure: UploadFailure | undefined = useRouterState({
+    select: (state) => state.location.state.uploadFailure,
+  });
+  const [failureError] = useState(() => extractFailureError(failure?.reason));
+  const failedPaste = failure?.pasted === true;
+  const [method, setMethod] = useState<UploadMethod>(failedPaste ? 'paste' : 'file');
+  const { checking, files, errors, check, remove, restore } = useFileCheck(
+    failureError && !failedPaste ? [failureError] : [],
+  );
+  // 붙여넣은 글이 실패했으면 새 글을 넣기 전까지 붙여넣기 탭에 안내를 둔다.
+  const [pasteError, setPasteError] = useState(failedPaste ? failureError : undefined);
   // null이면 기본값을 따른다. 고치지 않았다면 파일을 넣고 뺄 때마다 기본값이 바로 바뀐다(#102).
   const [nameDraft, setNameDraft] = useState<string | null>(null);
   const scrolledOrFits = useScrolledOrFits();
@@ -103,6 +115,7 @@ export const UploadPage = () => {
 
   const handlePasteChange = (text: string) => {
     setPasteText(text);
+    setPasteError(undefined);
     // 글을 모두 지우면 고친 이름도 버리고, 다음에 붙여넣은 글의 첫 줄을 다시 기본값으로 쓴다.
     if (checkPasteText(text) === 'empty') setPasteNameDraft(null);
   };
@@ -165,6 +178,7 @@ export const UploadPage = () => {
               panel: (
                 <>
                   <PasteTextField value={pasteText} onChange={handlePasteChange} />
+                  {pasteError && <FileCheckAlert errors={[pasteError]} className="mt-4" />}
                   {/* 글이 들어오면 칸 아래 32에 자료 이름(Figma 2.1.2 1234:21872). */}
                   {hasPasteText && (
                     <Input

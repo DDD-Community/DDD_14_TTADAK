@@ -26,4 +26,6 @@ export {
   type PasteTextCheck,
 } from '@/features/upload/lib/pasteText';
 export { useUploadMaterialMutation } from '@/features/upload/api/useUploadMaterialMutation';
+export type { FileCheckError } from '@/features/upload/lib/checkFiles';
+export { extractFailureError } from '@/features/upload/lib/extractFailure';
 export { uploadErrorMessage } from '@/features/upload/lib/uploadError';

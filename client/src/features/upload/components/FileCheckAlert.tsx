@@ -16,6 +16,12 @@ const MESSAGES: Record<FileCheckErrorKind, { title: string; body: string }> = {
   size: { title: '파일이 너무 커요', body: '한 번에 20MB까지 올릴 수 있어요.' },
   empty: { title: '빈 파일이에요', body: '내용이 있는 파일을 올려 주세요.' },
   count: { title: '파일은 10개까지 올릴 수 있어요', body: '나머지는 다른 자료로 올려 주세요.' },
+  // 글 뽑기 실패. 위키 policy/extract 2장(s2), 분량은 policy/files 4.1
+  scanned: { title: '스캔한 PDF는 아직 올릴 수 없어요', body: '글자로 된 PDF를 올려 주세요.' },
+  encrypted: { title: '암호가 걸린 PDF예요', body: '암호를 푼 뒤 다시 올려 주세요.' },
+  short: { title: '글이 너무 짧아요', body: '30자 이상인 자료를 올려 주세요.' },
+  long: { title: '글이 너무 길어요', body: '한 자료는 10만 자까지예요. 나눠서 올려 주세요.' },
+  unreadable: { title: '글자를 읽지 못했어요', body: '파일을 다시 올려 주세요.' },
 };
 
 export type FileCheckAlertProps = {

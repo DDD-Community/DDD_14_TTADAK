@@ -77,8 +77,14 @@ const renderSplitPage = async () => {
     path: '/materials/$materialId',
     component: () => <h1>회차 목록</h1>,
   });
+  // 글 뽑기에 실패하면 돌아가는 자료 넣기 자리. 넘어간 경로와 state만 확인한다.
+  const uploadRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/upload',
+    component: () => <h1>자료 넣기</h1>,
+  });
   const router = createRouter({
-    routeTree: rootRoute.addChildren([homeRoute, splitRoute, sectionListRoute]),
+    routeTree: rootRoute.addChildren([homeRoute, uploadRoute, splitRoute, sectionListRoute]),
     history: createMemoryHistory({ initialEntries: ['/materials/12/split'] }),
   });
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -482,6 +488,39 @@ describe('SectionSplitPage', () => {
       await advance(119_000);
       expect(screen.getByRole('heading', { name: '자료를 회차로 나누는 중이에요' })).toBeVisible();
     });
+
+    it.each([
+      ['SCANNED_PDF', 'scanned.pdf'],
+      ['ENCRYPTED_PDF', 'locked.pdf'],
+      ['EXTRACTION_FAILED', 'broken.pdf'],
+      ['TOO_SHORT', null],
+    ] as const)(
+      '글 뽑기 실패(%s)면 다시 나누기 없이 자료 넣기로 돌아가 이유를 넘긴다',
+      async (reason, failedFileName) => {
+        server.use(
+          http.get('*/materials/:materialId/status', () =>
+            HttpResponse.json({
+              result: 'SUCCESS',
+              data: {
+                status: 'FAILED',
+                isSplitSucceeded: false,
+                failureReason: reason,
+                failedFileName,
+              },
+              error: null,
+            }),
+          ),
+        );
+        const methods = answerSplits();
+        const { router } = await renderSplitPage();
+
+        expect(await screen.findByRole('heading', { name: '자료 넣기' })).toBeVisible();
+        expect(router.state.location.pathname).toBe('/upload');
+        expect(router.state.location.state.uploadFailure).toEqual({ reason, pasted: false });
+        expect(screen.queryByRole('button', { name: '다시 나누기' })).not.toBeInTheDocument();
+        expect(methods).toEqual([]);
+      },
+    );
 
     it('다시 나누기가 거절되면 알리고 실패 화면에 남는다', async () => {
       answerStatuses('FAILED');
