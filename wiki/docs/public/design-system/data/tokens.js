@@ -53,7 +53,7 @@ TDS.semantic = [
     ],
   },
   {
-    id: 'brand', title: 'Brand', ko: '브랜드', scope: '모든 속성(ALL_SCOPES, DS-04)',
+    id: 'brand', title: 'Brand', ko: '브랜드', scope: '6개는 모든 속성(ALL_SCOPES, DS-04), 나머지 1개는 확인 못 함',
     tokens: [
       { name: 'Brand/Primary', hex: '#FF8D23', use: '중요한 누르는 것(주황)', contrast: 2.31, code: '--color-brand' },
       { name: 'Brand/Primary Dark', hex: '#D9680A', use: '주황 눌림', contrast: 3.54, code: '--color-brand-dark' },
@@ -88,7 +88,7 @@ TDS.semantic = [
     ],
   },
   {
-    id: 'etc', title: 'Base · Overlay', ko: '그 밖', scope: '모든 속성(ALL_SCOPES, DS-04)',
+    id: 'etc', title: 'Base · Overlay', ko: '그 밖', scope: 'Base 2개는 모든 속성(ALL_SCOPES, DS-04), Overlay는 확인 못 함',
     tokens: [
       { name: 'Base/Black', hex: '#101010', use: '검정', contrast: 19.03, code: '--color-black' },
       { name: 'Base/Pure Black', hex: '#000000', use: '순수 검정 30%(투명)', code: '--color-pure-black' },

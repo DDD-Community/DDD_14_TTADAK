@@ -8,12 +8,12 @@ function CardThumb({ thumb }) {
   return <span className="thumb-text">{thumb.text}</span>;
 }
 
+/* 템플릿처럼 카드는 그림 + 제목만 보여요. 설명은 페이지 안에 있어요 */
 function DocCard({ page }) {
   const inner = (
     <>
       <div className="doc-card__thumb"><CardThumb thumb={page.thumb} /></div>
       <h3 className="doc-card__title">{page.title}</h3>
-      {page.cardDesc && <p className="doc-card__desc">{page.cardDesc}</p>}
     </>
   );
   if (page.disabled) return <div className="doc-card doc-card--disabled" aria-disabled="true">{inner}</div>;

@@ -1,15 +1,19 @@
 /* Components · Figma Sets + 공용 컴포넌트 페이지 (data/components.js에서 만들어요) */
+/* '스크롤스파이(6종)'처럼 이름 하나에 세트 여러 개를 묶어 적은 줄은 그 수만큼 세요 */
+const setCount = (sets) => sets.reduce((n, x) => { const m = /\((\d+)종\)$/.exec(x); return n + (m ? +m[1] : 1); }, 0);
+const SET_TOTAL = TDS.figmaSets.reduce((n, g) => n + setCount(g.sets), 0);
+
 TDS.register('components.jsx', 'figma-sets', {
   sections: [
     {
-      id: 'sets', title: '컴포넌트 세트 · 35',
-      description: '괄호는 변형 수',
+      id: 'sets', title: '컴포넌트 세트 · ' + SET_TOTAL,
+      description: '괄호 숫자는 변형 수, "(6종)"은 세트 6개',
       body: () => (
         <>
           <div className="table-wrap">
             <table className="data-table">
               <thead><tr><th>묶음</th><th>세트</th></tr></thead>
-              <tbody>{TDS.figmaSets.map((g) => <tr key={g.group}><td className="nowrap"><b>{g.group}</b> <span className="muted cap">{g.sets.length}</span></td><td className="sub">{g.sets.join(' · ')}</td></tr>)}</tbody>
+              <tbody>{TDS.figmaSets.map((g) => <tr key={g.group}><td className="nowrap"><b>{g.group}</b> <span className="muted cap">{setCount(g.sets)}</span></td><td className="sub">{g.sets.join(' · ')}</td></tr>)}</tbody>
             </table>
           </div>
           <p className="small">컴포넌트마다 상태(기본 · 눌림 · 비활성 등)와 쓰는 변수를 정리하는 일은 2사이클 디자인 작업에서 해요.</p>
