@@ -222,7 +222,8 @@ export const RecallPlayer = ({
               </Button>
             </div>
           </div>
-          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto text-body-24 font-bold">
+          {/* 띄어쓰기 없이 긴 글도 카드 폭에서 줄을 넘긴다(break-keep만으로는 넘치지 않고 옆으로 삐져나간다) */}
+          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto text-body-24 font-bold wrap-anywhere">
             <div data-tutorial="lines" className="flex flex-col gap-2.5">
               {visible.map((sentence) => {
                 const peekText =
