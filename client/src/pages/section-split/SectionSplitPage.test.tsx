@@ -393,7 +393,7 @@ describe('SectionSplitPage', () => {
       await user.click(await findConfirmButton());
 
       expect(
-        await screen.findByText('2회차를 확정할 수 없어요. 분량과 제목을 확인해 주세요.'),
+        await screen.findByText('2회차를 확정할 수 없어요. 제목과 내용을 확인해 주세요.'),
       ).toBeVisible();
       expect(screen.getByRole('heading', { name: '회차를 확인하고 조정해 주세요' })).toBeVisible();
       expect(screen.getByRole('button', { name: '이대로 시작하기' })).toBeEnabled();

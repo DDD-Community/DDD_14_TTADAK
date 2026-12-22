@@ -4,10 +4,10 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import type { ReactNode } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { createAppRouter } from '@/app/router';
-import { useAuthStore } from '@/features/auth';
+import { setupAuthSession, useAuthStore } from '@/features/auth';
 import { getLoginMockHandler } from '@/shared/api/generated/auth/auth.msw';
 import { getGetMyProfileMockHandler } from '@/shared/api/generated/member/member.msw';
 import { server } from '@/test/server';
@@ -174,6 +174,29 @@ describe('로그인 가드', () => {
       expect(await screen.findByRole('heading', { name: '로그인' })).toBeInTheDocument();
       expect(router.state.location.pathname).toBe('/login');
       expect(router.state.location.search).toEqual({ redirect: path });
+    },
+  );
+
+  it.each(['/upload', '/materials/1/split'])(
+    '토큰이 만료되고 재발급도 거절되면 %s 대신 로그인 화면으로 보낸다',
+    async (path) => {
+      const teardown = setupAuthSession({ onSessionExpired: () => {} });
+      onTestFinished(teardown);
+      useAuthStore.getState().setTokens({ accessToken: 'expired', refreshToken: 'revoked' });
+      const reject = (code: string) => () =>
+        HttpResponse.json(
+          { result: 'ERROR', data: null, error: { status: 401, code, message: code } },
+          { status: 401 },
+        );
+      server.use(
+        http.get('*/members/me', reject('DEFAULT_UNAUTHENTICATED')),
+        http.post('*/auth/reissue', reject('AUTH_INVALID_REFRESH_TOKEN')),
+      );
+      const router = renderAt(path);
+
+      expect(await screen.findByRole('heading', { name: '로그인' })).toBeInTheDocument();
+      expect(router.state.location.search).toEqual({ redirect: path });
+      expect(useAuthStore.getState().refreshToken).toBeNull();
     },
   );
 
