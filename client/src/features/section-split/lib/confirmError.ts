@@ -10,7 +10,8 @@ const sectionNumber = (field: string) => {
 
 /**
  * 확정 실패 안내(위키 policy/session-review s3-1). 거절 문구는 SEC-25 [결정 대기 Q15]라
- * 정해질 때까지 어느 회차가 걸렸는지만 알린다.
+ * 정해질 때까지 어느 회차가 걸렸는지만 알린다. 회차가 걸리는 이유는
+ * 제목(빈 값·30자·줄바꿈), 빈 글, 키워드이고 회차의 글자 수로는 거절하지 않는다.
  */
 export const confirmErrorMessage = (error: unknown) => {
   if (!isApiRequestError(error)) return FALLBACK;
@@ -21,7 +22,7 @@ export const confirmErrorMessage = (error: unknown) => {
       .filter((value) => value !== undefined)
       .sort((a, b) => a - b);
     if (numbers.length > 0) {
-      return `${numbers.map((value) => `${value}회차`).join(', ')}를 확정할 수 없어요. 분량과 제목을 확인해 주세요.`;
+      return `${numbers.map((value) => `${value}회차`).join(', ')}를 확정할 수 없어요. 제목과 내용을 확인해 주세요.`;
     }
   }
   return FALLBACK;
