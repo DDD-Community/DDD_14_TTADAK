@@ -42,7 +42,7 @@ TDS.register('design-tokens.jsx', 'design-tokens', {
           { visual: <span style={{ fontSize: 20, fontWeight: 700 }}>Text<span className="muted">/</span>Primary</span>, label: '확정 · 역할 변수', title: '역할/이름', items: ['무엇에 칠하는지(Text · Icon · Background · Border · Brand · Status · Overlay)가 앞에 와요', '화면에는 역할 변수만 칠해요'] },
           { visual: <span style={{ fontSize: 20, fontWeight: 700 }}>Palette<span className="muted">/</span>Gray<span className="muted">/</span>500</span>, label: '확정 · 팔레트', title: 'Palette/색/단계', items: ['역할 변수가 가리키는 원래 값이에요', '단계 숫자가 클수록 진해요'] },
           { visual: <span style={{ fontSize: 20, fontWeight: 700 }}>Spacing<span className="muted">/</span>16</span>, label: '확정 · 숫자', title: '묶음/값', items: ['Spacing · Radius · Font Size · Line Height는 값이 곧 이름이에요', 'Stroke만 Thin · Regular · Bold · Focus로 불러요'] },
-          { visual: <span style={{ fontSize: 16, fontWeight: 600 }}>Brand/Primary Strong<br /><span className="muted">→</span> <code className="tok">{TDS.cssName('Brand/Primary Strong')}</code></span>, label: '확정 · 웹 이름', title: '슬래시 · 빈칸을 -로, 소문자로', items: ['Figma 변수마다 웹 이름(code syntax)이 적혀 있어요', '지금 코드는 1사이클 이름을 써서, 이 이름은 아직 코드에 없어요'] },
+          { visual: <span style={{ fontSize: 16, fontWeight: 600 }}>Brand/Primary Strong<br /><span className="muted">→</span> <code className="tok">{TDS.cssName('Brand/Primary Strong')}</code></span>, label: '확정 · 웹 이름', title: '슬래시 · 빈칸을 -로, 소문자로', items: ['Figma 변수마다 웹 이름(code syntax)이 적혀 있어요', '글꼴 · 라운드는 코드에도 같은 이름이 있어요. 색 · 글자 크기는 코드가 1사이클 이름을 써서 아직 없어요'] },
         ]} />
       ),
     },

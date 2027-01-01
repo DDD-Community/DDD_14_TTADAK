@@ -23,7 +23,7 @@ TDS.figmaComponents = [
       { name: '버튼', node: '3107:11596', n: 75, size: '높이 40 · 44 · 50', r: '8 · 10 · 12', text: '14 · 16 · 18 Medium', colors: [['primary', 'Palette/Primary/500'], ['secondary 선', 'Palette/Gray/300'], ['tertiary', 'Palette/Primary/50'], ['brand', 'Brand/Secondary'], ['포커스 선', 'Palette/Primary/300']], use: '종류 5(primary · secondary · tertiary · text · brand) × 크기 3 × 상태 5' },
       { name: '버튼 · 위험', node: '3376:17597', n: 30, size: '높이 40 · 44 · 50', r: '8 · 10 · 12', text: '14 · 16 · 18 Medium', colors: [['danger', 'Status/Error'], ['올림', 'Palette/Red/600'], ['눌림', 'Palette/Red/700']], use: '삭제 · 탈퇴처럼 되돌릴 수 없는 동작. 종류 2(danger · danger-outline) × 크기 3 × 상태 5' },
       { name: '이동 버튼', node: '3310:16560', n: 10, size: '211 · 208 × 40', r: '10', text: '14 Medium, 키캡 12 Medium', colors: [['글자', 'Palette/Gray/600'], ['올림 바탕', 'Palette/Gray/50'], ['키캡 선', 'Border/Default'], ['키캡 글자', 'Text/Tertiary']], use: '이전 문장 · 건너뛰기(다음). 상태 5' },
-      { name: '힌트 버튼', node: '3310:16589', n: 4, size: '118 × 40', r: '10', text: '14 Medium, Tab 12 Medium', colors: [['바탕', 'Palette/Base/White'], ['선', 'Palette/Gray/300'], ['글자', 'Text/Primary']], use: '빈칸 화면 오른쪽 위. 상태 4' },
+      { name: '힌트 버튼', node: '3310:16589', n: 4, size: '118 · 116 × 40', r: '10', text: '14 Medium, Tab 12 Medium', colors: [['바탕', 'Palette/Base/White'], ['선', 'Palette/Gray/300'], ['글자', 'Text/Primary']], use: '빈칸 화면 오른쪽 위. 상태 4' },
       { name: '구글 로그인 버튼', node: '3360:17296', n: 4, size: '318 × 48', r: 'Full', text: '16 Medium', colors: [['바탕', 'Background/Default'], ['선', 'Border/Strong'], ['올림', 'Palette/Gray/50'], ['눌림', 'Palette/Gray/100']], use: '로그인 상자. 상태 4' },
       { name: '정렬 버튼', node: '3385:16772', n: 3, size: '116 × 40', r: '8', text: '14 Medium', colors: [['글자', 'Text/Primary'], ['올림', 'Palette/Gray/100'], ['눌림', 'Palette/Gray/200']], use: '내 자료 목록의 정렬. 상태 3' },
       { name: '닫기 버튼 · 20', node: '3361:17322', n: 3, size: '32 × 32', r: '8', text: '–', colors: [['아이콘', 'Text/Secondary'], ['올림', 'Background/Subtle'], ['눌림', 'Palette/Gray/200']], use: '설정 창 등의 닫기(X). 상태 3' },
@@ -52,7 +52,7 @@ TDS.figmaComponents = [
       { name: '진행 막대', node: '3412:19046', n: 15, size: '336 × 6', r: 'Full', text: '–', colors: [['트랙', 'Background/Subtle'], ['채움', 'Brand/Primary']], use: '자료 카드의 진행. 채움 정도 15단계' },
       { name: '진행 원', node: '3154:12127', n: 22, size: '20 × 20', r: '원', text: '–', colors: [['트랙', 'Palette/Primary/100'], ['트랙', 'Border/Strong'], ['채움', 'Brand/Primary'], ['완료', 'Palette/Primary/300'], ['완료 체크', 'Icon/White'], ['반전 채움', 'Text/White'], ['반전 트랙', 'Brand/Primary Subtle']], use: '단계 버튼 안의 진행. 기본 · 반전 × 11단계' },
       { name: '스낵바', node: '2807:7118', n: 3, size: '331 · 392 × 53', r: '12', text: '14 Medium, 되돌리기 14 SemiBold', colors: [['경고', 'Status/Error'], ['안내 · 되돌리기', 'Brand/Secondary'], ['글자', 'Text/White']], use: '화면 오른쪽 위. 3초 뒤 사라져요. 종류 3(경고 · 안내 · 되돌리기)' },
-      { name: '단축키 안내', node: '3142:120450', n: 2, size: '152 · 149 × 24', r: '키캡 4', text: '12 · 10 Medium', colors: [['키캡 선', 'Border/Default'], ['키 글자', 'Text/Primary'], ['설명 글자', 'Text/Tertiary']], use: '키 이름과 동작' },
+      { name: '단축키 안내', node: '3142:120450', n: 2, size: '152 · 149 × 24', r: '키캡 4', text: '12 · 10 Medium', colors: [['키캡 선', 'Border/Default'], ['설명 글자', 'Text/Primary'], ['키 글자', 'Text/Tertiary']], use: '키 이름과 동작' },
     ],
   },
   {
@@ -69,7 +69,7 @@ TDS.figmaComponents = [
   {
     group: '머리 · 사이드바',
     items: [
-      { name: 'header', node: '3143:121753', n: 8, size: '1920 × 56', r: '–', text: '12 Bold, 12 · 10 Medium', colors: [['바탕', 'Background/Default'], ['아래 선', 'Border/Subtle'], ['현재 단계 칩', 'Brand/Secondary']], use: '회차 목록 · 필사 중 · 단계별 완료 상태까지 8종' },
+      { name: 'header', node: '3143:121753', n: 8, size: '1920 × 56', r: '–', text: '12 Bold, 12 · 10 Medium', colors: [['바탕', 'Background/Default'], ['회차 칩 선', 'Border/Subtle'], ['현재 단계 칩', 'Brand/Secondary']], use: '회차 목록 · 필사 중 · 단계별 완료 상태까지 8종. 아래 선은 없어요' },
       { name: '사이드바', node: '2226:13290', n: 4, size: '240 × 1080', r: '떠 있을 때 12', text: '16 · 14 · 12 Bold, 14 · 12 Medium', colors: [['선', 'Border/Default'], ['선택 바탕', 'Palette/Sub/100'], ['그림자', 'Shadow Color/Sidebar']], use: '고정 · 떠 있음 × 펼침 · 접힘' },
       { name: '사이드바 사용자', node: '3065:58409', n: 2, size: '224 × 40', r: '8', text: '14 Medium, 12 Bold · SemiBold', colors: [['올림', 'Background/Subtle']], use: '사이드바 맨 아래. 누르면 사용자 메뉴가 떠요' },
       { name: '사이드바 자료 넣기 카드', node: '3228:28293', n: 1, size: '223 × 88', r: '12', text: '14 SemiBold', colors: [['글자', 'Text/Primary']], use: '"자료를 넣고 따라 써 보세요"' },
@@ -154,9 +154,9 @@ TDS.codeComponents = [
     ],
     colors: [
       ['primary', 'bg-brand text-white', 'bg-orange-700', 'bg-brand-dark', 'bg-gray-250'],
-      ['secondary', 'bg-default border-strong text-primary', 'bg-subtle', '–', 'border-default text-disabled'],
-      ['outline', 'bg-default border-brand-outline text-primary', 'bg-brand-outline-light', '–', 'border-default text-disabled'],
-      ['text', 'text-secondary', 'text-primary', '–', '–'],
+      ['secondary', 'bg-default border-strong text-primary', 'bg-subtle', '--border-color-default 바탕', 'border-default text-disabled'],
+      ['outline', 'bg-default border-brand-outline text-primary', 'bg-brand-outline-light', 'border-brand-dark bg-brand-outline-light', 'border-default text-disabled'],
+      ['text', 'text-secondary', 'text-primary', 'text-primary', 'text-disabled'],
       ['destructive', 'bg-error text-white', '–', '–', 'bg-gray-250'],
     ],
     a11y: ['포커스는 보라 3px 고리(ring-3 ring-accent)예요', 'loading 동안 aria-busy를 주고 누르지 못하게 막아요', '아이콘만 있는 버튼은 없어요. 높이 40 · 44 · 50'],
@@ -234,7 +234,7 @@ TDS.codeComponents = [
     summary: '어디까지 했는지 채워서 보여 주는 막대예요.',
     props: ['value, max, label', 'role="progressbar"'],
     a11y: ['role="progressbar"와 value · max · label을 줘요'],
-    open: [['디자인 결정', '학습 화면의 문단별 진행 칸을 컴포넌트로 등록할지'], ['코드 반영', '높이 6 · 채움 Brand/Primary로 바꾸기']],
+    open: [['디자인 결정', '학습 화면의 문단별 진행 칸을 컴포넌트로 등록할지'], ['코드 반영', '채움 색을 Brand/Primary로 바꾸기(높이 6은 이미 같아요)']],
   },
   {
     id: 'state-view', name: 'StateView', group: 'feedback', file: 'StateView.tsx', sets: [],

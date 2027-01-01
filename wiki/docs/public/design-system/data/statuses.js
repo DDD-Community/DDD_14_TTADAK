@@ -10,7 +10,7 @@ TDS.statuses = {
     confirmed: { label: '확정', desc: '디자인에서 정했고 Figma 변수·스타일에 들어가 있어요' },
     review: { label: '검토 필요', desc: 'Figma에 만들었지만 디자인에서 확정하지 않았어요' },
     undecided: { label: '미결정', desc: '고를 안이 있고, 디자인에서 골라야 해요' },
-    currentOnly: { label: '현행만', desc: 'Figma 화면에 쓰이고 있지만 규칙이 없어요' },
+    currentOnly: { label: '현행만', desc: '지금 화면이나 코드에 쓰이지만, 2사이클 Figma에 규칙이 없어요' },
     notDefined: { label: '미정의', desc: '값도 규칙도 아직 없어요' },
   },
   code: {
@@ -31,7 +31,7 @@ TDS.openItems = [
   { id: 'DS-06', title: '겹치거나 이름과 다른 글자 스타일', now: '"18 Bold"는 실제 굵기에 맞게 "18 Medium"으로 고침. Heading/36 Bold (중복)과 16 Bold 2개는 남음', decide: '남은 중복 2쌍을 지울지', status: 'review', page: 'typography' },
   { id: 'DS-07', title: '홀수 라운드 값', now: 'Radius/3 · 5 · 15는 그림(일러스트) 안에서만 쓰임', decide: '정함 · 그림 전용으로 남기고 UI에서는 쓰지 않음', status: 'confirmed', page: 'radius' },
   { id: 'DS-08', title: '겹치는 효과', now: 'Blur/15와 background blur 15가 같은 값. 최종본 화면에서는 둘 다 쓰지 않음', decide: '하나로 합칠지, 지울지', status: 'review', page: 'elevation-tokens' },
-  { id: 'DS-09', title: '포커스 표시', now: '모든 버튼의 포커스가 Palette/Primary/300 3px(Stroke/Focus) 테두리로 같아짐', decide: '정함 · 파란 3px 하나로 씀. 옛 Focus/Orange · Focus/Purple은 DS-15에서 이어 봄', status: 'confirmed', page: 'states' },
+  { id: 'DS-09', title: '포커스 표시', now: '포커스 상태가 있는 버튼은 모두 Palette/Primary/300 3px(Stroke/Focus) 테두리를 씀. 정렬 · 닫기 · 아이콘 버튼 등에는 포커스 상태가 없음', decide: '정함 · 파란 3px 하나로 씀. 옛 Focus/Orange · Focus/Purple은 DS-15에서 이어 봄', status: 'confirmed', page: 'states' },
   { id: 'DS-10', title: '아이콘 체계', now: '16 기본 · 20 · 14와 색(Icon/* 변수) 규칙이 생김. 24개 모두 선 1.5로 그렸지만 규칙으로 적혀 있지는 않음', decide: '선 1.5를 규칙으로 둘지, 크기 · 이름이 다른 닫기(27.5) · icon-check · icon-lightbulb · icon-plus(24)를 정리할지', status: 'review', page: 'icon' },
 
   /* 2027-01-02에 2사이클 Figma를 읽으며 더한 항목 */

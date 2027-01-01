@@ -1,7 +1,7 @@
 /* =============================================================
  * 따닥 Figma 값 (기준: Figma 파일 "DDD Web 1팀 따닥" 파운데이션 페이지, 2사이클 디자인)
  * - 값은 2027-01-02에 Figma 변수 · 스타일에서 읽은 값이에요. Figma를 바꾸면 같은 날 이 파일도 고쳐요.
- * - css 는 Figma 변수에 적힌 웹 이름(code syntax)이에요. 정해 둔 이름이고, 아직 코드에는 없어요.
+ * - css 는 Figma 변수에 적힌 웹 이름(code syntax)이에요. 정해 둔 이름이에요. 글꼴(--font-sans)과 라운드(--radius-*)는 코드에도 같은 이름이 있고, 색 · 글자 크기 이름은 아직 없어요.
  * - code 는 지금 client/src/index.css 에서 같은 자리를 맡은 CSS 변수예요. 없으면 코드에 아직 없어요.
  * - was 는 그 코드 변수에 지금 들어 있는 옛 값이에요. was 가 없으면 Figma와 값이 같아요.
  * - contrast 는 흰 바탕(#FFFFFF) 기준 WCAG 대비예요. 셋째 자리부터 버려요.
@@ -121,13 +121,13 @@ TDS.shadowColors = [
 
 /* 대비 기준(글자 4.5:1, 24px 이상 · 18.67px 이상 굵은 글자 3:1)을 넘지 못하는 조합. 비활성은 기준 밖이라 뺐어요 */
 TDS.contrastIssues = [
-  { pair: '흰 글자 on Brand/Primary', fg: '#FFFFFF', bg: '#1395FF', ratio: 3.1, where: '버튼 primary(14 · 16 · 18 Medium), 단계 버튼 파랑(12 · 10), 여기서 나누기(10), 힌트 말풍선(12)', item: 'DS-11' },
+  { pair: '흰 글자 on Brand/Primary', fg: '#FFFFFF', bg: '#1395FF', ratio: 3.1, where: '버튼 primary(14 · 16 · 18 Medium), 단계 버튼 파랑(12 · 10), 여기서 나누기(10), 힌트 말풍선(12), 랜딩 버튼 primary(18 Bold), size-12 blue(12 Bold)', item: 'DS-11' },
   { pair: 'Brand/Primary 글자 on Brand/Primary Subtle', fg: '#1395FF', bg: '#E7F4FF', ratio: 2.77, where: '버튼/round 10 완료표기(10)', item: 'DS-12' },
   { pair: 'Brand/Primary 글자 on 흰 바탕', fg: '#1395FF', bg: '#FFFFFF', ratio: 3.1, where: '자료 카드 처리 중(14)', item: 'DS-12' },
   { pair: 'Primary/600 글자 on Primary/50', fg: '#0F77CC', bg: '#E7F4FF', ratio: 4.14, where: '버튼 tertiary(14 · 16 · 18 Medium)', item: 'DS-12' },
   { pair: '흰 글자 on Status/Error', fg: '#FFFFFF', bg: '#E5484D', ratio: 3.91, where: '버튼 · 위험 danger, 스낵바 경고(14), 1,800자 나누기(10)', item: 'DS-13' },
   { pair: 'Status/Error 글자 on 흰 바탕', fg: '#E5484D', bg: '#FFFFFF', ratio: 3.91, where: '버튼 · 위험 danger-outline, 계정 탈퇴 링크(14), 자료 카드 처리 실패(14)', item: 'DS-13' },
-  { pair: 'Text/Tertiary 글자 on Background/Subtle', fg: '#767676', bg: '#F7F7F7', ratio: 4.23, where: '시작 전 칩(12)', item: 'DS-14' },
+  { pair: 'Text/Tertiary 글자 on Background/Subtle', fg: '#767676', bg: '#F7F7F7', ratio: 4.23, where: '시작 전 칩(12), 완료한 회차 줄의 번호 · 시간(12)', item: 'DS-14' },
   { pair: 'Text/Tertiary 글자 on Primary/25', fg: '#767676', bg: '#F6FAFF', ratio: 4.33, where: '이어서 할 자료 카드(14) · 지금 회차 줄(12)', item: 'DS-14' },
 ];
 
@@ -137,16 +137,16 @@ TDS.typeVars = {
   weights: [['Medium', 500], ['Bold', 700]],
   /* [크기, 줄 높이, 쓰는 곳] */
   sizes: [
-    [8, 12, '요약본 PDF'],
-    [10, 16, '단계 버튼의 동작 글자'],
-    [12, 18, '회차 배지 · 작은 설명'],
-    [14, 21, '설명 · 본문 · 버튼'],
-    [16, 24, '회차 카드 제목'],
-    [18, 28, '필사 바 제목 · 모달 제목'],
-    [20, null, '확인 못 함'],
-    [24, 36, '페이지 · 카드 · 모달 제목, 원문'],
+    [8, 12, '요약본 PDF의 머리글과 쪽 번호. 화면에는 쓰지 않아요'],
+    [10, 16, '회차 칩 · 회차 목록의 상태 글자(시작, 다시하기, 이어서)'],
+    [12, 18, '키캡 · 단계 칩 · 헤더의 회차 제목 · 남은 문단 · 작은 설명'],
+    [14, 21, '본문 · 버튼 · 설명 · 안내 문구'],
+    [16, 24, '회차 카드 제목 · 완료 화면의 회차 이름 · 구글 로그인 버튼'],
+    [18, 28, '자료 카드 제목 · 모달과 설정 창 제목'],
+    [20, null, '화면에는 없고 Figma 메모에만 있어요'],
+    [24, 36, '페이지 · 카드 · 모달 제목, 원문 문장. 모달 컴포넌트의 제목은 18이에요'],
     [28, 42, '단계 완료 제목'],
-    [32, null, '확인 못 함'],
+    [32, null, '화면에는 없고 Figma 메모에만 있어요'],
     [44, 57, '랜딩 핵심 문구 · 1470'],
     [60, 78, '랜딩 핵심 문구 · 1920'],
   ],
@@ -317,14 +317,15 @@ TDS.layout = {
   buttons: [
     { size: '작은', h: 32, r: 8, px: '8 · 16', gap: 8, where: '문단 고치는 중의 취소 · 적용' },
     { size: '기본', h: 40, r: 8, px: '16', gap: 6, where: '카드 · 모달의 버튼' },
-    { size: '중간', h: 44, r: 10, px: '20', gap: 6, where: '확인 못 함' },
-    { size: '큰', h: 50, r: 12, px: '24', gap: 8, where: '확인 못 함' },
+    { size: '중간', h: 44, r: 10, px: '20', gap: 6, where: '버튼 컴포넌트의 size=44' },
+    { size: '큰', h: 50, r: 12, px: '24', gap: 8, where: '홈의 샘플로 먼저 체험하기 · 단계 완료 화면의 버튼' },
     { size: '단계 버튼', h: 44, r: 10, px: '16', gap: 8, where: '회차 카드의 따라 쓰기 · 빈칸' },
     { size: '랜딩', h: 50, r: 'Full', px: '24', gap: 8, where: '시작 화면' },
     { size: '알약 12px', h: 28, r: 'Full', px: '8', gap: 4, where: '헤더의 단계 칩' },
     { size: '알약 10px', h: 24, r: 'Full', px: '8', gap: 4, where: '완료표기 · 요약본 · 사용 방법 · 파일명' },
     { size: '구글 로그인', h: 48, r: 'Full', px: '24', gap: 8, where: '로그인 상자. 너비 318' },
-    { size: '이동 · 힌트', h: 40, r: 10, px: '확인 못 함', gap: null, where: '따라 쓰기 · 빈칸 화면' },
+    { size: '이동', h: 40, r: 10, px: '8', gap: 8, where: '따라 쓰기 · 빈칸 화면' },
+    { size: '힌트', h: 40, r: 10, px: '왼쪽 14 · 오른쪽 10', gap: 10, where: '빈칸 화면' },
   ],
   others: [
     ['입력 칸', '높이 40 · Radius/8 · 좌우 12'],

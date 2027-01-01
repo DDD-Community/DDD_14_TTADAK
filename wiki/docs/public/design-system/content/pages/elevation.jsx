@@ -26,7 +26,7 @@ TDS.register('elevation.jsx', 'elevation', {
           {
             visual: <span style={{ display: 'inline-block', padding: '9px 16px', borderRadius: 8, background: '#1395FF', color: '#fff', fontSize: 14, fontWeight: 500, boxShadow: '0 0 0 3px #71BFFF' }}>버튼</span>,
             label: '확정 · 포커스', title: '파란 3px 테두리 하나',
-            items: ['모든 버튼이 Palette/Primary/300, Stroke/Focus(3px)를 써요', '효과 스타일이 아니라 테두리로 그려요. 자세한 것은 State에 있어요'],
+            items: ['포커스 상태가 있는 버튼은 모두 Palette/Primary/300, Stroke/Focus(3px)를 써요', '효과 스타일이 아니라 테두리로 그려요. 자세한 것은 State에 있어요'],
           },
         ]} />
       ),

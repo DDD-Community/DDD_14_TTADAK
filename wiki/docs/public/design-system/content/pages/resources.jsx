@@ -61,6 +61,8 @@ TDS.register('resources.jsx', 'code-tokens', {
             <thead><tr><th>코드</th><th>값</th><th>1사이클 쓰임</th></tr></thead>
             <tbody>
               {[
+                ['--color-brand-light', '#FFF1E3', '주황 계열 옅은 바탕'],
+                ['--color-brand-dark', '#D9680A', '주황 버튼 눌림'],
                 ['--color-brand-soft', '#FFB067', '주황 계열 옅은 색'],
                 ['--color-brand-pale', '#FFDFBF', '로딩 인디케이터의 칸 하나'],
                 ['--color-brand-outline', '#FF8C24', 'outline 버튼 테두리'],
@@ -68,7 +70,7 @@ TDS.register('resources.jsx', 'code-tokens', {
                 ['--color-orange-150 ~ 900', '#FFD2A8 ~ #723700', '주황 단계 5개'],
                 ['--color-accent · -light · -dark', '#9361E5 · #F1EBFC · #6E3CC9', '보라 강조색 · 포커스'],
                 ['--color-purple-100 ~ 700', '#E9E4F7 ~ #7B4BE0', '보라 단계 4개'],
-                ['--color-black', '#101010', '검정'],
+                ['--color-black · --color-pure-black', '#101010 · #000000', '검정'],
                 ['--color-gray-150 · 250 · 350 · 750 · 1000', '#EEEEEE ~ #000000', '2사이클에 없는 회색 단계'],
               ].map(([c, v, u]) => <tr key={c}><td><Tok>{c}</Tok></td><td><span className="alias__hex">{v}</span></td><td className="sub">{u}</td></tr>)}
             </tbody>

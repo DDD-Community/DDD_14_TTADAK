@@ -105,7 +105,7 @@ TDS.pages = {
   },
   elevation: {
     title: 'Elevation', tabLabel: 'Overview',
-    description: '화면 위에 무엇이 겹치고 어떻게 떠 보이게 하는지예요. 그림자는 메뉴 · 설정 창 · 로그인 상자에만 쓰고, 모달과 스낵바에는 없어요.',
+    description: '화면 위에 무엇이 겹치고 어떻게 떠 보이게 하는지예요. 그림자는 메뉴 · 설정 창 · 로그인 상자 · 떠 있는 사이드바 · 랜딩 카드에 쓰고, 빈칸 카드에는 정답 · 오답 빛이 있어요. 모달과 스낵바에는 없어요.',
     meta: '기준 Figma 효과 스타일 17개 · 칠 스타일(그라데이션) 4개 · 2027-01-02',
     design: 'review', designNote: '스타일 등록 · 쓰는 기준 정리 전', code: 'notApplied', codeNote: '코드는 1사이클 그림자',
     thumb: { shadow: true },

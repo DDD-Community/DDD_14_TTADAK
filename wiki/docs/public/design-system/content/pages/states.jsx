@@ -2,11 +2,11 @@
  * 값은 Figma 컴포넌트(버튼 · 버튼 · 위험 · 빈칸 등)에서 왔어요. data/components.js 의 TDS.buttonStates 를 그려요. */
 const STATE_KINDS = [
   { id: 'default', name: '기본', what: '아무것도 하지 않은 때', now: '컴포넌트마다 정해진 색' },
-  { id: 'hover', name: '마우스 올림', what: '마우스를 올린 때(데스크톱 웹)', now: '채운 버튼은 한 단계 진하게(500 → 600), 흰 버튼 · 글자 버튼은 Gray/50 바탕' },
-  { id: 'pressed', name: '눌림', what: '누르고 있는 때', now: '채운 버튼은 두 단계 진하게(500 → 700), 흰 버튼 · 글자 버튼은 Gray/100 바탕' },
-  { id: 'focus', name: '포커스', what: '키보드로 옮겨 온 때', now: '모든 버튼이 기본 색 + Primary/300 3px 테두리' },
+  { id: 'hover', name: '마우스 올림', what: '마우스를 올린 때(데스크톱 웹)', now: '채운 버튼은 한 단계 진하게(500 → 600), 흰 버튼 · 글자 버튼은 Gray/50 바탕. danger-outline은 Red/50, tertiary는 Primary/100' },
+  { id: 'pressed', name: '눌림', what: '누르고 있는 때', now: '채운 버튼은 두 단계 진하게(500 → 700), 흰 버튼 · 글자 버튼은 Gray/100 바탕. danger-outline은 Red/100, tertiary는 Primary/200' },
+  { id: 'focus', name: '포커스', what: '키보드로 옮겨 온 때', now: '포커스 상태가 있는 버튼은 모두 기본 색 + Primary/300 3px 테두리' },
   { id: 'disabled', name: '비활성', what: '누를 수 없는 때', now: '채운 버튼은 Gray/200 바탕 · Gray/500 글자, 나머지는 Gray/300 글자' },
-  { id: 'selected', name: '선택', what: '고른 것 · 지금 보고 있는 것', now: '메뉴 항목은 바탕과 굵은 글자, 넣는 방법 토글은 흰 탭과 Bold, 라디오 · 단계 칩은 Brand/Secondary, 체크박스는 Brand/Primary' },
+  { id: 'selected', name: '선택', what: '고른 것 · 지금 보고 있는 것', now: '메뉴 항목은 바탕과 굵은 글자, 넣는 방법 토글은 흰 탭과 글자색, 라디오 · 단계 칩은 Brand/Secondary, 체크박스는 Brand/Primary' },
 ];
 
 function StateBtn({ s, focus }) {
@@ -47,7 +47,7 @@ const BLANK_STATES = [
   ['비어 있음', '바탕 Background/Subtle', { background: '#F7F7F7' }, ''],
   ['입력 중', '선 Brand/Primary 1.5', { background: '#F7F7F7', border: '1.5px solid #1395FF' }, ''],
   ['힌트 봄', '글자 Text/Tertiary', { background: '#F7F7F7', border: '1.5px solid #1395FF', color: '#767676' }, 'ㄱ _'],
-  ['틀림', '선 2px · 글자 Status/Error', { background: '#F7F7F7', border: '2px solid #E5484D', color: '#E5484D' }, '간석'],
+  ['틀림', '선 2px · 글자 Status/Error, 바탕 없음', { border: '2px solid #E5484D', color: '#E5484D' }, '간석'],
   ['채움', '글자 Text/Primary, 바탕 없음', { color: '#1A1A1A' }, '뗀석기'],
 ];
 
@@ -77,7 +77,7 @@ TDS.register('states.jsx', 'states', {
           {
             visual: <div style={{ display: 'flex', gap: 14 }}><StateBtn s={TDS.buttonStates[0].default} focus /><StateBtn s={TDS.buttonStates[1].default} focus /></div>,
             label: '확정 · 포커스', title: 'Primary/300 3px 하나',
-            items: ['버튼 종류와 상관없이 같은 포커스를 써요', '지금 코드의 포커스는 1사이클 보라 고리예요'],
+            items: ['포커스 상태가 있는 버튼은 종류와 상관없이 같은 모습이에요', '지금 코드의 포커스는 1사이클 보라 고리예요'],
           },
           {
             visual: <div style={{ display: 'flex', gap: 10 }}><StateBtn s={TDS.buttonStates[0].disabled} /><StateBtn s={TDS.buttonStates[1].disabled} /></div>,
