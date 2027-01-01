@@ -1,68 +1,98 @@
-/* Foundations · State · Overview / Tokens / Usage — 원본과 같은 탭 3개
- * 상태 전용 토큰은 아직 없어요. 아래 값은 client/src/shared/ui/button-class.ts · Input.tsx · Chip.tsx 의 현행이에요. */
+/* Foundations · State · Overview / Tokens / Usage
+ * 값은 Figma 컴포넌트(버튼 · 버튼 · 위험 · 빈칸 등)에서 왔어요. data/components.js 의 TDS.buttonStates 를 그려요. */
 const STATE_KINDS = [
-  { id: 'default', name: '기본', what: '아무것도 하지 않은 때' },
-  { id: 'hover', name: '마우스 올림', what: '마우스를 올린 때(데스크톱 웹)' },
-  { id: 'pressed', name: '눌림', what: '누르고 있는 때' },
-  { id: 'focus', name: '포커스', what: '키보드로 옮겨 온 때' },
-  { id: 'disabled', name: '비활성', what: '누를 수 없는 때' },
-  { id: 'selected', name: '선택', what: '고른 것 · 지금 보고 있는 것' },
+  { id: 'default', name: '기본', what: '아무것도 하지 않은 때', now: '컴포넌트마다 정해진 색' },
+  { id: 'hover', name: '마우스 올림', what: '마우스를 올린 때(데스크톱 웹)', now: '채운 버튼은 한 단계 진하게(500 → 600), 흰 버튼 · 글자 버튼은 Gray/50 바탕. danger-outline은 Red/50, tertiary는 Primary/100' },
+  { id: 'pressed', name: '눌림', what: '누르고 있는 때', now: '채운 버튼은 두 단계 진하게(500 → 700), 흰 버튼 · 글자 버튼은 Gray/100 바탕. danger-outline은 Red/100, tertiary는 Primary/200' },
+  { id: 'focus', name: '포커스', what: '키보드로 옮겨 온 때', now: '포커스 상태가 있는 버튼은 모두 기본 색 + Primary/300 3px 테두리' },
+  { id: 'disabled', name: '비활성', what: '누를 수 없는 때', now: '채운 버튼은 Gray/200 바탕 · Gray/500 글자, 나머지는 Gray/300 글자' },
+  { id: 'selected', name: '선택', what: '고른 것 · 지금 보고 있는 것', now: '메뉴 항목은 바탕과 굵은 글자, 넣는 방법 토글은 흰 탭과 글자색, 라디오 · 단계 칩은 Brand/Secondary, 체크박스는 Brand/Primary' },
 ];
 
-/* 버튼 상태 견본: [variant, 기본, 마우스 올림, 눌림, 비활성] — 값은 button-class.ts */
-const STATE_BUTTONS = [
-  { v: 'primary', d: { bg: '#FF8D23', fg: '#FFFFFF' }, h: { bg: '#EB7100', fg: '#FFFFFF' }, p: { bg: '#D9680A', fg: '#FFFFFF', y: 2 }, x: { bg: '#D6D6D6', fg: '#FFFFFF' } },
-  { v: 'secondary', d: { bg: '#FFFFFF', fg: '#1A1A1A', bd: '#D9D9D9' }, h: { bg: '#F6F6F6', fg: '#1A1A1A', bd: '#D9D9D9' }, p: { bg: '#E6E6E6', fg: '#1A1A1A', bd: '#D9D9D9', y: 2 }, x: { bg: '#FFFFFF', fg: '#C8C8C8', bd: '#E6E6E6' } },
-  { v: 'outline', d: { bg: '#FFFFFF', fg: '#1A1A1A', bd: '#FF8C24', r: 999 }, h: { bg: '#FFF2E3', fg: '#1A1A1A', bd: '#FF8C24', r: 999 }, p: { bg: '#FFF2E3', fg: '#1A1A1A', bd: '#D9680A', r: 999, y: 2 }, x: { bg: '#FFFFFF', fg: '#C8C8C8', bd: '#E6E6E6', r: 999 } },
-  { v: 'destructive', d: { bg: '#E5484D', fg: '#FFFFFF' }, h: null, p: { bg: '#E5484D', fg: '#FFFFFF', y: 2 }, x: { bg: '#D6D6D6', fg: '#FFFFFF' } },
-];
-
-function StateBtn({ s }) {
-  if (!s) return <span className="muted cap">없음</span>;
+function StateBtn({ s, focus }) {
+  const [bg, fg, bd] = s.map((n) => (n ? TDS.hexOf(n) : null));
   return (
-    <span className="state-btn" style={{ background: s.bg, color: s.fg, border: s.bd ? '1.5px solid ' + s.bd : '1.5px solid transparent', borderRadius: s.r || 16, transform: s.y ? 'translateY(' + s.y + 'px)' : undefined }}>버튼</span>
+    <span className="state-btn" style={{ background: bg || 'transparent', color: fg, border: '1px solid ' + (bd || 'transparent'), boxShadow: focus ? '0 0 0 3px ' + TDS.hexOf('Palette/Primary/300') : undefined }}>버튼</span>
   );
 }
+const shortTok = (n) => (n ? n.replace('Palette/', '') : '없음');
+
+/* 버튼 상태 표. sets 를 주면 그 컴포넌트의 종류만 */
+function ButtonStateTable({ sets }) {
+  const rows = TDS.buttonStates.filter((b) => !sets || sets.includes(b.set));
+  return (
+    <div className="table-wrap">
+      <table className="data-table state-table">
+        <thead><tr><th>종류</th><th>기본</th><th>마우스 올림</th><th>눌림</th><th>포커스</th><th>비활성</th></tr></thead>
+        <tbody>
+          {rows.map((b) => (
+            <tr key={b.v}>
+              <td className="nowrap"><b>{b.v}</b></td>
+              {[['default'], ['hover'], ['pressed'], ['default', true], ['disabled']].map(([k, f], i) => (
+                <td key={i}>
+                  <StateBtn s={b[k]} focus={f} />
+                  <span className="state-hex">{f ? '선 Primary/300 3px' : <>바탕 {shortTok(b[k][0])}<br />글자 {shortTok(b[k][1])}{b[k][2] && <><br />선 {shortTok(b[k][2])}</>}</>}</span>
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/* 빈칸 상태 견본 */
+const BLANK_STATES = [
+  ['비어 있음', '바탕 Background/Subtle', { background: '#F7F7F7' }, ''],
+  ['입력 중', '선 Brand/Primary 1.5', { background: '#F7F7F7', border: '1.5px solid #1395FF' }, ''],
+  ['힌트 봄', '글자 Text/Tertiary', { background: '#F7F7F7', border: '1.5px solid #1395FF', color: '#767676' }, 'ㄱ _'],
+  ['틀림', '선 2px · 글자 Status/Error, 바탕 없음', { border: '2px solid #E5484D', color: '#E5484D' }, '간석'],
+  ['채움', '글자 Text/Primary, 바탕 없음', { color: '#1A1A1A' }, '뗀석기'],
+];
 
 TDS.register('states.jsx', 'states', {
   sections: [
     {
       id: 'kinds', title: '상태 6종',
-      description: '원본 문서와 같은 상태 이름으로 정리했어요. 따닥 규칙은 아직 정하지 않았어요',
+      description: 'Figma 컴포넌트에서 보이는 방식이에요. 기본 ~ 비활성 5개는 버튼 컴포넌트의 상태와 같아요',
       body: () => (
         <div className="table-wrap">
           <table className="data-table">
-            <thead><tr><th>상태</th><th>언제</th><th>지금 코드</th></tr></thead>
-            <tbody>
-              {STATE_KINDS.map((k) => (
-                <tr key={k.id}>
-                  <td className="nowrap"><b>{k.name}</b> <span className="muted cap">{k.id}</span></td>
-                  <td className="sub">{k.what}</td>
-                  <td className="sub">{{
-                    default: '컴포넌트마다 정해진 색',
-                    hover: '버튼은 한 단계 진한 색, 메뉴 항목은 Background/Subtle',
-                    pressed: '버튼은 색이 진해지고 2px 아래로 내려가요',
-                    focus: '버튼 · 토스트는 보라 3px 고리(ring-3 ring-accent), 입력 칸은 주황 테두리(border-brand)',
-                    disabled: '회색 바탕(gray-250) 또는 비활성 글자(Text/Disabled)',
-                    selected: '컴포넌트마다 달라요(진행 칩은 주황 테두리 · 주황 바탕)',
-                  }[k.id]}</td>
-                </tr>
-              ))}
-            </tbody>
+            <thead><tr><th>상태</th><th>언제</th><th>Figma에서</th></tr></thead>
+            <tbody>{STATE_KINDS.map((k) => <tr key={k.id}><td className="nowrap"><b>{k.name}</b> <span className="muted cap">{k.id}</span></td><td className="sub">{k.what}</td><td className="sub">{k.now}</td></tr>)}</tbody>
           </table>
         </div>
       ),
     },
-    { id: 'rules', title: '규칙', body: () => <EmptyState title="상태별 색 · 움직임 규칙은 아직 없어요." /> },
+    {
+      id: 'rules', title: '규칙',
+      body: () => (
+        <RuleCards rules={[
+          {
+            visual: <div style={{ display: 'flex', gap: 10 }}>{['default', 'hover', 'pressed'].map((k) => <StateBtn key={k} s={TDS.buttonStates[0][k]} />)}</div>,
+            label: '확정 · 채운 버튼', title: '올리면 600, 누르면 700',
+            items: ['primary는 Primary, brand는 Sub, danger는 Red 단계를 같은 방식으로 써요'],
+          },
+          {
+            visual: <div style={{ display: 'flex', gap: 14 }}><StateBtn s={TDS.buttonStates[0].default} focus /><StateBtn s={TDS.buttonStates[1].default} focus /></div>,
+            label: '확정 · 포커스', title: 'Primary/300 3px 하나',
+            items: ['포커스 상태가 있는 버튼은 종류와 상관없이 같은 모습이에요', '지금 코드의 포커스는 1사이클 보라 고리예요'],
+          },
+          {
+            visual: <div style={{ display: 'flex', gap: 10 }}><StateBtn s={TDS.buttonStates[0].disabled} /><StateBtn s={TDS.buttonStates[1].disabled} /></div>,
+            label: '확정 · 비활성', title: '채운 것은 회색 면, 선 버튼은 흐린 글자',
+            items: ['채운 버튼은 Gray/200 바탕에 Gray/500 글자', '선 · 글자 버튼은 Gray/300 글자'],
+          },
+        ]} />
+      ),
+    },
     progressSection([
-      ['디자인 결정', '상태 정의 — 위 6종(기본 · 마우스 올림 · 눌림 · 포커스 · 비활성 · 선택)을 따닥의 상태로 확정할지, 오류 · 불러오는 중을 더할지'],
-      ['디자인 결정', '상태 색을 만드는 방식 — 지금은 버튼마다 진한 색을 따로 골라요(primary 마우스 올림 #EB7100 · 눌림 #D9680A). 단계 규칙(한 단계 진하게)으로 정할지, 덮는 색(검정 8% 등)으로 정할지'],
-      ['디자인 결정', 'destructive 버튼의 마우스 올림 · 눌림 색 — 지금은 없어요'],
-      ['디자인 결정', '비활성 — 바탕을 회색으로 바꾸는 방식(primary)과 글자만 흐리게 하는 방식(secondary)이 섞여요. 하나로 맞출지'],
-      ['디자인 결정', '포커스 — 버튼은 보라 고리, 입력 칸은 주황 테두리로 달라요. Figma에는 Focus/Purple(보라 3px)와 Focus/Orange(주황 4px, 18%)가 있어요. 하나로 맞출지, 누르는 것 · 입력하는 것으로 나눌지'],
-      ['디자인 결정', '선택 — 회차 · 자료처럼 고른 항목을 무엇으로 보여 줄지(테두리 · 바탕 · 체크)'],
-      ['코드 반영', '정한 상태 색을 토큰(예: --state-*)으로 만들어 button-class.ts 에서 쓰기'],
-    ]),
+      ['디자인 결정', '입력 칸의 포커스 · 오류 상태 — Figma 입력 칸은 변형이 하나예요'],
+      ['디자인 결정', '선택 표시 — 메뉴는 Background/Subtle과 Sub/100, 라디오는 슬레이트, 체크박스는 파랑으로 달라요. 규칙으로 적을지'],
+      ['디자인 결정', '상태 색(올림 · 눌림)이 팔레트에 바로 이어져 있어요. 역할 변수를 더할지(DS-23)'],
+      ['코드 반영', 'button-class.ts의 상태 색과 포커스를 바꾸기'],
+    ], ['버튼 7종 × 상태 5개', '포커스 하나로 통일(DS-09)', 'danger의 올림 · 눌림 색']),
   ],
 });
 
@@ -70,33 +100,32 @@ TDS.register('states.jsx', 'states-tokens', {
   sections: [
     {
       id: 'buttons', title: '버튼 상태 색',
-      description: '공통 버튼(button-class.ts)의 현행 값이에요. 포커스는 모든 종류가 보라 3px 고리예요',
+      description: 'Figma "버튼" · "버튼 · 위험" 컴포넌트에 이어진 변수예요. Palette/ 는 줄여 적었어요',
+      body: () => <ButtonStateTable />,
+    },
+    {
+      id: 'blank', title: '빈칸 상태',
+      description: 'Figma "빈칸" 컴포넌트예요. 높이 40, Radius/6, 24 Medium',
       body: () => (
         <div className="table-wrap">
-          <table className="data-table state-table">
-            <thead><tr><th>종류</th><th>기본</th><th>마우스 올림</th><th>눌림</th><th>비활성</th></tr></thead>
-            <tbody>
-              {STATE_BUTTONS.map((b) => (
-                <tr key={b.v}>
-                  <td><b>{b.v}</b></td>
-                  {[b.d, b.h, b.p, b.x].map((s, i) => <td key={i}><StateBtn s={s} />{s && <span className="state-hex">{s.bg}{s.bd ? ' · 선 ' + s.bd : ''}</span>}</td>)}
-                </tr>
-              ))}
-            </tbody>
+          <table className="data-table">
+            <thead><tr><th>상태</th><th>견본</th><th>변수</th></tr></thead>
+            <tbody>{BLANK_STATES.map(([n, d, st, t]) => <tr key={n}><td className="nowrap"><b>{n}</b></td><td><span style={{ display: 'inline-grid', placeItems: 'center', minWidth: 68, height: 40, padding: '0 8px', boxSizing: 'border-box', borderRadius: 6, fontSize: 24, fontWeight: 500, ...st }}>{t}</span></td><td className="sub">{d}</td></tr>)}</tbody>
           </table>
         </div>
       ),
     },
     {
-      id: 'tokens', title: '빌려 쓰는 토큰',
+      id: 'code', title: '지금 코드의 상태 색',
+      description: 'client/src/shared/ui/button-class.ts 의 1사이클 값이에요',
       body: () => (
         <div className="table-wrap">
           <table className="data-table">
-            <thead><tr><th>상태</th><th>토큰</th><th>값</th></tr></thead>
+            <thead><tr><th>상태</th><th>코드</th><th>값</th></tr></thead>
             <tbody>
               <tr><td>마우스 올림</td><td><Tok>bg-orange-700</Tok> <Tok>bg-subtle</Tok> <Tok>bg-brand-outline-light</Tok></td><td className="sub">#EB7100 · #F6F6F6 · #FFF2E3</td></tr>
-              <tr><td>눌림</td><td><Tok>bg-brand-dark</Tok> <Tok>--border-color-default</Tok></td><td className="sub">#D9680A · #E6E6E6</td></tr>
-              <tr><td>포커스</td><td><Tok>ring-3 ring-accent</Tok> <Tok>border-brand</Tok></td><td className="sub">보라 #9361E5 3px(버튼) · 주황 #FF8D23 테두리(입력 칸)</td></tr>
+              <tr><td>눌림</td><td><Tok>bg-brand-dark</Tok> <Tok>--border-color-default</Tok></td><td className="sub">#D9680A · #E6E6E6, 2px 아래로 내려가요</td></tr>
+              <tr><td>포커스</td><td><Tok>ring-3 ring-accent</Tok> <Tok>border-brand</Tok></td><td className="sub">#9361E5 3px(버튼) · #FF8D23 테두리(입력 칸)</td></tr>
               <tr><td>비활성</td><td><Tok>bg-gray-250</Tok> <Tok>text-disabled</Tok> <Tok>border-default</Tok></td><td className="sub">#D6D6D6 · #C8C8C8 · #E6E6E6</td></tr>
               <tr><td>오류</td><td><Tok>border-error</Tok> <Tok>bg-error-light</Tok></td><td className="sub">#E5484D · #FFEBEB (입력 칸)</td></tr>
             </tbody>
@@ -105,10 +134,9 @@ TDS.register('states.jsx', 'states-tokens', {
       ),
     },
     progressSection([
-      ['디자인 결정', '상태 전용 토큰을 만들지 — 지금은 원색(orange-700) · 역할 색(bg-subtle)을 섞어 빌려 써요'],
-      ['디자인 결정', '12/19 초안 Background/Disabled(#D6D6D6)를 비활성 바탕 토큰으로 쓸지'],
-      ['디자인 결정', 'Figma 버튼 컴포넌트의 상태 색과 코드 값이 같은지 대조(outline 눌림 테두리는 Figma #D9690A, 코드 #D9680A로 한 단계 달라요)'],
-    ]),
+      ['디자인 결정', '상태 전용 역할 변수를 만들지 — 지금은 팔레트(Primary/600 등)를 바로 써요(DS-23)'],
+      ['코드 반영', '위 표의 코드 값을 버튼 상태 색으로 바꾸기'],
+    ], ['버튼 · 빈칸 상태 색']),
   ],
 });
 
@@ -116,26 +144,32 @@ TDS.register('states.jsx', 'states-usage', {
   sections: [
     {
       id: 'components', title: '컴포넌트별 상태',
-      description: '지금 코드에 있는 상태예요',
+      description: 'Figma 컴포넌트에 변형으로 있는 상태예요',
       body: () => (
         <div className="table-wrap">
           <table className="data-table">
             <thead><tr><th>컴포넌트</th><th>있는 상태</th><th>없는 상태</th></tr></thead>
             <tbody>
-              <tr><td><a className="link" href="#button">Button</a></td><td className="sub">기본 · 마우스 올림 · 눌림 · 포커스 · 비활성 · 불러오는 중</td><td className="sub">destructive의 마우스 올림 · 눌림</td></tr>
-              <tr><td><a className="link" href="#input">Input</a></td><td className="sub">기본 · 포커스 · 오류 · 비활성</td><td className="sub">마우스 올림</td></tr>
-              <tr><td><a className="link" href="#chip">Chip</a></td><td className="sub">시작 전(회색) · 진행 중(주황 테두리) · 완료(주황 바탕 · 체크)</td><td className="sub">누를 수 없어 마우스 올림 · 눌림 없음</td></tr>
-              <tr><td>DropdownMenu</td><td className="sub">항목 마우스 올림 · 포커스(바탕 Subtle), 선택(고르는 메뉴일 때 주황 글자 · Subtle 바탕 · 체크)</td><td className="sub">—</td></tr>
-              <tr><td>Toast</td><td className="sub">기본(주황) · 경고(빨강)</td><td className="sub">—</td></tr>
+              {[
+                ['버튼 · 버튼 · 위험', '기본 · 올림 · 눌림 · 포커스 · 비활성', '불러오는 중'],
+                ['이동 버튼', '기본 · 올림 · 눌림 · 포커스 · 비활성', '—'],
+                ['힌트 버튼 · 구글 로그인 버튼 · 랜딩 버튼', '기본 · 올림 · 눌림 · 포커스', '비활성'],
+                ['정렬 버튼 · 닫기 버튼 · 계정 탈퇴 링크', '기본 · 올림 · 눌림', '포커스'],
+                ['아이콘 버튼', '기본 · 올림', '눌림 · 포커스'],
+                ['메뉴 항목', '기본 · 올림 · 선택', '포커스'],
+                ['입력 칸', '기본', '포커스 · 오류'],
+                ['빈칸', '비어 있음 · 입력 중 · 힌트 봄 · 틀림 · 채움', '—'],
+                ['회차 카드', '기본 · 현재 · 완료', '올림'],
+                ['체크박스 · 라디오 · 토글', '끔 · 켬', '포커스 · 비활성'],
+              ].map(([n, a, b]) => <tr key={n}><td><b>{n}</b></td><td className="sub">{a}</td><td className="sub">{b}</td></tr>)}
             </tbody>
           </table>
         </div>
       ),
     },
     progressSection([
-      ['디자인 결정', 'Foundation에서 정할 상태와 컴포넌트에서 정할 상태 나누기 — 예: 오류 · 불러오는 중은 컴포넌트에서'],
-      ['디자인 결정', '필사 카드의 상태(입력 중 · 틀림 · 100% 완료)를 State로 볼지, 필사 카드만의 표현으로 둘지'],
-      ['화면에서 확인', '2사이클 화면에서 새로 필요한 상태(예: 선택한 회차) 찾기'],
+      ['디자인 결정', '없는 상태 가운데 필요한 것 고르기 — 포커스는 키보드로 쓰는 데 필요해요'],
+      ['디자인 결정', '상태 이름을 한글 · 영어 가운데 하나로 맞추기(DS-25)'],
     ]),
   ],
 });
