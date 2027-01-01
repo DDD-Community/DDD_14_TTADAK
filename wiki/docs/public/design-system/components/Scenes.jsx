@@ -1,35 +1,44 @@
 /* 따닥 화면 그림 — 그림·사진 파일 없이 CSS로 그려요.
- * 원본(빙글)의 앱 화면 그림을 쓰지 않고, 따닥 웹(데스크톱) "내 자료" 화면과 코드의 실제 문구 · 그림자 값으로 그려요.
- * 문구 출처: pages/home/HomePage.tsx(삭제 확인 · 토스트), MaterialCardItem.tsx(더보기 메뉴)
- * 그림자 값: client/src/index.css --shadow-menu · --shadow-drag · --shadow-dialog · --shadow-toast */
-const SCENE_SHADOW = {
-  menu: '0 8px 24px 0 rgb(0 0 0 / 0.08)',
-  drag: '0 16px 40px 0 rgb(0 0 0 / 0.14)',
-  dialog: '0 12px 40px 0 rgb(0 0 0 / 0.12)',
-  toast: '0 8px 24px 0 rgb(0 0 0 / 0.18)',
-  glowBrand: '0 0 48px 12px rgb(255 141 35 / 0.22)',
-  glowError: '0 0 48px 12px rgb(229 72 77 / 0.22)',
-};
+ * Figma "(d) 2사이클 UI - 최종본"의 1.1 내 자료 · 0.5 설정 창을 줄여 그린 것이에요. 이메일은 회색 막대로 바꿨어요.
+ * 그림자 값: data/tokens.js 의 TDS.shadowsInUse */
+const sceneShadow = (name) => (TDS.shadowsInUse.find((s) => s.name === name) || {}).css;
 
-/* 현행 코드에서 보이는 겹침 순서. 층 이름 · 개수는 아직 정하지 않았어요(Elevation 남은 결정) */
+/* 최종본 화면에서 겹쳐 보이는 것. 층 이름 · 개수는 Figma에 적혀 있지 않아요(Elevation 남은 결정) */
 const ELEV_LAYERS = [
-  { id: 'base', name: '바탕', what: '자료 카드 · 회차 카드 · 필사 카드', how: '그림자 없음 · 1px 테두리', code: 'border-default' },
-  { id: 'menu', name: '떠 있는 메뉴', what: '자료 카드의 더보기 메뉴(이름 바꾸기 · 삭제)', how: '흰 면 · 테두리 · 그림자', code: 'shadow-menu' },
-  { id: 'drag', name: '끄는 중 · 안내', what: '회차를 끄는 동안의 회차 카드, 튜토리얼 말풍선', how: '흰 면 · 그림자', code: 'shadow-drag' },
-  { id: 'dialog', name: '모달', what: '확인 다이얼로그(자료 삭제 등)', how: '뒤를 검정 60% · 흐림 10px로 덮고, 흰 면 · 그림자', code: 'shadow-dialog' },
-  { id: 'toast', name: '토스트', what: '결과 알림(경고는 빨강)', how: '주황 면 · 흰 글자 · 그림자, 맨 위', code: 'shadow-toast' },
+  { id: 'base', name: '바탕', what: '자료 카드 · 회차 카드 · 사이드바', how: '그림자 없음 · 1px 테두리(Border/Default)', color: 'Border/Default', screen: '1.1-1' },
+  { id: 'menu', name: '사용자 메뉴', what: '사이드바 아래에서 위로 떠요', how: '흰 면 · 라운드 12 · 그림자 0 5 20', color: 'Shadow Color/Menu', screen: '1.1-9' },
+  { id: 'dialog', name: '설정 창 · 모달', what: '화면 가운데. 뒤를 막으로 덮어요', how: '설정 창은 그림자 0 16 48, 모달은 그림자 없음', color: 'Overlay/Backdrop', screen: '0.5-1 · 1.1-5' },
+  { id: 'toast', name: '스낵바', what: '화면 오른쪽 위. 3초 뒤 사라져요', how: '색 있는 면 · 흰 글자 · 그림자 없음', color: 'Status/Error', screen: '4.1-6 · 3.2-19' },
 ];
 
 function SceneBar({ w, tone }) {
   return <span className="scene-bar" style={{ width: w }} data-tone={tone} />;
 }
 
-function SceneCard({ title, dim }) {
+function SceneCard({ title, now, pct = 0 }) {
   return (
-    <span className="scene-card" data-dim={dim ? 'true' : undefined}>
+    <span className="scene-card" data-now={now ? 'true' : undefined}>
       <span className="scene-card__title">{title}</span>
-      <SceneBar w="60%" />
-      <SceneBar w="40%" tone="soft" />
+      <SceneBar w="60%" tone="soft" />
+      {pct ? <SceneBar w={pct + '%'} tone="brand" /> : <SceneBar w="100%" tone="soft" />}
+    </span>
+  );
+}
+
+function SceneUserMenu({ inline }) {
+  return (
+    <span className={'scene-menu' + (inline ? ' scene-menu--inline' : '')} style={{ boxShadow: sceneShadow('사용자 메뉴') }}>
+      <span><span className="scene-avatar">N</span><SceneBar w="60%" /></span>
+      <span>로그아웃</span>
+    </span>
+  );
+}
+
+function SceneSetting({ inline, hl }) {
+  return (
+    <span className={'scene-setting' + (inline ? ' scene-setting--inline' : '')} data-hl={hl} style={{ boxShadow: sceneShadow('설정 창') }}>
+      <span className="scene-setting__nav"><span data-on="true">프로필</span><span>일반</span></span>
+      <span className="scene-setting__main"><b>프로필 설정</b><span className="scene-setting__card"><span className="scene-avatar" data-size="lg">N</span><SceneBar w="60%" /></span></span>
     </span>
   );
 }
@@ -43,34 +52,20 @@ function ElevScene({ upTo }) {
     <div className="scene scene--web" aria-hidden="true">
       <span className="scene__chrome"><i /><i /><i /></span>
       <span className="scene__body">
-        <span className="scene__head"><span className="scene__logo">따닥</span><span className="scene__nav">내 자료</span></span>
+        <span className="scene__side">
+          <span className="scene__logo">tadak</span>
+          <span data-on="true">홈</span><span>한국사_핵심정리</span><span>행정법 총론 3장</span>
+          <span className="scene__user"><span className="scene-avatar">N</span><SceneBar w="60%" /></span>
+        </span>
         <span className="scene__title">내 자료</span>
         <span className="scene__grid" data-hl={hl('base')}>
-          <SceneCard title="한국사_핵심정리" />
-          <SceneCard title="자료 2" />
-          <SceneCard title="자료 3" />
+          <SceneCard title="한국사_핵심정리" now pct={25} />
+          <SceneCard title="행정법 총론 3장" pct={50} />
+          <SceneCard title="생명과학 유전" />
         </span>
-        {on('menu') && (
-          <span className="scene-menu" data-hl={hl('menu')} style={{ boxShadow: SCENE_SHADOW.menu }}>
-            <span>이름 바꾸기</span><span className="scene-menu__danger">삭제</span>
-          </span>
-        )}
-        {on('drag') && (
-          <span className="scene-drag" data-hl={hl('drag')} style={{ boxShadow: SCENE_SHADOW.drag }}>
-            <span className="scene-card__title">회차 2</span><SceneBar w="70%" />
-          </span>
-        )}
-        {on('dialog') && (
-          <>
-            <span className="scene-dim" />
-            <span className="scene-dialog" data-hl={hl('dialog')} style={{ boxShadow: SCENE_SHADOW.dialog }}>
-              <b>자료를 삭제할까요?</b>
-              <span>이 자료와 필사 기록이 모두 지워져요. 되돌릴 수 없어요.</span>
-              <span className="scene-dialog__btns"><span>취소</span><span data-tone="danger">삭제</span></span>
-            </span>
-          </>
-        )}
-        {on('toast') && <span className="scene-toast" data-hl={hl('toast')} style={{ boxShadow: SCENE_SHADOW.toast }}>자료를 삭제했어요</span>}
+        {on('menu') && <span data-hl={hl('menu')} className="scene-menu-wrap"><SceneUserMenu /></span>}
+        {on('dialog') && <><span className="scene-dim" /><SceneSetting hl={hl('dialog')} /></>}
+        {on('toast') && <span className="scene-snack" data-hl={hl('toast')}>붙여넣기를 사용할 수 없어요. 직접 필사해주세요.</span>}
       </span>
     </div>
   );
@@ -95,9 +90,13 @@ function ElevLayerExplorer() {
 
 /* 그림자를 쓰는 곳 · 안 쓰는 곳 견본 */
 function SceneShadowSample({ kind }) {
-  if (kind === 'menu') return <span className="scene-menu scene-menu--inline" style={{ boxShadow: SCENE_SHADOW.menu }}><span>이름 바꾸기</span><span className="scene-menu__danger">삭제</span></span>;
-  if (kind === 'toast') return <span className="scene-toast scene-toast--inline" style={{ boxShadow: SCENE_SHADOW.toast }}>자료를 삭제했어요</span>;
-  if (kind === 'glow') return <span className="scene-trace" style={{ boxShadow: SCENE_SHADOW.glowBrand }}><SceneBar w="80%" tone="brand" /><SceneBar w="55%" tone="brand" /></span>;
-  if (kind === 'glowError') return <span className="scene-trace scene-trace--error" style={{ boxShadow: SCENE_SHADOW.glowError }}><SceneBar w="80%" /><SceneBar w="55%" /></span>;
-  return <SceneCard title="한국사_핵심정리" />;
+  if (kind === 'menu') return <SceneUserMenu inline />;
+  if (kind === 'setting') return <SceneSetting inline />;
+  if (kind === 'modal') return <span className="scene-modal"><b>한국사_핵심정리를 삭제할까요?</b><span>이 자료와 필사 기록이 지워져요.</span><span className="scene-dialog__btns"><span>취소</span><span data-tone="danger">삭제하기</span></span></span>;
+  if (kind === 'login') return <span className="scene-login" style={{ boxShadow: sceneShadow('로그인 상자') }}>로그인<span>Google로 계속하기</span></span>;
+  if (kind === 'side') return <span className="scene-floatside" style={{ boxShadow: sceneShadow('떠 있는 사이드바') }}><SceneBar w="70%" /><SceneBar w="90%" tone="soft" /><SceneBar w="80%" tone="soft" /></span>;
+  if (kind === 'toast') return <span className="scene-snack scene-snack--inline" data-tone="info">안내 스낵바</span>;
+  if (kind === 'correct') return <span className="scene-trace" style={{ boxShadow: sceneShadow('빈칸 카드 · 정답') }}><SceneBar w="80%" tone="brand" /><SceneBar w="55%" tone="soft" /></span>;
+  if (kind === 'wrong') return <span className="scene-trace scene-trace--error" style={{ boxShadow: sceneShadow('빈칸 카드 · 오답') }}><SceneBar w="80%" /><SceneBar w="55%" tone="soft" /></span>;
+  return <SceneCard title="한국사_핵심정리" now pct={25} />;
 }

@@ -1,7 +1,7 @@
-/* 진행 상태 패널 — 원본과 같은 두 칸(반영 상태 → / 남은 결정 ?)
- * 리뉴얼 v1을 반영한 것이 없으면 applied 를 비워 두고, 지금 값은 출발점 초안이라고 안내해요.
+/* 진행 상태 패널 — 두 칸(반영 상태 → / 남은 결정 ?)
+ * applied: 2사이클 Figma에서 정해져 이 페이지에 옮긴 것. 비우면 "아직 없어요"라고 안내해요.
  * open: [['디자인 결정' | '화면에서 확인' | '코드 반영', '무엇을 · 어떤 선택지로'], ...] */
-const PROGRESS_DATE = '2026-12-20';
+const PROGRESS_DATE = '2027-01-02';
 
 function ProgressPanel({ applied = [], open = [] }) {
   return (
@@ -11,7 +11,7 @@ function ProgressPanel({ applied = [], open = [] }) {
         {applied.length ? (
           <ul className="marks">{applied.map((t) => <li key={t} className="done">{t}</li>)}</ul>
         ) : (
-          <p className="progress-panel__empty">리뉴얼 v1에서 반영한 것은 아직 없어요. 지금 값은 <a className="link" href="#progress-board--origin">출발점 초안</a>이에요.</p>
+          <p className="progress-panel__empty">2사이클 Figma에서 정해진 것은 아직 없어요.</p>
         )}
       </section>
       <section aria-label="남은 결정">

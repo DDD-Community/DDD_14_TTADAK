@@ -4,7 +4,7 @@ function CardThumb({ thumb }) {
   if (thumb.swatches) return <div className="thumb-sw">{thumb.swatches.map((c) => <span key={c} style={{ background: c }} />)}</div>;
   if (thumb.bars) return <div style={{ display: 'flex', alignItems: 'flex-end', gap: 8 }}>{thumb.bars.map((w) => <span key={w} className="bar" style={{ width: w, height: 24 }} />)}</div>;
   if (thumb.radius) return <div style={{ display: 'flex', gap: 10 }}>{[4, 12, 999].map((r) => <span key={r} style={{ width: 40, height: 40, border: '1.5px solid #8d8b99', background: '#fff', borderRadius: Math.min(r, 20) }} />)}</div>;
-  if (thumb.shadow) return <span style={{ width: 80, height: 48, borderRadius: 10, background: '#fff', boxShadow: '0 16px 40px rgba(0,0,0,.14)' }} />;
+  if (thumb.shadow) return <span style={{ width: 80, height: 48, borderRadius: 10, background: '#fff', boxShadow: '0 16px 48px rgba(0,0,0,.16)' }} />;
   return <span className="thumb-text">{thumb.text}</span>;
 }
 
