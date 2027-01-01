@@ -3,6 +3,12 @@ title: "홈 화면"
 description: "로그인하면 처음 보는 내 자료 화면이에요. 자료가 있으면 카드로, 없으면 자료 넣기를 권하는 빈 화면으로 보여 줘요."
 ---
 
+::: warning 1사이클 화면이에요
+
+2사이클 화면은 그리지 않았어요. 2사이클은 [Figma "2사이클 UI - 최종본"](https://www.figma.com/design/pmiZiKfOSWuyZtpog124EQ/?node-id=3065-13400)과 [정책서](/policy/home)를 봐요. 화면 번호도 달라요([화면 목록](/service/flow#s2-1)).
+
+:::
+
 ## 한눈에 보기 {#summary}
 
 | 화면 | 이름 | 하는 일 | 화면 ID |
