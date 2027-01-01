@@ -3,6 +3,12 @@ title: "계정·설정 화면"
 description: "Google 로그인, 처음 한 번의 회원가입, 설정 화면이에요. 모두 다른 서비스와 같은 보편 패턴을 따라요."
 ---
 
+::: warning 1사이클 화면이에요
+
+2사이클 화면은 그리지 않았어요. 2사이클은 [Figma "2사이클 UI - 최종본"](https://www.figma.com/design/pmiZiKfOSWuyZtpog124EQ/?node-id=3065-13400)과 [정책서](/policy/account)를 봐요. 화면 번호도 달라요([화면 목록](/service/flow#s2-1)).
+
+:::
+
 ## 한눈에 보기 {#summary}
 
 | 화면 | 이름 | 하는 일 | 화면 ID |

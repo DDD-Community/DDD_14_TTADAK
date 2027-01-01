@@ -3,6 +3,12 @@ title: "자료 업로드 화면"
 description: "파일을 끌어다 놓거나 글을 붙여 넣어 자료를 넣는 화면이에요. 고르자마자 형식과 용량을 검사해요."
 ---
 
+::: warning 1사이클 화면이에요
+
+2사이클 화면은 그리지 않았어요. 2사이클은 [Figma "2사이클 UI - 최종본"](https://www.figma.com/design/pmiZiKfOSWuyZtpog124EQ/?node-id=3065-13400)과 [정책서](/policy/upload)를 봐요. 화면 번호도 달라요([화면 목록](/service/flow#s2-1)).
+
+:::
+
 ## 한눈에 보기 {#summary}
 
 | 화면 | 이름 | 하는 일 | 화면 ID |

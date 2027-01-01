@@ -59,25 +59,25 @@ export const tabs: Tab[] = [
         items: [
           { text: '회차 이해하기', link: '/policy/session' },
           { text: '회차 나누기', link: '/policy/session-split' },
-          { text: '회차 확인·조정', link: '/policy/session-review' },
+          { text: '나눈 본문 고치기', link: '/policy/session-review' },
         ],
       },
       {
-        text: '3 필사 (내 자료: 따라 쓰기)',
+        text: '3 필사',
         items: [
           { text: '필사 이해하기', link: '/policy/transcription' },
           { text: '문장 나누기', link: '/policy/sentence-split' },
           { text: '따라 쓰기', link: '/policy/typing' },
+          { text: '빈칸', link: '/policy/blanks' },
           { text: '진행·이어서 하기', link: '/policy/progress' },
           { text: '예상 시간', link: '/policy/time' },
         ],
       },
       {
-        text: '4 샘플 체험만',
+        text: '4 폐기한 단계',
         items: [
-          { text: '빈칸', link: '/policy/blanks' },
-          { text: '백지', link: '/policy/recall' },
-          { text: '퀴즈', link: '/policy/quiz' },
+          { text: '백지(폐기)', link: '/policy/recall' },
+          { text: '퀴즈(폐기)', link: '/policy/quiz' },
         ],
       },
       {
@@ -89,7 +89,7 @@ export const tabs: Tab[] = [
       },
       {
         text: '6 확인 (QA)',
-        items: [{ text: '수용 기준 · 주 경로', link: '/policy/acceptance' }],
+        items: [{ text: '수용 기준 · 1사이클', link: '/policy/acceptance' }],
       },
       {
         text: '7 약관',
@@ -127,18 +127,18 @@ export const tabs: Tab[] = [
   },
   {
     key: 'later',
-    text: '2사이클 이후',
+    text: '다음 사이클',
     link: '/later/',
     icon: 'later',
     match: '^/later/',
     groups: [
       {
-        text: '1사이클에 만들지 않아요',
+        text: '아직 만들지 않아요',
         items: [
-          { text: '2사이클 이후 모아 보기', link: '/later/' },
+          { text: '다음 사이클 모아 보기', link: '/later/' },
           { text: 'AI 없이 회차 나누기', link: '/later/session-split-no-ai' },
           { text: '사용자 자료로 빈칸 만들기', link: '/later/blanks' },
-          { text: '닉네임·설정·회원 탈퇴', link: '/later/account' },
+          { text: '닉네임·약관 동의 화면', link: '/later/account' },
         ],
       },
     ],

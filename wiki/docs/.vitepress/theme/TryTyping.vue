@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// 움직여 보기: 따라 쓰기 입력 비교(LOG-702–710)를 직접 쳐 보며 확인한다.
+// 움직여 보기: 따라 쓰기 입력 비교(LOG-702–708)를 직접 쳐 보며 확인한다.
 // 규칙 확인용이다. 화면 모양·색·모션은 디자인에서 정한다. 규칙이 바뀌면 이 파일도 함께 고친다.
 import { useData, withBase } from 'vitepress'
 import { computed, nextTick, ref } from 'vue'
@@ -47,7 +47,7 @@ const raw = ref('')
 const composing = ref(false)
 const shaking = ref(false)
 const showKey = ref(false)
-const first = ref(new Map<number, boolean>()) // 칸마다 처음 판정(LOG-710)
+const first = ref(new Map<number, boolean>()) // 이미 판정을 알린 칸
 const log = ref<{ text: string; code?: string }[]>([])
 const input = ref<HTMLInputElement | null>(null)
 
@@ -70,12 +70,6 @@ const cells = computed<Cell[]>(() => {
   return out
 })
 const hasBad = computed(() => cells.value.some((c) => c.st === 'bad' || c.st === 'over'))
-const accuracy = computed(() => {
-  const n = first.value.size
-  if (!n) return null
-  const ok = [...first.value.values()].filter(Boolean).length
-  return { pct: Math.floor((ok / n) * 100), ok, n }
-})
 // 한/영 키: 한글 칸에 영문을(또는 반대로) 3칸 넘게 이어 쳤을 때
 const hanEng = computed(() => {
   const g = goal.value
@@ -114,7 +108,7 @@ function shake(text: string) {
 }
 const show = (c: string) => (c === ' ' ? '띄어쓰기' : `'${c}'`)
 
-// 판정이 난 칸의 처음 결과를 적고, 새로 틀린 칸을 알린다
+// 새로 틀린 칸을 한 번씩만 알린다
 function judge() {
   const g = goal.value
   const t = typed.value
@@ -193,12 +187,12 @@ function keepEnd() {
 }
 function noPaste(e: Event) {
   e.preventDefault()
-  say('붙여 넣을 수 없어요 / 필사는 직접 쳐 주세요.')
+  say('붙여넣기를 사용할 수 없어요. 직접 필사해주세요.', 'LOG-715')
 }
 </script>
 
 <template>
-  <div class="try" data-md="(움직여 보기) 위키 페이지에서 예시 문장을 직접 쳐 보며 LOG-702–710을 확인할 수 있어요. 규칙은 이 페이지의 글이 기준이에요.">
+  <div class="try" data-md="(움직여 보기) 위키 페이지에서 예시 문장을 직접 쳐 보며 LOG-702–708을 확인할 수 있어요. 규칙은 이 페이지의 글이 기준이에요.">
     <div class="try-head">
       <b>움직여 보기</b>
       <span>규칙 확인용이에요. 화면 모양·색·모션은 디자인에서 정해요.</span>
@@ -244,11 +238,9 @@ function noPaste(e: Event) {
       @paste="noPaste"
       @drop="noPaste"
     />
-    <p v-if="hanEng" class="try-hint">한/영 키를 확인해 주세요</p>
+    <p v-if="hanEng" class="try-hint">한/영키를 확인해주세요</p>
 
     <div class="try-foot">
-      <span v-if="accuracy">정확도 <b>{{ accuracy.pct }}%</b> · 처음에 맞은 칸 {{ accuracy.ok }} / {{ accuracy.n }} (<a :href="ruleHref('LOG-710')">LOG-710</a>)</span>
-      <span v-else>정확도는 칸마다 처음 친 글자로 세요 (<a :href="ruleHref('LOG-710')">LOG-710</a>)</span>
       <span class="try-btns">
         <button type="button" @click="showKey = !showKey">{{ showKey ? '칠 글 숨기기' : '칠 글 보기' }}</button>
         <button type="button" @click="pick(idx)">다시 치기</button>
@@ -286,7 +278,7 @@ function noPaste(e: Event) {
 .try-input { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--bg); color: var(--fg); font: inherit; font-size: 16px; }
 .try-input:focus { outline: 2px solid var(--fg); outline-offset: 1px; }
 .try-hint { margin: 6px 0 0; font-size: 13px; color: var(--fg-2); }
-.try-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-top: 10px; font-size: 13px; color: var(--fg-2); }
+.try-foot { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; margin-top: 10px; font-size: 13px; color: var(--fg-2); }
 .try-btns { display: flex; gap: 6px; }
 .try-btns button { padding: 3px 10px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--bg); color: var(--fg-2); font-size: 12.5px; cursor: pointer; }
 .try-log { margin: 10px 0 0; padding: 10px 0 0; border-top: 1px solid var(--line); list-style: none; display: grid; gap: 2px; font-size: 13px; color: var(--fg-3); }

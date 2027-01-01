@@ -3,6 +3,12 @@ title: "필사 화면"
 description: "회차 목록부터 따라 쓰기·빈칸·백지, 백지 비교와 단계 완료까지 필사 화면이에요. 빈칸과 백지의 입력 방식은 시안을 두고 투표로 정해요."
 ---
 
+::: warning 1사이클 화면이에요
+
+2사이클 화면은 그리지 않았어요. 2사이클은 [Figma "2사이클 UI - 최종본"](https://www.figma.com/design/pmiZiKfOSWuyZtpog124EQ/?node-id=3065-13400)과 [정책서](/policy/transcription)를 봐요. 화면 번호도 달라요([화면 목록](/service/flow#s2-1)).
+
+:::
+
 ## 한눈에 보기 {#summary}
 
 | 화면 | 이름 | 하는 일 | 화면 ID |

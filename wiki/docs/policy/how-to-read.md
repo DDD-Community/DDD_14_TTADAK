@@ -8,7 +8,7 @@ description: "따닥 위키가 어떻게 나뉘어 있고, 번호와 색을 어�
 | 항목 | 정한 것 |
 | --- | --- |
 | 이 위키 | PM이 따닥의 정책과 기획 의도를 정리하는 곳. 개발과 디자인은 이 위키를 기준으로 진행 |
-| 찾는 법 | 위쪽 탭으로 영역을 고르고, 왼쪽 메뉴는 사용자 흐름 순서(자료 넣기 → 회차 → 필사 → 퀴즈) |
+| 찾는 법 | 위쪽 탭으로 영역을 고르고, 왼쪽 메뉴는 사용자 흐름 순서(자료 넣기 → 회차 → 필사 → 홈·계정) |
 | 한 페이지 | 한눈에 보기 → 번호 붙은 큰 묶음(질문) → 예시 → 참고 |
 | 번호 | 정책 `TRN-14`, 규칙 `LOG-605`, 화면 `SCR-TRN-02`. 한 번 붙인 번호는 바꾸지 않음 |
 | 색 | 검정은 하는 것, 빨강은 하지 않는 것·주의 |
@@ -23,9 +23,9 @@ description: "따닥 위키가 어떻게 나뉘어 있고, 번호와 색을 어�
 | 탭 | 담는 것 | 먼저 읽는 사람 |
 | --- | --- | --- |
 | 서비스 | 서비스 개요, 문제 정의·페르소나, 세부 경험 결정 원칙, 전체 흐름 | 전원 |
-| 정책서 | 1사이클 기능마다 무엇을, 어떤 규칙과 숫자로 하는지. 개발은 이 문서를 기준으로 | 전원(개발자는 기준으로) |
+| 정책서 | 지금 사이클(2사이클) 기능마다 무엇을, 어떤 규칙과 숫자로 하는지. 개발은 이 문서를 기준으로 | 전원(개발자는 기준으로) |
 | 화면 설계서 | 화면별 와이어프레임과 요소·액션·상태. 오래돼서 지금은 보지 않음(화면은 Figma 최종 화면) | — |
-| 2사이클 이후 | 1사이클에 만들지 않는 규칙과 후보. 1사이클 개발 때는 보지 않음 | 다음 사이클 기획 |
+| 다음 사이클 | 2사이클에 만들지 않는 규칙과 후보 | 다음 사이클 기획 |
 | 결정 기록 | 회의에서 정한 것과 이유 | 전원 |
 | 갱신 기록 | 위키가 언제 무엇이 바뀌었는지 | 전원 |
 
@@ -39,7 +39,7 @@ description: "따닥 위키가 어떻게 나뉘어 있고, 번호와 색을 어�
 
 ::: figure 묶음마다 "○○ 이해하기"로 시작해 전체를 먼저 보고, 세부 페이지로 들어가요.
 
-<div class="flow"><span class="flow-step">시작하기</span><span class="flow-arrow" aria-hidden="true">→</span><span class="flow-step on">1 자료 넣기</span><span class="flow-arrow" aria-hidden="true">→</span><span class="flow-step on">2 회차</span><span class="flow-arrow" aria-hidden="true">→</span><span class="flow-step on">3 필사</span><span class="flow-arrow" aria-hidden="true">→</span><span class="flow-step on">4 퀴즈 · 홈 · 계정</span></div>
+<div class="flow"><span class="flow-step">시작하기</span><span class="flow-arrow" aria-hidden="true">→</span><span class="flow-step on">1 자료 넣기</span><span class="flow-arrow" aria-hidden="true">→</span><span class="flow-step on">2 회차</span><span class="flow-arrow" aria-hidden="true">→</span><span class="flow-step on">3 필사</span><span class="flow-arrow" aria-hidden="true">→</span><span class="flow-step on">5 홈 · 계정</span></div>
 
 :::
 
@@ -81,7 +81,9 @@ description: "따닥 위키가 어떻게 나뉘어 있고, 번호와 색을 어�
 | --- | --- |
 | 확정 | 회의에서 정한 내용. 바꾸려면 회의에서 다시 정함 |
 | 검토 중 | PM 결정안이나 팀원 제안. 의견을 받는 중. "검토 요청"이 붙으면 꼭 확인해 주세요 |
-| 미결정 | 아직 정하지 않음. 정할 회의나 방법을 함께 적음. 페이지마다 "아직 정할 것"에 모음 |
+| 미결정 | 아직 정하지 않음. 정할 회의나 방법을 함께 적음. 페이지마다 "아직 정할 것"에 모으고 `[미정]`, `[확인 필요]`, `[BE 확인]`, `[디자인 확인]`으로 표시 |
+| 폐기 | 없앤 정책. 번호와 까닭만 남김 |
+| `[제안]` | 정한 것이 없어 PM이나 AI가 제안한 값. 확정이 아님 |
 
 ## 3. 색과 표시는 어떻게 읽나요 {#s3}
 
