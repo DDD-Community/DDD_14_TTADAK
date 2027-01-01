@@ -447,7 +447,7 @@ QA(12/16–17 배포 뒤)와 UT(12/19) 전에 1사이클 주 경로의 결정 �
 | --- | --- |
 | 내 자료에서도 빈칸을 함(TRN-02) | 따라 쓰기의 판만 엶(`domain/study.md` R-STUDY-8, `api/openapi.yml`) |
 | [나누지 않고 시작] 없음(SEC-17, LOG-502) | 다시 나누기가 나누지 않는 방식(NONE)도 받음(`domain/section.md`, `api/openapi.yml`) |
-| 회차 완료 기준을 다시 정함(LOG-905) | 완료한 회차는 백지를 마친 회차(`api/openapi.yml`) |
+| 백지 기준은 쓸 수 없고 새 기준은 미정(LOG-905) | 완료한 회차는 백지를 마친 회차(`api/openapi.yml`) |
 | 하나라도 썼으면 진행률 1% 이상(LOG-902) | 내림만 함(`domain/study.md`). 0%면 목록에 "시작"으로 보임 |
 | 건너뛴 문장이 있어도 완료(LOG-902·904) | 모든 문장을 써야 끝남(`domain/study.md` R-STUDY-6) |
 | 정확도 없음(LOG-710 폐기) | 정확도를 셈(`domain/study.md`, `api/openapi.yml`) |

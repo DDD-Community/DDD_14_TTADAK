@@ -127,7 +127,7 @@ description: "나눈 본문을 바로 보면서 회차를 나누고, 제목을 �
 
 ::: refs
 
-- 정책: [SEC-14 고칠 수 있는 것](/policy/session-split#sec-14) 나누기·제목·삭제
+- 정책: [SEC-14 고칠 수 있는 것](/policy/session-split#sec-14) 나누기·제목·문단·삭제
 - 정책: [SEC-20 한 회차 1,800자](/policy/session-split#sec-20) 넘으면 시작할 수 없음
 - 앞 단계: [회차 나누기](/policy/session-split) AI가 나누는 규칙과 실패
 - 다음: [필사 이해하기](/policy/transcription) 확정한 회차로 필사
