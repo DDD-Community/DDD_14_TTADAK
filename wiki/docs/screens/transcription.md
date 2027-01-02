@@ -167,7 +167,7 @@ PDF는 A4예요. 관련 정책: TRN-30, SEC-35
 
 :::
 
-문장을 다 치면 ✓가 보이고, 0.5초 뒤 저절로 다음 문장으로 가요([4.1-3](https://www.figma.com/design/pmiZiKfOSWuyZtpog124EQ/?node-id=3255-37865) → [4.1-4](https://www.figma.com/design/pmiZiKfOSWuyZtpog124EQ/?node-id=3255-38119)).
+문장을 다 치면 ✓가 보이고 저절로 다음 문장으로 가요([4.1-3](https://www.figma.com/design/pmiZiKfOSWuyZtpog124EQ/?node-id=3255-37865) → [4.1-4](https://www.figma.com/design/pmiZiKfOSWuyZtpog124EQ/?node-id=3255-38119)). 규칙은 바로 넘어가는 것인데(LOG-707), Figma에는 0.5초 뒤로 적혀 있어요. [디자인 확인]
 
 ### 건너뜀과 경고 {#s4-1-5}
 
@@ -288,7 +288,7 @@ PDF는 A4예요. 관련 정책: TRN-30, SEC-35
 | Figma | 언제 | 버튼 |
 | --- | --- | --- |
 | [4.1-12](https://www.figma.com/design/pmiZiKfOSWuyZtpog124EQ/?node-id=3255-53443) | 따라 쓰기를 마침 | [회차 목록으로] [한 번 더] [빈칸 필사 시작하기] |
-| [4.1-25](https://www.figma.com/design/pmiZiKfOSWuyZtpog124EQ/?node-id=3287-92777) | 따라 쓰기를 마침(빈칸은 이미 끝냄) | [회차 목록으로] [한 번 더] [다음 회차 진행하기] |
+| [4.1-25](https://www.figma.com/design/pmiZiKfOSWuyZtpog124EQ/?node-id=3287-92777) | 따라 쓰기를 마침(빈칸은 이미 끝냄) | [회차 목록으로] [한 번 더] [다음 회차 진행하기]. 마지막 회차면 [다음 회차 진행하기] 없음 |
 | [4.2-10](https://www.figma.com/design/pmiZiKfOSWuyZtpog124EQ/?node-id=3254-107093) · [4.2-21](https://www.figma.com/design/pmiZiKfOSWuyZtpog124EQ/?node-id=3254-108183) | 빈칸을 마침 · 따라 쓰기가 남았을 때도 같음 | [회차 목록으로] [한 번 더] [다음 회차 진행하기] |
 | [4.2-11](https://www.figma.com/design/pmiZiKfOSWuyZtpog124EQ/?node-id=3254-107149) · [4.2-22](https://www.figma.com/design/pmiZiKfOSWuyZtpog124EQ/?node-id=3254-108239) | 마지막 회차의 빈칸을 마침 | [회차 목록으로] [한 번 더] |
 
@@ -401,7 +401,11 @@ PDF는 A4예요. 관련 정책: TRN-30, SEC-35
 ## 아직 정할 것 {#open}
 
 - 필사 중 X를 눌렀을 때의 확인 창. 정책에는 있는데(LOG-906) 최종 화면 4.1·4.2에는 없어요. [디자인 확인]
-- [이전 문장]을 누른 그림 4장이 옛 규칙이에요(LOG-709). 버튼의 새 이름은 TRN-35에서 정해요. [디자인 확인]
+- [이전 문장]을 누른 그림 6장(4.1-2-1, 4.1-4-1, 4.1-14-1, 4.1-16-1, 4.2-5-1, 4.2-16-1)이 옛 규칙이에요(LOG-709). 버튼의 새 이름은 TRN-35에서 정해요. [디자인 확인]
+- 따라 쓰기에서 틀린 글자·조합 중·넘침의 모양(LOG-713)과 문장을 마쳤을 때의 테두리(TRN-07). [디자인 확인]
+- 문장을 마친 뒤 넘어가는 때. 규칙은 바로, Figma는 0.5초 뒤(LOG-707). [디자인 확인]
+- 빈칸이 틀렸을 때 카드 테두리와 문단 진행의 빨간색(TRN-07). [디자인 확인]
+- 회차 목록의 진행 원을 맞힌 빈칸으로 셀지, [이전 문장]으로 지운 만큼 문단 진행이 줄지([빈칸 2장](/policy/blanks#s3-2))
 - 다시 들어왔을 때 여는 문장(LOG-906), 회차 완료 기준(LOG-905)
 - 문장 부호와 번호를 칠지(TRN-33), 어떤 낱말을 빈칸으로 낼지(LOG-814)
 - 스낵바 자리(TRN-36), 건너뛴 문장 안내 창을 둘지(TRN-37), 마지막 회차에서 따라 쓰기를 권할지(TRN-34)
