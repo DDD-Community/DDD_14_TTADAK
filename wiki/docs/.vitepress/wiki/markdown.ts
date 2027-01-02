@@ -18,7 +18,7 @@ const CODE_IN_TEXT = /(?<![\w-])((?:SCR-)?[A-Z]{3}-\d{2,4})(?![\w-])/g
 const CODE_LINE = /^\s*(?:[-*]\s+|\d+\.\s+)?\*\*([A-Z]{3}-\d{2,4})\*\*/gm
 
 // 정책서·서비스 페이지에서 규칙 줄(**LOG-605** …)을 찾아 번호 → 페이지 주소 표를 만든다.
-// 화면 설계서에서는 화면 ID가 든 제목(## 4.2 따라 쓰기 · SCR-TRN-02 {#s4-2})을 찾아 scr-trn-02 → /screens/transcription#s4-2.
+// 화면 설계서에서는 화면 ID가 든 제목(## 4.1 따라 쓰기 · SCR-TRN-02 {#s4-1})을 찾아 scr-trn-02 → /screens/transcription#s4-1.
 export function scanRules(docs: string): Record<string, string> {
   const map: Record<string, string> = {}
   for (const dir of ['policy', 'service', 'later']) {

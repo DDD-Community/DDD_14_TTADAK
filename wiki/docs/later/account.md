@@ -29,7 +29,7 @@ description: "아직 만들지 않는 계정 규칙이에요. 12/06까지 정한
 ::: refs
 
 - 정책: [계정·설정](/policy/account) Google 로그인, 설정, 회원 탈퇴, 약관(ACC-12)
-- 화면: [0.4 회원가입 · 0.5 설정](/screens/account) 옛 시안
+- 화면: [0.3 로그인 · 0.5 설정](/screens/account) 2사이클 화면. 회원가입 화면은 없음
 
 :::
 

@@ -202,7 +202,7 @@ description: "회차 원문을 한 번에 하나씩 칠 문장으로 나눠요. 
 
 - 정책: [TRN-08 문장 저장](/policy/transcription#trn-08) 회차를 확정하면 문장으로 나눠 저장
 - 회차: [SEC-15 회차 조정](/policy/session-split#sec-15) 확정한 회차는 바꾸지 않음
-- 화면: [4.2 따라 쓰기](/screens/transcription#s4-2) 한 번에 한 문장, 원문 위 입력
+- 화면: [4.1 따라 쓰기](/screens/transcription#s4-1) 원문 위에 한 문장씩 입력
 - 다음 단계: [따라 쓰기](/policy/typing) 나눈 문장을 친 글과 맞춰 봄
 
 :::

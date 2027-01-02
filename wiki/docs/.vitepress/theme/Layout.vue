@@ -60,7 +60,7 @@ function redirectTarget(): string | null {
     if (ch && CHAPTER[+ch[1]]) return `/policy/${CHAPTER[+ch[1]]}`
     return '/policy/how-to-read'
   }
-  return to + (hash ? `#${hash}` : '')
+  return to + (hash && !to.includes('#') ? `#${hash}` : '')
 }
 
 // ---------- 이 페이지에서(목차) ----------

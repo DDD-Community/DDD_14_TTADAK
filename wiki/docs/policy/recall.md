@@ -165,8 +165,7 @@ description: "2사이클에 백지 단계를 없앴어요. 1사이클에 샘플 
 ::: refs
 
 - 정책: [TRN-14 백지 비교 화면](/policy/transcription#trn-14) 자가 확인, 비교 화면, 원문 잠깐 보기
-- 화면: [4.4 백지 입력 시안](/screens/transcription#s4-4) A·B 투표
-- 화면: [4.5 백지 비교](/screens/transcription#s4-5) 나란히 비교
+- 화면: [2사이클에 없는 화면](/screens/transcription#removed) 백지와 백지 비교
 - 다음: [퀴즈 정책](/policy/quiz) 비교 화면에서 바로 퀴즈(샘플 체험, QIZ-05)
 
 :::
