@@ -1,331 +1,425 @@
 ---
 title: "필사 화면"
-description: "회차 목록부터 따라 쓰기·빈칸·백지, 백지 비교와 단계 완료까지 필사 화면이에요. 빈칸과 백지의 입력 방식은 시안을 두고 투표로 정해요."
+description: "회차 목록에서 단계를 골라 따라 쓰고 빈칸을 채우는 화면이에요. 요약본, 건너뛴 문장 안내, 단계 완료도 여기 있어요."
+aliases:
+  "todo": "open"
+  "s4-3": "s4-2"
+  "s4-3-a": "s4-2"
+  "s4-3-b": "s4-2"
+  "s4-3-c": "s4-2"
+  "s4-3-cmp": "s4-2"
+  "s4-4": "removed"
+  "s4-4-a": "removed"
+  "s4-4-b": "removed"
+  "s4-4-cmp": "removed"
+  "s4-5": "removed"
+  "s4-6": "s4-1-12"
+  "s4-7": "s4-1-8"
 ---
-
-::: warning 1사이클 화면이에요
-
-2사이클 화면은 그리지 않았어요. 2사이클은 [Figma "2사이클 UI - 최종본"](https://www.figma.com/design/pmiZiKfOSWuyZtpog124EQ/?node-id=3065-13400)과 [정책서](/policy/transcription)를 봐요. 화면 번호도 달라요([화면 목록](/service/flow#s2-1)).
-
-:::
 
 ## 한눈에 보기 {#summary}
 
 | 화면 | 이름 | 하는 일 | 화면 ID |
 | --- | --- | --- | --- |
-| 4.1 | 회차 목록 · 진행 | 회차와 단계를 골라 시작하거나 이어서 함 | SCR-TRN-01 |
-| 4.2 | 따라 쓰기 | 원문 위에 바로 침 | SCR-TRN-02 |
-| 4.3.A–C | 빈칸 입력 시안 | 빈칸을 채우는 방법(투표) | SCR-TRN-03 |
-| 4.4.A–B | 백지 입력 시안 | 원문 없이 쓰는 단위(투표) | SCR-TRN-04 |
-| 4.5 | 백지 비교 | 입력과 원문을 나란히 | SCR-TRN-05 |
-| 4.6 | 단계 완료 | 쓴 글자 수와 다음 단계 | SCR-TRN-06 |
-| 4.7 | 건너뛴 문장 안내 | 안 쓴 문장이 남았다고 알리고 이어 쓰게 함 | SCR-TRN-07 |
+| 4.0 | 회차 목록 | 회차마다 따라 쓰기와 빈칸의 진행을 보고 이어서 함 | SCR-TRN-01 |
+| 4.0-10 | 요약본 | 자료 전체 글을 읽고 PDF로 저장 | — |
+| 4.1 | 따라 쓰기 | 원문 위에 그대로 따라 침 | SCR-TRN-02 |
+| 4.1-8 | 건너뛴 문장 안내 | 안 쓴 문장이 남았을 때 마저 쓸지 완료할지 고름 | SCR-TRN-07 |
+| 4.1-12 | 단계 완료 | 다음 단계나 다음 회차로 | SCR-TRN-06 |
+| 4.2 | 빈칸 | 빈칸에 들어갈 낱말만 침 | SCR-TRN-03 |
+
+::: tip 화면 번호가 1사이클과 달라요
+
+회차 목록은 4.1에서 4.0으로, 따라 쓰기는 4.2에서 4.1로, 빈칸은 4.3에서 4.2로 바뀌었어요. 화면 ID는 그대로예요.
+
+:::
 
 ## 사용자 흐름 {#flow}
 
-회차와 단계를 골라 문장 하나씩 치고, 단계를 마치면 다음 단계로, 백지를 마치면 비교와 퀴즈로 가요.
+회차 목록에서 단계를 고르고, 따라 쓰기를 마치면 빈칸으로, 빈칸을 마치면 다음 회차로 가요.
 
-1. 회차 목록에서 회차와 단계를 골라요. 하던 단계가 있으면 이어서 해요(TRN-11·12).
-2. 문장 1개씩 원문 위에 입력하고, 맞게 다 치면 바로 다음 문장으로 넘어가요. 오타가 있으면 넘어가지 않아요(TRN-06·07·10).
-3. 단계를 마치면 다음 단계를 권해요. 백지를 마치면 원문과 비교해요(TRN-04·15).
-4. 비교를 마치면 퀴즈로 갈지 묻고, 동의하면 퀴즈로 이동해요(QIZ-05).
+1. 4.0 회차 목록에서 파란 버튼을 누르면 지금 할 단계가 열려요. 순서는 권할 뿐 잠그지 않아서 빈칸부터 해도 돼요(TRN-11).
+2. 4.1 따라 쓰기를 마치면 완료 화면에서 빈칸으로 이어져요.
+3. 4.2 빈칸을 마치면 다음 회차로 이어져요. 마지막 회차면 회차 목록으로 돌아가요.
 
-::: warning 화면 설계서는 보지 말아 주세요
+::: tip 그림과 규칙의 기준
 
-이 페이지는 11/23 설계서 보드라 그 뒤의 결정이 다 반영되지 않았어요. 화면은 Figma 최종 화면을, 규칙은 정책서를 따라 주세요(12/08 6차 회의).
-
-:::
-
-::: warning 레이아웃은 확정이 아니에요
-
-화면 배치는 흔한 레퍼런스 사례를 참고한 안이에요. 기능과 동작은 정책서를 따르되, 레이아웃과 비주얼은 디자인에서 새로 정해 주세요. 시안에 없는 레이아웃을 제안해도 돼요(4차 회의).
+그림은 2027-01-02에 [Figma "2사이클 UI - 최종본"](https://www.figma.com/design/pmiZiKfOSWuyZtpog124EQ/?node-id=3065-13400)에서 가져왔어요. 화면 모양과 문구는 Figma, 동작은 [정책서](/policy/how-to-read)가 기준이에요. 둘이 다르면 `[디자인 확인]`으로 표시했어요. 그림의 번호는 아래 설명의 번호와 같고, 그림을 누르면 크게 열려요.
 
 :::
 
-::: tip 그림 읽는 법
+## 4.0 회차 목록 · SCR-TRN-01 {#s4-0}
 
-- 그림은 2026-11-23 설계서 보드예요. 11/25 팀원 피드백 반영분은 [합본 v2](https://claude.ai/artifact/83KDhR3rRU3iE36nSBwRjC)에 먼저 그렸고, 이 그림은 다음에 다시 그려요. 그림과 정책서가 다르면 정책서가 기준이에요.
-- 와이어프레임은 배치와 상태만 정해요. 색·글꼴·간격은 디자이너의 파운데이션을 따라요.
-- 틀린 글자는 와이어프레임에서 물결 밑줄로 그렸어요. 실제 화면에서는 빨간색이에요(TRN-07). 빨간색 값은 파운데이션의 오류 색을 써요.
-- 화면 속 자료(한국사 요약노트)와 숫자는 예시예요.
+회차마다 따라쓰기와 빈칸 버튼이 따로 있어요. 진행은 원으로 보여 주고 % 숫자는 쓰지 않아요(LOG-914).
 
-:::
+::: figure 4.0-1 처음 시작 ([Figma에서 보기](https://www.figma.com/design/pmiZiKfOSWuyZtpog124EQ/?node-id=3065-69450))
 
-## 4.1 회차 목록 · 진행 · SCR-TRN-01 {#s4-1}
-
-회차마다 세 단계의 진행을 보여 주고, 버튼 하나로 시작하거나 이어서 해요.
-
-::: figure 1920×1080 화면. 번호는 아래 화면 요소와 같아요. 그림을 누르면 크게 열려요.
-
-<div class="shot"><a href="/screens/scr-hf-4-1.png" target="_blank" rel="noopener"><img src="/screens/scr-hf-4-1.png" alt="4.1 회차 목록 · 진행 · SCR-TRN-01"></a></div>
-
-:::
-
-그림의 "빈칸 3/18"(문장 위치)은 Figma 4.0 회차 목록(`1445:27508`·`1445:30525`)과 달라요. 1사이클은 아래 화면 요소 2·3을 따르고, 그림은 Figma 4.0으로 바꿀 때까지 참고용이에요.
-
-::: parts
-
-1. **자료 이름·진행** `Title` 회차 수, 글자 수, 완료한 회차 수와 진행 막대예요. ⋯에는 이름 바꾸기·삭제가 있어요(HOM-04·05).
-2. **회차 줄** `List Item` 번호·제목·예상 시간·최근 학습 시각이에요. 모든 회차에 전체 예상 시간을 보여 줘요. 하던 회차에도 남은 시간과 진행률 %는 보여 주지 않아요(LOG-1103, TRN-21, 12/13 PM 결정).
-3. **단계 칩** `Chip` 따라 쓰기·빈칸·백지 3개. 칩을 클릭하면 그 단계로 바로 가요(잠금 없음, TRN-11). 1사이클 내 자료의 빈칸·백지 칩은 눌러도 반응하지 않아요(TRN-02).
-   - 상태: 시작 전, 진행 중, 완료
-4. **회차 버튼** `Button` 진행 상태에 따라 시작 / 이어서 하기 / 다시 하기로 바뀌어요. 이어서 하기가 있으면 그 줄만 주 버튼이에요.
-   - → 클릭할 경우 그 단계 필사 화면으로 이동해요. 이어서 하기는 마지막 문장부터(TRN-12). 1사이클 내 자료에서 따라 쓰기를 마친 회차의 이어서 하기는 눌러도 반응하지 않아요(TRN-26, 12/15 PM 결정).
-
-:::
-
-관련 정책: TRN-05·11·12·21, LOG-1102·1103, HOM-04·05. 필사 화면에서 회차를 보여 주는 방식은 TRN-19 투표
-
-## 4.2 따라 쓰기 · SCR-TRN-02 {#s4-2}
-
-입력 칸 없이 원문 위에 바로 치고, 맞게 다 치면 다음 문장으로 넘어가요.
-
-::: figure 1920×1080 화면. 번호는 아래 화면 요소와 같아요. 그림을 누르면 크게 열려요.
-
-<div class="shot"><a href="/screens/scr-hf-4-2.png" target="_blank" rel="noopener"><img src="/screens/scr-hf-4-2.png" alt="4.2 따라 쓰기 · SCR-TRN-02"></a></div>
+<div class="shot"><a href="/screens/c2-4-0-1.webp" target="_blank" rel="noopener"><img src="/screens/c2-4-0-1.webp" alt="4.0-1 처음 시작" width="1440" height="810" loading="lazy"></a></div>
 
 :::
 
 ::: parts
 
-1. **나가기** `Icon Button` 필사 전용 바예요. 상단 내비게이션은 보이지 않아요.
-   - → 클릭할 경우 위치를 저장하고 4.1 회차 목록으로 이동해요.
-2. **단계** `Segmented Indicator` 지금 단계를 표시해요. 다른 단계를 클릭하면 확인 후 이동해요.
+1. **자료 이름** `Title`
+2. **안내 문구** `Text` 처음에는 "아직 학습을 시작하지 않았어요. 1회차부터 시작해볼까요?"예요. 진행에 따라 [세 가지](/policy/progress#s3-4)로 바뀌어요.
+3. **자료 정보** `Text` 전체 회차, 총 분량, 예상 학습 시간이에요. 시작한 뒤에는 "남은 학습 시간"으로 바뀌어요.
+4. **요약본** `Link` "{파일 이름} 요약본"
+   - → 누르면 4.0-10 요약본으로 가요.
+5. **회차 줄** `List Item` 번호, 제목, 예상 시간이에요. 지금 할 회차만 하늘색 바탕이에요.
+6. **따라쓰기** `Button` 진행 원, 단계 이름, 상태(시작 / 이어서 / 다시하기)를 함께 보여 줘요. 파란 버튼은 화면에 하나예요.
+   - → 누르면 4.1 따라 쓰기로 가요. "다시하기"면 4.0-6 확인 창이 먼저 떠요.
+7. **빈칸** `Button` 따라쓰기 버튼과 같은 모양이에요. 따라 쓰기 전에도 누를 수 있어요.
+   - → 누르면 4.2 빈칸으로 가요.
+
+:::
+
+::: figure 4.0-2 돌아왔을 때 ([Figma에서 보기](https://www.figma.com/design/pmiZiKfOSWuyZtpog124EQ/?node-id=3143-126603))
+
+<div class="shot"><a href="/screens/c2-4-0-2.webp" target="_blank" rel="noopener"><img src="/screens/c2-4-0-2.webp" alt="4.0-2 돌아왔을 때" width="1440" height="810" loading="lazy"></a></div>
+
+:::
+
+::: parts
+
+1. **안내 문구** `Text` "고려시대가 아직 끝나지 않았어요. 이어서 학습해볼까요?"
+2. **남은 학습 시간** `Text` 세는 법은 LOG-1107에서 정해요.
+3. **완료 배지** `Badge` 그림은 두 단계를 모두 마친 회차에 보여요. 회차 완료 기준은 아직 정하지 않았어요(LOG-905).
+4. **마친 단계** `Button` 진행 원이 ✓, 상태가 "다시하기"예요.
+5. **지금 할 회차** `List Item` 앞 회차부터 봐서 100%가 아닌 첫 단계가 파란 버튼이에요.
+
+:::
+
+### 다시 하기 {#s4-0-6}
+
+::: figure 4.0-6 따라 쓰기 다시 하기 확인 ([Figma에서 보기](https://www.figma.com/design/pmiZiKfOSWuyZtpog124EQ/?node-id=3426-92092))
+
+<div class="shot"><a href="/screens/c2-4-0-6.webp" target="_blank" rel="noopener"><img src="/screens/c2-4-0-6.webp" alt="4.0-6 따라 쓰기 다시 하기 확인" width="1440" height="810" loading="lazy"></a></div>
+
+:::
+
+::: parts
+
+1. **확인** `Dialog` "따라쓰기를 처음부터 다시 할까요? / 지금까지 쓴 내용은 지워지고 0%부터 시작해요." 빈칸은 "빈칸을 처음부터 다시 할까요?"예요([4.0-7](https://www.figma.com/design/pmiZiKfOSWuyZtpog124EQ/?node-id=3426-92344)).
+2. **취소** `Button`
+3. **다시 하기** `Button`
+   - → 누르면 그 단계를 새 차례로 시작해요(LOG-909).
+
+:::
+
+### 이 묶음의 화면 {#s4-0-list}
+
+| Figma | 언제 | 다른 점 |
+| --- | --- | --- |
+| [4.0-3](https://www.figma.com/design/pmiZiKfOSWuyZtpog124EQ/?node-id=3143-127682) | 문장을 건너뛰고 나왔을 때 | 따라쓰기가 파란 버튼 "이어서". 어느 문장을 열지는 LOG-906 |
+| [4.0-8](https://www.figma.com/design/pmiZiKfOSWuyZtpog124EQ/?node-id=3143-129656) | 빈칸만 끝냈을 때 | 다음 회차의 따라쓰기가 파란 버튼 |
+| [4.0-9](https://www.figma.com/design/pmiZiKfOSWuyZtpog124EQ/?node-id=3143-130809) | 빈칸을 끝내고 따라 쓰기를 하던 중 | 그 회차의 따라쓰기가 파란 버튼 |
+| [4.0-12](https://www.figma.com/design/pmiZiKfOSWuyZtpog124EQ/?node-id=3143-128120) | 모두 끝냈을 때 | "한국사_핵심정리를 모두 마쳤어요. 다시 학습해볼까요?" 파란 버튼 없음 |
+
+관련 정책: LOG-905·906·909·914, TRN-11·21
+
+## 4.0-10 요약본 {#s4-0-10}
+
+필사하지 않을 때도 자료 전체 글을 읽어요(TRN-30).
+
+::: figure 4.0-10 요약본 ([Figma에서 보기](https://www.figma.com/design/pmiZiKfOSWuyZtpog124EQ/?node-id=3158-133314))
+
+<div class="shot"><a href="/screens/c2-4-0-10.webp" target="_blank" rel="noopener"><img src="/screens/c2-4-0-10.webp" alt="4.0-10 요약본" width="1440" height="810" loading="lazy"></a></div>
+
+:::
+
+::: parts
+
+1. **나가기** `Icon Button`
+   - → 누르면 회차 목록으로 가요.
+2. **제목** `Title` "요약본"과 파일 이름이에요.
+3. **PDF로 저장** `Button`
+   - → 누르면 "자료 이름_요약본.pdf"로 바로 저장하고 "PDF로 저장했어요."를 3초 동안 보여 줘요([4.0-11](https://www.figma.com/design/pmiZiKfOSWuyZtpog124EQ/?node-id=3158-134434)).
+4. **본문** `Text` 회차 제목으로 나눠 이어서 보여 줘요. 문장 앞 번호와 부호도 남겨요.
+
+:::
+
+PDF는 A4예요. 관련 정책: TRN-30, SEC-35
+
+## 4.1 따라 쓰기 · SCR-TRN-02 {#s4-1}
+
+원문 위에 그대로 따라 쳐요. 똑같이 치면 저절로 다음 문장으로 가요(TRN-10).
+
+::: figure 4.1-2 입력 중 ([Figma에서 보기](https://www.figma.com/design/pmiZiKfOSWuyZtpog124EQ/?node-id=3255-37336))
+
+<div class="shot"><a href="/screens/c2-4-1-2.webp" target="_blank" rel="noopener"><img src="/screens/c2-4-1-2.webp" alt="4.1-2 입력 중" width="1440" height="810" loading="lazy"></a></div>
+
+:::
+
+::: parts
+
+1. **나가기** `Icon Button` 마지막으로 연 문장 위치를 저장하고, 치다 만 글은 저장하지 않아요(TRN-12).
+   - → 누르면 회차 목록으로 가요. 먼저 뜨는 확인 창은 [아직 정할 것](#open)을 봐 주세요.
+2. **회차** `Badge` 회차 번호와 제목이에요.
+3. **단계** `Chip` 따라쓰기 / 빈칸. 지금 단계는 테두리, 마친 단계는 ✓로 보여 줘요.
    - 상태: default, selected, done
-3. **문장 위치** `Text + Progress` 지금 문장 / 전체 문장. 상단 바 아래 선이 진행만큼 채워져요.
-4. **앞·뒤 문장** `Text` 지금 문장 위에 앞 문장, 아래에 다음 문장을 흐리게 보여 줘요.
-5. **원문 위 입력** `Typing Text` 입력 칸 없이 원문 위에 바로 쳐요. 진입하면 바로 입력할 수 있어요(TRN-06). 친 글자는 진해지고, 틀린 글자는 그 자리에 표시해요(실제 화면은 빨간색). 한글 조합 중인 글자는 밑줄로 두고 오타로 보지 않아요(TRN-09).
-   - 상태: 입력 전, 입력 중, 오타, 일치
-   - → 맞게 다 치면 Enter 없이 다음 문장으로 넘어가요(TRN-10). 끝까지 쳤는데 오타가 있으면 문장이 좌우로 흔들려요(TRN-07).
-6. **정확도** `Stat` 이번 단계에서 쓴 문장 전체의 정확도예요. 나갔다 다시 들어와도 앞서 쓴 문장을 합치고, 칸마다 처음 친 글자로 세어요(LOG-710). 판정한 칸이 없으면 `–`예요. 속도(글자/분)는 보여 주지 않아요(TRN-15, 11/25 수정).
-   - "처음 친 글자 기준"은 처음 안내(튜토리얼)에서 알려요. 정확도 옆에 문구를 둘지는 디자인이 정해요.
+4. **문단 진행** `Progress` 문단마다 한 칸이고, 쓴 만큼 차요.
+5. **남은 문단** `Text` 남은 문단 수예요.
+6. **안내** `Caption` "원문을 보며 그대로 따라 쳐 보세요."
+7. **원문과 입력** `Typing Area` 문단을 보여 주고, 지금 문장에 커서가 있어요. 친 글자는 검은색, 아직 안 친 글자는 회색이에요.
+8. **이전 문장** `Text Button` Shift+Enter. 앞 문장에 쓴 글을 지우고 처음부터 다시 쳐요(LOG-709).
+9. **건너뛰기** `Text Button` Cmd+Enter(Windows는 Ctrl+Enter).
+   - → 누르면 4.1-5처럼 "건너뜀"을 남기고 다음 문장으로 가요.
 
 :::
 
-레퍼런스: 몽키타입 원문 위 입력, 타닥 화면 견본(11/17)의 필사 화면. 관련 정책: TRN-06·07·08·09·10
+문장을 다 치면 ✓가 보이고 저절로 다음 문장으로 가요([4.1-3](https://www.figma.com/design/pmiZiKfOSWuyZtpog124EQ/?node-id=3255-37865) → [4.1-4](https://www.figma.com/design/pmiZiKfOSWuyZtpog124EQ/?node-id=3255-38119)). 규칙은 바로 넘어가는 것인데(LOG-707), Figma에는 0.5초 뒤로 적혀 있어요. [디자인 확인]
 
-## 4.3 빈칸 입력 시안 · SCR-TRN-03 {#s4-3}
+### 건너뜀과 경고 {#s4-1-5}
 
-보편 패턴이 없어 시안 3개를 두고 투표로 정해요(TRN-16). 빈칸은 어절 단위예요(TRN-03). 가릴 어절과 힌트는 [빈칸](/policy/blanks)을 따라요.
+::: figure 4.1-5 건너뜀 ([Figma에서 보기](https://www.figma.com/design/pmiZiKfOSWuyZtpog124EQ/?node-id=3255-38276))
 
-### 4.3.A 빈칸 자리에 바로 입력 {#s4-3-a}
-
-문장 안 빈칸에 바로 쳐요.
-
-::: figure 1920×1080 화면. 번호는 아래 화면 요소와 같아요. 그림을 누르면 크게 열려요.
-
-<div class="shot"><a href="/screens/scr-hf-4-3-A.png" target="_blank" rel="noopener"><img src="/screens/scr-hf-4-3-A.png" alt="4.3.A 빈칸 자리에 바로 입력"></a></div>
+<div class="shot"><a href="/screens/c2-4-1-5.webp" target="_blank" rel="noopener"><img src="/screens/c2-4-1-5.webp" alt="4.1-5 건너뜀" width="1440" height="810" loading="lazy"></a></div>
 
 :::
 
 ::: parts
 
-1. **빈칸** `Inline Text Field` 문장 안 빈칸에 커서가 들어가 바로 입력해요. 맞히면 밑줄이 옅어지고 다음 빈칸으로 넘어가요.
-   - 상태: 비어 있음, 입력 중, 오타, 맞음
-2. **키 안내** `Keyboard Hint` 모든 빈칸을 맞히면 Enter로 다음 문장이에요.
+1. **건너뜀** `Badge` 건너뛴 문장 끝에 보여요. 문단 진행은 쓴 만큼만 차요.
+2. **다음 문장** `Typing Area` 커서가 다음 문장 맨 앞으로 가요.
+3. **안내** `Snackbar` "건너뛴 문장은 마지막에 다시 확인할 수 있어요." 3초 뒤 사라져요.
 
 :::
 
-상단 바와 앞 문장은 4.2와 같아요. 레퍼런스: 말해보카 빈칸 입력. 관련 정책: TRN-03·07·09·16
+::: figure 4.1-6 붙여넣기 막음 ([Figma에서 보기](https://www.figma.com/design/pmiZiKfOSWuyZtpog124EQ/?node-id=3255-48274))
 
-### 4.3.B 아래 칸에 빈칸 단어만 {#s4-3-b}
-
-문장 아래 입력 칸에 빈칸 어절만 쳐요.
-
-::: figure 1920×1080 화면. 번호는 아래 화면 요소와 같아요. 그림을 누르면 크게 열려요.
-
-<div class="shot"><a href="/screens/scr-hf-4-3-B.png" target="_blank" rel="noopener"><img src="/screens/scr-hf-4-3-B.png" alt="4.3.B 아래 칸에 빈칸 단어만"></a></div>
+<div class="shot"><a href="/screens/c2-4-1-6.webp" target="_blank" rel="noopener"><img src="/screens/c2-4-1-6.webp" alt="4.1-6 붙여넣기 막음" width="1440" height="810" loading="lazy"></a></div>
 
 :::
 
 ::: parts
 
-1. **지금 빈칸** `Highlight` 입력할 빈칸을 진하게 표시해요. 맞히면 글자가 채워져요.
-2. **입력 칸** `Text Field` 빈칸 어절만 입력해요.
-   - 상태: 입력 중, 오타, 맞음
-3. **키 안내** `Keyboard Hint` Enter로 확인하면 다음 빈칸으로 가요.
+1. **경고** `Snackbar` "붙여넣기를 사용할 수 없어요. 직접 필사해주세요." 3초 뒤 사라져요.
 
 :::
 
-상단 바와 앞 문장은 4.2와 같아요. 레퍼런스: 망고톡 단어 입력. 관련 정책: TRN-03·07·09·16
+::: figure 4.1-7 한/영 키가 바뀌었을 때 ([Figma에서 보기](https://www.figma.com/design/pmiZiKfOSWuyZtpog124EQ/?node-id=3365-18683))
 
-### 4.3.C 문장 전체를 다시 {#s4-3-c}
-
-따라 쓰기처럼 문장 전체를 치고, 빈칸은 기억으로 채워요.
-
-::: figure 1920×1080 화면. 번호는 아래 화면 요소와 같아요. 그림을 누르면 크게 열려요.
-
-<div class="shot"><a href="/screens/scr-hf-4-3-C.png" target="_blank" rel="noopener"><img src="/screens/scr-hf-4-3-C.png" alt="4.3.C 문장 전체를 다시"></a></div>
+<div class="shot"><a href="/screens/c2-4-1-7.webp" target="_blank" rel="noopener"><img src="/screens/c2-4-1-7.webp" alt="4.1-7 한/영 키가 바뀌었을 때" width="1440" height="810" loading="lazy"></a></div>
 
 :::
 
 ::: parts
 
-1. **입력 칸** `Text Field` 따라 쓰기와 같은 입력 칸이에요. 문장 전체를 입력하고 빈칸 부분은 기억으로 채워요.
-   - 상태: 입력 중, 오타, 일치
+1. **경고** `Snackbar` "한/영키를 확인해주세요" 잘못 친 칸을 지우면 사라져요(LOG-715).
+2. **입력 영역** `Typing Area` 카드 테두리와 문단 진행이 빨간색으로 바뀌어요.
 
 :::
 
-상단 바와 앞 문장은 4.2와 같아요. 레퍼런스: 같은 사례를 찾지 못했어요. 관련 정책: TRN-03·07·09·16
+틀린 글자가 있으면 빨간색으로 보여 주고 다음 문장으로 넘어가지 않아요(TRN-07, LOG-708).
 
-### 빈칸 시안 비교 {#s4-3-cmp}
+### 이 묶음의 화면 {#s4-1-list}
 
-| 시안 | 사용자가 하는 것 | 레퍼런스 | 공수(가설) | 좋은 점 · 주의할 점 |
-| --- | --- | --- | --- | --- |
-| A 빈칸 자리에 바로 입력 | 빈칸 어절만, 문장 안에서 | 말해보카 어휘 학습 | 중간 | 문장 흐름을 보며 바로 채움 · 빈칸 사이 이동 규칙이 필요 |
-| B 아래 칸에 빈칸 단어만 | 빈칸 어절만, 따로 | 망고톡 데일리 챌린지 | 작음 | 만들기 쉬움 · 문장과 입력 칸 사이를 눈이 오가야 함 |
-| C 문장 전체를 다시 | 문장 전체(빈칸은 기억으로) | 없음 | 작음 | 따라 쓰기 입력 칸을 그대로 씀, 문장 전체를 한 번 더 쳐서 반복 효과 · 빈칸이 적으면 따라 쓰기와 차이가 작음 |
+| Figma | 언제 | 다른 점 |
+| --- | --- | --- |
+| [4.1-1](https://www.figma.com/design/pmiZiKfOSWuyZtpog124EQ/?node-id=3255-35385) | [한 번 더]를 누름 | 새 차례로 첫 문장부터 |
+| [4.1-2-1](https://www.figma.com/design/pmiZiKfOSWuyZtpog124EQ/?node-id=3255-37499) · [4.1-4-1](https://www.figma.com/design/pmiZiKfOSWuyZtpog124EQ/?node-id=3715-20906) | [이전 문장]을 누름 | 그림은 쓴 글이 남지만, 규칙은 지우고 다시 침(LOG-709) |
+| [4.1-13](https://www.figma.com/design/pmiZiKfOSWuyZtpog124EQ/?node-id=3287-89933)–[4.1-24](https://www.figma.com/design/pmiZiKfOSWuyZtpog124EQ/?node-id=3287-92730) | 빈칸을 먼저 끝낸 뒤 따라 쓰기 | 빈칸 칩만 완료 표시 |
+| [4.1-2-2](https://www.figma.com/design/pmiZiKfOSWuyZtpog124EQ/?node-id=3255-37713) | 필사 안내 문구를 끔 | 3사이클로 미룸. 2사이클에는 만들지 않음 |
 
-공수: 작음 = 기존 입력 칸을 다시 씀, 중간 = 문장 안에 입력 칸을 새로 만듦 (PM 가설, 개발 확인 필요)
+관련 정책: TRN-06·07·10·12·22, LOG-705–709·714·715
 
-## 4.4 백지 입력 시안 · SCR-TRN-04 {#s4-4}
+## 4.1-8 건너뛴 문장 안내 · SCR-TRN-07 {#s4-1-8}
 
-원문을 보여 주지 않는 단계라 입력 단위를 시안 2개 중 투표로 정해요(TRN-17). 백지에서는 오타가 있어도 넘어가요(TRN-13).
+마지막 문장까지 갔는데 안 쓴 문장이 남으면 창으로 알려요. 따라 쓰기와 빈칸이 같은 창을 써요(LOG-904).
 
-### 4.4.A 문장 하나씩 {#s4-4-a}
+::: figure 4.1-8 건너뛴 문장 안내 ([Figma에서 보기](https://www.figma.com/design/pmiZiKfOSWuyZtpog124EQ/?node-id=3287-107938))
 
-앞 문장을 단서로 한 문장씩 떠올려 써요.
-
-::: figure 1920×1080 화면. 번호는 아래 화면 요소와 같아요. 그림을 누르면 크게 열려요.
-
-<div class="shot"><a href="/screens/scr-hf-4-4-A.png" target="_blank" rel="noopener"><img src="/screens/scr-hf-4-4-A.png" alt="4.4.A 문장 하나씩"></a></div>
+<div class="shot"><a href="/screens/c2-4-1-8.webp" target="_blank" rel="noopener"><img src="/screens/c2-4-1-8.webp" alt="4.1-8 건너뛴 문장 안내" width="1440" height="810" loading="lazy"></a></div>
 
 :::
 
 ::: parts
 
-1. **앞 문장** `Text` 바로 앞 원문 문장을 단서로 흐리게 보여 줘요. 첫 문장은 회차 제목이 단서예요.
-2. **입력 칸** `Text Field` 떠올린 문장을 입력해요. 오타를 표시하지 않고 넘어가요(TRN-13).
-   - 상태: 입력 전, 입력 중
-3. **건너뛰기** `Text Button` 빈 채로 다음 문장으로 넘어가요. 비교 화면에 "쓰지 않음"으로 표시해요.
-   - → 마지막 문장을 마치면 4.5 백지 비교로 이동해요.
+1. **제목과 설명** `Dialog` "2문장이 남았어요 / 건너뛴 문장을 마저 쓰면 이 단계를 마쳐요."
+2. **동의** `Checkbox` "건너뛴 문장이 있어도 100% 완료로 처리돼요. 내용을 확인했고 동의해요."
+3. **남은 문장 쓰기** `Button`
+   - → 누르면 맨 앞의 안 쓴 문장을 열어요([4.1-10](https://www.figma.com/design/pmiZiKfOSWuyZtpog124EQ/?node-id=3255-52369), [4.1-11](https://www.figma.com/design/pmiZiKfOSWuyZtpog124EQ/?node-id=3255-52549)).
+4. **지금 완료하기** `Button` 동의해야 누를 수 있어요([4.1-9](https://www.figma.com/design/pmiZiKfOSWuyZtpog124EQ/?node-id=3287-107786)).
+   - 상태: disabled, default
+   - → 누르면 단계 완료로 가요. 진행은 100%예요.
 
 :::
 
-상단 바는 4.2와 같아요. "오타가 있어도 넘어가요"는 앞 단계와 규칙이 달라 한 줄로 알려요. 관련 정책: TRN-12·13·14·17
+빈칸에서는 [4.2-5-4](https://www.figma.com/design/pmiZiKfOSWuyZtpog124EQ/?node-id=3739-20506)·[4.2-5-5](https://www.figma.com/design/pmiZiKfOSWuyZtpog124EQ/?node-id=3739-20838)가 같은 창이에요. [남은 문장 쓰기]를 누르면 못 채운 빈칸만 다시 채워요([4.2-5-6](https://www.figma.com/design/pmiZiKfOSWuyZtpog124EQ/?node-id=3746-21014)). 이 창을 그대로 둘지는 아직 정하지 않았어요(TRN-37). 관련 정책: LOG-902–904
 
-### 4.4.B 회차 전체를 한 번에 {#s4-4-b}
+## 4.1-12 단계 완료 · SCR-TRN-06 {#s4-1-12}
 
-큰 칸에 회차 전체를 기억나는 대로 써요.
+단계를 마치면 다음에 할 일을 권해요. 글자 수, 정확도, 점수는 보여 주지 않아요(TRN-15).
 
-::: figure 1920×1080 화면. 번호는 아래 화면 요소와 같아요. 그림을 누르면 크게 열려요.
+::: figure 4.1-12 따라 쓰기 단계 완료 ([Figma에서 보기](https://www.figma.com/design/pmiZiKfOSWuyZtpog124EQ/?node-id=3255-53443))
 
-<div class="shot"><a href="/screens/scr-hf-4-4-B.png" target="_blank" rel="noopener"><img src="/screens/scr-hf-4-4-B.png" alt="4.4.B 회차 전체를 한 번에"></a></div>
-
-:::
-
-::: parts
-
-1. **안내** `Caption` 회차의 문장 수를 함께 보여 줘요.
-2. **큰 입력 칸** `Text Area` 자유롭게 입력해요. 입력할 때마다 자동 저장해요(TRN-12).
-   - 상태: 비어 있음, 입력 중
-3. **비교하기** `Button` 입력이 없으면 disabled이에요.
-   - → 클릭할 경우 4.5 백지 비교로 이동해요.
-
-:::
-
-상단 바는 4.2와 같고, 문장 위치는 쓰지 않아요. 관련 정책: TRN-12·13·14·17
-
-### 백지 시안 비교 {#s4-4-cmp}
-
-| 시안 | 사용자가 하는 것 | 레퍼런스 | 공수(가설) | 좋은 점 · 주의할 점 |
-| --- | --- | --- | --- | --- |
-| A 문장 하나씩 | 앞 문장을 단서로 한 문장씩 | 없음 | 작음 | 따라 쓰기와 화면이 같아 익숙함, 문장별 비교가 쉬움 · 앞 문장이 힌트가 되어 백지보다 쉬워짐 |
-| B 회차 전체를 한 번에 | 큰 칸에 기억나는 대로 | 없음 (손 백지 테스트와 같은 방식) | 중간 | 진짜 백지 점검에 가까움 · 순서가 달라지면 원문과 맞춰 비교하기 어려움 |
-
-공수: B는 문장 순서가 다른 입력을 원문과 맞추는 비교 로직이 더 필요 (PM 가설, 개발 확인 필요)
-
-## 4.5 백지 비교 · SCR-TRN-05 {#s4-5}
-
-입력과 원문을 나란히 두고 다른 어절에 밑줄을 그어요. 점수는 보여 주지 않아요.
-
-::: figure 1920×1080 화면. 번호는 아래 화면 요소와 같아요. 그림을 누르면 크게 열려요.
-
-<div class="shot"><a href="/screens/scr-hf-4-5.png" target="_blank" rel="noopener"><img src="/screens/scr-hf-4-5.png" alt="4.5 백지 비교 · SCR-TRN-05"></a></div>
+<div class="shot"><a href="/screens/c2-4-1-12.webp" target="_blank" rel="noopener"><img src="/screens/c2-4-1-12.webp" alt="4.1-12 따라 쓰기 단계 완료" width="1440" height="810" loading="lazy"></a></div>
 
 :::
 
 ::: parts
 
-1. **완료 제목** `Title` 점수·정답률은 보여 주지 않아요(TRN-14). 밑줄의 뜻만 한 줄로 알려요.
-2. **나란히 비교** `Compare View` 왼쪽 입력, 오른쪽 원문. 문장끼리 줄을 맞추고 다른 어절에 밑줄을 그어요. 한쪽을 스크롤하면 같이 움직여요. 어절 맞추기와 밑줄·점선·세는 법은 [백지](/policy/recall)을 따라요.
-3. **다시 쓰기·회차 목록** `Button` 상태: default, hover, pressed
-   - → 백지 다시 쓰기는 4.4, 회차 목록은 4.1로 이동해요.
-4. **퀴즈 풀기** `Button` 화면의 주 버튼이에요.
-   - → 클릭할 경우 5.1 퀴즈 풀기로 이동해요(퀴즈 범위 QIZ-03을 12/1 회의에서 정한 뒤 설계).
+1. **완료 제목** `Title` "따라쓰기 단계를 마쳤어요"와 회차 이름이에요.
+2. **회차 목록으로** `Button`
+   - → 누르면 4.0으로 가요.
+3. **한 번 더** `Button` 연한 파랑이에요.
+   - → 누르면 확인 없이 그 단계를 새 차례로 시작해요(LOG-909).
+4. **빈칸 필사 시작하기** `Button` 화면의 주 버튼이에요.
+   - → 누르면 4.2 빈칸으로 가요.
 
 :::
 
-상단 바는 4.2와 같고, 세 단계 모두 완료로 표시해요. 관련 정책: TRN-04·14, QIZ-02
+::: figure 4.2-10 빈칸 단계 완료 ([Figma에서 보기](https://www.figma.com/design/pmiZiKfOSWuyZtpog124EQ/?node-id=3254-107093))
 
-## 4.6 단계 완료 · SCR-TRN-06 {#s4-6}
-
-쓴 글자 수만 보여 주고 다음 단계로 안내해요.
-
-::: figure 1920×1080 화면. 번호는 아래 화면 요소와 같아요. 그림을 누르면 크게 열려요.
-
-<div class="shot"><a href="/screens/scr-hf-4-6.png" target="_blank" rel="noopener"><img src="/screens/scr-hf-4-6.png" alt="4.6 단계 완료 · SCR-TRN-06"></a></div>
+<div class="shot"><a href="/screens/c2-4-2-10.webp" target="_blank" rel="noopener"><img src="/screens/c2-4-2-10.webp" alt="4.2-10 빈칸 단계 완료" width="1440" height="810" loading="lazy"></a></div>
 
 :::
 
 ::: parts
 
-1. **완료 제목** `Title` 마친 단계 이름을 넣어요.
-2. **결과** `Stat` 쓴 글자 수만 보여 줘요. 걸린 시간은 저장만 하고 보여 주지 않아요. 점수·경험치·연속 기록은 없어요(TRN-15, 11/25 수정).
-3. **다음 단계 시작** `Button` 따라 쓰기 → 빈칸, 빈칸 → 백지. 샘플 체험 중이면 "기록을 저장하려면 로그인하세요"와 로그인 버튼을 함께 보여 줘요(0.2).
-   - → 클릭할 경우 다음 단계로 이동해요. 백지를 마치면 이 화면 대신 4.5로 가요.
+1. **완료 제목** `Title` "빈칸 필사 단계를 마쳤어요"와 회차 이름이에요.
+2. **회차 목록으로** `Button`
+3. **한 번 더** `Button`
+4. **다음 회차 진행하기** `Button` 마지막 회차면 없어요.
+   - → 누르면 다음 회차의 따라 쓰기로 가요.
 
 :::
 
-상단 바는 4.2와 같아요. 관련 정책: TRN-05·11·15
+| Figma | 언제 | 버튼 |
+| --- | --- | --- |
+| [4.1-12](https://www.figma.com/design/pmiZiKfOSWuyZtpog124EQ/?node-id=3255-53443) | 따라 쓰기를 마침 | [회차 목록으로] [한 번 더] [빈칸 필사 시작하기] |
+| [4.1-25](https://www.figma.com/design/pmiZiKfOSWuyZtpog124EQ/?node-id=3287-92777) | 따라 쓰기를 마침(빈칸은 이미 끝냄) | [회차 목록으로] [한 번 더] [다음 회차 진행하기]. 마지막 회차면 [다음 회차 진행하기] 없음 |
+| [4.2-10](https://www.figma.com/design/pmiZiKfOSWuyZtpog124EQ/?node-id=3254-107093) · [4.2-21](https://www.figma.com/design/pmiZiKfOSWuyZtpog124EQ/?node-id=3254-108183) | 빈칸을 마침 · 따라 쓰기가 남았을 때도 같음 | [회차 목록으로] [한 번 더] [다음 회차 진행하기] |
+| [4.2-11](https://www.figma.com/design/pmiZiKfOSWuyZtpog124EQ/?node-id=3254-107149) · [4.2-22](https://www.figma.com/design/pmiZiKfOSWuyZtpog124EQ/?node-id=3254-108239) | 마지막 회차의 빈칸을 마침 | [회차 목록으로] [한 번 더] |
 
-## 4.7 건너뛴 문장 안내 · SCR-TRN-07 {#s4-7}
+관련 정책: TRN-15·34, LOG-909
 
-마지막 문장을 마치거나 넘겼는데 "안 씀"이 남으면 4.6 대신 이 화면을 보여요(LOG-904, TRN-22). 단계는 마치지 않은 것으로 다뤄요.
+## 4.2 빈칸 · SCR-TRN-03 {#s4-2}
+
+빈칸에 들어갈 낱말만 쳐요. 나머지 글은 저절로 채워져요(TRN-16).
+
+::: figure 4.2-5 입력 중 ([Figma에서 보기](https://www.figma.com/design/pmiZiKfOSWuyZtpog124EQ/?node-id=3254-106425))
+
+<div class="shot"><a href="/screens/c2-4-2-5.webp" target="_blank" rel="noopener"><img src="/screens/c2-4-2-5.webp" alt="4.2-5 입력 중" width="1440" height="810" loading="lazy"></a></div>
+
+:::
 
 ::: parts
 
-1. **단계 표시** 따라 쓰기 칩은 지금 단계(selected)로 보여요. 체크(done)는 마쳤을 때만 붙어요.
-2. **제목** `Title` "n문장이 남았어요". "마쳤어요"는 쓰지 않아요.
-3. **안내** "건너뛴 문장을 마저 쓰면 이 단계를 마쳐요."
-4. **남은 문장 쓰기** `Button` 주 버튼이에요.
-   - → 클릭할 경우 같은 차례의 맨 앞 "안 씀" 문장을 열어요. 앞서 쓴 기록은 그대로예요.
-5. **회차 목록으로** `Button`
-   - → 클릭할 경우 회차 목록으로 가요. 단계는 "진행 중"이에요.
+1. **안내** `Caption` "빈칸에 들어갈 낱말만 입력하세요."
+2. **힌트** `Button` 단축키는 Tab이에요. 횟수 제한은 없어요.
+   - → 누르면 지금 빈칸에 초성과 글자가 차례로 열려요.
+3. **지금 빈칸** `Inline Text Field` 파란 점선 칸이에요. 낱말만 가리고 조사는 밖에 보여 줘요(LOG-808).
+   - 상태: default, focus, error, done
+4. **힌트 말풍선** `Tooltip` 커서가 빈칸에 들어가면 "힌트 Tab"이 떠요. 힌트를 보거나 치기 시작하면 사라져요.
+5. **문단 진행** `Progress` 맞힌 빈칸만큼 차요.
 
 :::
 
-쓴 글자 수와 [빈칸 필사 시작하기]는 이 화면에 없어요(TRN-15). 단계는 잠그지 않아요(TRN-11). 샘플 체험에서 다른 단계로 가는 길은 단계 표시예요(4.2와 같이 누르면 확인 후 이동해요). 상단 바는 4.2와 같아요. Figma 프레임 4.1.12(따라 쓰기)·4.2.12(빈칸)와 체험 프레임 4개는 이 규칙대로 고쳤어요(12/15 디자인 완료, PM 확인). 이 화면의 시안 그림은 아직 넣지 않았어요. 관련 정책: LOG-903·904·906, TRN-15·22
+나가기, 회차, 단계, [이전 문장], [건너뛰기]는 4.1과 같아요.
 
-## 움직임 {#motion}
+### 힌트 {#s4-2-7}
 
-오타 알림만 정했고, 나머지 움직임은 입력 방식이 정해지면 아티팩트로 공유해요.
+::: figure 4.2-7 힌트를 한 번 봄 ([Figma에서 보기](https://www.figma.com/design/pmiZiKfOSWuyZtpog124EQ/?node-id=3254-106779))
 
-- 오타 알림: 입력 영역을 좌우로 짧게 흔드는 '삐빅' 모션 (TRN-07)
-- 단계 완료(4.6)의 따닥이 눌리는 모션: 빛이 거의 바로 위에서 내려오듯 그림자를 짧고 옅게 (12/06 디자인 요청)
-- 문장 넘어가기, 빈칸 채워짐, 단계 전환 → 입력 방식이 정해지면 Claude 아티팩트로 공유
+<div class="shot"><a href="/screens/c2-4-2-7.webp" target="_blank" rel="noopener"><img src="/screens/c2-4-2-7.webp" alt="4.2-7 힌트를 한 번 봄" width="1440" height="810" loading="lazy"></a></div>
 
-## 확인해 주세요 {#todo}
+:::
 
-팀원마다 확인할 것이에요. 확인하면 회의나 PR에서 알려 주세요.
+::: parts
 
-1. (전원) 빈칸 입력 시안 A·B·C, 백지 입력 시안 A·B 중 하나씩 골라 주세요.
-2. (FE) 입력 비교와 한글 조합 처리(TRN-09)가 구현 가능한지 확인해 주세요.
-3. (PD) 집중 모드 화면 구성과 오타 표시를 확인해 주세요.
+1. **힌트 글자** `Text` 빈칸 안에 회색으로 열려요. 글자마다 초성, 글자 순서예요. 예: ㄸ _ _ → 뗀 _ _ → 뗀 ㅅ _ → 뗀 석 _ → 뗀 석 ㄱ → 뗀 석 기(LOG-809).
+
+:::
+
+낱말이 다 보여도([4.2-3](https://www.figma.com/design/pmiZiKfOSWuyZtpog124EQ/?node-id=3254-108693), [4.2-8](https://www.figma.com/design/pmiZiKfOSWuyZtpog124EQ/?node-id=3254-107203)) 직접 쳐야 넘어가요.
+
+### 틀림, 완료, 건너뜀 {#s4-2-9}
+
+::: figure 4.2-9 빈칸 틀림 ([Figma에서 보기](https://www.figma.com/design/pmiZiKfOSWuyZtpog124EQ/?node-id=3254-106935))
+
+<div class="shot"><a href="/screens/c2-4-2-9.webp" target="_blank" rel="noopener"><img src="/screens/c2-4-2-9.webp" alt="4.2-9 빈칸 틀림" width="1440" height="810" loading="lazy"></a></div>
+
+:::
+
+::: parts
+
+1. **틀린 칸** `Inline Text Field` 틀린 칸만 빨간 테두리와 빨간 글자로 보여 주고 한 번 흔들어요(LOG-811).
+
+:::
+
+그림에는 카드 테두리와 문단 진행도 빨간색으로 남아 있어요. 규칙은 틀린 칸만이에요(TRN-07). [디자인 확인]
+
+::: figure 4.2-6 문장 완료 ([Figma에서 보기](https://www.figma.com/design/pmiZiKfOSWuyZtpog124EQ/?node-id=3254-106595))
+
+<div class="shot"><a href="/screens/c2-4-2-6.webp" target="_blank" rel="noopener"><img src="/screens/c2-4-2-6.webp" alt="4.2-6 문장 완료" width="1440" height="810" loading="lazy"></a></div>
+
+:::
+
+::: parts
+
+1. **완료한 문장** `Text` 맞힌 낱말에 밑줄이 있고 문장 끝에 ✓가 보여요. 카드 테두리가 파란색이 돼요.
+
+:::
+
+::: figure 4.2-5-3 건너뜀 ([Figma에서 보기](https://www.figma.com/design/pmiZiKfOSWuyZtpog124EQ/?node-id=3254-111541))
+
+<div class="shot"><a href="/screens/c2-4-2-5-3.webp" target="_blank" rel="noopener"><img src="/screens/c2-4-2-5-3.webp" alt="4.2-5-3 건너뜀" width="1440" height="810" loading="lazy"></a></div>
+
+:::
+
+::: parts
+
+1. **건너뜀** `Badge` 맞힌 빈칸은 남기고, 못 채운 빈칸은 정답 없이 비워 둬요(LOG-812).
+2. **안내** `Snackbar` 따라 쓰기와 같은 문구예요.
+
+:::
+
+### 이 묶음의 화면 {#s4-2-list}
+
+| Figma | 언제 | 다른 점 |
+| --- | --- | --- |
+| [4.2-1](https://www.figma.com/design/pmiZiKfOSWuyZtpog124EQ/?node-id=3254-108293) | 시작 | 첫 빈칸에 커서 |
+| [4.2-2](https://www.figma.com/design/pmiZiKfOSWuyZtpog124EQ/?node-id=3254-108561)–[4.2-2-4](https://www.figma.com/design/pmiZiKfOSWuyZtpog124EQ/?node-id=3254-110833) | 첫 빈칸에서 힌트를 봄 | 한 번 누를 때마다 한 장 |
+| [4.2-4](https://www.figma.com/design/pmiZiKfOSWuyZtpog124EQ/?node-id=3254-109089) | 첫 빈칸 틀림 | 4.2-9와 같음 |
+| [4.2-5-1](https://www.figma.com/design/pmiZiKfOSWuyZtpog124EQ/?node-id=3254-110201) | [이전 문장]을 누름 | 그림은 쓴 글이 남지만, 규칙은 지우고 다시 침(LOG-709) |
+| [4.2-12](https://www.figma.com/design/pmiZiKfOSWuyZtpog124EQ/?node-id=3254-108427)–[4.2-20](https://www.figma.com/design/pmiZiKfOSWuyZtpog124EQ/?node-id=3254-108025) | 따라 쓰기 전에 빈칸부터 | 따라쓰기 칩에 ✓가 없음 |
+| [4.2-5-2](https://www.figma.com/design/pmiZiKfOSWuyZtpog124EQ/?node-id=3254-110533) | 필사 안내 문구를 끔 | 3사이클로 미룸. 2사이클에는 만들지 않음 |
+
+관련 정책: TRN-03·16·23, LOG-711·808·809·811–813
+
+## 2사이클에 없는 화면 {#removed}
+
+1사이클 설계서에 있던 아래 화면은 만들지 않아요.
+
+| 옛 번호 | 이름 | 화면 ID | 까닭 |
+| --- | --- | --- | --- |
+| 4.4 | 백지 | SCR-TRN-04 | 단계를 없앰(TRN-02) |
+| 4.5 | 백지 비교 | SCR-TRN-05 | 단계를 없앰(TRN-02) |
+| 5.1 · 5.2 | 퀴즈 풀기 · 퀴즈 결과 | SCR-QIZ-01·02 | 빈칸 단계가 곧 퀴즈(TRN-16) |
+
+## 아직 정할 것 {#open}
+
+- 필사 중 X를 눌렀을 때의 확인 창. 정책에는 있는데(LOG-906) 최종 화면 4.1·4.2에는 없어요. [디자인 확인]
+- [이전 문장]을 누른 그림 6장(4.1-2-1, 4.1-4-1, 4.1-14-1, 4.1-16-1, 4.2-5-1, 4.2-16-1)이 옛 규칙이에요(LOG-709). 버튼의 새 이름은 TRN-35에서 정해요. [디자인 확인]
+- 따라 쓰기에서 틀린 글자·조합 중·넘침의 모양(LOG-713)과 문장을 마쳤을 때의 테두리(TRN-07). [디자인 확인]
+- 문장을 마친 뒤 넘어가는 때. 규칙은 바로, Figma는 0.5초 뒤(LOG-707). [디자인 확인]
+- 빈칸이 틀렸을 때 카드 테두리와 문단 진행의 빨간색(TRN-07). [디자인 확인]
+- 회차 목록의 진행 원을 맞힌 빈칸으로 셀지, [이전 문장]으로 지운 만큼 문단 진행이 줄지([빈칸 2장](/policy/blanks#s3-2))
+- 다시 들어왔을 때 여는 문장(LOG-906), 회차 완료 기준(LOG-905)
+- 문장 부호와 번호를 칠지(TRN-33), 어떤 낱말을 빈칸으로 낼지(LOG-814)
+- 스낵바 자리(TRN-36), 건너뛴 문장 안내 창을 둘지(TRN-37), 마지막 회차에서 따라 쓰기를 권할지(TRN-34)
 
 ## 참고 {#ref}
-
-관련 문서와 기록이에요.
 
 ### 관련 문서 {#related}
 
 ::: refs
 
-- 정책: [필사 이해하기](/policy/transcription) 세 단계와 공통 규칙
-- 정책: [따라 쓰기](/policy/typing) 입력 비교, 넘어가는 때
-- 정책: [빈칸](/policy/blanks) 고르는 규칙, 힌트
-- 정책: [백지](/policy/recall) 쓰기와 비교
-- 정책: [진행·이어서 하기](/policy/progress) 회차 목록, 단계 완료
+- 정책: [필사](/policy/transcription) 단계와 화면 규칙
+- 정책: [따라 쓰기 입력](/policy/typing) 비교, 단축키, 스낵바
+- 정책: [빈칸](/policy/blanks) 힌트와 정답
+- 정책: [진행·이어서 하기](/policy/progress) 진행 원과 버튼, 안내 문구
 
 :::
 
@@ -333,8 +427,9 @@ description: "회차 목록부터 따라 쓰기·빈칸·백지, 백지 비교�
 
 |  |  |
 | --- | --- |
-| 화면 ID | SCR-TRN-01–07 |
-| 상태 | 빈칸(TRN-16)·백지(TRN-17) 입력 시안 투표 전 |
+| 화면 ID | SCR-TRN-01–03·06·07. SCR-TRN-04·05는 없앰 |
+| 상태 | 2사이클 최종 화면 기준. 남은 것은 [아직 정할 것](#open) |
+| 2027-01-02 | 2사이클 최종 화면으로 다시 씀: 번호를 4.0–4.2로 바꾸고 요약본을 더함. 빈칸 시안, 백지, 백지 비교를 뺌 |
 | 2026-12-13 | 4.1 회차 줄: 하던 회차의 "약 n분 남음"과 진행률 %를 뺌(Figma 4.0 회차 목록 그대로, 12/13 PM 결정). 단계 칩 상태의 "(문장 위치)"를 뺌 |
 | 2026-12-12 | 4.7 건너뛴 문장 안내(SCR-TRN-07)를 더함. 안 쓴 문장이 남은 단계 끝 화면(LOG-904, 12/12 PM 결정) |
 | 2026-12-12 | 4.2 ⑥ 정확도의 범위를 적음(#195, LOG-710) |
